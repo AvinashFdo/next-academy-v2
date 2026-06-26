@@ -20,7 +20,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           {/* Wordmark */}
           <div className="relative z-10">
             <p className="text-xl font-bold tracking-tight select-none">
-              <span className="text-white">[NEXT]</span>
+              <span className="text-white">NEXT</span>
               <span className="text-brand-blue ml-2 font-semibold">Academy</span>
             </p>
           </div>
