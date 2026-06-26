@@ -95,7 +95,11 @@ export const createCourse = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const course = await courseService.createCourse(req.body);
+    const thumbnailPath = req.file
+      ? `/uploads/thumbnails/${req.file.filename}`
+      : undefined;
+    const courseData = req.body.data ? JSON.parse(req.body.data) : req.body;
+    const course = await courseService.createCourse({ ...courseData, thumbnail: thumbnailPath });
     res.status(201).json({ message: 'Course created successfully', course });
   } catch (error) {
     next(error);
@@ -108,7 +112,14 @@ export const updateCourse = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const course = await courseService.updateCourse(String(req.params.id), req.body);
+    const thumbnailPath = req.file
+      ? `/uploads/thumbnails/${req.file.filename}`
+      : undefined;
+    const courseData = req.body.data ? JSON.parse(req.body.data) : req.body;
+    const course = await courseService.updateCourse(String(req.params.id), {
+      ...courseData,
+      ...(thumbnailPath && { thumbnail: thumbnailPath }),
+    });
     res.status(200).json({ message: 'Course updated successfully', course });
   } catch (error) {
     next(error);

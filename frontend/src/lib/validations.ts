@@ -27,3 +27,21 @@ export const registerSchema = z.object({
 
 export type LoginFormData = z.infer<typeof loginSchema>;
 export type RegisterFormData = z.infer<typeof registerSchema>;
+
+export const courseSchema = z.object({
+  title: z.string().min(3, 'Title must be at least 3 characters'),
+  shortDescription: z.string()
+    .min(10, 'Short description must be at least 10 characters')
+    .max(160, 'Short description must be under 160 characters'),
+  description: z.string().min(20, 'Description must be at least 20 characters'),
+  category: z.string().min(1, 'Category is required'),
+  type: z.enum(['FREE', 'PAID']),
+  level: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED']),
+  price: z.number().min(0).optional(),
+  duration: z.string().min(1, 'Duration is required'),
+  instructor: z.string().min(2, 'Instructor name is required'),
+  status: z.enum(['DRAFT', 'PUBLISHED', 'UNPUBLISHED']),
+  learningOutcomes: z.array(z.string()).optional(),
+});
+
+export type CourseFormData = z.infer<typeof courseSchema>;

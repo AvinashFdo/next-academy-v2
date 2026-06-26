@@ -4,7 +4,9 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { BookOpen, CheckCircle, Users, GraduationCap, PlusCircle, UserCog } from 'lucide-react';
 import StatsCard from '@/components/admin/StatsCard';
+import ErrorMessage from '@/components/common/ErrorMessage';
 import { Skeleton } from '@/components/ui/skeleton';
+import { apiGet } from '@/lib/api';
 
 interface DashboardStats {
   totalCourses: number;
@@ -19,6 +21,11 @@ interface RecentCourse {
   status: 'DRAFT' | 'PUBLISHED' | 'UNPUBLISHED';
   category: string;
   createdAt: string;
+  _count: { enrollments: number };
+}
+
+interface StatsResponse extends DashboardStats {
+  recentCourses: RecentCourse[];
 }
 
 const STATUS_STYLES: Record<string, string> = {
@@ -49,13 +56,33 @@ export default function AdminDashboardPage() {
   });
   const [recentCourses, setRecentCourses] = useState<RecentCourse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [fetchKey, setFetchKey] = useState(0);
   const [today] = useState(() => formatPageDate(new Date()));
 
   useEffect(() => {
-    // Backend stats endpoint comes in next phase — show zeroes for now
-    const t = setTimeout(() => setIsLoading(false), 600);
-    return () => clearTimeout(t);
-  }, []);
+    let active = true;
+    setIsLoading(true);
+    setError(null);
+    apiGet<StatsResponse>('/api/courses/admin/stats')
+      .then((res) => {
+        if (!active) return;
+        const { totalCourses, publishedCourses, totalEnrollments, totalLearners, recentCourses } = res.data;
+        setStats({ totalCourses, publishedCourses, totalEnrollments, totalLearners });
+        setRecentCourses(recentCourses);
+      })
+      .catch(() => { if (active) setError('Failed to load dashboard data.'); })
+      .finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
+  }, [fetchKey]);
+
+  if (error) {
+    return (
+      <div className="p-6 lg:p-8">
+        <ErrorMessage message={error} onRetry={() => setFetchKey((k) => k + 1)} />
+      </div>
+    );
+  }
 
   return (
     <div className="p-6 lg:p-8 max-w-6xl">
@@ -118,9 +145,12 @@ export default function AdminDashboardPage() {
             <div className="divide-y divide-[#F8FAFC]">
               {recentCourses.map((course) => (
                 <div key={course.id} className="px-6 py-3.5 flex items-center gap-4">
-                  <span className="text-sm font-medium text-brand-navy flex-1 truncate">
+                  <Link
+                    href={`/admin/courses/${course.id}/edit`}
+                    className="text-sm font-medium text-brand-navy hover:text-brand-blue flex-1 truncate transition-colors"
+                  >
                     {course.title}
-                  </span>
+                  </Link>
                   <span className={`inline-flex text-xs font-medium px-2.5 py-0.5 rounded-full shrink-0 ${STATUS_STYLES[course.status] ?? 'bg-slate-100 text-slate-600'}`}>
                     {course.status.charAt(0) + course.status.slice(1).toLowerCase()}
                   </span>
