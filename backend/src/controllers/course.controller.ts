@@ -1,2 +1,156 @@
-// Controller functions will be added in later phases
-export {};
+import { Request, Response, NextFunction } from 'express';
+import * as courseService from '../services/course.service';
+import { CourseStatus, CourseLevel, CourseType } from '../generated/prisma';
+
+// Extract a single string value from req.query (which may be string | string[])
+const qs = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
+
+// Public
+export const getPublishedCourses = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { page, limit } = req.query;
+    const result = await courseService.getPublishedCourses({
+      search: qs(req.query.search),
+      category: qs(req.query.category),
+      level: qs(req.query.level) as CourseLevel | undefined,
+      type: qs(req.query.type) as CourseType | undefined,
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+    });
+    res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getCourseBySlug = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const course = await courseService.getCourseBySlug(String(req.params.slug));
+    res.status(200).json({ course });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getCategories = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const categories = await courseService.getCategories();
+    res.status(200).json({ categories });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Admin
+export const getAllCoursesAdmin = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { page, limit } = req.query;
+    const result = await courseService.getAllCoursesAdmin({
+      search: qs(req.query.search),
+      category: qs(req.query.category),
+      level: qs(req.query.level) as CourseLevel | undefined,
+      type: qs(req.query.type) as CourseType | undefined,
+      status: qs(req.query.status) as CourseStatus | undefined,
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+    });
+    res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getCourseByIdAdmin = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const course = await courseService.getCourseById(String(req.params.id));
+    res.status(200).json({ course });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const createCourse = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const course = await courseService.createCourse(req.body);
+    res.status(201).json({ message: 'Course created successfully', course });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateCourse = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const course = await courseService.updateCourse(String(req.params.id), req.body);
+    res.status(200).json({ message: 'Course updated successfully', course });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteCourse = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    await courseService.deleteCourse(String(req.params.id));
+    res.status(200).json({ message: 'Course deleted successfully' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateCourseStatus = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { status } = req.body;
+    const course = await courseService.updateCourseStatus(String(req.params.id), status as CourseStatus);
+    res.status(200).json({ message: 'Course status updated successfully', course });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getAdminStats = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const stats = await courseService.getAdminStats();
+    res.status(200).json(stats);
+  } catch (error) {
+    next(error);
+  }
+};
