@@ -17,18 +17,15 @@ export const registerUser = async (data: {
 }) => {
   const { name, email, password } = data;
 
-  // Validate email format
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!emailRegex.test(email)) {
     throw new AppError('Please provide a valid email address', 400);
   }
 
-  // Validate password strength
   if (password.length < 8) {
     throw new AppError('Password must be at least 8 characters', 400);
   }
 
-  // Check if email already exists
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
     throw new AppError('An account with this email already exists', 409);
@@ -79,7 +76,6 @@ export const loginUser = async (data: {
     throw new AppError('Your account has been deactivated. Please contact support.', 403);
   }
 
-  // Google-only account trying to use password login
   if (!user.password) {
     throw new AppError('This account uses Google sign-in. Please log in with Google.', 400);
   }
@@ -119,11 +115,9 @@ export const googleLogin = async (idToken: string) => {
 
   const { email, name, sub: googleId, picture } = payload;
 
-  // Check if existing user
   const existingUser = await prisma.user.findUnique({ where: { email } });
 
   if (existingUser) {
-    // Block admin and finance from Google login
     if (existingUser.role === 'ADMIN' || existingUser.role === 'FINANCE') {
       throw new AppError('Staff accounts cannot use Google sign-in', 403);
     }
@@ -132,7 +126,6 @@ export const googleLogin = async (idToken: string) => {
       throw new AppError('Your account has been deactivated. Please contact support.', 403);
     }
 
-    // Link Google ID if not already linked
     if (!existingUser.googleId) {
       await prisma.user.update({
         where: { id: existingUser.id },
@@ -159,7 +152,6 @@ export const googleLogin = async (idToken: string) => {
     };
   }
 
-  // Create new learner account
   const newUser = await prisma.user.create({
     data: {
       name: name || email.split('@')[0],
@@ -194,13 +186,11 @@ export const googleLogin = async (idToken: string) => {
 export const forgotPassword = async (email: string) => {
   const user = await prisma.user.findUnique({ where: { email } });
 
-  // Always return success — never reveal if email exists
   if (!user || user.authProvider === 'GOOGLE') return;
 
-  // Generate raw token and hashed version
   const rawToken = crypto.randomBytes(32).toString('hex');
   const hashedToken = crypto.createHash('sha256').update(rawToken).digest('hex');
-  const expires = new Date(Date.now() + 30 * 60 * 1000); // 30 minutes
+  const expires = new Date(Date.now() + 30 * 60 * 1000);
 
   await prisma.user.update({
     where: { id: user.id },

@@ -12,7 +12,7 @@ import { authRateLimiter } from '../middlewares/rateLimiter.middleware';
 
 const router = Router();
 
-// Public routes — rate limited
+// Public routes - rate limited
 router.post('/register', authRateLimiter, register);
 router.post('/login', authRateLimiter, login);
 router.post('/google', authRateLimiter, googleLogin);
