@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import { ThemeProvider } from 'next-themes';
 import { Toaster } from 'sonner';
+import GoogleProvider from '@/components/auth/GoogleProvider';
 import './globals.css';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -13,7 +14,7 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: {
-    default: 'NEXT Academy — Learn Without Limits',
+    default: 'NEXT Academy - Learn Without Limits',
     template: '%s | NEXT Academy',
   },
   description:
@@ -40,7 +41,9 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          {children}
+          <GoogleProvider>
+            {children}
+          </GoogleProvider>
           <Toaster
             position="top-right"
             richColors

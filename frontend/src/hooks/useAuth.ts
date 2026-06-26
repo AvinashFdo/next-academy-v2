@@ -1,11 +1,13 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { getUser, getToken, clearAuth, StoredUser } from '@/lib/auth';
 
 export function useAuth() {
   const [user, setUser] = useState<StoredUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const router = useRouter();
 
   useEffect(() => {
     const storedUser = getUser();
@@ -19,7 +21,13 @@ export function useAuth() {
   const logout = () => {
     clearAuth();
     setUser(null);
-    window.location.href = '/login';
+    router.push('/login');
+  };
+
+  const redirectBasedOnRole = (role: string) => {
+    if (role === 'ADMIN') router.push('/admin/dashboard');
+    else if (role === 'FINANCE') router.push('/finance/dashboard');
+    else router.push('/learner/dashboard');
   };
 
   return {
@@ -30,5 +38,6 @@ export function useAuth() {
     isAdmin: user?.role === 'ADMIN',
     isFinance: user?.role === 'FINANCE',
     logout,
+    redirectBasedOnRole,
   };
 }

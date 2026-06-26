@@ -1,4 +1,13 @@
-'use client';
-export default function ResetPasswordPage() {
-  return <div>ResetPasswordPage placeholder</div>;
+import type { Metadata } from 'next';
+import ResetPasswordForm from './ResetPasswordForm';
+
+export const metadata: Metadata = { title: 'Reset password' };
+
+export default async function ResetPasswordPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ token?: string }>;
+}) {
+  const { token } = await searchParams;
+  return <ResetPasswordForm token={token} />;
 }
