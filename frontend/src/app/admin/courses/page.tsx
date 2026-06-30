@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Plus, Search, Pencil, Layers, Trash2, BookOpen } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiGet, apiDelete } from '@/lib/api';
+import { getImageUrl } from '@/lib/utils';
 import EmptyState from '@/components/common/EmptyState';
 import ErrorMessage from '@/components/common/ErrorMessage';
 import ConfirmModal from '@/components/common/ConfirmModal';
@@ -255,7 +256,7 @@ export default function AdminCoursesPage() {
                     <div className="h-10 w-10 shrink-0 rounded-md overflow-hidden bg-slate-100 flex items-center justify-center">
                       {course.thumbnail ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={course.thumbnail} alt="" className="h-full w-full object-cover" />
+                        <img src={getImageUrl(course.thumbnail) ?? undefined} alt="" className="h-full w-full object-cover" />
                       ) : (
                         <BookOpen className="h-4 w-4 text-slate-300" />
                       )}

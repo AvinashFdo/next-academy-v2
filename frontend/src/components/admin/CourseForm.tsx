@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { X, Plus, Upload, Loader2 } from 'lucide-react';
+import { getImageUrl } from '@/lib/utils';
 import { courseSchema, CourseFormData } from '@/lib/validations';
 import {
   Form, FormField, FormItem, FormLabel, FormControl, FormMessage,
@@ -54,7 +55,9 @@ export default function CourseForm({
   const outcomes = useWatch({ control: form.control, name: 'learningOutcomes' }) ?? [];
 
   const [thumbnailFile, setThumbnailFile] = useState<File | undefined>();
-  const [previewUrl, setPreviewUrl] = useState<string | undefined>(existingThumbnail);
+  const [previewUrl, setPreviewUrl] = useState<string | undefined>(
+    getImageUrl(existingThumbnail) ?? undefined
+  );
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
