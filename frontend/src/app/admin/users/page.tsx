@@ -23,12 +23,6 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -584,68 +578,69 @@ export default function AdminUsersPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Edit user sheet */}
-      <Sheet
+      {/* Edit user dialog */}
+      <Dialog
         open={editOpen}
         onOpenChange={(open) => {
           if (!open) { setEditOpen(false); setEditUser(null); }
         }}
       >
-        <SheetContent side="right">
-          <SheetHeader className="border-b border-[#F1F5F9] pb-4 mb-5">
-            <SheetTitle>Edit user</SheetTitle>
-          </SheetHeader>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit user</DialogTitle>
+            <DialogDescription>
+              Update this user's details and role.
+            </DialogDescription>
+          </DialogHeader>
           {editUser && (
-            <form onSubmit={handleSaveEdit} className="flex flex-col h-[calc(100%-88px)]">
-              <div className="flex-1 overflow-y-auto space-y-5">
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide block mb-1">
-                    Name
-                  </label>
-                  <Input
-                    value={editName}
-                    onChange={(e) => setEditName(e.target.value)}
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide block mb-1">
-                    Email
-                  </label>
-                  <Input
-                    type="email"
-                    value={editEmail}
-                    onChange={(e) => setEditEmail(e.target.value)}
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide block mb-1">
-                    Role
-                  </label>
-                  <Select
-                    value={editRole}
-                    onValueChange={(v) =>
-                      v && setEditRole(v as 'LEARNER' | 'ADMIN' | 'FINANCE')
-                    }
-                  >
-                    <SelectTrigger className="w-full h-8">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="LEARNER">Learner</SelectItem>
-                      <SelectItem value="ADMIN">Admin</SelectItem>
-                      <SelectItem value="FINANCE">Finance</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {editRole !== editUser.role && (
-                    <p className="text-xs text-amber-600 mt-1.5">
-                      Changing this user's role will affect their access immediately.
-                    </p>
-                  )}
-                </div>
+            <form onSubmit={handleSaveEdit} className="space-y-4 mt-2">
+              <div>
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide block mb-1">
+                  Name
+                </label>
+                <Input
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  required
+                />
               </div>
-              <div className="border-t border-[#F1F5F9] pt-4 flex justify-end gap-2 mt-4">
+              <div>
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide block mb-1">
+                  Email
+                </label>
+                <Input
+                  type="email"
+                  value={editEmail}
+                  onChange={(e) => setEditEmail(e.target.value)}
+                  required
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide block mb-1">
+                  Role
+                </label>
+                <Select
+                  value={editRole}
+                  onValueChange={(v) =>
+                    v && setEditRole(v as 'LEARNER' | 'ADMIN' | 'FINANCE')
+                  }
+                >
+                  <SelectTrigger className="w-full h-8">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="LEARNER">Learner</SelectItem>
+                    <SelectItem value="ADMIN">Admin</SelectItem>
+                    <SelectItem value="FINANCE">Finance</SelectItem>
+                  </SelectContent>
+                </Select>
+                {editRole !== editUser.role && (
+                  <p className="text-xs text-amber-600 mt-1.5">
+                    Changing this user's role will affect their access immediately.
+                  </p>
+                )}
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => { setEditOpen(false); setEditUser(null); }}
@@ -665,8 +660,8 @@ export default function AdminUsersPage() {
               </div>
             </form>
           )}
-        </SheetContent>
-      </Sheet>
+        </DialogContent>
+      </Dialog>
 
       {/* Status toggle confirm */}
       <ConfirmModal

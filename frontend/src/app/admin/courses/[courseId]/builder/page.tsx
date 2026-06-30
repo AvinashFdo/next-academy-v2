@@ -5,18 +5,21 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
   ArrowLeft,
-  GripVertical,
-  Pencil,
-  Paperclip,
-  Upload,
-  FileQuestion,
-  Trash2,
-  X,
+  Box,
   Check,
+  ChevronDown,
+  ChevronUp,
+  FileQuestion,
   Loader2,
   BookOpen,
+  Paperclip,
+  Pencil,
   Plus,
+  Trash2,
+  Upload,
+  X,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { apiGet, apiPost, apiPut, apiPatch, apiDelete } from '@/lib/api';
 import api from '@/lib/api';
@@ -71,11 +74,6 @@ function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function h5pFolderName(url: string): string {
-  const parts = url.split('/');
-  return parts[parts.length - 2] ?? 'h5p-content';
-}
-
 const STATUS_STYLE: Record<string, string> = {
   DRAFT:       'bg-slate-100 text-slate-600',
   PUBLISHED:   'bg-green-50 text-green-700',
@@ -94,319 +92,428 @@ interface LessonCardProps {
   lesson: Lesson;
   courseId: string;
   index: number;
-  isEditing: boolean;
-  editState: { title: string; description: string; videoUrl: string; embedCode: string };
-  isSavingEdit: boolean;
-  onEditChange: (field: keyof LessonCardProps['editState'], value: string) => void;
-  onStartEdit: () => void;
-  onCancelEdit: () => void;
-  onSaveEdit: () => void;
+  isFirst: boolean;
+  isLast: boolean;
+  onMoveUp: () => void;
+  onMoveDown: () => void;
   onDeleteLesson: () => void;
-  expandedResources: boolean;
-  expandedH5p: boolean;
-  onToggleResources: () => void;
-  onToggleH5p: () => void;
-  uploadingResourceId: string | null;
-  onUploadResource: (lessonId: string, file: File) => Promise<void>;
   onDeleteResource: (id: string, name: string) => void;
-  uploadingH5pId: string | null;
+  onUploadResource: (lessonId: string, file: File) => Promise<void>;
+  uploadingResourceId: string | null;
   onUploadH5p: (lessonId: string, file: File) => Promise<void>;
+  uploadingH5pId: string | null;
   onDeleteH5p: () => void;
+  onRefetch: () => void;
 }
 
 function LessonCard({
   lesson,
   courseId,
   index,
-  isEditing,
-  editState,
-  isSavingEdit,
-  onEditChange,
-  onStartEdit,
-  onCancelEdit,
-  onSaveEdit,
+  isFirst,
+  isLast,
+  onMoveUp,
+  onMoveDown,
   onDeleteLesson,
-  expandedResources,
-  expandedH5p,
-  onToggleResources,
-  onToggleH5p,
-  uploadingResourceId,
-  onUploadResource,
   onDeleteResource,
-  uploadingH5pId,
+  onUploadResource,
+  uploadingResourceId,
   onUploadH5p,
+  uploadingH5pId,
   onDeleteH5p,
+  onRefetch,
 }: LessonCardProps) {
   const resourceFileRef = useRef<HTMLInputElement>(null);
   const h5pFileRef = useRef<HTMLInputElement>(null);
 
+  // Expand / collapse
+  const [isOpen, setIsOpen] = useState(false);
+
+  // Edit form state - seeded from lesson, re-synced on lesson data change
+  const [editTitle, setEditTitle] = useState(lesson.title);
+  const [editDescription, setEditDescription] = useState(lesson.description ?? '');
+  const [editVideoUrl, setEditVideoUrl] = useState(lesson.videoUrl ?? '');
+  const [editEmbedCode, setEditEmbedCode] = useState(lesson.embedCode ?? '');
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    setEditTitle(lesson.title);
+    setEditDescription(lesson.description ?? '');
+    setEditVideoUrl(lesson.videoUrl ?? '');
+    setEditEmbedCode(lesson.embedCode ?? '');
+  }, [lesson.id, lesson.title, lesson.description, lesson.videoUrl, lesson.embedCode]);
+
+  const isDirty =
+    editTitle !== lesson.title ||
+    editDescription !== (lesson.description ?? '') ||
+    editVideoUrl !== (lesson.videoUrl ?? '') ||
+    editEmbedCode !== (lesson.embedCode ?? '');
+
+  const handleSave = async () => {
+    if (!editTitle.trim()) { toast.error('Title is required'); return; }
+    setIsSaving(true);
+    try {
+      await apiPut(`/api/lessons/${lesson.id}`, {
+        title: editTitle.trim(),
+        description: editDescription.trim() || undefined,
+        videoUrl: editVideoUrl.trim() || undefined,
+        embedCode: editEmbedCode.trim() || undefined,
+      });
+      toast.success('Lesson updated');
+      onRefetch();
+    } catch {
+      toast.error('Failed to update lesson');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // Badge visibility
+  const hasVideo = !!(lesson.videoUrl || lesson.embedCode);
+  const hasH5p = !!lesson.h5pUrl;
+  const hasQuiz = !!lesson.quiz;
+  const hasResources = lesson.resources.length > 0;
+  const hasAnyBadge = hasVideo || hasH5p || hasQuiz || hasResources;
+
   return (
-    <div>
-      {/* ── Main card ── */}
-      <div className="bg-white rounded-xl border border-[#E2E8F0] overflow-hidden">
-        {isEditing ? (
-          /* Inline edit form */
-          <div className="p-5 space-y-3">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide">
-                Editing lesson {index + 1}
-              </span>
-              <button
-                onClick={onCancelEdit}
-                className="p-1 rounded text-slate-400 hover:text-slate-600 transition-colors"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-slate-500 block mb-1">Title *</label>
-              <Input
-                value={editState.title}
-                onChange={(e) => onEditChange('title', e.target.value)}
-                placeholder="Lesson title"
-                className="h-9"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-slate-500 block mb-1">Description</label>
-              <Textarea
-                value={editState.description}
-                onChange={(e) => onEditChange('description', e.target.value)}
-                placeholder="Brief lesson overview"
-                className="resize-none min-h-[64px]"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-slate-500 block mb-1">Video URL</label>
-              <Input
-                value={editState.videoUrl}
-                onChange={(e) => onEditChange('videoUrl', e.target.value)}
-                placeholder="https://..."
-                className="h-9"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-slate-500 block mb-1">Embed code</label>
-              <Textarea
-                value={editState.embedCode}
-                onChange={(e) => onEditChange('embedCode', e.target.value)}
-                placeholder="Paste iframe embed code here"
-                className="resize-none min-h-[64px] font-mono text-xs"
-              />
-            </div>
-            <div className="flex gap-2 pt-1">
-              <button
-                onClick={onCancelEdit}
-                disabled={isSavingEdit}
-                className="px-3 py-2 text-sm font-medium text-slate-600 border border-[#E2E8F0] rounded-lg hover:bg-slate-50 disabled:opacity-50 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={onSaveEdit}
-                disabled={isSavingEdit}
-                className="inline-flex items-center gap-2 px-3 py-2 text-sm font-semibold text-white bg-brand-blue rounded-lg hover:bg-brand-blue-vivid disabled:opacity-50 transition-colors"
-              >
-                {isSavingEdit ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
-                Save
-              </button>
-            </div>
-          </div>
-        ) : (
-          /* Default card view */
-          <div className="p-4">
-            <div className="flex items-start gap-3">
-              {/* Drag handle */}
-              <GripVertical className="h-4 w-4 text-slate-300 mt-1 shrink-0 cursor-grab" />
+    <div className="bg-white rounded-xl border border-[#E2E8F0] overflow-hidden">
 
-              {/* Content */}
-              <div className="flex-1 min-w-0">
-                <p className="text-xs text-slate-400 font-medium mb-0.5">Lesson {index + 1}</p>
-                <h3 className="text-sm font-semibold text-brand-navy leading-snug">{lesson.title}</h3>
-                {lesson.description && (
-                  <p className="text-xs text-slate-400 mt-0.5 truncate">{lesson.description}</p>
-                )}
+      {/* ── Collapsed header ─────────────────────────────────────────────────── */}
+      <div className="p-4 flex items-start gap-3">
 
-                {/* Badges */}
-                <div className="flex flex-wrap gap-1.5 mt-2">
-                  {lesson.videoUrl && (
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">
-                      Video
-                    </span>
-                  )}
-                  {lesson.h5pUrl && (
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700">
-                      H5P
-                    </span>
-                  )}
-                  {lesson.quiz && (
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-green-50 text-green-700">
-                      Quiz ({lesson.quiz.passMark}% pass)
-                    </span>
-                  )}
-                  {lesson.resources.length > 0 && (
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                      {lesson.resources.length} {lesson.resources.length === 1 ? 'resource' : 'resources'}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Actions */}
-              <div className="flex items-center gap-0.5 shrink-0">
-                <button
-                  onClick={onStartEdit}
-                  title="Edit"
-                  className="p-1.5 rounded-md text-slate-400 hover:text-brand-blue hover:bg-blue-50 transition-colors"
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  onClick={onToggleResources}
-                  title="Resources"
-                  className={`p-1.5 rounded-md transition-colors ${expandedResources ? 'text-brand-blue bg-blue-50' : 'text-slate-400 hover:text-brand-blue hover:bg-blue-50'}`}
-                >
-                  <Paperclip className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  onClick={onToggleH5p}
-                  title="H5P"
-                  className={`p-1.5 rounded-md transition-colors ${expandedH5p ? 'text-purple-600 bg-purple-50' : 'text-slate-400 hover:text-purple-600 hover:bg-purple-50'}`}
-                >
-                  <Upload className="h-3.5 w-3.5" />
-                </button>
-                <Link
-                  href={`/admin/courses/${courseId}/quiz/${lesson.id}`}
-                  title="Quiz"
-                  className="p-1.5 rounded-md text-slate-400 hover:text-green-600 hover:bg-green-50 transition-colors"
-                >
-                  <FileQuestion className="h-3.5 w-3.5" />
-                </Link>
-                <button
-                  onClick={onDeleteLesson}
-                  title="Delete"
-                  className="p-1.5 rounded-md text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* ── Resources panel ── */}
-      {expandedResources && (
-        <div className="mt-1.5 bg-white rounded-xl border border-[#E2E8F0] p-4">
-          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">Resources</p>
-
-          {lesson.resources.length === 0 ? (
-            <p className="text-xs text-slate-400 mb-3">No resources uploaded yet.</p>
-          ) : (
-            <div className="space-y-1.5 mb-3">
-              {lesson.resources.map((r) => (
-                <div key={r.id} className="flex items-center gap-2 py-1.5 px-2.5 rounded-lg bg-slate-50">
-                  <Paperclip className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                  <span className="text-xs font-medium text-slate-700 flex-1 truncate">{r.name}</span>
-                  <span className="text-xs text-slate-400 shrink-0">{formatFileSize(r.fileSize)}</span>
-                  <button
-                    onClick={() => onDeleteResource(r.id, r.name)}
-                    className="p-0.5 text-slate-400 hover:text-red-500 transition-colors"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-
+        {/* Up / down reorder buttons */}
+        <div className="flex flex-col gap-0.5 shrink-0" onClick={(e) => e.stopPropagation()}>
           <button
-            onClick={() => resourceFileRef.current?.click()}
-            disabled={uploadingResourceId === lesson.id}
-            className="inline-flex items-center gap-2 text-sm font-medium text-brand-blue hover:text-brand-blue-vivid disabled:opacity-50 transition-colors"
+            onClick={(e) => { e.stopPropagation(); onMoveUp(); }}
+            disabled={isFirst}
+            className="p-0.5 rounded text-slate-300 hover:text-slate-500 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+            title="Move up"
           >
-            {uploadingResourceId === lesson.id ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Plus className="h-3.5 w-3.5" />
-            )}
-            Upload resource
+            <ChevronUp className="h-3.5 w-3.5" />
           </button>
-          <input
-            ref={resourceFileRef}
-            type="file"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) onUploadResource(lesson.id, file);
-              e.target.value = '';
-            }}
-          />
+          <button
+            onClick={(e) => { e.stopPropagation(); onMoveDown(); }}
+            disabled={isLast}
+            className="p-0.5 rounded text-slate-300 hover:text-slate-500 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+            title="Move down"
+          >
+            <ChevronDown className="h-3.5 w-3.5" />
+          </button>
         </div>
-      )}
 
-      {/* ── H5P panel ── */}
-      {expandedH5p && (
-        <div className="mt-1.5 bg-white rounded-xl border border-[#E2E8F0] p-4">
-          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">H5P Content</p>
-
-          {lesson.h5pUrl ? (
-            <div className="flex items-center gap-2 py-1.5 px-2.5 rounded-lg bg-purple-50 mb-3">
-              <Upload className="h-3.5 w-3.5 text-purple-500 shrink-0" />
-              <span className="text-xs font-medium text-purple-700 flex-1 truncate">
-                {h5pFolderName(lesson.h5pUrl)}
-              </span>
-              <button
-                onClick={() => h5pFileRef.current?.click()}
-                disabled={uploadingH5pId === lesson.id}
-                className="text-xs font-medium text-purple-600 hover:text-purple-800 transition-colors"
-              >
-                Replace
-              </button>
-              <button
-                onClick={onDeleteH5p}
-                className="text-xs font-medium text-red-500 hover:text-red-700 transition-colors"
-              >
-                Remove
-              </button>
-            </div>
-          ) : (
-            <div className="mb-3">
-              <p className="text-xs text-slate-400 mb-2">No H5P package uploaded yet.</p>
-              <button
-                onClick={() => h5pFileRef.current?.click()}
-                disabled={uploadingH5pId === lesson.id}
-                className="inline-flex items-center gap-2 text-sm font-medium text-purple-600 hover:text-purple-800 disabled:opacity-50 transition-colors"
-              >
-                {uploadingH5pId === lesson.id ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Upload className="h-3.5 w-3.5" />
-                )}
-                Upload H5P package
-              </button>
-            </div>
-          )}
-
-          {uploadingH5pId === lesson.id && (
-            <p className="text-xs text-slate-400 flex items-center gap-1.5">
-              <Loader2 className="h-3 w-3 animate-spin" /> Uploading and extracting...
+        {/* Clickable body */}
+        <div
+          className="flex-1 min-w-0 cursor-pointer select-none"
+          onClick={() => setIsOpen((o) => !o)}
+        >
+          <p className="text-xs text-slate-400 font-medium mb-0.5">
+            Lesson {index + 1}
+          </p>
+          <h3 className="text-sm font-semibold text-brand-navy leading-snug">
+            {lesson.title}
+          </h3>
+          {lesson.description && (
+            <p className="text-xs text-slate-400 mt-0.5 truncate">
+              {lesson.description}
             </p>
           )}
-
-          <input
-            ref={h5pFileRef}
-            type="file"
-            accept=".h5p"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) onUploadH5p(lesson.id, file);
-              e.target.value = '';
-            }}
-          />
+          {hasAnyBadge && (
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {hasVideo && (
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">
+                  Video
+                </span>
+              )}
+              {hasH5p && (
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700">
+                  H5P
+                </span>
+              )}
+              {hasQuiz && (
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-green-50 text-green-700">
+                  Quiz ({lesson.quiz!.passMark}% pass)
+                </span>
+              )}
+              {hasResources && (
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                  {lesson.resources.length}{' '}
+                  {lesson.resources.length === 1 ? 'resource' : 'resources'}
+                </span>
+              )}
+            </div>
+          )}
         </div>
-      )}
+
+        {/* Right actions */}
+        <div className="flex items-center gap-0.5 shrink-0 mt-0.5">
+          <button
+            onClick={() => setIsOpen((o) => !o)}
+            className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 transition-colors"
+            aria-label={isOpen ? 'Collapse lesson' : 'Expand lesson'}
+          >
+            <ChevronDown
+              className={`h-4 w-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+            />
+          </button>
+          <button
+            onClick={(e) => { e.stopPropagation(); onDeleteLesson(); }}
+            className="p-1.5 rounded-md text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+            title="Delete lesson"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* ── Expanded body ─────────────────────────────────────────────────────── */}
+      <AnimatePresence initial={false}>
+        {isOpen && (
+          <motion.div
+            key="body"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2, ease: 'easeInOut' }}
+            className="overflow-hidden"
+          >
+            <div className="px-4 pb-5">
+
+              {/* ── Section 1: Lesson details ─────────────────────────────── */}
+              <div className="pt-4 border-t border-slate-100">
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">
+                  Lesson details
+                </p>
+                <div className="space-y-3">
+                  <div>
+                    <label className="text-xs font-semibold text-slate-400 block mb-1">
+                      Title
+                    </label>
+                    <Input
+                      value={editTitle}
+                      onChange={(e) => setEditTitle(e.target.value)}
+                      className="h-9"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-slate-400 block mb-1">
+                      Description
+                    </label>
+                    <Textarea
+                      value={editDescription}
+                      onChange={(e) => setEditDescription(e.target.value)}
+                      placeholder="Brief lesson overview"
+                      className="resize-none min-h-[60px]"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-slate-400 block mb-1">
+                      Video URL (optional)
+                    </label>
+                    <Input
+                      value={editVideoUrl}
+                      onChange={(e) => setEditVideoUrl(e.target.value)}
+                      placeholder="https://..."
+                      className="h-9"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-slate-400 block mb-1">
+                      Embed code (optional)
+                    </label>
+                    <Textarea
+                      value={editEmbedCode}
+                      onChange={(e) => setEditEmbedCode(e.target.value)}
+                      placeholder="Paste iframe embed code here"
+                      className="resize-none min-h-[60px] font-mono text-xs"
+                    />
+                  </div>
+                  <div className="flex justify-end pt-1">
+                    <button
+                      type="button"
+                      onClick={handleSave}
+                      disabled={!isDirty || isSaving}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-blue text-white text-xs font-semibold hover:bg-brand-blue-vivid transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      {isSaving ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Check className="h-3 w-3" />
+                      )}
+                      Save
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* ── Section 2: Resources ──────────────────────────────────── */}
+              <div className="mt-4 pt-4 border-t border-slate-100">
+                <div className="flex items-center gap-1.5 mb-3">
+                  <Paperclip className="h-3.5 w-3.5 text-slate-400" />
+                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                    Resources
+                  </span>
+                </div>
+
+                {lesson.resources.length === 0 ? (
+                  <p className="text-xs text-slate-400 mb-3">No resources added yet</p>
+                ) : (
+                  <div className="space-y-1.5 mb-3">
+                    {lesson.resources.map((r) => (
+                      <div
+                        key={r.id}
+                        className="flex items-center gap-2 py-1.5 px-2.5 rounded-lg bg-slate-50"
+                      >
+                        <Paperclip className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                        <span className="text-xs font-medium text-slate-700 flex-1 truncate">
+                          {r.name}
+                        </span>
+                        <span className="text-xs text-slate-400 shrink-0">
+                          {formatFileSize(r.fileSize)}
+                        </span>
+                        <button
+                          onClick={() => onDeleteResource(r.id, r.name)}
+                          className="p-0.5 text-slate-400 hover:text-red-500 transition-colors"
+                          title="Delete resource"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <button
+                  onClick={() => resourceFileRef.current?.click()}
+                  disabled={uploadingResourceId === lesson.id}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-50"
+                >
+                  {uploadingResourceId === lesson.id ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <Plus className="h-3 w-3" />
+                  )}
+                  Upload resource
+                </button>
+                <input
+                  ref={resourceFileRef}
+                  type="file"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) onUploadResource(lesson.id, file);
+                    e.target.value = '';
+                  }}
+                />
+              </div>
+
+              {/* ── Section 3: H5P content ────────────────────────────────── */}
+              <div className="mt-4 pt-4 border-t border-slate-100">
+                <div className="flex items-center gap-1.5 mb-3">
+                  <Box className="h-3.5 w-3.5 text-slate-400" />
+                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                    H5P content
+                  </span>
+                </div>
+
+                {lesson.h5pUrl ? (
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                      <Check className="h-3.5 w-3.5 text-green-600 shrink-0" />
+                      <span className="text-xs font-medium text-green-700">
+                        H5P content uploaded
+                      </span>
+                    </div>
+                    <button
+                      onClick={() => h5pFileRef.current?.click()}
+                      disabled={uploadingH5pId === lesson.id}
+                      className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-[#E2E8F0] text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-50"
+                    >
+                      {uploadingH5pId === lesson.id ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        'Replace'
+                      )}
+                    </button>
+                    <button
+                      onClick={onDeleteH5p}
+                      className="text-xs font-semibold px-2.5 py-1 rounded-lg text-red-600 hover:bg-red-50 transition-colors"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => h5pFileRef.current?.click()}
+                    disabled={uploadingH5pId === lesson.id}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-50"
+                  >
+                    {uploadingH5pId === lesson.id ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <Upload className="h-3 w-3" />
+                    )}
+                    Upload H5P package
+                  </button>
+                )}
+
+                <input
+                  ref={h5pFileRef}
+                  type="file"
+                  accept=".h5p"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) onUploadH5p(lesson.id, file);
+                    e.target.value = '';
+                  }}
+                />
+              </div>
+
+              {/* ── Section 4: Quiz ───────────────────────────────────────── */}
+              <div className="mt-4 pt-4 border-t border-slate-100">
+                <div className="flex items-center gap-1.5 mb-3">
+                  <FileQuestion className="h-3.5 w-3.5 text-slate-400" />
+                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                    Quiz
+                  </span>
+                </div>
+
+                {lesson.quiz ? (
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-brand-navy truncate">
+                        {lesson.quiz.title}
+                      </p>
+                      <p className="text-xs text-slate-400 mt-0.5">
+                        {lesson.quiz._count.questions}{' '}
+                        {lesson.quiz._count.questions === 1 ? 'question' : 'questions'} ·{' '}
+                        {lesson.quiz.passMark}% pass mark
+                      </p>
+                    </div>
+                    <Link
+                      href={`/admin/courses/${courseId}/quiz/${lesson.id}`}
+                      className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-slate-600 hover:bg-slate-50 transition-colors shrink-0"
+                    >
+                      Manage quiz
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-xs text-slate-400">No quiz for this lesson</p>
+                    <Link
+                      href={`/admin/courses/${courseId}/quiz/${lesson.id}`}
+                      className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-slate-600 hover:bg-slate-50 transition-colors shrink-0"
+                    >
+                      Create quiz
+                    </Link>
+                  </div>
+                )}
+              </div>
+
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -429,18 +536,7 @@ export default function CourseBuilderPage() {
   // Add lesson form
   const [addTitle, setAddTitle] = useState('');
   const [addDescription, setAddDescription] = useState('');
-  const [addVideoUrl, setAddVideoUrl] = useState('');
-  const [addEmbedCode, setAddEmbedCode] = useState('');
   const [isAddingLesson, setIsAddingLesson] = useState(false);
-
-  // Inline edit
-  const [editingLessonId, setEditingLessonId] = useState<string | null>(null);
-  const [editState, setEditState] = useState({ title: '', description: '', videoUrl: '', embedCode: '' });
-  const [isSavingEdit, setIsSavingEdit] = useState(false);
-
-  // Panels
-  const [expandedResources, setExpandedResources] = useState<string | null>(null);
-  const [expandedH5p, setExpandedH5p] = useState<string | null>(null);
 
   // Delete lesson modal
   const [deleteLessonTarget, setDeleteLessonTarget] = useState<Lesson | null>(null);
@@ -462,7 +558,7 @@ export default function CourseBuilderPage() {
   const [publishModalOpen, setPublishModalOpen] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
 
-  // Fetch course + lessons on mount and on refetch
+  // Fetch course + lessons
   useEffect(() => {
     let active = true;
     setIsLoading(true);
@@ -477,12 +573,8 @@ export default function CourseBuilderPage() {
         setCourse(courseRes.data.course);
         setLessons(lessonsRes.data.lessons);
       })
-      .catch(() => {
-        if (active) setError('Failed to load builder. Please try again.');
-      })
-      .finally(() => {
-        if (active) setIsLoading(false);
-      });
+      .catch(() => { if (active) setError('Failed to load builder. Please try again.'); })
+      .finally(() => { if (active) setIsLoading(false); });
 
     return () => { active = false; };
   }, [courseId, fetchKey]);
@@ -495,14 +587,10 @@ export default function CourseBuilderPage() {
       await apiPost(`/api/lessons/course/${courseId}`, {
         title: addTitle.trim(),
         description: addDescription.trim() || undefined,
-        videoUrl: addVideoUrl.trim() || undefined,
-        embedCode: addEmbedCode.trim() || undefined,
       });
       toast.success('Lesson added');
       setAddTitle('');
       setAddDescription('');
-      setAddVideoUrl('');
-      setAddEmbedCode('');
       refetch();
     } catch {
       toast.error('Failed to add lesson');
@@ -511,34 +599,18 @@ export default function CourseBuilderPage() {
     }
   };
 
-  // ── Inline edit ────────────────────────────────────────────────────────────
-  const startEdit = (lesson: Lesson) => {
-    setEditingLessonId(lesson.id);
-    setEditState({
-      title: lesson.title,
-      description: lesson.description ?? '',
-      videoUrl: lesson.videoUrl ?? '',
-      embedCode: lesson.embedCode ?? '',
-    });
-  };
-
-  const handleSaveEdit = async () => {
-    if (!editState.title.trim()) { toast.error('Title is required'); return; }
-    setIsSavingEdit(true);
+  // ── Reorder lessons ────────────────────────────────────────────────────────
+  const handleReorder = async (index: number, direction: 'up' | 'down') => {
+    const otherIndex = direction === 'up' ? index - 1 : index + 1;
+    const updated = lessons.map((l) => ({ id: l.id, order: l.order }));
+    const tmp = updated[index].order;
+    updated[index].order = updated[otherIndex].order;
+    updated[otherIndex].order = tmp;
     try {
-      await apiPut(`/api/lessons/${editingLessonId}`, {
-        title: editState.title.trim(),
-        description: editState.description.trim() || undefined,
-        videoUrl: editState.videoUrl.trim() || undefined,
-        embedCode: editState.embedCode.trim() || undefined,
-      });
-      toast.success('Lesson updated');
-      setEditingLessonId(null);
+      await apiPatch(`/api/lessons/course/${courseId}/reorder`, { lessonOrders: updated });
       refetch();
     } catch {
-      toast.error('Failed to update lesson');
-    } finally {
-      setIsSavingEdit(false);
+      toast.error('Failed to reorder lessons');
     }
   };
 
@@ -731,30 +803,18 @@ export default function CourseBuilderPage() {
                 lesson={lesson}
                 courseId={courseId}
                 index={idx}
-                isEditing={editingLessonId === lesson.id}
-                editState={editState}
-                isSavingEdit={isSavingEdit}
-                onEditChange={(field, value) =>
-                  setEditState((prev) => ({ ...prev, [field]: value }))
-                }
-                onStartEdit={() => startEdit(lesson)}
-                onCancelEdit={() => setEditingLessonId(null)}
-                onSaveEdit={handleSaveEdit}
+                isFirst={idx === 0}
+                isLast={idx === lessons.length - 1}
+                onMoveUp={() => handleReorder(idx, 'up')}
+                onMoveDown={() => handleReorder(idx, 'down')}
                 onDeleteLesson={() => setDeleteLessonTarget(lesson)}
-                expandedResources={expandedResources === lesson.id}
-                expandedH5p={expandedH5p === lesson.id}
-                onToggleResources={() =>
-                  setExpandedResources(expandedResources === lesson.id ? null : lesson.id)
-                }
-                onToggleH5p={() =>
-                  setExpandedH5p(expandedH5p === lesson.id ? null : lesson.id)
-                }
-                uploadingResourceId={uploadingResourceId}
-                onUploadResource={handleResourceUpload}
                 onDeleteResource={(id, name) => setDeleteResourceTarget({ id, name })}
-                uploadingH5pId={uploadingH5pId}
+                onUploadResource={handleResourceUpload}
+                uploadingResourceId={uploadingResourceId}
                 onUploadH5p={handleH5pUpload}
+                uploadingH5pId={uploadingH5pId}
                 onDeleteH5p={() => setH5pDeleteTarget(lesson)}
+                onRefetch={refetch}
               />
             ))
           )}
@@ -785,28 +845,6 @@ export default function CourseBuilderPage() {
                 onChange={(e) => setAddDescription(e.target.value)}
                 placeholder="Brief lesson overview"
                 className="resize-none min-h-[64px]"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide block mb-1">
-                Video URL
-              </label>
-              <Input
-                value={addVideoUrl}
-                onChange={(e) => setAddVideoUrl(e.target.value)}
-                placeholder="https://..."
-                className="h-9"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide block mb-1">
-                Embed code
-              </label>
-              <Textarea
-                value={addEmbedCode}
-                onChange={(e) => setAddEmbedCode(e.target.value)}
-                placeholder="Paste iframe embed code here"
-                className="resize-none min-h-[64px] font-mono text-xs"
               />
             </div>
             <button
