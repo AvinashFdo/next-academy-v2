@@ -179,3 +179,57 @@ export const checkEnrollment = async (userId: string, courseId: string) => {
 
   return { isEnrolled: !!enrollment, enrollment };
 };
+
+// ─── Learner dashboard stats ───────────────────────────────────────────────────
+
+export const getLearnerDashboardStats = async (userId: string) => {
+  const enrollments = await prisma.enrollment.findMany({
+    where: { userId },
+    include: {
+      course: {
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+          thumbnail: true,
+          category: true,
+          duration: true,
+          instructor: true,
+        },
+      },
+    },
+    orderBy: { enrolledAt: 'desc' },
+  });
+
+  const totalEnrolled = enrollments.length;
+  const completedCourses = enrollments.filter((e) => e.progress >= 100).length;
+  const averageProgress =
+    totalEnrolled > 0
+      ? Math.round(
+          enrollments.reduce((sum, e) => sum + e.progress, 0) / totalEnrolled
+        )
+      : 0;
+
+  const recentQuizAttempts = await prisma.quizAttempt.findMany({
+    where: { userId, submittedAt: { not: null } },
+    orderBy: { submittedAt: 'desc' },
+    take: 5,
+    include: {
+      quiz: {
+        select: {
+          title: true,
+          lesson: { select: { title: true } },
+        },
+      },
+    },
+  });
+
+  return {
+    totalEnrolled,
+    completedCourses,
+    averageProgress,
+    certificateCount: completedCourses,
+    enrollments,
+    recentQuizAttempts,
+  };
+};

@@ -123,3 +123,16 @@ export const checkEnrollment = async (
     next(error);
   }
 };
+
+export const getDashboardStats = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const stats = await enrollmentService.getLearnerDashboardStats(req.user!.id);
+    res.status(200).json(stats);
+  } catch (error) {
+    next(error);
+  }
+};

@@ -6,6 +6,7 @@ import {
   enrollInCourse,
   getMyEnrollments,
   checkEnrollment,
+  getDashboardStats,
 } from '../controllers/enrollment.controller';
 import { authenticate, authorizeRoles } from '../middlewares/auth.middleware';
 
@@ -34,6 +35,7 @@ router.delete(
 // Learner routes
 router.post('/', authenticate, authorizeRoles('LEARNER'), enrollInCourse);
 router.get('/me', authenticate, authorizeRoles('LEARNER'), getMyEnrollments);
+router.get('/me/stats', authenticate, authorizeRoles('LEARNER'), getDashboardStats);
 router.get(
   '/check/:courseId',
   authenticate,
