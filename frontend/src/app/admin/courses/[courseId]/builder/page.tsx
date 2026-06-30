@@ -130,34 +130,39 @@ function LessonCard({
   const [isOpen, setIsOpen] = useState(false);
 
   // Edit form state - seeded from lesson, re-synced on lesson data change
-  const [editTitle, setEditTitle] = useState(lesson.title);
-  const [editDescription, setEditDescription] = useState(lesson.description ?? '');
-  const [editVideoUrl, setEditVideoUrl] = useState(lesson.videoUrl ?? '');
-  const [editEmbedCode, setEditEmbedCode] = useState(lesson.embedCode ?? '');
+  const [editForm, setEditForm] = useState({
+    title: lesson.title,
+    description: lesson.description ?? '',
+    videoUrl: lesson.videoUrl ?? '',
+    embedCode: lesson.embedCode ?? '',
+  });
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    setEditTitle(lesson.title);
-    setEditDescription(lesson.description ?? '');
-    setEditVideoUrl(lesson.videoUrl ?? '');
-    setEditEmbedCode(lesson.embedCode ?? '');
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setEditForm({
+      title: lesson.title,
+      description: lesson.description ?? '',
+      videoUrl: lesson.videoUrl ?? '',
+      embedCode: lesson.embedCode ?? '',
+    });
   }, [lesson.id, lesson.title, lesson.description, lesson.videoUrl, lesson.embedCode]);
 
   const isDirty =
-    editTitle !== lesson.title ||
-    editDescription !== (lesson.description ?? '') ||
-    editVideoUrl !== (lesson.videoUrl ?? '') ||
-    editEmbedCode !== (lesson.embedCode ?? '');
+    editForm.title !== lesson.title ||
+    editForm.description !== (lesson.description ?? '') ||
+    editForm.videoUrl !== (lesson.videoUrl ?? '') ||
+    editForm.embedCode !== (lesson.embedCode ?? '');
 
   const handleSave = async () => {
-    if (!editTitle.trim()) { toast.error('Title is required'); return; }
+    if (!editForm.title.trim()) { toast.error('Title is required'); return; }
     setIsSaving(true);
     try {
       await apiPut(`/api/lessons/${lesson.id}`, {
-        title: editTitle.trim(),
-        description: editDescription.trim() || undefined,
-        videoUrl: editVideoUrl.trim() || undefined,
-        embedCode: editEmbedCode.trim() || undefined,
+        title: editForm.title.trim(),
+        description: editForm.description.trim() || undefined,
+        videoUrl: editForm.videoUrl.trim() || undefined,
+        embedCode: editForm.embedCode.trim() || undefined,
       });
       toast.success('Lesson updated');
       onRefetch();
@@ -289,8 +294,8 @@ function LessonCard({
                       Title
                     </label>
                     <Input
-                      value={editTitle}
-                      onChange={(e) => setEditTitle(e.target.value)}
+                      value={editForm.title}
+                      onChange={(e) => setEditForm((f) => ({ ...f, title: e.target.value }))}
                       className="h-9"
                     />
                   </div>
@@ -299,8 +304,8 @@ function LessonCard({
                       Description
                     </label>
                     <Textarea
-                      value={editDescription}
-                      onChange={(e) => setEditDescription(e.target.value)}
+                      value={editForm.description}
+                      onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))}
                       placeholder="Brief lesson overview"
                       className="resize-none min-h-[60px]"
                     />
@@ -310,8 +315,8 @@ function LessonCard({
                       Video URL (optional)
                     </label>
                     <Input
-                      value={editVideoUrl}
-                      onChange={(e) => setEditVideoUrl(e.target.value)}
+                      value={editForm.videoUrl}
+                      onChange={(e) => setEditForm((f) => ({ ...f, videoUrl: e.target.value }))}
                       placeholder="https://..."
                       className="h-9"
                     />
@@ -321,8 +326,8 @@ function LessonCard({
                       Embed code (optional)
                     </label>
                     <Textarea
-                      value={editEmbedCode}
-                      onChange={(e) => setEditEmbedCode(e.target.value)}
+                      value={editForm.embedCode}
+                      onChange={(e) => setEditForm((f) => ({ ...f, embedCode: e.target.value }))}
                       placeholder="Paste iframe embed code here"
                       className="resize-none min-h-[60px] font-mono text-xs"
                     />
@@ -561,20 +566,26 @@ export default function CourseBuilderPage() {
   // Fetch course + lessons
   useEffect(() => {
     let active = true;
-    setIsLoading(true);
-    setError(null);
 
-    Promise.all([
-      apiGet<{ course: Course }>(`/api/courses/admin/${courseId}`),
-      apiGet<{ lessons: Lesson[] }>(`/api/lessons/course/${courseId}`),
-    ])
-      .then(([courseRes, lessonsRes]) => {
+    const load = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const [courseRes, lessonsRes] = await Promise.all([
+          apiGet<{ course: Course }>(`/api/courses/admin/${courseId}`),
+          apiGet<{ lessons: Lesson[] }>(`/api/lessons/course/${courseId}`),
+        ]);
         if (!active) return;
         setCourse(courseRes.data.course);
         setLessons(lessonsRes.data.lessons);
-      })
-      .catch(() => { if (active) setError('Failed to load builder. Please try again.'); })
-      .finally(() => { if (active) setIsLoading(false); });
+      } catch {
+        if (active) setError('Failed to load builder. Please try again.');
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    };
+
+    load();
 
     return () => { active = false; };
   }, [courseId, fetchKey]);

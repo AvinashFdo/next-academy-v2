@@ -131,24 +131,30 @@ export default function AdminUsersPage() {
 
   useEffect(() => {
     let active = true;
-    setIsLoading(true);
-    setError(null);
 
-    const params = new URLSearchParams();
-    if (debouncedSearch) params.set('search', debouncedSearch);
-    if (roleFilter) params.set('role', roleFilter);
-    if (statusFilter) params.set('status', statusFilter);
-    params.set('page', String(page));
+    const load = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const params = new URLSearchParams();
+        if (debouncedSearch) params.set('search', debouncedSearch);
+        if (roleFilter) params.set('role', roleFilter);
+        if (statusFilter) params.set('status', statusFilter);
+        params.set('page', String(page));
 
-    apiGet<UsersResponse>(`/api/users?${params}`)
-      .then((res) => {
+        const res = await apiGet<UsersResponse>(`/api/users?${params}`);
         if (!active) return;
         setUsers(res.data.users);
         setTotal(res.data.total);
         setTotalPages(res.data.totalPages);
-      })
-      .catch(() => { if (active) setError('Failed to load users.'); })
-      .finally(() => { if (active) setIsLoading(false); });
+      } catch {
+        if (active) setError('Failed to load users.');
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    };
+
+    load();
 
     return () => { active = false; };
   }, [debouncedSearch, roleFilter, statusFilter, page, fetchKey]);
@@ -177,8 +183,8 @@ export default function AdminUsersPage() {
       setAddOpen(false);
       resetAddForm();
       setFetchKey((k) => k + 1);
-    } catch (err: any) {
-      toast.error(err.response?.data?.error ?? 'Failed to create user');
+    } catch (err: unknown) {
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to create user');
     } finally {
       setIsAdding(false);
     }
@@ -210,8 +216,8 @@ export default function AdminUsersPage() {
       setEditOpen(false);
       setEditUser(null);
       setFetchKey((k) => k + 1);
-    } catch (err: any) {
-      toast.error(err.response?.data?.error ?? 'Failed to update user');
+    } catch (err: unknown) {
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to update user');
     } finally {
       setIsSavingEdit(false);
     }
@@ -228,8 +234,8 @@ export default function AdminUsersPage() {
       toast.success(newStatus === 'ACTIVE' ? 'User activated' : 'User deactivated');
       setStatusTarget(null);
       setFetchKey((k) => k + 1);
-    } catch (err: any) {
-      toast.error(err.response?.data?.error ?? 'Failed to update status');
+    } catch (err: unknown) {
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to update status');
     } finally {
       setIsChangingStatus(false);
     }
@@ -589,7 +595,7 @@ export default function AdminUsersPage() {
           <DialogHeader>
             <DialogTitle>Edit user</DialogTitle>
             <DialogDescription>
-              Update this user's details and role.
+              Update this user&apos;s details and role.
             </DialogDescription>
           </DialogHeader>
           {editUser && (
@@ -636,7 +642,7 @@ export default function AdminUsersPage() {
                 </Select>
                 {editRole !== editUser.role && (
                   <p className="text-xs text-amber-600 mt-1.5">
-                    Changing this user's role will affect their access immediately.
+                    Changing this user&apos;s role will affect their access immediately.
                   </p>
                 )}
               </div>

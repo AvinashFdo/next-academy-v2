@@ -70,7 +70,8 @@ app.use((req: Request, res: Response) => {
 });
 
 // Global error handler
-app.use((error: Error | AppError, req: Request, res: Response, next: NextFunction) => {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+app.use((error: Error | AppError, req: Request, res: Response, _next: NextFunction) => {
   if (error instanceof AppError && error.isOperational) {
     return res.status(error.statusCode).json({ error: error.message });
   }

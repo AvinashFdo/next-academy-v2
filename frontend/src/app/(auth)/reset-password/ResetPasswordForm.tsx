@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion, AnimatePresence, type Variants } from 'framer-motion';
 import { Eye, EyeOff, XCircle, CheckCircle } from 'lucide-react';
@@ -74,11 +74,11 @@ export default function ResetPasswordForm({ token }: Props) {
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     formState: { errors },
   } = useForm<FormData>({ resolver: zodResolver(schema) });
 
-  const passwordValue = watch('password') || '';
+  const passwordValue = useWatch({ control, name: 'password' }) ?? '';
   const strength = getStrength(passwordValue);
 
   // State 1 — no token

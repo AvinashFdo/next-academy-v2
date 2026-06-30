@@ -1,5 +1,6 @@
 import prisma from '../utils/prisma';
 import { AppError } from '../utils/errors';
+import { Prisma } from '../generated/prisma';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -380,7 +381,7 @@ export const submitQuizAttempt = async (
       score,
       passed,
       submittedAt: new Date(),
-      answers: answers as any,
+      answers: answers as unknown as Prisma.InputJsonValue,
     },
   });
 };

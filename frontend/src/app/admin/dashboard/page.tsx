@@ -62,17 +62,25 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     let active = true;
-    setIsLoading(true);
-    setError(null);
-    apiGet<StatsResponse>('/api/courses/admin/stats')
-      .then((res) => {
+
+    const load = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const res = await apiGet<StatsResponse>('/api/courses/admin/stats');
         if (!active) return;
         const { totalCourses, publishedCourses, totalEnrollments, totalLearners, recentCourses } = res.data;
         setStats({ totalCourses, publishedCourses, totalEnrollments, totalLearners });
         setRecentCourses(recentCourses);
-      })
-      .catch(() => { if (active) setError('Failed to load dashboard data.'); })
-      .finally(() => { if (active) setIsLoading(false); });
+      } catch {
+        if (active) setError('Failed to load dashboard data.');
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    };
+
+    load();
+
     return () => { active = false; };
   }, [fetchKey]);
 

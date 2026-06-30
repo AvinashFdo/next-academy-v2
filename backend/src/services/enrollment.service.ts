@@ -1,6 +1,6 @@
 import prisma from '../utils/prisma';
 import { AppError } from '../utils/errors';
-import { PaymentStatus } from '../generated/prisma';
+import { Prisma, PaymentStatus } from '../generated/prisma';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -17,7 +17,7 @@ interface EnrollmentFilters {
 export const getAllEnrollments = async (filters: EnrollmentFilters = {}) => {
   const { search, courseId, paymentStatus, page = 1, limit = 20 } = filters;
 
-  const where: any = {};
+  const where: Prisma.EnrollmentWhereInput = {};
 
   if (courseId) where.courseId = courseId;
   if (paymentStatus) where.paymentStatus = paymentStatus;

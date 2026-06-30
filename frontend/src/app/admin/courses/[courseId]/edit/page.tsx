@@ -41,12 +41,22 @@ export default function EditCoursePage() {
 
   useEffect(() => {
     let active = true;
-    setIsLoading(true);
-    setError(null);
-    apiGet<{ course: CourseDetail }>(`/api/courses/admin/${courseId}`)
-      .then((res) => { if (active) setCourse(res.data.course); })
-      .catch(() => { if (active) setError('Failed to load course.'); })
-      .finally(() => { if (active) setIsLoading(false); });
+
+    const load = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const res = await apiGet<{ course: CourseDetail }>(`/api/courses/admin/${courseId}`);
+        if (active) setCourse(res.data.course);
+      } catch {
+        if (active) setError('Failed to load course.');
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    };
+
+    load();
+
     return () => { active = false; };
   }, [courseId, fetchKey]);
 

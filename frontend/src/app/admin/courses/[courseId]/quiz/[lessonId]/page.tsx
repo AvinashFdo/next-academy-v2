@@ -227,29 +227,31 @@ export default function AdminQuizBuilderPage() {
 
   useEffect(() => {
     let active = true;
-    setIsLoading(true);
-    setError(null);
 
-    const fetchLesson = apiGet<{ lesson: Lesson }>(`/api/lessons/${lessonId}`);
-    const fetchQuiz = apiGet<{ quiz: Quiz }>(
-      `/api/quizzes/lesson/${lessonId}/admin`
-    ).catch((err) => {
-      if (err.response?.status === 404) return null;
-      throw err;
-    });
+    const load = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const fetchLesson = apiGet<{ lesson: Lesson }>(`/api/lessons/${lessonId}`);
+        const fetchQuiz = apiGet<{ quiz: Quiz }>(
+          `/api/quizzes/lesson/${lessonId}/admin`
+        ).catch((err: { response?: { status?: number } }) => {
+          if (err.response?.status === 404) return null;
+          throw err;
+        });
 
-    Promise.all([fetchLesson, fetchQuiz])
-      .then(([lessonRes, quizRes]) => {
+        const [lessonRes, quizRes] = await Promise.all([fetchLesson, fetchQuiz]);
         if (!active) return;
         setLesson(lessonRes.data.lesson);
         setQuiz(quizRes ? quizRes.data.quiz : null);
-      })
-      .catch(() => {
+      } catch {
         if (active) setError('Failed to load quiz builder. Please try again.');
-      })
-      .finally(() => {
+      } finally {
         if (active) setIsLoading(false);
-      });
+      }
+    };
+
+    load();
 
     return () => {
       active = false;
@@ -273,8 +275,8 @@ export default function AdminQuizBuilderPage() {
       setCreatePassMark(70);
       setCreateTimeLimit('');
       setFetchKey((k) => k + 1);
-    } catch (err: any) {
-      toast.error(err.response?.data?.error ?? 'Failed to create quiz');
+    } catch (err: unknown) {
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to create quiz');
     } finally {
       setIsCreating(false);
     }
@@ -306,8 +308,8 @@ export default function AdminQuizBuilderPage() {
       toast.success('Quiz updated');
       setEditingField(null);
       setFetchKey((k) => k + 1);
-    } catch (err: any) {
-      toast.error(err.response?.data?.error ?? 'Failed to update quiz');
+    } catch (err: unknown) {
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to update quiz');
     } finally {
       setIsSavingSettings(false);
     }
@@ -320,8 +322,8 @@ export default function AdminQuizBuilderPage() {
       await apiDelete(`/api/quizzes/${quiz.id}`);
       toast.success('Quiz deleted');
       router.push(`/admin/courses/${courseId}/builder`);
-    } catch (err: any) {
-      toast.error(err.response?.data?.error ?? 'Failed to delete quiz');
+    } catch (err: unknown) {
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to delete quiz');
       setIsDeletingQuiz(false);
       setDeleteQuizOpen(false);
     }
@@ -334,8 +336,8 @@ export default function AdminQuizBuilderPage() {
     try {
       await apiPatch(`/api/quizzes/questions/${questionId}/move`, { direction });
       setFetchKey((k) => k + 1);
-    } catch (err: any) {
-      toast.error(err.response?.data?.error ?? 'Failed to move question');
+    } catch (err: unknown) {
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to move question');
     } finally {
       setMovingQuestionId(null);
     }
@@ -395,8 +397,8 @@ export default function AdminQuizBuilderPage() {
       toast.success('Question updated');
       setEditingQuestionId(null);
       setFetchKey((k) => k + 1);
-    } catch (err: any) {
-      toast.error(err.response?.data?.error ?? 'Failed to update question');
+    } catch (err: unknown) {
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to update question');
     } finally {
       setIsSavingQuestion(false);
     }
@@ -410,8 +412,8 @@ export default function AdminQuizBuilderPage() {
       toast.success('Question deleted');
       setDeleteQuestionTarget(null);
       setFetchKey((k) => k + 1);
-    } catch (err: any) {
-      toast.error(err.response?.data?.error ?? 'Failed to delete question');
+    } catch (err: unknown) {
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to delete question');
     } finally {
       setIsDeletingQuestion(false);
     }
@@ -437,8 +439,8 @@ export default function AdminQuizBuilderPage() {
       toast.success('Option updated');
       setEditingOptionId(null);
       setFetchKey((k) => k + 1);
-    } catch (err: any) {
-      toast.error(err.response?.data?.error ?? 'Failed to update option');
+    } catch (err: unknown) {
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to update option');
     } finally {
       setIsSavingOption(false);
     }
@@ -452,8 +454,8 @@ export default function AdminQuizBuilderPage() {
       toast.success('Option deleted');
       setDeleteOptionTarget(null);
       setFetchKey((k) => k + 1);
-    } catch (err: any) {
-      toast.error(err.response?.data?.error ?? 'Failed to delete option');
+    } catch (err: unknown) {
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to delete option');
     } finally {
       setIsDeletingOption(false);
     }
@@ -474,8 +476,8 @@ export default function AdminQuizBuilderPage() {
       setNewOptionText('');
       setNewOptionCorrect(false);
       setFetchKey((k) => k + 1);
-    } catch (err: any) {
-      toast.error(err.response?.data?.error ?? 'Failed to add option');
+    } catch (err: unknown) {
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to add option');
     } finally {
       setIsAddingOption(false);
     }
@@ -538,8 +540,8 @@ export default function AdminQuizBuilderPage() {
       toast.success('Question added');
       resetAddForm();
       setFetchKey((k) => k + 1);
-    } catch (err: any) {
-      toast.error(err.response?.data?.error ?? 'Failed to add question');
+    } catch (err: unknown) {
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to add question');
     } finally {
       setIsAddingQuestion(false);
     }

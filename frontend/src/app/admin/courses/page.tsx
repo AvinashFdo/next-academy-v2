@@ -90,24 +90,30 @@ export default function AdminCoursesPage() {
   // Fetch courses
   useEffect(() => {
     let active = true;
-    setIsLoading(true);
-    setError(null);
 
-    const params = new URLSearchParams();
-    if (debouncedSearch) params.set('search', debouncedSearch);
-    if (statusFilter) params.set('status', statusFilter);
-    if (typeFilter) params.set('type', typeFilter);
-    params.set('page', String(page));
+    const load = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const params = new URLSearchParams();
+        if (debouncedSearch) params.set('search', debouncedSearch);
+        if (statusFilter) params.set('status', statusFilter);
+        if (typeFilter) params.set('type', typeFilter);
+        params.set('page', String(page));
 
-    apiGet<CoursesResponse>(`/api/courses/admin?${params}`)
-      .then((res) => {
+        const res = await apiGet<CoursesResponse>(`/api/courses/admin?${params}`);
         if (!active) return;
         setCourses(res.data.courses);
         setTotal(res.data.total);
         setTotalPages(res.data.totalPages);
-      })
-      .catch(() => { if (active) setError('Failed to load courses.'); })
-      .finally(() => { if (active) setIsLoading(false); });
+      } catch {
+        if (active) setError('Failed to load courses.');
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    };
+
+    load();
 
     return () => { active = false; };
   }, [debouncedSearch, statusFilter, typeFilter, page, fetchKey]);

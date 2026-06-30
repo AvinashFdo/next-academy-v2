@@ -122,23 +122,29 @@ export default function AdminEnrollmentsPage() {
 
   useEffect(() => {
     let active = true;
-    setIsLoading(true);
-    setError(null);
 
-    const params = new URLSearchParams();
-    if (debouncedSearch) params.set('search', debouncedSearch);
-    if (paymentStatusFilter) params.set('paymentStatus', paymentStatusFilter);
-    params.set('page', String(page));
+    const load = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const params = new URLSearchParams();
+        if (debouncedSearch) params.set('search', debouncedSearch);
+        if (paymentStatusFilter) params.set('paymentStatus', paymentStatusFilter);
+        params.set('page', String(page));
 
-    apiGet<EnrollmentsResponse>(`/api/enrollments/admin?${params}`)
-      .then((res) => {
+        const res = await apiGet<EnrollmentsResponse>(`/api/enrollments/admin?${params}`);
         if (!active) return;
         setEnrollments(res.data.enrollments);
         setTotal(res.data.total);
         setTotalPages(res.data.totalPages);
-      })
-      .catch(() => { if (active) setError('Failed to load enrollments.'); })
-      .finally(() => { if (active) setIsLoading(false); });
+      } catch {
+        if (active) setError('Failed to load enrollments.');
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    };
+
+    load();
 
     return () => { active = false; };
   }, [debouncedSearch, paymentStatusFilter, page, fetchKey]);
@@ -178,8 +184,8 @@ export default function AdminEnrollmentsPage() {
       toast.success('Learner enrolled successfully');
       setEnrollOpen(false);
       setFetchKey((k) => k + 1);
-    } catch (err: any) {
-      toast.error(err.response?.data?.error ?? 'Failed to enroll learner');
+    } catch (err: unknown) {
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to enroll learner');
     } finally {
       setIsEnrolling(false);
     }
@@ -195,8 +201,8 @@ export default function AdminEnrollmentsPage() {
       toast.success('Enrollment removed');
       setDeleteTarget(null);
       setFetchKey((k) => k + 1);
-    } catch (err: any) {
-      toast.error(err.response?.data?.error ?? 'Failed to remove enrollment');
+    } catch (err: unknown) {
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to remove enrollment');
     } finally {
       setIsDeleting(false);
     }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { X, Plus, Upload, Loader2 } from 'lucide-react';
 import { courseSchema, CourseFormData } from '@/lib/validations';
@@ -49,9 +49,9 @@ export default function CourseForm({
     },
   });
 
-  const watchType = form.watch('type');
-  const watchShortDesc = form.watch('shortDescription') ?? '';
-  const outcomes = form.watch('learningOutcomes') ?? [];
+  const watchType = useWatch({ control: form.control, name: 'type' });
+  const watchShortDesc = useWatch({ control: form.control, name: 'shortDescription' }) ?? '';
+  const outcomes = useWatch({ control: form.control, name: 'learningOutcomes' }) ?? [];
 
   const [thumbnailFile, setThumbnailFile] = useState<File | undefined>();
   const [previewUrl, setPreviewUrl] = useState<string | undefined>(existingThumbnail);
