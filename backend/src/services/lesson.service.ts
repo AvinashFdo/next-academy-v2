@@ -132,7 +132,7 @@ export const deleteLesson = async (lessonId: string) => {
     const h5pFolder = path.join(
       __dirname,
       '../../uploads/h5p',
-      path.basename(path.dirname(lesson.h5pUrl))
+      extractH5pFolderName(lesson.h5pUrl)
     );
     if (fs.existsSync(h5pFolder)) {
       fs.rmSync(h5pFolder, { recursive: true, force: true });
@@ -163,6 +163,19 @@ export const reorderLessons = async (
   return getLessonsByCourse(courseId);
 };
 
+// ─── H5P helpers ─────────────────────────────────────────────────────────────
+
+// Extracts the folder name from either URL format:
+//   new: /uploads/h5p/folderName/
+//   old: /uploads/h5p/folderName/index.html
+function extractH5pFolderName(h5pUrl: string): string {
+  const trimmed = h5pUrl.endsWith('/')
+    ? h5pUrl.slice(0, -1)
+    : h5pUrl.substring(0, h5pUrl.lastIndexOf('/'));
+  const segments = trimmed.split('/');
+  return segments[segments.length - 1] || '';
+}
+
 // ─── H5P upload ───────────────────────────────────────────────────────────────
 
 const createSafeFolderName = (filename: string): string => {
@@ -185,7 +198,7 @@ export const uploadH5p = async (lessonId: string, file: Express.Multer.File) => 
     const existingFolder = path.join(
       __dirname,
       '../../uploads/h5p',
-      path.basename(path.dirname(lesson.h5pUrl))
+      extractH5pFolderName(lesson.h5pUrl)
     );
     if (fs.existsSync(existingFolder)) {
       fs.rmSync(existingFolder, { recursive: true, force: true });
@@ -215,7 +228,7 @@ export const uploadH5p = async (lessonId: string, file: Express.Multer.File) => 
     }
   }
 
-  const h5pUrl = `/uploads/h5p/${folderName}/index.html`;
+  const h5pUrl = `/uploads/h5p/${folderName}/`;
 
   return prisma.lesson.update({
     where: { id: lessonId },
@@ -231,7 +244,7 @@ export const deleteH5p = async (lessonId: string) => {
 
   if (!lesson.h5pUrl) throw new AppError('No H5P content found for this lesson', 404);
 
-  const folderName = path.basename(path.dirname(lesson.h5pUrl));
+  const folderName = extractH5pFolderName(lesson.h5pUrl);
   const h5pFolder = path.join(__dirname, '../../uploads/h5p', folderName);
 
   if (fs.existsSync(h5pFolder)) {

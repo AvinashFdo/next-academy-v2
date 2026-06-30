@@ -35,8 +35,9 @@ app.use(cors({
   credentials: true,
 }));
 
-// Only serve thumbnails as static — resources and H5P go through authenticated handlers
+// Only serve thumbnails and H5P as static — resources go through authenticated handlers
 app.use('/uploads/thumbnails', express.static(path.join(__dirname, '..', 'uploads', 'thumbnails')));
+app.use('/uploads/h5p', express.static(path.join(__dirname, '..', 'uploads', 'h5p')));
 
 // Body parsing
 app.use(express.json());
