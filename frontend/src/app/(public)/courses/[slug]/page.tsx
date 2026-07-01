@@ -95,7 +95,7 @@ export default async function CourseDetailPage(
 
       {/* ── Dark hero ── */}
       <div className="bg-[#0D0F1F]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12">
           {/* Breadcrumb */}
           <nav className="flex items-center gap-2 text-xs text-slate-400 mb-6 flex-wrap">
             <a href="/catalog" className="hover:text-slate-200 transition-colors">Courses</a>
@@ -161,7 +161,7 @@ export default async function CourseDetailPage(
       </div>
 
       {/* ── Body ── */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="grid lg:grid-cols-[1fr_340px] gap-8 items-start">
 
           {/* ── Left column — tabs ── */}
@@ -243,7 +243,7 @@ export default async function CourseDetailPage(
           </div>
 
           {/* ── Right column — sticky sidebar ── */}
-          <div className="lg:sticky lg:top-6">
+          <div className="lg:sticky lg:top-6 z-10">
             <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm overflow-hidden">
 
               {/* Thumbnail */}

@@ -155,7 +155,7 @@ function DashboardContent() {
             {isLoading ? (
               <div className="space-y-3">
                 {[1, 2, 3].map((i) => (
-                  <div key={i} className="bg-white rounded-xl border border-[#E2E8F0] p-4 animate-pulse">
+                  <div key={i} className="bg-white rounded-xl border border-[#E2E8F0] p-5 animate-pulse">
                     <div className="flex gap-3">
                       <div className="w-16 h-12 bg-slate-200 rounded-lg shrink-0" />
                       <div className="flex-1 space-y-2">
@@ -175,7 +175,7 @@ function DashboardContent() {
                   return (
                     <div
                       key={enrollment.id}
-                      className="bg-white rounded-xl border border-[#E2E8F0] p-4"
+                      className="bg-white rounded-xl border border-[#E2E8F0] p-5"
                     >
                       <div className="flex gap-3 items-start">
                         {/* Thumbnail */}
