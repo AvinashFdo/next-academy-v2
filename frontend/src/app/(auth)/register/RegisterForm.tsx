@@ -97,7 +97,7 @@ export default function RegisterForm() {
       {/* Header */}
       <motion.div variants={item} className="space-y-1">
         <h1 className="text-3xl font-bold tracking-tight text-brand-navy">Start learning today</h1>
-        <p className="text-sm text-slate-500">Create your free account</p>
+        <p className="text-sm text-slate-400">Create your free account</p>
       </motion.div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>

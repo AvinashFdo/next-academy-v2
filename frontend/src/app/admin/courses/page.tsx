@@ -143,7 +143,7 @@ export default function AdminCoursesPage() {
       {/* Header */}
       <div className="flex items-start justify-between mb-6 gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Courses</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-brand-navy">Courses</h1>
           <p className="text-sm text-slate-400 mt-0.5">Manage your course catalog</p>
         </div>
         <Link
@@ -163,7 +163,7 @@ export default function AdminCoursesPage() {
             placeholder="Search courses..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-8 text-sm"
+            className="pl-9 h-9 text-sm"
           />
         </div>
 
@@ -171,7 +171,7 @@ export default function AdminCoursesPage() {
           value={statusFilter || undefined}
           onValueChange={(v) => { setStatusFilter(!v || v === '__all' ? '' : v); setPage(1); }}
         >
-          <SelectTrigger className="h-8 min-w-36">
+          <SelectTrigger className="h-9 min-w-36">
             <SelectValue placeholder="All statuses" />
           </SelectTrigger>
           <SelectContent>
@@ -186,7 +186,7 @@ export default function AdminCoursesPage() {
           value={typeFilter || undefined}
           onValueChange={(v) => { setTypeFilter(!v || v === '__all' ? '' : v); setPage(1); }}
         >
-          <SelectTrigger className="h-8 min-w-28">
+          <SelectTrigger className="h-9 min-w-28">
             <SelectValue placeholder="All types" />
           </SelectTrigger>
           <SelectContent>

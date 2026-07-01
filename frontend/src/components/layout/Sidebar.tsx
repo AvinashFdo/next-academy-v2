@@ -36,7 +36,7 @@ const NAV_SECTIONS: { label: string; items: { label: string; href: string; icon:
     items: [{ label: 'Users', href: '/admin/users', icon: UserCog }],
   },
   {
-    label: 'Finance',
+    label: 'Credentials',
     items: [{ label: 'Certificates', href: '/admin/certificates', icon: Award }],
   },
 ];

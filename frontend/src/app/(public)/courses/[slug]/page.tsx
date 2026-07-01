@@ -74,7 +74,7 @@ const LEVEL_LABELS: Record<Course['level'], string> = {
 };
 
 const LEVEL_COLORS: Record<Course['level'], string> = {
-  BEGINNER: 'bg-emerald-100 text-emerald-700',
+  BEGINNER: 'bg-green-50 text-green-700',
   INTERMEDIATE: 'bg-amber-100 text-amber-700',
   ADVANCED: 'bg-rose-100 text-rose-700',
 };
@@ -180,7 +180,7 @@ export default async function CourseDetailPage(
                   {course.description && (
                     <div>
                       <h2 className="text-lg font-semibold text-[#0D0F1F] mb-4">About this course</h2>
-                      <div className="text-slate-600 leading-relaxed space-y-3 text-[15px]">
+                      <div className="text-slate-600 leading-relaxed space-y-3 text-base">
                         {course.description.split('\n').filter(Boolean).map((para, i) => (
                           <p key={i}>{para}</p>
                         ))}
@@ -193,8 +193,8 @@ export default async function CourseDetailPage(
                       <h2 className="text-lg font-semibold text-[#0D0F1F] mb-5">What you will learn</h2>
                       <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-3">
                         {course.learningOutcomes.map((outcome, i) => (
-                          <li key={i} className="flex items-start gap-2.5 text-[15px] text-slate-700">
-                            <CheckCircle2 className="h-4 w-4 text-emerald-500 mt-0.5 shrink-0" />
+                          <li key={i} className="flex items-start gap-2.5 text-base text-slate-600">
+                            <CheckCircle2 className="h-4 w-4 text-green-600 mt-0.5 shrink-0" />
                             <span>{outcome}</span>
                           </li>
                         ))}
@@ -224,7 +224,7 @@ export default async function CourseDetailPage(
                             {idx + 1}
                           </span>
                           <PlayCircle className="h-4 w-4 text-slate-300 shrink-0" />
-                          <span className="flex-1 text-[15px] text-slate-700 min-w-0 truncate">
+                          <span className="flex-1 text-base text-slate-600 min-w-0 truncate">
                             {lesson.title}
                           </span>
                           {lesson.quiz && (
@@ -265,7 +265,7 @@ export default async function CourseDetailPage(
                 {/* Price */}
                 <div>
                   {course.type === 'FREE' ? (
-                    <span className="text-2xl font-bold text-emerald-600">Free</span>
+                    <span className="text-2xl font-bold text-green-600">Free</span>
                   ) : (
                     <span className="text-2xl font-bold text-[#0D0F1F]">
                       ${course.price != null ? course.price.toFixed(2) : '--'}

@@ -88,8 +88,8 @@ export default function ResetPasswordForm({ token }: Props) {
         <motion.div variants={item} className="space-y-4">
           <XCircle className="h-12 w-12 text-red-500" />
           <div className="space-y-1">
-            <h1 className="text-2xl font-bold tracking-tight text-brand-navy">Invalid reset link</h1>
-            <p className="text-sm text-slate-500">
+            <h1 className="text-3xl font-bold tracking-tight text-brand-navy">Invalid reset link</h1>
+            <p className="text-sm text-slate-400">
               This reset link is invalid or has already been used.
             </p>
           </div>
@@ -137,8 +137,8 @@ export default function ResetPasswordForm({ token }: Props) {
           <div className="space-y-4">
             <CheckCircle className="h-12 w-12 text-green-500" />
             <div className="space-y-1">
-              <h1 className="text-2xl font-bold tracking-tight text-brand-navy">Password updated!</h1>
-              <p className="text-sm text-slate-500">Your password has been reset successfully.</p>
+              <h1 className="text-3xl font-bold tracking-tight text-brand-navy">Password updated!</h1>
+              <p className="text-sm text-slate-400">Your password has been reset successfully.</p>
             </div>
           </div>
           <Link
@@ -160,7 +160,7 @@ export default function ResetPasswordForm({ token }: Props) {
         >
           <motion.div variants={item} className="space-y-1">
             <h1 className="text-3xl font-bold tracking-tight text-brand-navy">Set new password</h1>
-            <p className="text-sm text-slate-500">Choose a strong password for your account</p>
+            <p className="text-sm text-slate-400">Choose a strong password for your account</p>
           </motion.div>
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>

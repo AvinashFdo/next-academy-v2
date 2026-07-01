@@ -96,7 +96,7 @@ function StartScreen({ quiz, latestAttempt, isStarting, onStart }: StartScreenPr
         {hasAttempt && (
           <div className={`rounded-xl px-4 py-3 mb-6 text-sm font-medium ${
             latestAttempt.passed
-              ? 'bg-emerald-50 text-emerald-700 border border-emerald-100'
+              ? 'bg-green-50 text-green-700 border border-green-100'
               : 'bg-red-50 text-red-600 border border-red-100'
           }`}>
             Last attempt: {Math.round(latestAttempt.score)}% - {latestAttempt.passed ? 'Passed' : 'Failed'}
@@ -383,7 +383,7 @@ function ResultScreen({ score, passed, passMark, courseId, onRetake }: ResultScr
     <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center px-4">
       <div className="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-8 text-center">
         {passed ? (
-          <CheckCircle className="h-14 w-14 text-emerald-500 mx-auto mb-4" />
+          <CheckCircle className="h-14 w-14 text-green-600 mx-auto mb-4" />
         ) : (
           <XCircle className="h-14 w-14 text-red-500 mx-auto mb-4" />
         )}
@@ -393,7 +393,7 @@ function ResultScreen({ score, passed, passMark, courseId, onRetake }: ResultScr
         </h2>
         <p className="text-sm text-[#94A3B8] mb-6">Pass mark: {passMark}%</p>
 
-        <div className={`text-5xl font-extrabold mb-8 ${passed ? 'text-emerald-600' : 'text-red-500'}`}>
+        <div className={`text-5xl font-extrabold mb-8 ${passed ? 'text-green-700' : 'text-red-500'}`}>
           {Math.round(score)}%
         </div>
 

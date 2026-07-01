@@ -22,7 +22,7 @@ export interface CourseCardProps {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const LEVEL_STYLES: Record<string, string> = {
-  BEGINNER:     'bg-emerald-50 text-emerald-700',
+  BEGINNER:     'bg-green-50 text-green-700',
   INTERMEDIATE: 'bg-amber-50 text-amber-700',
   ADVANCED:     'bg-rose-50 text-rose-700',
 };
@@ -115,7 +115,7 @@ export default function CourseCard({
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs text-slate-400 truncate">{instructor}</span>
             {type === 'FREE' ? (
-              <span className="text-sm font-bold text-emerald-600 shrink-0">Free</span>
+              <span className="text-sm font-bold text-green-600 shrink-0">Free</span>
             ) : (
               <span className="text-sm font-bold text-[#0D0F1F] shrink-0">
                 ${price != null ? Math.round(price) : '--'}

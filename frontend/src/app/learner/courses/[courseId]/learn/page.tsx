@@ -229,12 +229,12 @@ function LearnPageContent() {
                   </p>
                 </div>
                 {activeLesson.isCompleted ? (
-                  <span className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-semibold">
+                  <span className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-green-50 text-green-700 text-xs font-semibold">
                     <CheckCircle className="h-3.5 w-3.5" />
                     Completed
                   </span>
                 ) : (
-                  <span className="shrink-0 inline-flex items-center px-3 py-1 rounded-full bg-slate-100 text-slate-500 text-xs font-semibold">
+                  <span className="shrink-0 inline-flex items-center px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold">
                     {progress}% complete
                   </span>
                 )}
@@ -242,7 +242,7 @@ function LearnPageContent() {
 
               {/* Video + description */}
               <div className="p-5">
-                <div className="rounded-2xl bg-slate-900 overflow-hidden">
+                <div className="rounded-2xl bg-[#0D0F1F] overflow-hidden">
                   <div className="aspect-video relative">
                     {activeLesson.embedCode ? (
                       <div
@@ -281,7 +281,7 @@ function LearnPageContent() {
                 </div>
 
                 {activeLesson.description && (
-                  <div className="mt-4 text-[15px] text-slate-600 leading-relaxed space-y-2">
+                  <div className="mt-4 text-base text-slate-600 leading-relaxed space-y-2">
                     {activeLesson.description
                       .split('\n')
                       .filter(Boolean)
@@ -323,7 +323,7 @@ function LearnPageContent() {
                       <button
                         onClick={() => handleDownload(resource)}
                         disabled={downloading === resource.id}
-                        className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0D0F1F] text-white text-xs font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50"
+                        className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] transition-colors disabled:opacity-50"
                       >
                         {downloading === resource.id ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -338,7 +338,7 @@ function LearnPageContent() {
               ) : (
                 <div className="flex flex-col items-center justify-center py-8 border-2 border-dashed border-[#E2E8F0] rounded-xl">
                   <p className="text-sm text-slate-400">No resources available</p>
-                  <p className="text-xs text-slate-300 mt-1">Resources will appear here when added</p>
+                  <p className="text-xs text-slate-400 mt-1">Resources will appear here when added</p>
                 </div>
               )}
             </div>
@@ -379,7 +379,7 @@ function LearnPageContent() {
                         Pass mark: {activeLesson.quiz.passMark}%
                       </span>
                       {quizPassed ? (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-semibold">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-green-50 text-green-700 text-xs font-semibold">
                           Passed
                         </span>
                       ) : (
@@ -409,7 +409,7 @@ function LearnPageContent() {
               <h2 className="text-base font-semibold text-[#0D0F1F] mb-4">Course Progress</h2>
 
               <div className="flex items-center justify-between mb-1.5">
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-slate-400">
                   {completedCount} of {totalLessons} lessons completed
                 </span>
                 <span className="text-sm font-bold text-[#2563EB]">{progress}%</span>
@@ -424,7 +424,7 @@ function LearnPageContent() {
               <button
                 onClick={handleComplete}
                 disabled={activeLesson.isCompleted || !canComplete || isCompleting}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0D0F1F] text-white text-sm font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#1D4ED8] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isCompleting && <Loader2 className="h-4 w-4 animate-spin" />}
                 {activeLesson.isCompleted
@@ -443,9 +443,9 @@ function LearnPageContent() {
                 </div>
               )}
 
-              <div className="mt-3 flex items-start gap-2 px-3 py-2.5 rounded-lg bg-slate-50">
-                <Clock className="h-4 w-4 text-slate-400 shrink-0 mt-0.5" />
-                <p className="text-xs text-slate-500">
+              <div className="mt-3 flex items-start gap-2 px-3 py-2.5 rounded-lg bg-blue-50">
+                <Clock className="h-4 w-4 text-[#2563EB] shrink-0 mt-0.5" />
+                <p className="text-xs text-blue-700">
                   Complete this lesson to unlock the next lesson.
                 </p>
               </div>
@@ -469,9 +469,9 @@ function LearnPageContent() {
                       className={[
                         'w-full text-left px-4 py-3 rounded-xl flex items-start gap-3 transition-colors mb-1 last:mb-0',
                         isActive
-                          ? 'bg-slate-50 border border-slate-900'
+                          ? 'bg-blue-50 border-l-2 border-[#2563EB]'
                           : lesson.isCompleted
-                          ? 'bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 cursor-pointer'
+                          ? 'bg-green-50 border border-green-200 hover:bg-green-100 cursor-pointer'
                           : !isClickable
                           ? 'opacity-60 cursor-not-allowed bg-slate-50/50 border border-transparent'
                           : 'bg-white border border-transparent hover:bg-slate-50 cursor-pointer',
@@ -484,7 +484,7 @@ function LearnPageContent() {
                             isActive
                               ? 'text-[#0D0F1F]'
                               : lesson.isCompleted
-                              ? 'text-emerald-800'
+                              ? 'text-green-800'
                               : !isClickable
                               ? 'text-slate-400'
                               : 'text-[#334155]',
@@ -500,9 +500,9 @@ function LearnPageContent() {
                         className={[
                           'shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold mt-0.5 whitespace-nowrap',
                           isActive
-                            ? 'bg-slate-900 text-white'
+                            ? 'bg-[#2563EB] text-white'
                             : lesson.isCompleted
-                            ? 'bg-emerald-100 text-emerald-700'
+                            ? 'bg-green-50 text-green-700'
                             : !isClickable
                             ? 'bg-slate-100 text-slate-400'
                             : 'bg-blue-50 text-blue-600',

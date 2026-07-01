@@ -77,7 +77,7 @@ export default function LoginForm() {
       {/* Header */}
       <motion.div variants={item} className="space-y-1">
         <h1 className="text-3xl font-bold tracking-tight text-brand-navy">Welcome back</h1>
-        <p className="text-sm text-slate-500">Sign in to continue learning</p>
+        <p className="text-sm text-slate-400">Sign in to continue learning</p>
       </motion.div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>

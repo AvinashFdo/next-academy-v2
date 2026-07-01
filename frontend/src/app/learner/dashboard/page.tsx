@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   BookOpen, CheckCircle, TrendingUp, Award,
@@ -217,12 +218,12 @@ function DashboardContent() {
                         </div>
 
                         {/* Continue button */}
-                        <a
+                        <Link
                           href={`/learner/courses/${enrollment.courseId}/learn`}
                           className="shrink-0 px-3 py-1.5 text-xs font-semibold text-white bg-[#2563EB] rounded-lg hover:bg-[#1D4ED8] transition-colors"
                         >
                           Continue
-                        </a>
+                        </Link>
                       </div>
                     </div>
                   );
@@ -275,12 +276,12 @@ function DashboardContent() {
                         </p>
                       </div>
                       <div className="shrink-0 text-right">
-                        <p className={`text-sm font-bold tabular-nums ${attempt.passed ? 'text-emerald-600' : 'text-red-500'}`}>
+                        <p className={`text-sm font-bold tabular-nums ${attempt.passed ? 'text-green-700' : 'text-red-500'}`}>
                           {Math.round(attempt.score)}%
                         </p>
                         <span className={`inline-flex px-1.5 py-0.5 rounded text-[10px] font-semibold ${
                           attempt.passed
-                            ? 'bg-emerald-50 text-emerald-700'
+                            ? 'bg-green-50 text-green-700'
                             : 'bg-red-50 text-red-600'
                         }`}>
                           {attempt.passed ? 'Pass' : 'Fail'}

@@ -83,8 +83,8 @@ export default function ForgotPasswordForm() {
             <div className="space-y-4">
               <CheckCircle className="h-12 w-12 text-green-500" />
               <div className="space-y-1">
-                <h1 className="text-2xl font-bold tracking-tight text-brand-navy">Check your email</h1>
-                <p className="text-sm text-slate-500">
+                <h1 className="text-3xl font-bold tracking-tight text-brand-navy">Check your email</h1>
+                <p className="text-sm text-slate-400">
                   We sent a reset link to{' '}
                   <span className="font-semibold text-slate-700">{sentEmail}</span>
                 </p>
@@ -123,8 +123,8 @@ export default function ForgotPasswordForm() {
           >
             {/* Form state */}
             <motion.div variants={item} className="space-y-1">
-              <h1 className="text-2xl font-bold tracking-tight text-brand-navy">Forgot your password?</h1>
-              <p className="text-sm text-slate-500">
+              <h1 className="text-3xl font-bold tracking-tight text-brand-navy">Forgot your password?</h1>
+              <p className="text-sm text-slate-400">
                 Enter your email and we&apos;ll send you a reset link
               </p>
             </motion.div>

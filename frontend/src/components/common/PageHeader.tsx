@@ -18,7 +18,7 @@ export default function PageHeader({
       <div>
         <h1 className="text-2xl font-bold text-[#0D0F1F] tracking-tight">{title}</h1>
         {description && (
-          <p className="mt-1 text-sm text-[#475569]">{description}</p>
+          <p className="mt-1 text-sm text-slate-400">{description}</p>
         )}
       </div>
       {action && <div className="shrink-0">{action}</div>}

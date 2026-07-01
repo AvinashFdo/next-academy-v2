@@ -56,7 +56,7 @@ const PAYMENT_STYLES: Record<string, string> = {
   PENDING:  'bg-amber-50 text-amber-700',
   PAID:     'bg-green-50 text-green-700',
   FAILED:   'bg-red-50 text-red-700',
-  REFUNDED: 'bg-purple-50 text-purple-700',
+  REFUNDED: 'bg-slate-100 text-slate-600',
 };
 
 const TYPE_STYLES: Record<string, string> = {
@@ -219,7 +219,7 @@ export default function AdminEnrollmentsPage() {
       {/* Header */}
       <div className="flex items-start justify-between mb-6 gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Enrollments</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-brand-navy">Enrollments</h1>
           <p className="text-sm text-slate-400 mt-0.5">
             View and manage all course enrollments
           </p>

@@ -50,7 +50,7 @@ export default function CreateCoursePage() {
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Create new course</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-brand-navy">Create new course</h1>
           <p className="text-sm text-slate-400 mt-0.5">Fill in the details to publish a new course</p>
         </div>
       </div>

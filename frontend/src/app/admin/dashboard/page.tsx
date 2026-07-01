@@ -97,7 +97,7 @@ export default function AdminDashboardPage() {
       {/* Page header */}
       <div className="flex items-start justify-between mb-8 gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Dashboard</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-brand-navy">Dashboard</h1>
           <p className="text-sm text-slate-400 mt-0.5">{today}</p>
         </div>
         <Link
@@ -122,7 +122,7 @@ export default function AdminDashboardPage() {
         {/* Recent courses */}
         <div className="lg:col-span-2 bg-white rounded-xl border border-[#E2E8F0] overflow-hidden">
           <div className="flex items-center justify-between px-6 py-4 border-b border-[#F1F5F9]">
-            <h2 className="text-sm font-semibold text-brand-navy">Recent courses</h2>
+            <h2 className="text-base font-semibold text-brand-navy">Recent courses</h2>
             <Link href="/admin/courses" className="text-xs font-medium text-brand-blue hover:underline">
               View all
             </Link>
@@ -172,7 +172,7 @@ export default function AdminDashboardPage() {
 
         {/* Quick actions */}
         <div className="bg-white rounded-xl border border-[#E2E8F0] p-6 h-fit">
-          <h2 className="text-sm font-semibold text-brand-navy mb-4">Quick actions</h2>
+          <h2 className="text-base font-semibold text-brand-navy mb-4">Quick actions</h2>
           <div className="space-y-3">
             <Link
               href="/admin/courses/create"

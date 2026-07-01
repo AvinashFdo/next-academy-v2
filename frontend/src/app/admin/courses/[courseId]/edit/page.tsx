@@ -112,7 +112,7 @@ export default function EditCoursePage() {
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div className="min-w-0">
-            <h1 className="text-2xl font-bold text-brand-navy">Edit course</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-brand-navy">Edit course</h1>
             <p className="text-sm text-slate-400 mt-0.5 truncate">{course.title}</p>
           </div>
         </div>

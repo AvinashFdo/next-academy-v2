@@ -252,7 +252,7 @@ export default function AdminUsersPage() {
       {/* Header */}
       <div className="flex items-start justify-between mb-6 gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Users</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-brand-navy">Users</h1>
           <p className="text-sm text-slate-400 mt-0.5">
             Manage learners, admins, and finance accounts
           </p>
