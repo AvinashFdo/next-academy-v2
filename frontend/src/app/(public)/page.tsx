@@ -41,12 +41,6 @@ export default function HomePage() {
                 >
                   Browse courses
                 </Link>
-                <Link
-                  href="#how-it-works"
-                  className="inline-flex items-center justify-center border border-slate-200 text-brand-navy font-semibold px-6 py-3 rounded-lg hover:bg-slate-50 transition-colors duration-150 text-sm"
-                >
-                  How it works
-                </Link>
               </div>
 
               {/* Social proof row */}

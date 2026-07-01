@@ -305,10 +305,7 @@ export default function CatalogClient({ initialParams }: { initialParams: Initia
 
       {/* Pagination */}
       {!isLoading && !error && totalPages > 1 && (
-        <div className="flex items-center justify-between mt-8 pt-4 border-t border-[#F1F5F9]">
-          <span className="text-xs text-slate-400">
-            Showing {from} to {to} of {total} courses
-          </span>
+        <div className="flex items-center justify-end mt-8 pt-4 border-t border-[#F1F5F9]">
           <div className="flex gap-2">
             <button
               onClick={() => setPage((p) => Math.max(1, p - 1))}

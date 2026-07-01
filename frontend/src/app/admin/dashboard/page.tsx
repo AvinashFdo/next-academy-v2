@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { BookOpen, CheckCircle, Users, GraduationCap, PlusCircle, UserCog } from 'lucide-react';
-import StatsCard from '@/components/admin/StatsCard';
+import StatsCard from '@/components/common/StatsCard';
 import ErrorMessage from '@/components/common/ErrorMessage';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiGet } from '@/lib/api';

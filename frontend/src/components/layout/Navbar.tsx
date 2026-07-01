@@ -16,7 +16,6 @@ import {
 
 const NAV_LINKS = [
   { label: 'Courses', href: '/catalog' },
-  { label: 'About', href: '/about' },
 ];
 
 export default function Navbar() {

@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import RequireAuth from '@/components/auth/RequireAuth';
 import PageHeader from '@/components/common/PageHeader';
-import StatsCard from '@/components/admin/StatsCard';
+import StatsCard from '@/components/common/StatsCard';
 import EmptyState from '@/components/common/EmptyState';
 import { apiGet } from '@/lib/api';
 import { getImageUrl } from '@/lib/utils';
