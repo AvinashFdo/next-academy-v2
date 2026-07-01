@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { getUser, getToken } from '@/lib/auth';
@@ -94,12 +95,12 @@ export default function EnrollButton({ courseId, courseSlug, courseType, price }
 
   if (state === 'enrolled') {
     return (
-      <a
+      <Link
         href={`/learner/courses/${courseId}/learn`}
-        className="w-full flex items-center justify-center px-6 py-3.5 rounded-xl border-2 border-[#2563EB] text-[#2563EB] font-semibold text-sm hover:bg-brand-blue-light transition-colors"
+        className="w-full flex items-center justify-center px-6 py-3.5 rounded-xl border border-[#2563EB] text-[#2563EB] font-semibold text-sm hover:bg-brand-blue-light transition-colors"
       >
         Continue learning
-      </a>
+      </Link>
     );
   }
 

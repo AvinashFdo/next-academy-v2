@@ -241,14 +241,14 @@ export default function AdminEnrollmentsPage() {
             placeholder="Search by learner or course..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-8 text-sm"
+            className="pl-9 h-9 text-sm"
           />
         </div>
         <Select
           value={paymentStatusFilter || undefined}
           onValueChange={(v) => { setPaymentStatusFilter(!v || v === '__all' ? '' : v); setPage(1); }}
         >
-          <SelectTrigger className="h-8 min-w-40">
+          <SelectTrigger className="h-9 min-w-40">
             <SelectValue placeholder="All statuses" />
           </SelectTrigger>
           <SelectContent>
@@ -341,7 +341,7 @@ export default function AdminEnrollmentsPage() {
                         {enrollment.course.title}
                       </p>
                       <span
-                        className={`shrink-0 text-xs font-medium px-1.5 py-0.5 rounded-full ${TYPE_STYLES[enrollment.course.type] ?? 'bg-slate-100 text-slate-600'}`}
+                        className={`shrink-0 text-xs font-medium px-2.5 py-0.5 rounded-full ${TYPE_STYLES[enrollment.course.type] ?? 'bg-slate-100 text-slate-600'}`}
                       >
                         {capFirst(enrollment.course.type)}
                       </span>
@@ -350,7 +350,7 @@ export default function AdminEnrollmentsPage() {
                     {/* Payment status */}
                     <div className="w-20 flex">
                       <span
-                        className={`text-xs font-medium px-2 py-0.5 rounded-full ${PAYMENT_STYLES[enrollment.paymentStatus] ?? 'bg-slate-100 text-slate-600'}`}
+                        className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${PAYMENT_STYLES[enrollment.paymentStatus] ?? 'bg-slate-100 text-slate-600'}`}
                       >
                         {capFirst(enrollment.paymentStatus)}
                       </span>

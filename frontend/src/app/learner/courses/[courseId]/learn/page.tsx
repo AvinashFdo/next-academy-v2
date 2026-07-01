@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import RequireAuth from '@/components/auth/RequireAuth';
 import H5PPlayer from '@/components/course/H5PPlayer';
+import EmptyState from '@/components/common/EmptyState';
 import { apiGet, apiPatch } from '@/lib/api';
 import api from '@/lib/api';
 
@@ -336,10 +337,11 @@ function LearnPageContent() {
                   ))}
                 </div>
               ) : (
-                <div className="flex flex-col items-center justify-center py-8 border-2 border-dashed border-[#E2E8F0] rounded-xl">
-                  <p className="text-sm text-slate-400">No resources available</p>
-                  <p className="text-xs text-slate-400 mt-1">Resources will appear here when added</p>
-                </div>
+                <EmptyState
+                  title="No resources available"
+                  description="Resources will appear here when added"
+                  className="py-8"
+                />
               )}
             </div>
 
@@ -353,7 +355,7 @@ function LearnPageContent() {
                       Complete the interactive activity below
                     </p>
                   </div>
-                  <span className="shrink-0 inline-flex items-center px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 text-xs font-bold">
+                  <span className="shrink-0 inline-flex items-center px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">
                     H5P
                   </span>
                 </div>

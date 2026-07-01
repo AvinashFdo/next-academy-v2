@@ -279,7 +279,7 @@ function DashboardContent() {
                         <p className={`text-sm font-bold tabular-nums ${attempt.passed ? 'text-green-700' : 'text-red-500'}`}>
                           {Math.round(attempt.score)}%
                         </p>
-                        <span className={`inline-flex px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                        <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                           attempt.passed
                             ? 'bg-green-50 text-green-700'
                             : 'bg-red-50 text-red-600'

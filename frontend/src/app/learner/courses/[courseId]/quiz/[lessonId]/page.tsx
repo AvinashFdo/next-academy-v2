@@ -9,10 +9,7 @@ import {
 import { toast } from 'sonner';
 import RequireAuth from '@/components/auth/RequireAuth';
 import { apiGet, apiPost } from '@/lib/api';
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
+import ConfirmModal from '@/components/common/ConfirmModal';
 import { Input } from '@/components/ui/input';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -336,34 +333,15 @@ function QuizInProgress({ quiz, attemptId, startedAt, onComplete }: InProgressPr
       </div>
 
       {/* Confirm submit dialog */}
-      <Dialog open={showConfirm} onOpenChange={setShowConfirm}>
-        <DialogContent showCloseButton={false}>
-          <DialogHeader>
-            <DialogTitle>Submit quiz</DialogTitle>
-            <DialogDescription>
-              You have answered {answeredCount} of {quiz.questions.length}{' '}
-              {quiz.questions.length === 1 ? 'question' : 'questions'}. Once
-              submitted, you cannot change your answers.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex items-center justify-end gap-3 pt-2">
-            <button
-              onClick={() => setShowConfirm(false)}
-              className="px-4 py-2 text-sm font-medium text-slate-600 border border-[#E2E8F0] rounded-lg hover:bg-slate-50 transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={handleConfirmSubmit}
-              disabled={isSubmitting}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-[#2563EB] rounded-lg hover:bg-[#1D4ED8] transition-colors disabled:opacity-60"
-            >
-              {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-              Submit
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ConfirmModal
+        open={showConfirm}
+        onOpenChange={setShowConfirm}
+        title="Submit quiz"
+        description={`You have answered ${answeredCount} of ${quiz.questions.length} ${quiz.questions.length === 1 ? 'question' : 'questions'}. Once submitted, you cannot change your answers.`}
+        confirmLabel="Submit"
+        onConfirm={handleConfirmSubmit}
+        isLoading={isSubmitting}
+      />
     </div>
   );
 }

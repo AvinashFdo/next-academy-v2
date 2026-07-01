@@ -280,7 +280,7 @@ export default function AdminCoursesPage() {
 
                     {/* Type badge */}
                     <div className="w-14 flex justify-center">
-                      <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${TYPE_STYLES[course.type] ?? 'bg-slate-100 text-slate-600'}`}>
+                      <span className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${TYPE_STYLES[course.type] ?? 'bg-slate-100 text-slate-600'}`}>
                         {capFirst(course.type)}
                       </span>
                     </div>

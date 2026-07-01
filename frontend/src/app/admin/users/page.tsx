@@ -274,14 +274,14 @@ export default function AdminUsersPage() {
             placeholder="Search by name or email..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-8 text-sm"
+            className="pl-9 h-9 text-sm"
           />
         </div>
         <Select
           value={roleFilter || undefined}
           onValueChange={(v) => { setRoleFilter(!v || v === '__all' ? '' : v); setPage(1); }}
         >
-          <SelectTrigger className="h-8 min-w-32">
+          <SelectTrigger className="h-9 min-w-32">
             <SelectValue placeholder="All roles" />
           </SelectTrigger>
           <SelectContent>
@@ -295,7 +295,7 @@ export default function AdminUsersPage() {
           value={statusFilter || undefined}
           onValueChange={(v) => { setStatusFilter(!v || v === '__all' ? '' : v); setPage(1); }}
         >
-          <SelectTrigger className="h-8 min-w-32">
+          <SelectTrigger className="h-9 min-w-32">
             <SelectValue placeholder="All statuses" />
           </SelectTrigger>
           <SelectContent>
@@ -391,7 +391,7 @@ export default function AdminUsersPage() {
                     {/* Role badge */}
                     <div className="w-20 hidden md:flex justify-center">
                       <span
-                        className={`text-xs font-medium px-2 py-0.5 rounded-full ${ROLE_STYLES[user.role] ?? 'bg-slate-100 text-slate-600'}`}
+                        className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${ROLE_STYLES[user.role] ?? 'bg-slate-100 text-slate-600'}`}
                       >
                         {capFirst(user.role)}
                       </span>
@@ -400,7 +400,7 @@ export default function AdminUsersPage() {
                     {/* Status badge */}
                     <div className="w-20 flex justify-center">
                       <span
-                        className={`text-xs font-medium px-2 py-0.5 rounded-full ${STATUS_STYLES[user.status] ?? 'bg-slate-100 text-slate-600'}`}
+                        className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${STATUS_STYLES[user.status] ?? 'bg-slate-100 text-slate-600'}`}
                       >
                         {capFirst(user.status)}
                       </span>
