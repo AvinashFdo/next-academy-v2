@@ -157,16 +157,22 @@ export default function CatalogClient({ initialParams }: { initialParams: Initia
     setPage(1);
   };
 
-  const from = total === 0 ? 0 : (page - 1) * LIMIT + 1;
-  const to = Math.min(page * LIMIT, total);
+  const resultsText = () => {
+    if (total === 0) return null;
+    if (total === 1) return '1 course found';
+    if (totalPages <= 1) return `${total} courses found`;
+    const from = (page - 1) * LIMIT + 1;
+    const to = Math.min(page * LIMIT, total);
+    return `Showing ${from} to ${to} of ${total} courses`;
+  };
 
   // ─── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 lg:py-10">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-10">
 
-      {/* Filter bar */}
-      <div className="bg-white rounded-xl border border-[#E2E8F0] p-4 mb-8 shadow-sm">
+      {/* Filter card — overlaps the navy header band */}
+      <div className="bg-white rounded-2xl shadow-lg border border-[#E2E8F0] px-6 py-4 -mt-8 relative z-10">
         <div className="flex flex-wrap gap-3 items-center">
           {/* Search */}
           <div className="relative flex-1 min-w-52">
@@ -181,17 +187,14 @@ export default function CatalogClient({ initialParams }: { initialParams: Initia
 
           {/* Category */}
           <Select
-            value={category || undefined}
-            onValueChange={(v) => {
-              setCategory(!v || v === '__all' ? '' : v);
-              setPage(1);
-            }}
+            value={category}
+            onValueChange={(v) => { setCategory(v ?? ''); setPage(1); }}
           >
-            <SelectTrigger className="h-9 min-w-36">
+            <SelectTrigger className="h-9 min-w-36 bg-white border-[#E2E8F0] text-[#0D0F1F] text-sm">
               <SelectValue placeholder="All categories" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__all">All categories</SelectItem>
+              <SelectItem value="">All categories</SelectItem>
               {categories.map((cat) => (
                 <SelectItem key={cat} value={cat}>{cat}</SelectItem>
               ))}
@@ -200,17 +203,14 @@ export default function CatalogClient({ initialParams }: { initialParams: Initia
 
           {/* Level */}
           <Select
-            value={level || undefined}
-            onValueChange={(v) => {
-              setLevel(!v || v === '__all' ? '' : v);
-              setPage(1);
-            }}
+            value={level}
+            onValueChange={(v) => { setLevel(v ?? ''); setPage(1); }}
           >
-            <SelectTrigger className="h-9 min-w-32">
+            <SelectTrigger className="h-9 min-w-32 bg-white border-[#E2E8F0] text-[#0D0F1F] text-sm">
               <SelectValue placeholder="All levels" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__all">All levels</SelectItem>
+              <SelectItem value="">All levels</SelectItem>
               <SelectItem value="BEGINNER">Beginner</SelectItem>
               <SelectItem value="INTERMEDIATE">Intermediate</SelectItem>
               <SelectItem value="ADVANCED">Advanced</SelectItem>
@@ -219,17 +219,14 @@ export default function CatalogClient({ initialParams }: { initialParams: Initia
 
           {/* Type */}
           <Select
-            value={type || undefined}
-            onValueChange={(v) => {
-              setType(!v || v === '__all' ? '' : v);
-              setPage(1);
-            }}
+            value={type}
+            onValueChange={(v) => { setType(v ?? ''); setPage(1); }}
           >
-            <SelectTrigger className="h-9 min-w-28">
+            <SelectTrigger className="h-9 min-w-28 bg-white border-[#E2E8F0] text-[#0D0F1F] text-sm">
               <SelectValue placeholder="All types" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__all">All types</SelectItem>
+              <SelectItem value="">All types</SelectItem>
               <SelectItem value="FREE">Free</SelectItem>
               <SelectItem value="PAID">Paid</SelectItem>
             </SelectContent>
@@ -238,9 +235,9 @@ export default function CatalogClient({ initialParams }: { initialParams: Initia
           {/* Sort */}
           <Select
             value={sort}
-            onValueChange={(v) => v && setSort(v as SortOption)}
+            onValueChange={(v) => setSort(v as SortOption)}
           >
-            <SelectTrigger className="h-9 min-w-36">
+            <SelectTrigger className="h-9 min-w-36 bg-white border-[#E2E8F0] text-[#0D0F1F] text-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -252,12 +249,8 @@ export default function CatalogClient({ initialParams }: { initialParams: Initia
       </div>
 
       {/* Results count */}
-      {!isLoading && !error && (
-        <p className="text-sm text-slate-400 mb-5">
-          {total === 0
-            ? 'No courses found'
-            : `Showing ${from} to ${to} of ${total} course${total === 1 ? '' : 's'}`}
-        </p>
+      {!isLoading && !error && resultsText() && (
+        <p className="text-sm text-slate-400 mt-4 mb-6">{resultsText()}</p>
       )}
 
       {/* Grid / state */}

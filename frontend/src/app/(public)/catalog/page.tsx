@@ -31,16 +31,16 @@ export default async function CatalogPage({
   return (
     <main className="min-h-screen bg-[#F8FAFC]">
 
-      {/* Marketing-style page header */}
-      <section className="bg-white border-b border-[#E2E8F0]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 lg:py-16">
-          <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-[0.15em] mb-3">
+      {/* Navy header band */}
+      <section className="bg-[#0D0F1F]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
+          <p className="text-xs font-semibold text-[#2563EB] uppercase tracking-widest mb-3">
             Course catalog
           </p>
-          <h1 className="text-4xl sm:text-5xl font-bold text-[#0D0F1F] tracking-tight mb-3">
+          <h1 className="text-4xl font-bold text-white tracking-tight">
             Find your next course
           </h1>
-          <p className="text-lg text-slate-500 max-w-xl">
+          <p className="text-base text-slate-400 mt-2">
             Browse our full catalog and start learning today
           </p>
         </div>

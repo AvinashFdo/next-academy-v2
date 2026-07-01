@@ -1,12 +1,14 @@
 import Link from 'next/link';
 import HeroVisual from './HeroVisual';
+import StatsStrip from './StatsStrip';
+import FeaturedCourses from './FeaturedCourses';
 
 export default function HomePage() {
   return (
     <main>
-      {/* Hero */}
+      {/* Band 1 — Hero */}
       <section
-        className="min-h-[calc(100vh-64px)] flex items-center relative overflow-hidden bg-surface-1"
+        className="min-h-[85vh] flex items-center relative overflow-hidden bg-surface-1"
         style={{
           backgroundImage: 'radial-gradient(circle, rgba(13,15,31,0.045) 1px, transparent 1px)',
           backgroundSize: '28px 28px',
@@ -19,10 +21,10 @@ export default function HomePage() {
             <div className="space-y-8">
               {/* Headline — two lines, second in brand blue */}
               <div>
-                <h1 className="text-[3.25rem] sm:text-[4rem] lg:text-[4.5rem] font-bold tracking-tight text-brand-navy leading-[1.05]">
+                <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-brand-navy leading-[1.05]">
                   Learn new skills,
                 </h1>
-                <h1 className="text-[3.25rem] sm:text-[4rem] lg:text-[4.5rem] font-bold tracking-tight text-brand-blue leading-[1.05]">
+                <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-brand-blue leading-[1.05]">
                   advance your career.
                 </h1>
               </div>
@@ -33,23 +35,14 @@ export default function HomePage() {
                 Learn at your own pace, on any device, at any skill level.
               </p>
 
-              {/* CTAs */}
-              <div className="flex flex-wrap items-center gap-3">
+              {/* CTA */}
+              <div>
                 <Link
                   href="/catalog"
-                  className="inline-flex items-center justify-center bg-brand-blue text-white font-semibold px-6 py-3 rounded-lg hover:bg-brand-blue-vivid transition-colors duration-150 text-sm"
+                  className="inline-flex items-center justify-center bg-brand-blue text-white font-semibold px-8 py-3.5 rounded-lg hover:bg-brand-blue-vivid transition-colors duration-150 text-base"
                 >
                   Browse courses
                 </Link>
-              </div>
-
-              {/* Social proof row */}
-              <div className="flex flex-wrap items-center gap-3 text-sm text-slate-400">
-                <span>48 courses</span>
-                <span className="w-1 h-1 rounded-full bg-slate-300 inline-block" />
-                <span>94% completion rate</span>
-                <span className="w-1 h-1 rounded-full bg-slate-300 inline-block" />
-                <span>4.8 average rating</span>
               </div>
             </div>
 
@@ -61,6 +54,12 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Band 2 — Stats strip */}
+      <StatsStrip />
+
+      {/* Band 3 — Featured courses */}
+      <FeaturedCourses />
     </main>
   );
 }

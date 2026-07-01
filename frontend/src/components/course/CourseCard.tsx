@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Clock } from 'lucide-react';
+import { Clock, User } from 'lucide-react';
 import { getImageUrl } from '@/lib/utils';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -22,9 +22,9 @@ export interface CourseCardProps {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const LEVEL_STYLES: Record<string, string> = {
-  BEGINNER:     'bg-green-50 text-green-700',
-  INTERMEDIATE: 'bg-amber-50 text-amber-700',
-  ADVANCED:     'bg-rose-50 text-rose-700',
+  BEGINNER:     'bg-green-500/20 text-green-400 border border-green-500/30',
+  INTERMEDIATE: 'bg-amber-500/20 text-amber-400 border border-amber-500/30',
+  ADVANCED:     'bg-red-500/20 text-red-400 border border-red-500/30',
 };
 
 const LEVEL_LABELS: Record<string, string> = {
@@ -33,7 +33,6 @@ const LEVEL_LABELS: Record<string, string> = {
   ADVANCED:     'Advanced',
 };
 
-// Deterministic gradient per category (consistent across renders)
 const PLACEHOLDER_GRADIENTS = [
   'from-[#0D0F1F] to-[#2563EB]',
   'from-slate-800 to-indigo-600',
@@ -70,71 +69,67 @@ export default function CourseCard({
   return (
     <Link
       href={`/courses/${slug}`}
-      className="group bg-white rounded-xl border border-[#E2E8F0] overflow-hidden flex flex-col hover:-translate-y-0.5 hover:shadow-lg transition-all duration-200"
+      className="group bg-[#0D0F1F] rounded-2xl overflow-hidden flex flex-col border border-white/5 hover:-translate-y-1 hover:shadow-xl transition-all duration-200"
     >
-      {/* Thumbnail */}
-      <div className="relative overflow-hidden bg-[#0D0F1F]" style={{ aspectRatio: '16/9' }}>
-        {thumbnailUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={thumbnailUrl}
-            alt={title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-          />
-        ) : (
-          <div
-            className={`w-full h-full bg-gradient-to-br ${gradient} flex items-end p-4`}
-          >
-            <span className="text-white/70 text-[10px] font-semibold uppercase tracking-widest">
-              {category}
-            </span>
-          </div>
-        )}
+      {/* Thumbnail with gradient fade at bottom */}
+      <div className="relative">
+        <div className="aspect-video w-full overflow-hidden">
+          {thumbnailUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={thumbnailUrl}
+              alt={title}
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            />
+          ) : (
+            <div className={`w-full h-full bg-gradient-to-br ${gradient}`} />
+          )}
+        </div>
+        {/* Fade overlay — merges image bottom into navy info section */}
+        <div className="absolute bottom-0 left-0 right-0 h-20 -mb-px bg-gradient-to-b from-transparent to-[#0D0F1F]" />
       </div>
 
-      {/* Body */}
-      <div className="flex flex-col flex-1 p-5">
+      {/* Info section — dark navy with subtle glass sheen */}
+      <div className="bg-gradient-to-br from-[#111827] to-[#0D0F1F] flex flex-col flex-1 px-4 pt-2 pb-4 -mt-px">
         {/* Category */}
-        <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-2">
+        <p className="text-[10px] font-semibold text-blue-400 uppercase tracking-widest mb-1.5">
           {category}
         </p>
 
         {/* Title */}
-        <h3 className="text-sm font-bold text-[#0D0F1F] leading-snug line-clamp-2 mb-1.5">
+        <h3 className="text-sm font-semibold text-white leading-snug line-clamp-2 mb-1">
           {title}
         </h3>
 
         {/* Description */}
-        <p className="text-xs text-slate-500 line-clamp-2 flex-1 mb-4 leading-relaxed">
+        <p className="text-xs text-slate-300 line-clamp-2 flex-1 mb-3 leading-relaxed">
           {shortDescription}
         </p>
 
-        {/* Meta */}
-        <div className="space-y-2">
-          {/* Instructor + Price */}
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs text-slate-400 truncate">{instructor}</span>
-            {type === 'FREE' ? (
-              <span className="text-sm font-bold text-green-600 shrink-0">Free</span>
-            ) : (
-              <span className="text-sm font-bold text-[#0D0F1F] shrink-0">
-                ${price != null ? Math.round(price) : '--'}
-              </span>
-            )}
-          </div>
+        {/* Instructor + Price */}
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <span className="flex items-center gap-1 text-xs text-slate-300 truncate min-w-0">
+            <User className="h-3 w-3 shrink-0" />
+            <span className="truncate">{instructor}</span>
+          </span>
+          {type === 'FREE' ? (
+            <span className="text-sm font-bold text-green-400 shrink-0">Free</span>
+          ) : (
+            <span className="text-sm font-bold text-white shrink-0">
+              ${price != null ? Math.round(price) : '--'}
+            </span>
+          )}
+        </div>
 
-          {/* Level + Duration */}
-          <div className="flex items-center gap-2.5">
-            <span
-              className={`text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${LEVEL_STYLES[level] ?? 'bg-slate-100 text-slate-600'}`}
-            >
-              {LEVEL_LABELS[level] ?? level}
-            </span>
-            <span className="flex items-center gap-1 text-[10px] text-slate-400">
-              <Clock className="h-3 w-3 shrink-0" />
-              {duration}
-            </span>
-          </div>
+        {/* Level + Duration */}
+        <div className="flex items-center gap-2.5">
+          <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${LEVEL_STYLES[level] ?? 'bg-green-500/20 text-green-400 border border-green-500/30'}`}>
+            {LEVEL_LABELS[level] ?? level}
+          </span>
+          <span className="flex items-center gap-1 text-[10px] text-slate-400">
+            <Clock className="h-3 w-3 shrink-0" />
+            {duration}
+          </span>
         </div>
       </div>
     </Link>
