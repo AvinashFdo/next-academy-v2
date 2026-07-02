@@ -6,6 +6,7 @@ interface StatsCardProps {
   icon: LucideIcon;
   color: 'blue' | 'green' | 'purple' | 'amber';
   isLoading?: boolean;
+  bgClassName?: string;
 }
 
 const colorMap: Record<string, string> = {
@@ -15,12 +16,13 @@ const colorMap: Record<string, string> = {
   amber:  'text-amber-600',
 };
 
-export default function StatsCard({ label, value, icon: Icon, color, isLoading }: StatsCardProps) {
+export default function StatsCard({ label, value, icon: Icon, color, isLoading, bgClassName }: StatsCardProps) {
   const textColor = colorMap[color];
+  const bg = bgClassName ?? 'bg-white';
 
   if (isLoading) {
     return (
-      <div className="bg-white rounded-xl p-6 border border-[#E2E8F0]">
+      <div className={`${bg} rounded-xl p-6 border border-[#E2E8F0] shadow-md`}>
         <div className="animate-pulse">
           <div className="flex items-center justify-between mb-4">
             <div className="h-3 w-24 bg-slate-200 rounded" />
@@ -33,7 +35,7 @@ export default function StatsCard({ label, value, icon: Icon, color, isLoading }
   }
 
   return (
-    <div className="bg-white rounded-xl p-6 border border-[#E2E8F0]">
+    <div className={`${bg} rounded-xl p-6 border border-[#E2E8F0] shadow-md`}>
       <div className="flex items-center justify-between mb-4">
         <span className="text-xs font-semibold uppercase tracking-wide text-[#94A3B8]">{label}</span>
         <Icon className={`h-4 w-4 shrink-0 ${textColor}`} />

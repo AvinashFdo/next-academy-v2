@@ -224,10 +224,23 @@ export const getLearnerDashboardStats = async (userId: string) => {
     },
   });
 
+  const allAttempts = await prisma.quizAttempt.count({
+    where: { userId, submittedAt: { not: null } },
+  });
+
+  const passedAttempts = await prisma.quizAttempt.count({
+    where: { userId, submittedAt: { not: null }, passed: true },
+  });
+
+  const quizPassRate = allAttempts > 0
+    ? Math.round((passedAttempts / allAttempts) * 100)
+    : 0;
+
   return {
     totalEnrolled,
     completedCourses,
     averageProgress,
+    quizPassRate,
     certificateCount: completedCourses,
     enrollments,
     recentQuizAttempts,

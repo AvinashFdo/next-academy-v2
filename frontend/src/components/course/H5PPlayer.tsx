@@ -86,7 +86,7 @@ export default function H5PPlayer({ h5pUrl }: H5PPlayerProps) {
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-4">
-      <div ref={hostRef} />
+      <div ref={hostRef} style={{ minHeight: '480px' }} />
     </div>
   );
 }

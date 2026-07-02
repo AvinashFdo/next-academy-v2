@@ -1,16 +1,18 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
   CheckCircle, Lock, PlayCircle, Download, Loader2,
-  ChevronLeft, Clock, AlertCircle,
+  ChevronLeft, AlertCircle, Paperclip, Box, FileQuestion,
+  Circle, Menu, ChevronDown, BookOpen,
 } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
+import { AnimatePresence, motion } from 'framer-motion';
 import RequireAuth from '@/components/auth/RequireAuth';
 import H5PPlayer from '@/components/course/H5PPlayer';
-import EmptyState from '@/components/common/EmptyState';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { apiGet, apiPatch } from '@/lib/api';
 import api from '@/lib/api';
 
@@ -82,6 +84,230 @@ function getVideoEmbed(url: string): { type: 'youtube' | 'vimeo' | 'native'; src
   return { type: 'native', src: url };
 }
 
+// ─── Accordion section wrapper ────────────────────────────────────────────────
+
+function AccordionSection({
+  sectionKey,
+  title,
+  icon: Icon,
+  iconBg,
+  iconColor,
+  headerBg,
+  titleColor,
+  chevronColor,
+  isOpen,
+  onToggle,
+  sectionRef,
+  children,
+}: {
+  sectionKey: string;
+  title: string;
+  icon: React.ElementType;
+  iconBg: string;
+  iconColor: string;
+  headerBg: string;
+  titleColor: string;
+  chevronColor: string;
+  isOpen: boolean;
+  onToggle: (key: string) => void;
+  sectionRef?: React.RefObject<HTMLDivElement | null>;
+  children: React.ReactNode;
+}) {
+  return (
+    <div ref={sectionRef} className="border-b border-[#E2E8F0] last:border-b-0">
+      <button
+        onClick={() => onToggle(sectionKey)}
+        className={`w-full flex items-center justify-between px-6 py-4 ${headerBg} transition-colors text-left`}
+      >
+        <div className="flex items-center gap-3">
+          <div className={`h-8 w-8 rounded-lg flex items-center justify-center shrink-0 ${iconBg}`}>
+            <Icon className={`h-4 w-4 ${iconColor}`} />
+          </div>
+          <span className={`text-sm font-semibold ${titleColor}`}>{title}</span>
+        </div>
+        <ChevronDown
+          className={`h-4 w-4 ${chevronColor} transition-transform duration-200 shrink-0 ${isOpen ? 'rotate-180' : ''}`}
+        />
+      </button>
+
+      <AnimatePresence initial={false}>
+        {isOpen && (
+          <motion.div
+            key={sectionKey}
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2, ease: 'easeInOut' }}
+            className="overflow-hidden"
+          >
+            <div className="bg-white px-6 pt-4 pb-6">
+              {children}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+// ─── Lesson sidebar (shared between desktop and mobile Sheet) ─────────────────
+
+function LessonList({
+  lessons,
+  activeLesson,
+  onSelect,
+}: {
+  lessons: Lesson[];
+  activeLesson: Lesson;
+  onSelect: (lesson: Lesson) => void;
+}) {
+  return (
+    <>
+      {lessons.map((lesson) => {
+        const isActive = lesson.id === activeLesson.id;
+        const isClickable = lesson.isUnlocked || lesson.isCompleted;
+
+        let statusIcon: React.ReactNode;
+        let iconClass: string;
+        if (lesson.isCompleted) {
+          statusIcon = <CheckCircle className="h-3.5 w-3.5" />;
+          iconClass = 'bg-green-100 text-green-600';
+        } else if (isActive) {
+          statusIcon = <PlayCircle className="h-3.5 w-3.5" />;
+          iconClass = 'bg-blue-100 text-blue-600';
+        } else if (!isClickable) {
+          statusIcon = <Lock className="h-3.5 w-3.5" />;
+          iconClass = 'bg-slate-100 text-slate-400';
+        } else {
+          statusIcon = <Circle className="h-3.5 w-3.5" />;
+          iconClass = 'bg-slate-100 text-slate-500';
+        }
+
+        return (
+          <button
+            key={lesson.id}
+            onClick={() => isClickable && onSelect(lesson)}
+            disabled={!isClickable}
+            className={[
+              'w-full text-left px-4 py-3 flex items-start gap-3 transition-colors',
+              isActive ? 'bg-blue-50 border-r-2 border-[#2563EB]' : 'hover:bg-slate-50',
+              !isClickable ? 'pointer-events-none opacity-60' : 'cursor-pointer',
+            ].join(' ')}
+          >
+            <span className={`h-6 w-6 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${iconClass}`}>
+              {statusIcon}
+            </span>
+            <div className="flex-1 min-w-0">
+              <p className={[
+                'text-sm leading-snug',
+                isActive || lesson.isCompleted ? 'font-medium' : '',
+                !isClickable ? 'text-slate-400' : 'text-[#0D0F1F]',
+              ].join(' ')}>
+                {lesson.order}. {lesson.title}
+                {lesson.quiz && (
+                  <FileQuestion className="inline ml-1.5 h-3 w-3 text-slate-400" />
+                )}
+              </p>
+            </div>
+          </button>
+        );
+      })}
+    </>
+  );
+}
+
+// ─── Sidebar card content (shared between desktop and mobile Sheet) ───────────
+
+function SidebarContent({
+  lessons,
+  activeLesson,
+  completedCount,
+  totalLessons,
+  progressPercent,
+  quizPassed,
+  isCompleting,
+  onSelect,
+  onComplete,
+}: {
+  lessons: Lesson[];
+  activeLesson: Lesson;
+  completedCount: number;
+  totalLessons: number;
+  progressPercent: number;
+  quizPassed: boolean;
+  isCompleting: boolean;
+  onSelect: (lesson: Lesson) => void;
+  onComplete: () => void;
+}) {
+  return (
+    <>
+      {/* Header */}
+      <div className="px-5 py-4 border-b border-[#E2E8F0] shrink-0">
+        <p className="text-sm font-semibold text-[#0D0F1F]">Course content</p>
+        <p className="text-xs text-slate-400 mt-0.5">
+          {completedCount} of {totalLessons} lessons completed
+        </p>
+      </div>
+
+      {/* Progress bar */}
+      <div className="px-5 pt-4 pb-4 border-b border-[#E2E8F0] shrink-0">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-xs text-slate-400">Your progress</span>
+          <span className={`text-xs font-semibold ${
+            progressPercent >= 100 ? 'text-green-600' : 'text-[#2563EB]'
+          }`}>
+            {progressPercent}%
+          </span>
+        </div>
+        <div className="w-full h-1.5 rounded-full bg-slate-100">
+          <div
+            className={`h-1.5 rounded-full transition-all ${
+              progressPercent >= 100 ? 'bg-green-400' : 'bg-[#2563EB]'
+            }`}
+            style={{ width: `${progressPercent}%` }}
+          />
+        </div>
+      </div>
+
+      {/* Lesson list */}
+      <div className="flex-1 overflow-y-auto">
+        <LessonList
+          lessons={lessons}
+          activeLesson={activeLesson}
+          onSelect={onSelect}
+        />
+      </div>
+
+      {/* Mark complete */}
+      <div className="px-5 py-4 border-t border-[#E2E8F0] shrink-0">
+        {activeLesson.quiz && !quizPassed && (
+          <div className="flex items-start gap-2 mb-3 p-3 rounded-lg bg-amber-50 border border-amber-100">
+            <AlertCircle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
+            <p className="text-xs text-amber-700">
+              Pass the quiz to complete this lesson
+            </p>
+          </div>
+        )}
+        <button
+          onClick={onComplete}
+          disabled={activeLesson.isCompleted || isCompleting || (!!activeLesson.quiz && !quizPassed)}
+          className={`w-full py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+            activeLesson.isCompleted
+              ? 'bg-green-50 text-green-700 cursor-default'
+              : 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white disabled:opacity-50 disabled:cursor-not-allowed'
+          }`}
+        >
+          {activeLesson.isCompleted
+            ? '✓ Lesson completed'
+            : isCompleting
+              ? 'Saving...'
+              : 'Mark as complete'}
+        </button>
+      </div>
+    </>
+  );
+}
+
 // ─── Inner page ───────────────────────────────────────────────────────────────
 
 function LearnPageContent() {
@@ -94,6 +320,38 @@ function LearnPageContent() {
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
   const [isCompleting, setIsCompleting] = useState(false);
   const [downloading, setDownloading] = useState<string | null>(null);
+  const [openSections, setOpenSections] = useState<Set<string>>(new Set<string>());
+
+  const toggleSection = (key: string) => {
+    setOpenSections((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const sectionRefs = {
+    about: useRef<HTMLDivElement>(null),
+    video: useRef<HTMLDivElement>(null),
+    resources: useRef<HTMLDivElement>(null),
+    h5p: useRef<HTMLDivElement>(null),
+    quiz: useRef<HTMLDivElement>(null),
+  };
+
+  const scrollToSection = (key: string) => {
+    setOpenSections((prev) => {
+      const next = new Set(prev);
+      next.add(key);
+      return next;
+    });
+    setTimeout(() => {
+      sectionRefs[key as keyof typeof sectionRefs]?.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    }, 100);
+  };
 
   const load = useCallback(async () => {
     try {
@@ -129,6 +387,17 @@ function LearnPageContent() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (!activeLesson) return;
+    const sections = new Set<string>();
+    if (activeLesson.description) sections.add('about');
+    if (activeLesson.videoUrl || activeLesson.embedCode) sections.add('video');
+    if (activeLesson.resources.length > 0) sections.add('resources');
+    if (activeLesson.h5pUrl) sections.add('h5p');
+    if (activeLesson.quiz) sections.add('quiz');
+    setOpenSections(sections);
+  }, [activeLesson?.id]);
 
   const handleComplete = async () => {
     if (!activeLesson) return;
@@ -168,7 +437,7 @@ function LearnPageContent() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
+      <div className="min-h-screen bg-[#0D0F1F] flex items-center justify-center">
         <Loader2 className="h-7 w-7 animate-spin text-[#2563EB]" />
       </div>
     );
@@ -176,7 +445,7 @@ function LearnPageContent() {
 
   if (!data || !activeLesson) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
+      <div className="min-h-screen bg-white flex items-center justify-center">
         <p className="text-slate-400 text-sm">No lessons available</p>
       </div>
     );
@@ -187,64 +456,196 @@ function LearnPageContent() {
   const lessonNumber = lessonIndex + 1;
   const totalLessons = data.lessons.length;
   const completedCount = data.lessons.filter((l) => l.isCompleted).length;
-  const progress = Math.round(data.enrollment.progress);
+  const progressPercent = totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0;
   const quizPassed = activeLesson.quiz
     ? data.passedQuizIds.includes(activeLesson.quiz.id)
     : true;
-  const canComplete = !activeLesson.quiz || quizPassed;
+  const hasVideo = !!(activeLesson.videoUrl || activeLesson.embedCode);
+
+  const sidebarProps = {
+    lessons: data.lessons,
+    activeLesson,
+    completedCount,
+    totalLessons,
+    progressPercent,
+    quizPassed,
+    isCompleting,
+    onSelect: setActiveLesson,
+    onComplete: handleComplete,
+  };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
-      {/* Top nav */}
-      <div className="bg-white border-b border-[#E2E8F0] sticky top-0 z-30">
-        <div className="max-w-screen-xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-3 h-12">
-          <button
-            onClick={() => router.push('/learner/dashboard')}
-            className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-[#0D0F1F] transition-colors shrink-0"
-          >
-            <ChevronLeft className="h-3.5 w-3.5" />
-            My dashboard
-          </button>
-          <span className="text-slate-200 shrink-0">|</span>
-          <p className="text-sm font-medium text-[#0D0F1F] truncate">{data.course.title}</p>
+    <div className="min-h-screen bg-slate-50">
+
+      {/* ── Fixed top bar ── */}
+      <div className="fixed top-0 left-0 right-0 z-50 h-14 bg-[#0D0F1F] flex items-center shadow-sm">
+        <div className="flex items-center justify-between w-full px-4 sm:px-6 gap-4">
+
+          {/* Left: back arrow + course title */}
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              onClick={() => router.push('/learner/dashboard')}
+              className="shrink-0 flex items-center gap-1 text-slate-400 hover:text-white transition-colors"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <p className="text-white text-sm font-medium truncate max-w-xs hidden sm:block">
+              {data.course.title}
+            </p>
+          </div>
+
+          {/* Right: mobile sheet trigger + back to dashboard */}
+          <div className="flex items-center gap-3 shrink-0">
+            <Sheet>
+              <SheetTrigger className="lg:hidden inline-flex items-center gap-2 text-sm font-medium text-slate-300 hover:text-white border border-white/20 px-3 py-1.5 rounded-lg hover:bg-white/10 transition-colors">
+                <Menu className="h-4 w-4" />
+                <span className="hidden sm:inline">Course content</span>
+              </SheetTrigger>
+              <SheetContent side="right" className="w-80 p-0 flex flex-col">
+                <SidebarContent {...sidebarProps} />
+              </SheetContent>
+            </Sheet>
+            <Link
+              href="/learner/dashboard"
+              className="text-slate-400 text-xs hover:text-white transition-colors"
+            >
+              Back to dashboard
+            </Link>
+          </div>
         </div>
       </div>
 
-      {/* Two-column grid */}
-      <div className="max-w-screen-xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div className="grid grid-cols-1 lg:grid-cols-[1.6fr_0.95fr] gap-6 items-start">
+      {/* ── Main layout (below top bar) ── */}
+      <div className="pt-14 px-6 py-6 flex gap-6">
 
-          {/* ── LEFT COLUMN ── */}
-          <div className="flex flex-col gap-5">
+        {/* ── Left column (main content) ── */}
+        <div className="flex-1 min-w-0 flex flex-col">
 
-            {/* 1. Lesson header card */}
-            <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm overflow-hidden">
-              {/* Header row */}
-              <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-[#E2E8F0]">
-                <div>
-                  <h1 className="text-xl font-bold text-[#0D0F1F] leading-snug">
-                    {activeLesson.title}
-                  </h1>
-                  <p className="text-sm text-slate-400 mt-0.5">
-                    Lesson {lessonNumber} of {totalLessons}
-                  </p>
+          {/* Lesson header */}
+          <div className="px-6 py-5 mb-4">
+            <h1 className="text-2xl font-bold text-[#0D0F1F] tracking-tight">
+              {activeLesson.title}
+            </h1>
+            <p className="text-sm text-slate-400 mt-1">
+              Lesson {lessonNumber} of {totalLessons}
+            </p>
+          </div>
+
+          {/* Navigation pills */}
+          <div className="flex flex-wrap gap-2 px-6 mb-3">
+            {activeLesson.description && (
+              <button
+                onClick={() => scrollToSection('about')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors border ${
+                  openSections.has('about')
+                    ? 'bg-slate-100 border-slate-300 text-[#0D0F1F]'
+                    : 'bg-white border-[#E2E8F0] text-slate-500 hover:border-slate-300 hover:text-[#0D0F1F]'
+                }`}
+              >
+                <BookOpen className="h-3 w-3" />
+                About
+              </button>
+            )}
+            {hasVideo && (
+              <button
+                onClick={() => scrollToSection('video')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors border ${
+                  openSections.has('video')
+                    ? 'bg-blue-50 border-blue-200 text-blue-700'
+                    : 'bg-white border-[#E2E8F0] text-slate-500 hover:border-blue-200 hover:text-blue-600'
+                }`}
+              >
+                <PlayCircle className="h-3 w-3" />
+                Video
+              </button>
+            )}
+            {activeLesson.resources.length > 0 && (
+              <button
+                onClick={() => scrollToSection('resources')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors border ${
+                  openSections.has('resources')
+                    ? 'bg-amber-50 border-amber-200 text-amber-700'
+                    : 'bg-white border-[#E2E8F0] text-slate-500 hover:border-amber-200 hover:text-amber-600'
+                }`}
+              >
+                <Paperclip className="h-3 w-3" />
+                Resources
+              </button>
+            )}
+            {activeLesson.h5pUrl && (
+              <button
+                onClick={() => scrollToSection('h5p')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors border ${
+                  openSections.has('h5p')
+                    ? 'bg-purple-50 border-purple-200 text-purple-700'
+                    : 'bg-white border-[#E2E8F0] text-slate-500 hover:border-purple-200 hover:text-purple-600'
+                }`}
+              >
+                <Box className="h-3 w-3" />
+                Interactive
+              </button>
+            )}
+            {activeLesson.quiz && (
+              <button
+                onClick={() => scrollToSection('quiz')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors border ${
+                  openSections.has('quiz')
+                    ? 'bg-green-50 border-green-200 text-green-700'
+                    : 'bg-white border-[#E2E8F0] text-slate-500 hover:border-green-200 hover:text-green-600'
+                }`}
+              >
+                <FileQuestion className="h-3 w-3" />
+                Quiz
+              </button>
+            )}
+          </div>
+
+          {/* Accordion card */}
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden">
+
+            {/* Section 1: About this lesson */}
+            {activeLesson.description && (
+              <AccordionSection
+                sectionKey="about"
+                title="About this lesson"
+                icon={BookOpen}
+                iconBg="bg-slate-200"
+                iconColor="text-slate-600"
+                headerBg="bg-slate-50 hover:bg-slate-100"
+                titleColor="text-[#0D0F1F]"
+                chevronColor="text-slate-400"
+                isOpen={openSections.has('about')}
+                onToggle={toggleSection}
+                sectionRef={sectionRefs.about}
+              >
+                <div className="text-base text-slate-600 leading-relaxed space-y-2 max-w-3xl">
+                  {activeLesson.description
+                    .split('\n')
+                    .filter(Boolean)
+                    .map((p, i) => (
+                      <p key={i}>{p}</p>
+                    ))}
                 </div>
-                {activeLesson.isCompleted ? (
-                  <span className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-green-50 text-green-700 text-xs font-semibold">
-                    <CheckCircle className="h-3.5 w-3.5" />
-                    Completed
-                  </span>
-                ) : (
-                  <span className="shrink-0 inline-flex items-center px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold">
-                    {progress}% complete
-                  </span>
-                )}
-              </div>
+              </AccordionSection>
+            )}
 
-              {/* Video + description */}
-              <div className="p-5">
-                <div className="rounded-2xl bg-[#0D0F1F] overflow-hidden">
-                  <div className="aspect-video relative">
+            {/* Section 2: Video lesson */}
+            {hasVideo && (
+              <AccordionSection
+                sectionKey="video"
+                title="Video lesson"
+                icon={PlayCircle}
+                iconBg="bg-blue-100"
+                iconColor="text-[#2563EB]"
+                headerBg="bg-blue-50 hover:bg-blue-100"
+                titleColor="text-[#1e40af]"
+                chevronColor="text-blue-300"
+                isOpen={openSections.has('video')}
+                onToggle={toggleSection}
+                sectionRef={sectionRefs.video}
+              >
+                <div className="bg-[#0D0F1F] rounded-xl overflow-hidden">
+                  <div className="aspect-video w-full relative">
                     {activeLesson.embedCode ? (
                       <div
                         className="absolute inset-0 [&_iframe]:h-full [&_iframe]:w-full"
@@ -272,44 +673,28 @@ function LearnPageContent() {
                           />
                         );
                       })()
-                    ) : (
-                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-                        <PlayCircle className="h-12 w-12 text-white/30" />
-                        <p className="text-sm text-white/50">No video added for this lesson</p>
-                      </div>
-                    )}
+                    ) : null}
                   </div>
                 </div>
+              </AccordionSection>
+            )}
 
-                {activeLesson.description && (
-                  <div className="mt-4 text-base text-slate-600 leading-relaxed space-y-2">
-                    {activeLesson.description
-                      .split('\n')
-                      .filter(Boolean)
-                      .map((p, i) => (
-                        <p key={i}>{p}</p>
-                      ))}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* 2. Resources card */}
-            <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-5">
-              <div className="flex items-start justify-between gap-4 mb-4">
-                <div>
-                  <h2 className="text-base font-semibold text-[#0D0F1F]">Lesson Resources</h2>
-                  <p className="text-sm text-slate-400 mt-0.5">Download materials for this lesson</p>
-                </div>
-                {activeLesson.resources.length > 0 && (
-                  <span className="hidden sm:inline-flex shrink-0 items-center px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500 text-xs font-semibold">
-                    {activeLesson.resources.length} file{activeLesson.resources.length !== 1 ? 's' : ''}
-                  </span>
-                )}
-              </div>
-
-              {activeLesson.resources.length > 0 ? (
-                <div className="flex flex-col gap-3">
+            {/* Section 3: Resources */}
+            {activeLesson.resources.length > 0 && (
+              <AccordionSection
+                sectionKey="resources"
+                title={`Resources (${activeLesson.resources.length})`}
+                icon={Paperclip}
+                iconBg="bg-amber-100"
+                iconColor="text-amber-600"
+                headerBg="bg-amber-50 hover:bg-amber-100"
+                titleColor="text-amber-900"
+                chevronColor="text-amber-300"
+                isOpen={openSections.has('resources')}
+                onToggle={toggleSection}
+                sectionRef={sectionRefs.resources}
+              >
+                <div className="flex flex-col gap-2">
                   {activeLesson.resources.map((resource) => (
                     <div
                       key={resource.id}
@@ -317,14 +702,14 @@ function LearnPageContent() {
                     >
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-[#0D0F1F] truncate">{resource.name}</p>
-                        <span className="inline-block mt-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-700 text-[10px] font-bold tracking-wide">
+                        <span className="inline-block mt-1 px-2 py-0.5 rounded bg-amber-100 text-amber-700 text-[10px] font-bold tracking-wide">
                           {getFileExtensionLabel(resource.name, resource.fileType)}
                         </span>
                       </div>
                       <button
                         onClick={() => handleDownload(resource)}
                         disabled={downloading === resource.id}
-                        className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] transition-colors disabled:opacity-50"
+                        className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-[#0D0F1F] text-xs font-semibold hover:bg-slate-50 transition-colors disabled:opacity-50"
                       >
                         {downloading === resource.id ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -336,53 +721,58 @@ function LearnPageContent() {
                     </div>
                   ))}
                 </div>
-              ) : (
-                <EmptyState
-                  title="No resources available"
-                  description="Resources will appear here when added"
-                  className="py-8"
-                />
-              )}
-            </div>
-
-            {/* 3. H5P card */}
-            {activeLesson.h5pUrl && (
-              <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-5">
-                <div className="flex items-start justify-between gap-4 mb-4">
-                  <div>
-                    <h2 className="text-base font-semibold text-[#0D0F1F]">Activity</h2>
-                    <p className="text-sm text-slate-400 mt-0.5">
-                      Complete the interactive activity below
-                    </p>
-                  </div>
-                  <span className="shrink-0 inline-flex items-center px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">
-                    H5P
-                  </span>
-                </div>
-                <H5PPlayer h5pUrl={activeLesson.h5pUrl} />
-              </div>
+              </AccordionSection>
             )}
 
-            {/* 4. Quiz card */}
+            {/* Section 4: Interactive content (H5P) */}
+            {activeLesson.h5pUrl && (
+              <AccordionSection
+                sectionKey="h5p"
+                title="Interactive content"
+                icon={Box}
+                iconBg="bg-purple-100"
+                iconColor="text-purple-600"
+                headerBg="bg-purple-50 hover:bg-purple-100"
+                titleColor="text-purple-900"
+                chevronColor="text-purple-300"
+                isOpen={openSections.has('h5p')}
+                onToggle={toggleSection}
+                sectionRef={sectionRefs.h5p}
+              >
+                <div className="w-full rounded-xl overflow-hidden" style={{ minHeight: '500px', height: 'auto' }}>
+                  <H5PPlayer h5pUrl={activeLesson.h5pUrl!} />
+                </div>
+              </AccordionSection>
+            )}
+
+            {/* Section 5: Quiz */}
             {activeLesson.quiz && (
-              <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-5">
+              <AccordionSection
+                sectionKey="quiz"
+                title={`Quiz - ${activeLesson.quiz.title}`}
+                icon={FileQuestion}
+                iconBg="bg-green-100"
+                iconColor="text-green-600"
+                headerBg="bg-green-50 hover:bg-green-100"
+                titleColor="text-green-900"
+                chevronColor="text-green-300"
+                isOpen={openSections.has('quiz')}
+                onToggle={toggleSection}
+                sectionRef={sectionRefs.quiz}
+              >
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                   <div>
-                    <h2 className="text-base font-semibold text-[#0D0F1F]">Lesson Quiz</h2>
-                    <p className="text-sm text-slate-400 mt-0.5">
-                      Pass this quiz to complete the lesson
-                    </p>
-                    <div className="flex flex-wrap items-center gap-2 mt-3">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-medium">
-                        {activeLesson.quiz._count.questions} question
-                        {activeLesson.quiz._count.questions !== 1 ? 's' : ''}
+                        {activeLesson.quiz._count.questions} question{activeLesson.quiz._count.questions !== 1 ? 's' : ''}
                       </span>
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-medium">
                         Pass mark: {activeLesson.quiz.passMark}%
                       </span>
                       {quizPassed ? (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-green-50 text-green-700 text-xs font-semibold">
-                          Passed
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-green-50 text-green-700 text-xs font-semibold">
+                          <CheckCircle className="h-3 w-3" />
+                          Quiz passed
                         </span>
                       ) : (
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700 text-xs font-semibold">
@@ -393,148 +783,30 @@ function LearnPageContent() {
                   </div>
                   <Link
                     href={`/learner/courses/${courseId}/quiz/${activeLesson.id}`}
-                    className="shrink-0 inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#1D4ED8] transition-colors"
+                    className={`shrink-0 inline-flex items-center justify-center px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                      quizPassed
+                        ? 'border border-[#E2E8F0] text-[#0D0F1F] hover:bg-slate-50'
+                        : 'bg-[#2563EB] text-white hover:bg-[#1D4ED8]'
+                    }`}
                   >
-                    {quizPassed ? 'Review / Retry Quiz' : 'Attempt Quiz'}
+                    {quizPassed ? 'Retake quiz' : 'Start quiz'}
                   </Link>
                 </div>
-              </div>
+              </AccordionSection>
             )}
 
           </div>
-
-          {/* ── RIGHT COLUMN ── */}
-          <div className="flex flex-col gap-5">
-
-            {/* 1. Course Progress card */}
-            <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-5">
-              <h2 className="text-base font-semibold text-[#0D0F1F] mb-4">Course Progress</h2>
-
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="text-xs text-slate-400">
-                  {completedCount} of {totalLessons} lessons completed
-                </span>
-                <span className="text-sm font-bold text-[#2563EB]">{progress}%</span>
-              </div>
-              <div className="h-2 bg-slate-100 rounded-full overflow-hidden mb-4">
-                <div
-                  className="h-full bg-[#2563EB] rounded-full transition-all duration-500"
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
-
-              <button
-                onClick={handleComplete}
-                disabled={activeLesson.isCompleted || !canComplete || isCompleting}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#1D4ED8] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isCompleting && <Loader2 className="h-4 w-4 animate-spin" />}
-                {activeLesson.isCompleted
-                  ? 'Lesson Completed'
-                  : isCompleting
-                  ? 'Saving...'
-                  : 'Mark Lesson Complete'}
-              </button>
-
-              {activeLesson.quiz && !quizPassed && (
-                <div className="mt-3 flex items-start gap-2 px-3 py-2.5 rounded-lg bg-amber-50 border border-amber-100">
-                  <AlertCircle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
-                  <p className="text-xs text-amber-700">
-                    Pass the lesson quiz before marking this lesson complete.
-                  </p>
-                </div>
-              )}
-
-              <div className="mt-3 flex items-start gap-2 px-3 py-2.5 rounded-lg bg-blue-50">
-                <Clock className="h-4 w-4 text-[#2563EB] shrink-0 mt-0.5" />
-                <p className="text-xs text-blue-700">
-                  Complete this lesson to unlock the next lesson.
-                </p>
-              </div>
-            </div>
-
-            {/* 2. Lesson List card */}
-            <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm overflow-hidden">
-              <div className="px-5 py-4 border-b border-[#E2E8F0]">
-                <h2 className="text-base font-semibold text-[#0D0F1F]">Lesson List</h2>
-              </div>
-              <div className="p-2">
-                {data.lessons.map((lesson) => {
-                  const isActive = lesson.id === activeLesson.id;
-                  const isClickable = lesson.isUnlocked || lesson.isCompleted;
-
-                  return (
-                    <button
-                      key={lesson.id}
-                      onClick={() => isClickable && setActiveLesson(lesson)}
-                      disabled={!isClickable}
-                      className={[
-                        'w-full text-left px-4 py-3 rounded-xl flex items-start gap-3 transition-colors mb-1 last:mb-0',
-                        isActive
-                          ? 'bg-blue-50 border-l-2 border-[#2563EB]'
-                          : lesson.isCompleted
-                          ? 'bg-green-50 border border-green-200 hover:bg-green-100 cursor-pointer'
-                          : !isClickable
-                          ? 'opacity-60 cursor-not-allowed bg-slate-50/50 border border-transparent'
-                          : 'bg-white border border-transparent hover:bg-slate-50 cursor-pointer',
-                      ].join(' ')}
-                    >
-                      <div className="flex-1 min-w-0">
-                        <p
-                          className={[
-                            'text-sm leading-snug font-medium',
-                            isActive
-                              ? 'text-[#0D0F1F]'
-                              : lesson.isCompleted
-                              ? 'text-green-800'
-                              : !isClickable
-                              ? 'text-slate-400'
-                              : 'text-[#334155]',
-                          ].join(' ')}
-                        >
-                          {lesson.order}. {lesson.title}
-                        </p>
-                        <p className="text-xs text-slate-400 mt-0.5 truncate">
-                          {lesson.description || 'No description'}
-                        </p>
-                      </div>
-                      <span
-                        className={[
-                          'shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold mt-0.5 whitespace-nowrap',
-                          isActive
-                            ? 'bg-[#2563EB] text-white'
-                            : lesson.isCompleted
-                            ? 'bg-green-50 text-green-700'
-                            : !isClickable
-                            ? 'bg-slate-100 text-slate-400'
-                            : 'bg-blue-50 text-blue-600',
-                        ].join(' ')}
-                      >
-                        {isActive ? (
-                          'Current'
-                        ) : lesson.isCompleted ? (
-                          <>
-                            <CheckCircle className="h-3 w-3" />
-                            Completed
-                          </>
-                        ) : !isClickable ? (
-                          <>
-                            <Lock className="h-3 w-3" />
-                            Locked
-                          </>
-                        ) : (
-                          'Unlocked'
-                        )}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-          </div>
         </div>
+
+        {/* ── Right sidebar (desktop only) ── */}
+        <aside className="hidden lg:flex flex-col w-80 shrink-0">
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm flex flex-col h-[calc(100vh-3.5rem-3rem)] sticky top-[calc(3.5rem+1.5rem)]">
+            <SidebarContent {...sidebarProps} />
+          </div>
+        </aside>
+
       </div>
+
     </div>
   );
 }
