@@ -2,7 +2,6 @@ import prisma from '../utils/prisma';
 import { AppError } from '../utils/errors';
 import fs from 'fs';
 import path from 'path';
-import AdmZip from 'adm-zip';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -128,14 +127,14 @@ export const deleteLesson = async (lessonId: string) => {
     }
   }
 
-  if (lesson.h5pUrl) {
-    const h5pFolder = path.join(
+  if (lesson.interactiveUrl) {
+    const interactivePath = path.join(
       __dirname,
-      '../../uploads/h5p',
-      extractH5pFolderName(lesson.h5pUrl)
+      '../../',
+      lesson.interactiveUrl.replace(/^\//, '')
     );
-    if (fs.existsSync(h5pFolder)) {
-      fs.rmSync(h5pFolder, { recursive: true, force: true });
+    if (fs.existsSync(interactivePath)) {
+      fs.rmSync(interactivePath, { recursive: true, force: true });
     }
   }
 
@@ -163,96 +162,68 @@ export const reorderLessons = async (
   return getLessonsByCourse(courseId);
 };
 
-// ─── H5P helpers ─────────────────────────────────────────────────────────────
+// ─── Upload interactive HTML file ─────────────────────────────────────────────
 
-// Extracts the folder name from either URL format:
-//   new: /uploads/h5p/folderName/
-//   old: /uploads/h5p/folderName/index.html
-function extractH5pFolderName(h5pUrl: string): string {
-  const trimmed = h5pUrl.endsWith('/')
-    ? h5pUrl.slice(0, -1)
-    : h5pUrl.substring(0, h5pUrl.lastIndexOf('/'));
-  const segments = trimmed.split('/');
-  return segments[segments.length - 1] || '';
-}
-
-// ─── H5P upload ───────────────────────────────────────────────────────────────
-
-const createSafeFolderName = (filename: string): string => {
-  return filename
-    .replace(/\.h5p$/i, '')
-    .replace(/[^a-zA-Z0-9-_]/g, '-')
-    .toLowerCase();
-};
-
-export const uploadH5p = async (lessonId: string, file: Express.Multer.File) => {
-  const lesson = await prisma.lesson.findUnique({ where: { id: lessonId } });
-  if (!lesson) throw new AppError('Lesson not found', 404);
-
-  if (!file.originalname.toLowerCase().endsWith('.h5p')) {
-    fs.unlinkSync(file.path);
-    throw new AppError('File must be a .h5p package', 400);
+export const uploadInteractive = async (
+  lessonId: string,
+  file: Express.Multer.File
+) => {
+  const lesson = await prisma.lesson.findUnique({
+    where: { id: lessonId }
+  });
+  if (!lesson) {
+    if (fs.existsSync(file.path)) fs.unlinkSync(file.path);
+    throw new AppError('Lesson not found', 404);
   }
 
-  if (lesson.h5pUrl) {
-    const existingFolder = path.join(
+  // Validate it is an HTML file
+  if (!file.originalname.toLowerCase().endsWith('.html')) {
+    if (fs.existsSync(file.path)) fs.unlinkSync(file.path);
+    throw new AppError('File must be an HTML file', 400);
+  }
+
+  // Delete existing interactive file if any (may be a leftover directory
+  // from a lesson that had an old H5P package before this system existed)
+  if (lesson.interactiveUrl) {
+    const existingPath = path.join(
       __dirname,
-      '../../uploads/h5p',
-      extractH5pFolderName(lesson.h5pUrl)
+      '../../',
+      lesson.interactiveUrl.replace(/^\//, '')
     );
-    if (fs.existsSync(existingFolder)) {
-      fs.rmSync(existingFolder, { recursive: true, force: true });
+    if (fs.existsSync(existingPath)) {
+      fs.rmSync(existingPath, { recursive: true, force: true });
     }
   }
 
-  const folderName = `${createSafeFolderName(file.originalname)}-${Date.now()}`;
-  const extractPath = path.join(__dirname, '../../uploads/h5p', folderName);
-
-  try {
-    const zip = new AdmZip(file.path);
-
-    const entries = zip.getEntries().map((e) => e.entryName);
-    if (!entries.includes('h5p.json')) {
-      throw new AppError('Invalid H5P package: missing h5p.json', 400);
-    }
-
-    zip.extractAllTo(extractPath, true);
-  } catch (error) {
-    if (fs.existsSync(extractPath)) {
-      fs.rmSync(extractPath, { recursive: true, force: true });
-    }
-    throw error;
-  } finally {
-    if (fs.existsSync(file.path)) {
-      fs.unlinkSync(file.path);
-    }
-  }
-
-  const h5pUrl = `/uploads/h5p/${folderName}/`;
+  const interactiveUrl = `/uploads/interactive/${file.filename}`;
 
   return prisma.lesson.update({
     where: { id: lessonId },
-    data: { h5pUrl },
+    data: { interactiveUrl },
   });
 };
 
-// ─── Delete H5P ───────────────────────────────────────────────────────────────
+// ─── Delete interactive HTML file ─────────────────────────────────────────────
 
-export const deleteH5p = async (lessonId: string) => {
-  const lesson = await prisma.lesson.findUnique({ where: { id: lessonId } });
+export const deleteInteractive = async (lessonId: string) => {
+  const lesson = await prisma.lesson.findUnique({
+    where: { id: lessonId }
+  });
   if (!lesson) throw new AppError('Lesson not found', 404);
-
-  if (!lesson.h5pUrl) throw new AppError('No H5P content found for this lesson', 404);
-
-  const folderName = extractH5pFolderName(lesson.h5pUrl);
-  const h5pFolder = path.join(__dirname, '../../uploads/h5p', folderName);
-
-  if (fs.existsSync(h5pFolder)) {
-    fs.rmSync(h5pFolder, { recursive: true, force: true });
+  if (!lesson.interactiveUrl) {
+    throw new AppError('No interactive content for this lesson', 404);
   }
+
+  const filePath = path.join(
+    __dirname,
+    '../../',
+    lesson.interactiveUrl.replace(/^\//, '')
+  );
+
+  if (fs.existsSync(filePath)) fs.rmSync(filePath, { recursive: true, force: true });
 
   return prisma.lesson.update({
     where: { id: lessonId },
-    data: { h5pUrl: null },
+    data: { interactiveUrl: null },
   });
 };

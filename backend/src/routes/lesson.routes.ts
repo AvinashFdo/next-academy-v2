@@ -6,8 +6,8 @@ import {
   editLesson,
   deleteLesson,
   reorderLessons,
-  uploadH5p,
-  deleteH5p,
+  uploadInteractive,
+  deleteInteractive,
 } from '../controllers/lesson.controller';
 import { authenticate, authorizeRoles } from '../middlewares/auth.middleware';
 import { upload } from '../middlewares/upload.middleware';
@@ -24,7 +24,19 @@ router.delete('/:lessonId', authenticate, authorizeRoles('ADMIN'), deleteLesson)
 
 router.patch('/course/:courseId/reorder', authenticate, authorizeRoles('ADMIN'), reorderLessons);
 
-router.post('/:lessonId/h5p', authenticate, authorizeRoles('ADMIN'), upload.single('h5p'), uploadH5p);
-router.delete('/:lessonId/h5p', authenticate, authorizeRoles('ADMIN'), deleteH5p);
+router.post(
+  '/:lessonId/interactive',
+  authenticate,
+  authorizeRoles('ADMIN'),
+  upload.single('interactive'),
+  uploadInteractive
+);
+
+router.delete(
+  '/:lessonId/interactive',
+  authenticate,
+  authorizeRoles('ADMIN'),
+  deleteInteractive
+);
 
 export default router;

@@ -120,16 +120,16 @@ model Course {
 }
 
 model Lesson {
-  id          String   @id @default(cuid())
-  courseId    String
-  title       String
-  description String?
-  videoUrl    String?
-  embedCode   String?
-  h5pUrl      String?
-  order       Int
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id             String   @id @default(cuid())
+  courseId       String
+  title          String
+  description    String?
+  videoUrl       String?
+  embedCode      String?
+  interactiveUrl String?
+  order          Int
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   course    Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
   resources LessonResource[]

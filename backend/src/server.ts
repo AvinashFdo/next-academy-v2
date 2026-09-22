@@ -35,9 +35,22 @@ app.use(cors({
   credentials: true,
 }));
 
-// Only serve thumbnails and H5P as static — resources go through authenticated handlers
+// Only serve thumbnails and interactive content as static — resources go through authenticated handlers
 app.use('/uploads/thumbnails', express.static(path.join(__dirname, '..', 'uploads', 'thumbnails')));
-app.use('/uploads/h5p', express.static(path.join(__dirname, '..', 'uploads', 'h5p')));
+
+// Interactive HTML files are embedded in an iframe by the frontend (a
+// different origin in dev). Helmet's global "frame-ancestors 'self'" CSP
+// would otherwise block that framing, so override it for this path only.
+app.use('/uploads/interactive', (req, res, next) => {
+  const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+  res.setHeader('Content-Security-Policy', `frame-ancestors 'self' ${frontendUrl}`);
+  res.removeHeader('X-Frame-Options');
+  next();
+});
+app.use(
+  '/uploads/interactive',
+  express.static(path.join(__dirname, '..', 'uploads', 'interactive'))
+);
 
 // Body parsing
 app.use(express.json());

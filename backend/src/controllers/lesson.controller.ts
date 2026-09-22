@@ -108,38 +108,44 @@ export const reorderLessons = async (
   }
 };
 
-export const uploadH5p = async (
+export const uploadInteractive = async (
   req: Request,
   res: Response,
   next: NextFunction
 ): Promise<void> => {
   try {
     if (!req.file) {
-      res.status(400).json({ error: 'H5P file is required' });
+      res.status(400).json({ error: 'HTML file is required' });
       return;
     }
 
-    const lesson = await lessonService.uploadH5p(
+    const lesson = await lessonService.uploadInteractive(
       String(req.params.lessonId),
       req.file
     );
 
-    res.status(200).json({ message: 'H5P uploaded successfully', lesson });
+    res.status(200).json({
+      message: 'Interactive content uploaded successfully',
+      lesson,
+    });
   } catch (error) {
     next(error);
   }
 };
 
-export const deleteH5p = async (
+export const deleteInteractive = async (
   req: Request,
   res: Response,
   next: NextFunction
 ): Promise<void> => {
   try {
-    const lesson = await lessonService.deleteH5p(
+    const lesson = await lessonService.deleteInteractive(
       String(req.params.lessonId)
     );
-    res.status(200).json({ message: 'H5P deleted successfully', lesson });
+    res.status(200).json({
+      message: 'Interactive content deleted successfully',
+      lesson,
+    });
   } catch (error) {
     next(error);
   }

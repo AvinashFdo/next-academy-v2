@@ -11,7 +11,7 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import { AnimatePresence, motion } from 'framer-motion';
 import RequireAuth from '@/components/auth/RequireAuth';
-import H5PPlayer from '@/components/course/H5PPlayer';
+import InteractivePlayer from '@/components/course/InteractivePlayer';
 import LearnerNav from '@/components/learner/LearnerNav';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { apiGet, apiPatch } from '@/lib/api';
@@ -41,7 +41,7 @@ interface Lesson {
   description: string | null;
   videoUrl: string | null;
   embedCode: string | null;
-  h5pUrl: string | null;
+  interactiveUrl: string | null;
   order: number;
   resources: Resource[];
   quiz: Quiz | null;
@@ -336,7 +336,7 @@ function LearnPageContent() {
     about: useRef<HTMLDivElement>(null),
     video: useRef<HTMLDivElement>(null),
     resources: useRef<HTMLDivElement>(null),
-    h5p: useRef<HTMLDivElement>(null),
+    interactive: useRef<HTMLDivElement>(null),
     quiz: useRef<HTMLDivElement>(null),
   };
 
@@ -395,7 +395,7 @@ function LearnPageContent() {
     if (activeLesson.description) sections.add('about');
     if (activeLesson.videoUrl || activeLesson.embedCode) sections.add('video');
     if (activeLesson.resources.length > 0) sections.add('resources');
-    if (activeLesson.h5pUrl) sections.add('h5p');
+    if (activeLesson.interactiveUrl) sections.add('interactive');
     if (activeLesson.quiz) sections.add('quiz');
     setOpenSections(sections);
   }, [activeLesson?.id]);
@@ -575,11 +575,11 @@ function LearnPageContent() {
                 Resources
               </button>
             )}
-            {activeLesson.h5pUrl && (
+            {activeLesson.interactiveUrl && (
               <button
-                onClick={() => scrollToSection('h5p')}
+                onClick={() => scrollToSection('interactive')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors border ${
-                  openSections.has('h5p')
+                  openSections.has('interactive')
                     ? 'bg-purple-50 border-purple-200 text-purple-700'
                     : 'bg-white border-[#E2E8F0] text-slate-500 hover:border-purple-200 hover:text-purple-600'
                 }`}
@@ -727,10 +727,10 @@ function LearnPageContent() {
               </AccordionSection>
             )}
 
-            {/* Section 4: Interactive content (H5P) */}
-            {activeLesson.h5pUrl && (
+            {/* Section 4: Interactive content */}
+            {activeLesson.interactiveUrl && (
               <AccordionSection
-                sectionKey="h5p"
+                sectionKey="interactive"
                 title="Interactive content"
                 icon={Box}
                 iconBg="bg-purple-100"
@@ -738,12 +738,14 @@ function LearnPageContent() {
                 headerBg="bg-purple-50 hover:bg-purple-100"
                 titleColor="text-purple-900"
                 chevronColor="text-purple-300"
-                isOpen={openSections.has('h5p')}
+                isOpen={openSections.has('interactive')}
                 onToggle={toggleSection}
-                sectionRef={sectionRefs.h5p}
+                sectionRef={sectionRefs.interactive}
               >
                 <div className="w-full rounded-xl overflow-hidden" style={{ minHeight: '500px', height: 'auto' }}>
-                  <H5PPlayer h5pUrl={activeLesson.h5pUrl!} />
+                  <InteractivePlayer
+                    interactiveUrl={activeLesson.interactiveUrl}
+                  />
                 </div>
               </AccordionSection>
             )}

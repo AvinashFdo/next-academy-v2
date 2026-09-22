@@ -45,6 +45,7 @@ export interface Lesson {
   description?: string;
   videoUrl?: string;
   embedCode?: string;
+  interactiveUrl?: string;
   order: number;
   resources?: LessonResource[];
   quiz?: Quiz;

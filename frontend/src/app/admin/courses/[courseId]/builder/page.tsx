@@ -5,10 +5,10 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
   ArrowLeft,
-  Box,
   Check,
   ChevronDown,
   ChevronUp,
+  FileCode,
   FileQuestion,
   Loader2,
   BookOpen,
@@ -54,7 +54,7 @@ interface Lesson {
   description: string | null;
   videoUrl: string | null;
   embedCode: string | null;
-  h5pUrl: string | null;
+  interactiveUrl: string | null;
   order: number;
   resources: Resource[];
   quiz: Quiz | null;
@@ -100,9 +100,9 @@ interface LessonCardProps {
   onDeleteResource: (id: string, name: string) => void;
   onUploadResource: (lessonId: string, file: File) => Promise<void>;
   uploadingResourceId: string | null;
-  onUploadH5p: (lessonId: string, file: File) => Promise<void>;
-  uploadingH5pId: string | null;
-  onDeleteH5p: () => void;
+  onUploadInteractive: (lessonId: string, file: File) => Promise<void>;
+  uploadingInteractiveId: string | null;
+  onDeleteInteractive: () => void;
   onRefetch: () => void;
 }
 
@@ -118,13 +118,13 @@ function LessonCard({
   onDeleteResource,
   onUploadResource,
   uploadingResourceId,
-  onUploadH5p,
-  uploadingH5pId,
-  onDeleteH5p,
+  onUploadInteractive,
+  uploadingInteractiveId,
+  onDeleteInteractive,
   onRefetch,
 }: LessonCardProps) {
   const resourceFileRef = useRef<HTMLInputElement>(null);
-  const h5pFileRef = useRef<HTMLInputElement>(null);
+  const interactiveFileRef = useRef<HTMLInputElement>(null);
 
   // Expand / collapse
   const [isOpen, setIsOpen] = useState(false);
@@ -175,10 +175,10 @@ function LessonCard({
 
   // Badge visibility
   const hasVideo = !!(lesson.videoUrl || lesson.embedCode);
-  const hasH5p = !!lesson.h5pUrl;
+  const hasInteractive = !!lesson.interactiveUrl;
   const hasQuiz = !!lesson.quiz;
   const hasResources = lesson.resources.length > 0;
-  const hasAnyBadge = hasVideo || hasH5p || hasQuiz || hasResources;
+  const hasAnyBadge = hasVideo || hasInteractive || hasQuiz || hasResources;
 
   return (
     <div className="bg-white rounded-xl border border-[#E2E8F0] overflow-hidden">
@@ -229,9 +229,9 @@ function LessonCard({
                   Video
                 </span>
               )}
-              {hasH5p && (
+              {hasInteractive && (
                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700">
-                  H5P
+                  HTML
                 </span>
               )}
               {hasQuiz && (
@@ -411,36 +411,36 @@ function LessonCard({
                 />
               </div>
 
-              {/* ── Section 3: H5P content ────────────────────────────────── */}
+              {/* ── Section 3: Interactive content ─────────────────────────── */}
               <div className="mt-4 pt-4 border-t border-slate-100">
                 <div className="flex items-center gap-1.5 mb-3">
-                  <Box className="h-3.5 w-3.5 text-slate-400" />
+                  <FileCode className="h-3.5 w-3.5 text-slate-400" />
                   <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                    H5P content
+                    Interactive content
                   </span>
                 </div>
 
-                {lesson.h5pUrl ? (
+                {lesson.interactiveUrl ? (
                   <div className="flex items-center gap-3">
                     <div className="flex items-center gap-1.5 flex-1 min-w-0">
                       <Check className="h-3.5 w-3.5 text-green-600 shrink-0" />
                       <span className="text-xs font-medium text-green-700">
-                        H5P content uploaded
+                        Interactive content uploaded
                       </span>
                     </div>
                     <button
-                      onClick={() => h5pFileRef.current?.click()}
-                      disabled={uploadingH5pId === lesson.id}
+                      onClick={() => interactiveFileRef.current?.click()}
+                      disabled={uploadingInteractiveId === lesson.id}
                       className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-[#E2E8F0] text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-50"
                     >
-                      {uploadingH5pId === lesson.id ? (
+                      {uploadingInteractiveId === lesson.id ? (
                         <Loader2 className="h-3 w-3 animate-spin" />
                       ) : (
                         'Replace'
                       )}
                     </button>
                     <button
-                      onClick={onDeleteH5p}
+                      onClick={onDeleteInteractive}
                       className="text-xs font-semibold px-2.5 py-1 rounded-lg text-red-600 hover:bg-red-50 transition-colors"
                     >
                       Remove
@@ -448,27 +448,27 @@ function LessonCard({
                   </div>
                 ) : (
                   <button
-                    onClick={() => h5pFileRef.current?.click()}
-                    disabled={uploadingH5pId === lesson.id}
+                    onClick={() => interactiveFileRef.current?.click()}
+                    disabled={uploadingInteractiveId === lesson.id}
                     className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-50"
                   >
-                    {uploadingH5pId === lesson.id ? (
+                    {uploadingInteractiveId === lesson.id ? (
                       <Loader2 className="h-3 w-3 animate-spin" />
                     ) : (
                       <Upload className="h-3 w-3" />
                     )}
-                    Upload H5P package
+                    Upload HTML file
                   </button>
                 )}
 
                 <input
-                  ref={h5pFileRef}
+                  ref={interactiveFileRef}
                   type="file"
-                  accept=".h5p"
+                  accept=".html"
                   className="hidden"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
-                    if (file) onUploadH5p(lesson.id, file);
+                    if (file) onUploadInteractive(lesson.id, file);
                     e.target.value = '';
                   }}
                 />
@@ -551,10 +551,10 @@ export default function CourseBuilderPage() {
   const [deleteResourceTarget, setDeleteResourceTarget] = useState<{ id: string; name: string } | null>(null);
   const [isDeletingResource, setIsDeletingResource] = useState(false);
 
-  // H5P
-  const [uploadingH5pId, setUploadingH5pId] = useState<string | null>(null);
-  const [h5pDeleteTarget, setH5pDeleteTarget] = useState<Lesson | null>(null);
-  const [isDeletingH5p, setIsDeletingH5p] = useState(false);
+  // Interactive content
+  const [uploadingInteractiveId, setUploadingInteractiveId] = useState<string | null>(null);
+  const [interactiveDeleteTarget, setInteractiveDeleteTarget] = useState<Lesson | null>(null);
+  const [isDeletingInteractive, setIsDeletingInteractive] = useState(false);
 
   // Resource upload
   const [uploadingResourceId, setUploadingResourceId] = useState<string | null>(null);
@@ -675,37 +675,37 @@ export default function CourseBuilderPage() {
     }
   };
 
-  // ── H5P upload ─────────────────────────────────────────────────────────────
-  const handleH5pUpload = async (lessonId: string, file: File) => {
-    setUploadingH5pId(lessonId);
+  // ── Interactive content upload ────────────────────────────────────────────
+  const handleInteractiveUpload = async (lessonId: string, file: File) => {
+    setUploadingInteractiveId(lessonId);
     try {
       const fd = new FormData();
-      fd.append('h5p', file);
-      await api.post(`/api/lessons/${lessonId}/h5p`, fd, {
+      fd.append('interactive', file);
+      await api.post(`/api/lessons/${lessonId}/interactive`, fd, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      toast.success('H5P uploaded');
+      toast.success('Interactive content uploaded');
       refetch();
     } catch {
-      toast.error('Failed to upload H5P');
+      toast.error('Failed to upload interactive content');
     } finally {
-      setUploadingH5pId(null);
+      setUploadingInteractiveId(null);
     }
   };
 
-  // ── Delete H5P ─────────────────────────────────────────────────────────────
-  const handleDeleteH5p = async () => {
-    if (!h5pDeleteTarget) return;
-    setIsDeletingH5p(true);
+  // ── Delete interactive content ────────────────────────────────────────────
+  const handleDeleteInteractive = async () => {
+    if (!interactiveDeleteTarget) return;
+    setIsDeletingInteractive(true);
     try {
-      await apiDelete(`/api/lessons/${h5pDeleteTarget.id}/h5p`);
-      toast.success('H5P removed');
-      setH5pDeleteTarget(null);
+      await apiDelete(`/api/lessons/${interactiveDeleteTarget.id}/interactive`);
+      toast.success('Interactive content removed');
+      setInteractiveDeleteTarget(null);
       refetch();
     } catch {
-      toast.error('Failed to remove H5P');
+      toast.error('Failed to remove interactive content');
     } finally {
-      setIsDeletingH5p(false);
+      setIsDeletingInteractive(false);
     }
   };
 
@@ -822,9 +822,9 @@ export default function CourseBuilderPage() {
                 onDeleteResource={(id, name) => setDeleteResourceTarget({ id, name })}
                 onUploadResource={handleResourceUpload}
                 uploadingResourceId={uploadingResourceId}
-                onUploadH5p={handleH5pUpload}
-                uploadingH5pId={uploadingH5pId}
-                onDeleteH5p={() => setH5pDeleteTarget(lesson)}
+                onUploadInteractive={handleInteractiveUpload}
+                uploadingInteractiveId={uploadingInteractiveId}
+                onDeleteInteractive={() => setInteractiveDeleteTarget(lesson)}
                 onRefetch={refetch}
               />
             ))
@@ -906,13 +906,13 @@ export default function CourseBuilderPage() {
       />
 
       <ConfirmModal
-        open={!!h5pDeleteTarget}
-        onOpenChange={(open) => { if (!open) setH5pDeleteTarget(null); }}
-        title="Remove H5P content"
-        description="The H5P package will be permanently removed from this lesson."
+        open={!!interactiveDeleteTarget}
+        onOpenChange={(open) => { if (!open) setInteractiveDeleteTarget(null); }}
+        title="Remove interactive content"
+        description="The HTML file will be permanently removed from this lesson."
         confirmLabel="Remove"
-        onConfirm={handleDeleteH5p}
-        isLoading={isDeletingH5p}
+        onConfirm={handleDeleteInteractive}
+        isLoading={isDeletingInteractive}
         variant="danger"
       />
 

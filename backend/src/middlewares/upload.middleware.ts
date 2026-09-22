@@ -11,7 +11,7 @@ const storage = multer.diskStorage({
     let uploadPath = 'uploads/misc';
     if (file.fieldname === 'thumbnail') uploadPath = 'uploads/thumbnails';
     else if (file.fieldname === 'resource') uploadPath = 'uploads/resources';
-    else if (file.fieldname === 'h5p') uploadPath = 'uploads/h5p';
+    else if (file.fieldname === 'interactive') uploadPath = 'uploads/interactive';
     ensureDir(uploadPath);
     cb(null, uploadPath);
   },
