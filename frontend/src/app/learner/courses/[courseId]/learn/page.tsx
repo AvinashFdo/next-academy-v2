@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
   CheckCircle, Lock, PlayCircle, Download, Loader2,
-  ChevronLeft, AlertCircle, Paperclip, Box, FileQuestion,
+  AlertCircle, Paperclip, Box, FileQuestion,
   Circle, Menu, ChevronDown, BookOpen,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { AnimatePresence, motion } from 'framer-motion';
 import RequireAuth from '@/components/auth/RequireAuth';
 import H5PPlayer from '@/components/course/H5PPlayer';
+import LearnerNav from '@/components/learner/LearnerNav';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { apiGet, apiPatch } from '@/lib/api';
 import api from '@/lib/api';
@@ -477,49 +478,51 @@ function LearnPageContent() {
   return (
     <div className="min-h-screen bg-slate-50">
 
-      {/* ── Fixed top bar ── */}
-      <div className="fixed top-0 left-0 right-0 z-50 h-14 bg-[#0D0F1F] flex items-center shadow-sm">
-        <div className="flex items-center justify-between w-full px-4 sm:px-6 gap-4">
-
-          {/* Left: back arrow + course title */}
+      <LearnerNav
+        backLabel="My Dashboard"
+        backHref="/learner/dashboard"
+        centerContent={
           <div className="flex items-center gap-3 min-w-0">
-            <button
-              onClick={() => router.push('/learner/dashboard')}
-              className="shrink-0 flex items-center gap-1 text-slate-400 hover:text-white transition-colors"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <p className="text-white text-sm font-medium truncate max-w-xs hidden sm:block">
+            <span className="text-sm text-slate-500 truncate max-w-xs">
               {data.course.title}
-            </p>
+            </span>
+            <div className="hidden sm:flex items-center gap-2">
+              <div className="w-32 h-1.5 rounded-full bg-slate-100">
+                <div
+                  className={`h-1.5 rounded-full transition-all ${
+                    progressPercent >= 100
+                      ? 'bg-green-400'
+                      : 'bg-[#2563EB]'
+                  }`}
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
+              <span className="text-xs font-semibold text-slate-600">
+                {progressPercent}%
+              </span>
+            </div>
           </div>
+        }
+      />
 
-          {/* Right: mobile sheet trigger + back to dashboard */}
-          <div className="flex items-center gap-3 shrink-0">
+      {/* ── Main layout ── */}
+      <div className="px-6 py-6 flex gap-6">
+
+        {/* ── Left column (main content) ── */}
+        <div className="flex-1 min-w-0 flex flex-col">
+
+          {/* Mobile course content trigger */}
+          <div className="lg:hidden flex justify-end px-6 pt-4">
             <Sheet>
-              <SheetTrigger className="lg:hidden inline-flex items-center gap-2 text-sm font-medium text-slate-300 hover:text-white border border-white/20 px-3 py-1.5 rounded-lg hover:bg-white/10 transition-colors">
+              <SheetTrigger className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-[#0D0F1F] border border-[#E2E8F0] px-3 py-1.5 rounded-lg hover:bg-slate-50 transition-colors">
                 <Menu className="h-4 w-4" />
-                <span className="hidden sm:inline">Course content</span>
+                Course content
               </SheetTrigger>
               <SheetContent side="right" className="w-80 p-0 flex flex-col">
                 <SidebarContent {...sidebarProps} />
               </SheetContent>
             </Sheet>
-            <Link
-              href="/learner/dashboard"
-              className="text-slate-400 text-xs hover:text-white transition-colors"
-            >
-              Back to dashboard
-            </Link>
           </div>
-        </div>
-      </div>
-
-      {/* ── Main layout (below top bar) ── */}
-      <div className="pt-14 px-6 py-6 flex gap-6">
-
-        {/* ── Left column (main content) ── */}
-        <div className="flex-1 min-w-0 flex flex-col">
 
           {/* Lesson header */}
           <div className="px-6 py-5 mb-4">

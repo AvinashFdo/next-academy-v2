@@ -9,6 +9,7 @@ import {
 import RequireAuth from '@/components/auth/RequireAuth';
 import StatsCard from '@/components/common/StatsCard';
 import EmptyState from '@/components/common/EmptyState';
+import LearnerNav from '@/components/learner/LearnerNav';
 import { useAuth } from '@/hooks/useAuth';
 import { apiGet } from '@/lib/api';
 import { getImageUrl } from '@/lib/utils';
@@ -103,9 +104,13 @@ function DashboardContent() {
   return (
     <div className="min-h-screen bg-white">
 
-      {/* ── Navy band — Fix 1: explicit min-h, py-10 inner ── */}
-      <div className="bg-[#0D0F1F] w-full">
-        <div className="max-w-7xl mx-auto px-6 py-10 flex items-center justify-between min-h-[160px]">
+      <LearnerNav backLabel="Home" backHref="/" />
+
+      {/* Navy header band - greeting + progress pill */}
+      {/* This part scrolls normally */}
+      <div className="bg-[#0D0F1F]">
+        <div className="max-w-7xl mx-auto px-6 py-10 flex items-center
+          justify-between">
           <div>
             <p className="text-blue-400 text-xs font-semibold tracking-widest mb-1 uppercase">
               Learner Dashboard

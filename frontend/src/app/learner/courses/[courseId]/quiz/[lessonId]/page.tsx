@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import RequireAuth from '@/components/auth/RequireAuth';
+import LearnerNav from '@/components/learner/LearnerNav';
 import { apiGet, apiPost } from '@/lib/api';
 import ConfirmModal from '@/components/common/ConfirmModal';
 import { Input } from '@/components/ui/input';
@@ -61,14 +62,20 @@ interface StartScreenProps {
   quiz: Quiz;
   latestAttempt: AttemptResult | null;
   isStarting: boolean;
+  courseId: string;
   onStart: () => void;
 }
 
-function StartScreen({ quiz, latestAttempt, isStarting, onStart }: StartScreenProps) {
+function StartScreen({ quiz, latestAttempt, isStarting, courseId, onStart }: StartScreenProps) {
   const hasAttempt = latestAttempt && latestAttempt.submittedAt;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center px-4">
+    <div className="min-h-screen bg-[#F8FAFC]">
+      <LearnerNav
+        backLabel="Back to lesson"
+        backHref={`/learner/courses/${courseId}/learn`}
+      />
+      <div className="flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-8">
         <h1 className="text-2xl font-bold text-[#0D0F1F] mb-2">{quiz.title}</h1>
         <p className="text-sm text-[#94A3B8] mb-6">
@@ -108,6 +115,7 @@ function StartScreen({ quiz, latestAttempt, isStarting, onStart }: StartScreenPr
           {isStarting && <Loader2 className="h-4 w-4 animate-spin" />}
           {hasAttempt ? 'Retake quiz' : 'Start quiz'}
         </button>
+      </div>
       </div>
     </div>
   );
@@ -358,7 +366,12 @@ interface ResultScreenProps {
 
 function ResultScreen({ score, passed, passMark, courseId, onRetake }: ResultScreenProps) {
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center px-4">
+    <div className="min-h-screen bg-[#F8FAFC]">
+      <LearnerNav
+        backLabel="Back to lesson"
+        backHref={`/learner/courses/${courseId}/learn`}
+      />
+      <div className="flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-8 text-center">
         {passed ? (
           <CheckCircle className="h-14 w-14 text-green-600 mx-auto mb-4" />
@@ -389,6 +402,7 @@ function ResultScreen({ score, passed, passMark, courseId, onRetake }: ResultScr
             Retake quiz
           </button>
         </div>
+      </div>
       </div>
     </div>
   );
@@ -508,6 +522,7 @@ function QuizPageContent() {
         quiz={quiz}
         latestAttempt={latestAttempt}
         isStarting={isStarting}
+        courseId={courseId}
         onStart={handleStart}
       />
     );
