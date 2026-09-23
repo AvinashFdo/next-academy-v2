@@ -48,4 +48,5 @@ backend/src/generated/
 next-env.d.ts
 .agents/
 SECURITY_AUDIT.md
-PERFORMANCE_AUDIT.md 
+PERFORMANCE_AUDIT.md
+ERROR_HANDLING_AUDIT.md

@@ -4,6 +4,8 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import dotenv from 'dotenv';
 import path from 'path';
+import multer from 'multer';
+import { Prisma } from './generated/prisma';
 
 dotenv.config();
 
@@ -88,14 +90,102 @@ app.use((req: Request, res: Response) => {
 // Global error handler
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 app.use((error: Error | AppError, req: Request, res: Response, _next: NextFunction) => {
+  // Handle operational AppErrors - safe to send details
   if (error instanceof AppError && error.isOperational) {
-    return res.status(error.statusCode).json({ error: error.message });
+    return res.status(error.statusCode).json({
+      error: error.message,
+    });
   }
 
-  // Unexpected errors
-  console.error('Unexpected error:', error);
-  res.status(500).json({
-    error: process.env.NODE_ENV === 'production' ? 'Something went wrong' : error.message,
+  // Handle Multer upload errors
+  if (error instanceof multer.MulterError) {
+    switch (error.code) {
+      case 'LIMIT_FILE_SIZE':
+        return res.status(413).json({
+          error: 'File is too large. Please upload a smaller file.',
+        });
+      case 'LIMIT_FILE_COUNT':
+        return res.status(400).json({
+          error: 'Too many files. Please upload one file at a time.',
+        });
+      case 'LIMIT_UNEXPECTED_FILE':
+        return res.status(400).json({
+          error: `Unexpected file field: ${error.field}`,
+        });
+      default:
+        return res.status(400).json({
+          error: `Upload error: ${error.message}`,
+        });
+    }
+  }
+
+  // Handle Prisma known request errors
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    switch (error.code) {
+      case 'P2002': {
+        // Unique constraint violation
+        const field = Array.isArray(error.meta?.target)
+          ? (error.meta.target as string[]).join(', ')
+          : 'field';
+        return res.status(409).json({
+          error: `A record with this ${field} already exists`,
+        });
+      }
+      case 'P2025':
+        // Record not found (thrown by update/delete on missing record)
+        return res.status(404).json({
+          error: 'Record not found',
+        });
+      case 'P2003':
+        // Foreign key constraint violation
+        return res.status(400).json({
+          error: 'Related record not found',
+        });
+      case 'P2014':
+        // Required relation violation
+        return res.status(400).json({
+          error: 'Invalid relation',
+        });
+      default:
+        // Other Prisma errors - log internally, send generic message
+        console.error('Unhandled Prisma error:', {
+          code: error.code,
+          meta: error.meta,
+          path: req.path,
+          method: req.method,
+        });
+        return res.status(500).json({
+          error: process.env.NODE_ENV === 'production'
+            ? 'Database error'
+            : `Database error: ${error.code}`,
+        });
+    }
+  }
+
+  // Handle Prisma validation errors (malformed queries)
+  if (error instanceof Prisma.PrismaClientValidationError) {
+    console.error('Prisma validation error:', {
+      path: req.path,
+      method: req.method,
+    });
+    return res.status(400).json({
+      error: 'Invalid request data',
+    });
+  }
+
+  // Handle unexpected/programmer errors
+  // Never expose internal details in production
+  console.error('Unexpected error:', {
+    message: error.message,
+    stack: error.stack,
+    path: req.path,
+    method: req.method,
+  });
+
+  return res.status(500).json({
+    error: process.env.NODE_ENV === 'production'
+      ? 'Something went wrong'
+      : error.message,
   });
 });
 
