@@ -744,6 +744,7 @@ function LearnPageContent() {
               >
                 <div className="w-full rounded-xl overflow-hidden" style={{ minHeight: '500px', height: 'auto' }}>
                   <InteractivePlayer
+                    lessonId={activeLesson.id}
                     interactiveUrl={activeLesson.interactiveUrl}
                   />
                 </div>

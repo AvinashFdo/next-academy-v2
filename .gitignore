@@ -46,4 +46,4 @@ backend/src/generated/
 # TypeScript build info
 *.tsbuildinfo
 next-env.d.ts
-.agents/
+.agents/"SECURITY_AUDIT.md" 

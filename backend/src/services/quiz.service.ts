@@ -301,8 +301,33 @@ export const startQuizAttempt = async (
   userId: string,
   courseId: string
 ) => {
-  const quiz = await prisma.quiz.findUnique({ where: { id: quizId } });
+  const quiz = await prisma.quiz.findUnique({
+    where: { id: quizId },
+    include: {
+      lesson: { select: { courseId: true } },
+    },
+  });
+
   if (!quiz) throw new AppError('Quiz not found', 404);
+
+  // Verify the quiz actually belongs to the claimed course
+  if (quiz.lesson.courseId !== courseId) {
+    throw new AppError('Quiz does not belong to this course', 403);
+  }
+
+  // Verify the learner is actually enrolled in this course
+  const enrollment = await prisma.enrollment.findUnique({
+    where: {
+      userId_courseId: { userId, courseId },
+    },
+  });
+
+  if (!enrollment) {
+    throw new AppError(
+      'You must be enrolled in this course to attempt this quiz',
+      403
+    );
+  }
 
   // Create attempt with startedAt timestamp for server-side timer
   return prisma.quizAttempt.create({

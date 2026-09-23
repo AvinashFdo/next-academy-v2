@@ -8,6 +8,7 @@ import {
   reorderLessons,
   uploadInteractive,
   deleteInteractive,
+  serveInteractive,
 } from '../controllers/lesson.controller';
 import { authenticate, authorizeRoles } from '../middlewares/auth.middleware';
 import { upload } from '../middlewares/upload.middleware';
@@ -38,5 +39,11 @@ router.delete(
   authorizeRoles('ADMIN'),
   deleteInteractive
 );
+
+// No `authenticate` middleware here — this is loaded as an <iframe src>,
+// which can't send an Authorization header, so serveInteractive verifies
+// the token itself (from the header or a query param) and checks
+// enrollment/role manually.
+router.get('/:lessonId/interactive/serve', serveInteractive);
 
 export default router;

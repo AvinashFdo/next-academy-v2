@@ -1,24 +1,30 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { getToken } from '@/lib/auth';
 
 interface InteractivePlayerProps {
+  lessonId: string;
   interactiveUrl: string;
 }
 
 export default function InteractivePlayer({
-  interactiveUrl,
+  lessonId,
 }: InteractivePlayerProps) {
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
+  const [src, setSrc] = useState('');
 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL ||
-    'http://localhost:5000';
-
-  // Build full URL - interactiveUrl is like /uploads/interactive/filename.html
-  const fullUrl = interactiveUrl.startsWith('http')
-    ? interactiveUrl
-    : `${apiUrl}${interactiveUrl}`;
+  useEffect(() => {
+    const token = getToken();
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL ||
+      'http://localhost:5000';
+    if (token) {
+      setSrc(
+        `${apiUrl}/api/lessons/${lessonId}/interactive/serve?token=${encodeURIComponent(token)}`
+      );
+    }
+  }, [lessonId]);
 
   if (hasError) {
     return (
@@ -28,6 +34,8 @@ export default function InteractivePlayer({
       </div>
     );
   }
+
+  if (!src) return null;
 
   return (
     <div
@@ -43,7 +51,7 @@ export default function InteractivePlayer({
         </div>
       )}
       <iframe
-        src={fullUrl}
+        src={src}
         className="w-full border-0"
         style={{
           minHeight: '500px',
@@ -54,8 +62,7 @@ export default function InteractivePlayer({
         onError={() => setHasError(true)}
         title="Interactive Content"
         allow="fullscreen"
-        sandbox="allow-scripts allow-same-origin allow-forms
-          allow-popups"
+        sandbox="allow-scripts allow-forms allow-popups"
       />
     </div>
   );
