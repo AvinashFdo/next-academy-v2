@@ -2,16 +2,16 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import {
   CheckCircle, XCircle, Clock, ChevronLeft, ChevronRight,
-  Loader2,
+  Loader2, FileQuestion, HelpCircle, Target,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import RequireAuth from '@/components/auth/RequireAuth';
 import LearnerNav from '@/components/learner/LearnerNav';
 import { apiGet, apiPost } from '@/lib/api';
 import ConfirmModal from '@/components/common/ConfirmModal';
-import { Input } from '@/components/ui/input';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -70,52 +70,79 @@ function StartScreen({ quiz, latestAttempt, isStarting, courseId, onStart }: Sta
   const hasAttempt = latestAttempt && latestAttempt.submittedAt;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
+    <div className="min-h-screen bg-slate-50">
       <LearnerNav
         backLabel="Back to lesson"
         backHref={`/learner/courses/${courseId}/learn`}
       />
-      <div className="flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-8">
-        <h1 className="text-2xl font-bold text-[#0D0F1F] mb-2">{quiz.title}</h1>
-        <p className="text-sm text-[#94A3B8] mb-6">
-          You need {quiz.passMark}% to pass
-        </p>
 
-        {/* Quiz info */}
-        <div className="space-y-3 mb-6">
-          <div className="flex items-center gap-2 text-sm text-[#475569]">
-            <span className="font-medium">{quiz.questions.length}</span>
-            <span>{quiz.questions.length === 1 ? 'question' : 'questions'}</span>
+      {/* Navy header band */}
+      <div className="bg-[#0D0F1F]">
+        <div className="max-w-3xl mx-auto px-6 py-10 text-center">
+          <p className="text-blue-400 text-xs font-semibold tracking-widest mb-2">
+            LESSON QUIZ
+          </p>
+          <h1 className="text-white text-3xl font-bold tracking-tight">
+            {quiz.title}
+          </h1>
+        </div>
+      </div>
+
+      {/* Centered card */}
+      <div className="max-w-lg mx-auto px-6 pb-12">
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-8 -mt-6">
+
+          {/* Quiz icon */}
+          <div className="flex justify-center mb-6">
+            <div className="h-16 w-16 rounded-full bg-blue-50 flex items-center justify-center">
+              <FileQuestion className="h-8 w-8 text-[#2563EB]" />
+            </div>
           </div>
-          {quiz.timeLimitMinutes && (
-            <div className="flex items-center gap-2 text-sm text-[#475569]">
-              <Clock className="h-4 w-4 text-amber-500 shrink-0" />
-              <span>{quiz.timeLimitMinutes} minutes</span>
+
+          {/* Info pills */}
+          <div className="flex flex-wrap justify-center gap-3 mb-6">
+            <div className="flex items-center gap-2 bg-slate-50 border border-[#E2E8F0] rounded-full px-4 py-2 text-sm text-slate-600">
+              <HelpCircle className="h-4 w-4 text-slate-400" />
+              {quiz.questions.length} {quiz.questions.length === 1 ? 'question' : 'questions'}
+            </div>
+            <div className="flex items-center gap-2 bg-slate-50 border border-[#E2E8F0] rounded-full px-4 py-2 text-sm text-slate-600">
+              <Target className="h-4 w-4 text-slate-400" />
+              Pass mark: {quiz.passMark}%
+            </div>
+            {quiz.timeLimitMinutes && (
+              <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-full px-4 py-2 text-sm text-amber-700">
+                <Clock className="h-4 w-4 text-amber-500" />
+                {quiz.timeLimitMinutes} min limit
+              </div>
+            )}
+          </div>
+
+          {/* Previous attempt result */}
+          {hasAttempt && (
+            <div className={`rounded-xl p-4 text-center mb-6 ${
+              latestAttempt.passed
+                ? 'bg-green-50 border border-green-100'
+                : 'bg-red-50 border border-red-100'
+            }`}>
+              <p className={`text-sm font-medium ${
+                latestAttempt.passed ? 'text-green-700' : 'text-red-700'
+              }`}>
+                Last attempt: {Math.round(latestAttempt.score)}%
+                {' '}- {latestAttempt.passed ? 'Passed' : 'Failed'}
+              </p>
             </div>
           )}
+
+          {/* Start button */}
+          <button
+            onClick={onStart}
+            disabled={isStarting}
+            className="w-full flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-3 rounded-xl transition-colors text-base disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            {isStarting && <Loader2 className="h-4 w-4 animate-spin" />}
+            {hasAttempt ? 'Retake quiz' : 'Start quiz'}
+          </button>
         </div>
-
-        {/* Last attempt result */}
-        {hasAttempt && (
-          <div className={`rounded-xl px-4 py-3 mb-6 text-sm font-medium ${
-            latestAttempt.passed
-              ? 'bg-green-50 text-green-700 border border-green-100'
-              : 'bg-red-50 text-red-600 border border-red-100'
-          }`}>
-            Last attempt: {Math.round(latestAttempt.score)}% - {latestAttempt.passed ? 'Passed' : 'Failed'}
-          </div>
-        )}
-
-        <button
-          onClick={onStart}
-          disabled={isStarting}
-          className="w-full flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#2563EB] text-white font-semibold text-sm hover:bg-[#1D4ED8] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-        >
-          {isStarting && <Loader2 className="h-4 w-4 animate-spin" />}
-          {hasAttempt ? 'Retake quiz' : 'Start quiz'}
-        </button>
-      </div>
       </div>
     </div>
   );
@@ -195,20 +222,29 @@ function QuizInProgress({ quiz, attemptId, startedAt, onComplete }: InProgressPr
     return () => clearInterval(interval);
   }, [quiz.timeLimitMinutes, startedAt, submitQuiz]);
 
-  const currentQuestion = quiz.questions[currentIndex];
+  const questions = quiz.questions;
+  const currentQuestion = questions[currentIndex];
   const answeredCount = Object.keys(answers).length;
-  const isLastQuestion = currentIndex === quiz.questions.length - 1;
+  const isLastQuestion = currentIndex === questions.length - 1;
 
   const setAnswer = (questionId: string, answer: { selectedOptionId?: string; textAnswer?: string }) => {
     setAnswers((prev) => ({ ...prev, [questionId]: answer }));
   };
 
-  const handleSubmitClick = () => {
-    if (isLastQuestion) {
-      setShowConfirm(true);
-    } else {
-      setCurrentIndex((i) => i + 1);
-    }
+  const handleAnswerSelect = (questionId: string, optionId: string) => {
+    setAnswer(questionId, { selectedOptionId: optionId });
+  };
+
+  const handleShortAnswer = (questionId: string, value: string) => {
+    setAnswer(questionId, { textAnswer: value });
+  };
+
+  const handlePrevious = () => {
+    setCurrentIndex((i) => Math.max(0, i - 1));
+  };
+
+  const handleNext = () => {
+    setCurrentIndex((i) => i + 1);
   };
 
   const handleConfirmSubmit = () => {
@@ -216,136 +252,142 @@ function QuizInProgress({ quiz, attemptId, startedAt, onComplete }: InProgressPr
     void submitQuiz(answers);
   };
 
-  const timerColor =
-    remainingSeconds !== null && remainingSeconds < 60
-      ? 'text-amber-500'
-      : 'text-[#0D0F1F]';
+  const getTimerColor = () => {
+    if (!quiz.timeLimitMinutes || remainingSeconds === null) return 'text-white';
+    const totalSeconds = quiz.timeLimitMinutes * 60;
+    const percentRemaining = (remainingSeconds / totalSeconds) * 100;
+    if (percentRemaining > 60) return 'text-green-400';
+    if (percentRemaining > 30) return 'text-amber-400';
+    return 'text-red-400';
+  };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col">
-      {/* Top bar */}
-      <div className="bg-white border-b border-[#E2E8F0] px-4 py-3 flex items-center gap-4 sticky top-0 z-10">
-        {/* Progress indicator */}
+    <div className="min-h-screen bg-slate-50 flex flex-col">
+
+      {/* Fixed top bar */}
+      <div className="fixed top-0 left-0 right-0 z-50 bg-[#0D0F1F] h-14 flex items-center px-6">
         <div className="flex-1">
-          <p className="text-xs font-medium text-[#94A3B8] mb-1">
-            Question {currentIndex + 1} of {quiz.questions.length}
-          </p>
-          <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-[#2563EB] rounded-full transition-all"
-              style={{ width: `${((currentIndex + 1) / quiz.questions.length) * 100}%` }}
-            />
-          </div>
+          <p className="text-white text-sm font-medium truncate max-w-xs">{quiz.title}</p>
         </div>
-
-        {/* Timer */}
-        {quiz.timeLimitMinutes && remainingSeconds !== null && (
-          <div className={`flex items-center gap-1.5 shrink-0 ${timerColor}`}>
-            <Clock className="h-4 w-4" />
-            <span className="text-sm font-bold tabular-nums font-mono">
-              {formatTime(remainingSeconds)}
-            </span>
-          </div>
-        )}
-      </div>
-
-      {/* Question card */}
-      <div className="flex-1 flex items-start justify-center px-4 py-8">
-        <div className="w-full max-w-xl bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-6 sm:p-8">
-          <p className="text-lg font-semibold text-[#0D0F1F] mb-6 leading-snug">
-            {currentQuestion.text}
+        <div className="flex-1 text-center">
+          <p className="text-slate-400 text-sm">
+            Question {currentIndex + 1} of {questions.length}
           </p>
-
-          {/* MCQ options */}
-          {currentQuestion.type === 'MCQ' && (
-            <div className="space-y-3">
-              {currentQuestion.options.map((option) => {
-                const isSelected =
-                  answers[currentQuestion.id]?.selectedOptionId === option.id;
-                return (
-                  <label
-                    key={option.id}
-                    className={[
-                      'flex items-center gap-3 px-4 py-3.5 rounded-xl border-2 cursor-pointer transition-all',
-                      isSelected
-                        ? 'border-[#2563EB] bg-blue-50'
-                        : 'border-[#E2E8F0] hover:border-slate-300 hover:bg-slate-50',
-                    ].join(' ')}
-                  >
-                    <input
-                      type="radio"
-                      name={`question-${currentQuestion.id}`}
-                      value={option.id}
-                      checked={isSelected}
-                      onChange={() =>
-                        setAnswer(currentQuestion.id, { selectedOptionId: option.id })
-                      }
-                      className="sr-only"
-                    />
-                    <span
-                      className={[
-                        'h-4 w-4 rounded-full border-2 shrink-0 flex items-center justify-center',
-                        isSelected ? 'border-[#2563EB]' : 'border-slate-300',
-                      ].join(' ')}
-                    >
-                      {isSelected && (
-                        <span className="h-2 w-2 rounded-full bg-[#2563EB]" />
-                      )}
-                    </span>
-                    <span className="text-sm text-[#334155]">{option.text}</span>
-                  </label>
-                );
-              })}
+        </div>
+        <div className="flex-1 flex justify-end">
+          {quiz.timeLimitMinutes && remainingSeconds !== null && (
+            <div className={`flex items-center gap-2 text-sm font-mono font-semibold ${getTimerColor()}`}>
+              <Clock className={`h-4 w-4 ${getTimerColor()}`} />
+              {formatTime(remainingSeconds)}
             </div>
           )}
+        </div>
+      </div>
 
-          {/* Short answer */}
-          {currentQuestion.type === 'SHORT_ANSWER' && (
-            <Input
-              placeholder="Type your answer..."
-              value={answers[currentQuestion.id]?.textAnswer ?? ''}
-              onChange={(e) =>
-                setAnswer(currentQuestion.id, { textAnswer: e.target.value })
-              }
-              className="mt-1"
-            />
-          )}
+      {/* Progress bar - full width, below top bar */}
+      <div className="fixed top-14 left-0 right-0 z-40 h-1 bg-slate-700">
+        <div
+          className="h-full bg-[#2563EB] transition-all duration-300"
+          style={{ width: `${((currentIndex + 1) / questions.length) * 100}%` }}
+        />
+      </div>
 
-          {/* Navigation */}
-          <div className="flex items-center justify-between mt-8 pt-4 border-t border-[#E2E8F0]">
-            <button
-              onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
-              disabled={currentIndex === 0}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#E2E8F0] text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              <ChevronLeft className="h-4 w-4" />
-              Previous
-            </button>
+      {/* Main content */}
+      <div className="flex-1 pt-20 pb-24 px-6">
+        <div className="max-w-2xl mx-auto">
 
-            <button
-              onClick={handleSubmitClick}
-              disabled={isSubmitting}
-              className={[
-                'inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50',
-                isLastQuestion
-                  ? 'bg-[#2563EB] text-white hover:bg-[#1D4ED8]'
-                  : 'border border-[#E2E8F0] text-slate-600 hover:bg-slate-50',
-              ].join(' ')}
-            >
-              {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-              {isLastQuestion ? 'Submit quiz' : 'Next'}
-              {!isLastQuestion && <ChevronRight className="h-4 w-4" />}
-            </button>
+          {/* Question card */}
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-8">
+
+            {/* Question label */}
+            <p className="text-xs font-semibold text-[#2563EB] uppercase tracking-widest mb-4">
+              Question {currentIndex + 1} of {questions.length}
+            </p>
+
+            {/* Question text */}
+            <p className="text-xl font-semibold text-[#0D0F1F] leading-relaxed mb-8">
+              {currentQuestion.text}
+            </p>
+
+            {/* MCQ options */}
+            {currentQuestion.type === 'MCQ' && (
+              <div className="space-y-3">
+                {currentQuestion.options.map((option) => (
+                  <button
+                    key={option.id}
+                    onClick={() => handleAnswerSelect(currentQuestion.id, option.id)}
+                    className={`w-full text-left px-5 py-4 rounded-xl border-2 transition-all text-base ${
+                      answers[currentQuestion.id]?.selectedOptionId === option.id
+                        ? 'border-[#2563EB] bg-blue-50 text-[#0D0F1F]'
+                        : 'border-[#E2E8F0] bg-white text-[#0D0F1F] hover:border-[#2563EB] hover:bg-blue-50/50'
+                    }`}
+                  >
+                    {option.text}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Short answer */}
+            {currentQuestion.type === 'SHORT_ANSWER' && (
+              <textarea
+                value={answers[currentQuestion.id]?.textAnswer || ''}
+                onChange={(e) => handleShortAnswer(currentQuestion.id, e.target.value)}
+                placeholder="Type your answer here..."
+                rows={4}
+                className="w-full rounded-xl border border-[#E2E8F0] focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 p-4 text-base text-[#0D0F1F] resize-none outline-none transition-all"
+              />
+            )}
           </div>
         </div>
       </div>
 
-      {/* Confirm submit dialog */}
+      {/* Bottom navigation bar - fixed */}
+      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-[#E2E8F0] px-6 py-4">
+        <div className="max-w-2xl mx-auto flex items-center justify-between">
+
+          {/* Previous */}
+          <button
+            onClick={handlePrevious}
+            disabled={currentIndex === 0}
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl border border-[#E2E8F0] text-sm font-medium text-slate-600 hover:border-slate-300 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            Previous
+          </button>
+
+          {/* Answered count */}
+          <p className="text-sm text-slate-400">
+            {answeredCount} of {questions.length} answered
+          </p>
+
+          {/* Next or Submit */}
+          {!isLastQuestion ? (
+            <button
+              onClick={handleNext}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2563EB] text-white text-sm font-medium hover:bg-[#1D4ED8] transition-colors"
+            >
+              Next
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          ) : (
+            <button
+              onClick={() => setShowConfirm(true)}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2563EB] text-white text-sm font-medium hover:bg-[#1D4ED8] transition-colors"
+            >
+              Submit quiz
+              <CheckCircle className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Submit confirmation ConfirmModal */}
       <ConfirmModal
         open={showConfirm}
         onOpenChange={setShowConfirm}
         title="Submit quiz"
-        description={`You have answered ${answeredCount} of ${quiz.questions.length} ${quiz.questions.length === 1 ? 'question' : 'questions'}. Once submitted, you cannot change your answers.`}
+        description={`You have answered ${answeredCount} of ${questions.length} ${questions.length === 1 ? 'question' : 'questions'}. Once submitted you cannot change your answers.`}
         confirmLabel="Submit"
         onConfirm={handleConfirmSubmit}
         isLoading={isSubmitting}
@@ -360,49 +402,80 @@ interface ResultScreenProps {
   score: number;
   passed: boolean;
   passMark: number;
+  quizTitle: string;
   courseId: string;
   onRetake: () => void;
 }
 
-function ResultScreen({ score, passed, passMark, courseId, onRetake }: ResultScreenProps) {
+function ResultScreen({ score, passed, passMark, quizTitle, courseId, onRetake }: ResultScreenProps) {
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
+    <div className="min-h-screen bg-slate-50">
+
       <LearnerNav
         backLabel="Back to lesson"
         backHref={`/learner/courses/${courseId}/learn`}
       />
-      <div className="flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-8 text-center">
-        {passed ? (
-          <CheckCircle className="h-14 w-14 text-green-600 mx-auto mb-4" />
-        ) : (
-          <XCircle className="h-14 w-14 text-red-500 mx-auto mb-4" />
-        )}
 
-        <h2 className="text-xl font-bold text-[#0D0F1F] mb-1">
-          {passed ? 'You passed!' : 'You did not pass'}
-        </h2>
-        <p className="text-sm text-[#94A3B8] mb-6">Pass mark: {passMark}%</p>
-
-        <div className={`text-5xl font-extrabold mb-8 ${passed ? 'text-green-700' : 'text-red-500'}`}>
-          {Math.round(score)}%
-        </div>
-
-        <div className="flex flex-col sm:flex-row gap-3">
-          <a
-            href={`/learner/courses/${courseId}/learn`}
-            className="flex-1 flex items-center justify-center px-5 py-3 rounded-xl border-2 border-[#E2E8F0] text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors"
-          >
-            Back to lesson
-          </a>
-          <button
-            onClick={onRetake}
-            className="flex-1 px-5 py-3 rounded-xl bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#1D4ED8] transition-colors"
-          >
-            Retake quiz
-          </button>
+      {/* Navy header band */}
+      <div className="bg-[#0D0F1F]">
+        <div className="max-w-3xl mx-auto px-6 py-10 text-center">
+          <p className="text-blue-400 text-xs font-semibold tracking-widest mb-2">
+            QUIZ RESULT
+          </p>
+          <h1 className="text-white text-3xl font-bold tracking-tight">{quizTitle}</h1>
         </div>
       </div>
+
+      {/* Result card */}
+      <div className="max-w-lg mx-auto px-6 pb-12">
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-8 -mt-6 text-center">
+
+          {/* Result icon */}
+          <div className="flex justify-center mb-4">
+            <div className={`h-20 w-20 rounded-full flex items-center justify-center ${
+              passed ? 'bg-green-50' : 'bg-red-50'
+            }`}>
+              {passed ? (
+                <CheckCircle className="h-10 w-10 text-green-500" />
+              ) : (
+                <XCircle className="h-10 w-10 text-red-500" />
+              )}
+            </div>
+          </div>
+
+          {/* Result heading */}
+          <h2 className={`text-2xl font-bold mb-1 ${
+            passed ? 'text-green-700' : 'text-red-700'
+          }`}>
+            {passed ? 'You passed!' : 'You did not pass'}
+          </h2>
+
+          {/* Score */}
+          <p className={`text-5xl font-bold mt-4 ${
+            passed ? 'text-green-600' : 'text-red-600'
+          }`}>
+            {Math.round(score)}%
+          </p>
+
+          <p className="text-slate-400 text-sm mt-2">
+            Pass mark: {passMark}%
+          </p>
+
+          <div className="border-t border-[#E2E8F0] mt-10 pt-6 flex gap-3">
+            <Link
+              href={`/learner/courses/${courseId}/learn`}
+              className="flex-1 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-600 transition-colors text-center"
+            >
+              Back to lesson
+            </Link>
+            <button
+              onClick={onRetake}
+              className="flex-1 py-2.5 rounded-xl bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#1D4ED8] transition-colors"
+            >
+              Retake quiz
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -487,7 +560,7 @@ function QuizPageContent() {
 
   if (pageState === 'loading') {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <Loader2 className="h-7 w-7 animate-spin text-[#2563EB]" />
       </div>
     );
@@ -499,6 +572,7 @@ function QuizPageContent() {
         score={result.score}
         passed={result.passed}
         passMark={quiz.passMark}
+        quizTitle={quiz.title}
         courseId={courseId}
         onRetake={handleRetake}
       />
