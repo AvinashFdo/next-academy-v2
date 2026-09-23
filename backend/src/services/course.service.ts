@@ -27,6 +27,11 @@ interface CourseData {
   instructor: string;
   thumbnail?: string;
   learningOutcomes?: string[];
+  highlights?: string[];
+  whoIsItFor?: string[];
+  entryRequirements?: string[];
+  courseIncludes?: string[];
+  faqs?: { question: string; answer: string }[];
   status?: CourseStatus;
 }
 
@@ -85,7 +90,27 @@ export const getPublishedCourses = async (filters: CourseFilters = {}) => {
 export const getCourseBySlug = async (slug: string) => {
   const course = await prisma.course.findFirst({
     where: { slug, status: 'PUBLISHED' },
-    include: {
+    select: {
+      id: true,
+      title: true,
+      slug: true,
+      shortDescription: true,
+      description: true,
+      category: true,
+      type: true,
+      level: true,
+      price: true,
+      duration: true,
+      instructor: true,
+      thumbnail: true,
+      status: true,
+      learningOutcomes: true,
+      highlights: true,
+      whoIsItFor: true,
+      entryRequirements: true,
+      courseIncludes: true,
+      faqs: true,
+      createdAt: true,
       lessons: {
         select: {
           id: true,
@@ -199,6 +224,11 @@ export const createCourse = async (data: CourseData) => {
     instructor,
     thumbnail,
     learningOutcomes = [],
+    highlights = [],
+    whoIsItFor = [],
+    entryRequirements = [],
+    courseIncludes = [],
+    faqs = [],
     status = 'DRAFT',
   } = data;
 
@@ -225,6 +255,11 @@ export const createCourse = async (data: CourseData) => {
       instructor,
       thumbnail,
       learningOutcomes,
+      highlights,
+      whoIsItFor,
+      entryRequirements,
+      courseIncludes,
+      faqs,
       status,
     },
   });
@@ -253,6 +288,22 @@ export const updateCourse = async (id: string, data: Partial<CourseData>) => {
       ...data,
       slug,
       price: data.type === 'FREE' ? 0 : (data.price ?? course.price),
+      // Explicitly handle array/json fields so they update correctly
+      ...(data.highlights !== undefined && {
+        highlights: data.highlights,
+      }),
+      ...(data.whoIsItFor !== undefined && {
+        whoIsItFor: data.whoIsItFor,
+      }),
+      ...(data.entryRequirements !== undefined && {
+        entryRequirements: data.entryRequirements,
+      }),
+      ...(data.courseIncludes !== undefined && {
+        courseIncludes: data.courseIncludes,
+      }),
+      ...(data.faqs !== undefined && {
+        faqs: data.faqs,
+      }),
     },
   });
 };

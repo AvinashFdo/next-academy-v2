@@ -42,6 +42,14 @@ export const courseSchema = z.object({
   instructor: z.string().min(2, 'Instructor name is required'),
   status: z.enum(['DRAFT', 'PUBLISHED', 'UNPUBLISHED']),
   learningOutcomes: z.array(z.string()).optional(),
+  highlights: z.array(z.string()).optional(),
+  whoIsItFor: z.array(z.string()).optional(),
+  entryRequirements: z.array(z.string()).optional(),
+  courseIncludes: z.array(z.string()).optional(),
+  faqs: z.array(z.object({
+    question: z.string().min(1, 'Question is required'),
+    answer: z.string().min(1, 'Answer is required'),
+  })).optional(),
 });
 
 export type CourseFormData = z.infer<typeof courseSchema>;

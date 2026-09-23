@@ -33,6 +33,11 @@ export interface Course {
   thumbnail?: string;
   status: CourseStatus;
   learningOutcomes: string[];
+  highlights: string[];
+  whoIsItFor: string[];
+  entryRequirements: string[];
+  courseIncludes: string[];
+  faqs: { question: string; answer: string }[];
   createdAt: string;
   lessons?: Lesson[];
   _count?: { enrollments: number };

@@ -105,6 +105,14 @@ model Course {
   thumbnail        String?
   status           CourseStatus @default(DRAFT)
   learningOutcomes String[]
+
+  // New rich content fields
+  highlights        String[]     // Key selling points / course highlights
+  whoIsItFor        String[]     // Target audience descriptions
+  entryRequirements String[]     // Prerequisites and requirements
+  courseIncludes    String[]     // What's included (overrides auto-generated)
+  faqs              Json[]       // Array of {question: string, answer: string}
+
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
 
