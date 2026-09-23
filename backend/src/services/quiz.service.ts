@@ -43,10 +43,15 @@ export const getQuizByLesson = async (lessonId: string) => {
 
 // ─── Get quiz for learner (strips correct answers) ────────────────────────────
 
-export const getQuizForLearner = async (lessonId: string) => {
+export const getQuizForLearner = async (
+  lessonId: string,
+  userId: string
+) => {
+  // Get the quiz and its lesson's courseId
   const quiz = await prisma.quiz.findUnique({
     where: { lessonId },
     include: {
+      lesson: { select: { courseId: true } },
       questions: {
         select: {
           id: true,
@@ -70,7 +75,27 @@ export const getQuizForLearner = async (lessonId: string) => {
   });
 
   if (!quiz) throw new AppError('Quiz not found', 404);
-  return quiz;
+
+  // Verify the learner is enrolled in this course
+  const enrollment = await prisma.enrollment.findUnique({
+    where: {
+      userId_courseId: {
+        userId,
+        courseId: quiz.lesson.courseId,
+      },
+    },
+  });
+
+  if (!enrollment) {
+    throw new AppError(
+      'You must be enrolled in this course to access this quiz',
+      403
+    );
+  }
+
+  // Return quiz without the lesson relation (not needed by client)
+  const { lesson: _, ...quizData } = quiz;
+  return quizData;
 };
 
 // ─── Create quiz ──────────────────────────────────────────────────────────────

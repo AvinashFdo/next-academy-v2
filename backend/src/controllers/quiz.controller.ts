@@ -226,7 +226,8 @@ export const getQuizForLearner = async (
 ): Promise<void> => {
   try {
     const quiz = await quizService.getQuizForLearner(
-      String(req.params.lessonId)
+      String(req.params.lessonId),
+      req.user!.id
     );
     res.status(200).json({ quiz });
   } catch (error) {

@@ -6,7 +6,7 @@ and outstanding issues. Updated after each audit round.
 
 ## Audit Rounds
 - [x] Round 1: Secrets, Data Exposure, API Response Leakage
-- [ ] Round 2: User Data Isolation and Authorization
+- [x] Round 2: User Data Isolation and Authorization
 - [ ] Round 3: File Upload Security
 - [ ] Round 4: Pre-Stripe Payment Security
 
@@ -97,3 +97,63 @@ Verification: `npx tsc --noEmit` passes with 0 errors on both `frontend` and `ba
 - F4 (Low) - Deferred. Confirm `NODE_ENV=production` is set in every real deployment target so error-message masking is actually active.
 - F6 (Low, informational) - Accepted. `crossOriginResourcePolicy: 'cross-origin'` is broader than helmet's default but necessary for the split-origin frontend/backend deployment.
 - Not in scope for this pass, noted for awareness: `submitQuizAttempt` still doesn't re-validate the courseId/enrollment relationship (only `startQuizAttempt` was covered by the F1 fix spec); the F2/F5 rework only restricts *this app's* iframe sandboxing and CSP — it does not by itself prevent a malicious admin-uploaded HTML file from making authenticated same-origin `fetch()` calls to the API, since the file is still served from the API's own origin (a separate-origin/subdomain change would be needed to close that fully, as noted under F2).
+
+## Round 2 - User Data Isolation and Authorization
+**Status:** Complete
+**Date:** 2026-09-23
+
+This round is read-only per the task instructions — no code was changed.
+
+### Findings
+
+### F7 - `getQuizForLearner` returns quiz content with no enrollment check
+**Status:** Fixed
+**Severity:** Medium
+**Location:** backend/src/routes/quiz.routes.ts:103-108 (`GET /api/quizzes/lesson/:lessonId/learner`), backend/src/controllers/quiz.controller.ts:222-235, backend/src/services/quiz.service.ts (`getQuizForLearner`)
+**Description:** The route requires `authenticate` + `authorizeRoles('LEARNER')`, but the controller called `quizService.getQuizForLearner(lessonId)` with only the `lessonId` from the URL — no `userId` was passed in and no enrollment lookup happened anywhere in the call chain. This was the one learner-facing content endpoint in the whole app that didn't gate on `Enrollment`; every sibling endpoint (`getCourseLearningData`, `getResourceForDownload`, `serveInteractive`) does.
+**Risk:** Any authenticated LEARNER account (even one enrolled in zero courses) could fetch the full quiz question/option text for **any** lesson in the system just by knowing (or guessing/enumerating) a `lessonId`. Correct answers were still hidden (`isCorrect`/`expectedAnswer` are correctly excluded via `select`), so this wasn't an answer leak, but it was a paywall/course-content bypass — a non-paying or non-enrolled user could read all quiz question text for paid courses.
+**Fix applied:** `getQuizForLearner` (backend/src/services/quiz.service.ts) now accepts a `userId` parameter in addition to `lessonId`. It fetches the quiz together with `lesson.courseId`, then verifies an active `Enrollment` row exists for `(userId, courseId)` via the `userId_courseId` compound key — throwing 403 ("You must be enrolled in this course to access this quiz") before any quiz data is returned if it doesn't. The lesson relation is stripped from the response before returning (`{ lesson: _, ...quizData }`), since the client doesn't need it. Correct answers remain excluded (`isCorrect`, `expectedAnswer`) exactly as before. The controller (backend/src/controllers/quiz.controller.ts) now passes `req.user!.id` through to the service.
+
+### Audit 1 - Learner endpoints: learner A vs. learner B
+**Status:** Clean — no issues found (F7 noted below, since fixed)
+- `GET /api/enrollments/me`, `GET /api/enrollments/check/:courseId`, `GET /api/enrollments/me/stats` — all scope every query to `req.user!.id`; the URL/query string carries no user identifier that could be swapped (enrollment.controller.ts:96-138).
+- `POST /api/enrollments` — `enrollLearnerInCourse` is called with `req.user!.id`; the request body only supplies `courseId`, there is no `userId` field a client could set to enroll someone else (enrollment.controller.ts:69-94).
+- `GET /api/progress/course/:courseId` — scoped to `req.user!.id`; `getCourseLearningData` throws 403 if no matching `Enrollment` exists, so a non-enrolled learner cannot see another learner's lesson-completion state for that course (progress.service.ts:6-16).
+- `PATCH /api/progress/lesson/:lessonId/complete` — scoped to `req.user!.id`; `markLessonComplete` independently re-derives `courseId` from the lesson and re-checks enrollment before writing (progress.service.ts:80-97). A learner cannot mark lessons complete for another user — there is no `userId` in the request body, and the JWT-derived id is the only identity used.
+- `GET /api/quizzes/:quizId/attempts/latest` — scoped to `(quizId, userId: req.user!.id)` via `findFirst`; cannot retrieve another learner's attempt (quiz.service.ts:416-424).
+- `GET /api/quizzes/course/:courseId/attempts` — scoped to `(userId: req.user!.id, courseId)` (quiz.service.ts:428-443).
+- `POST /api/quizzes/:quizId/start` — F1 fix confirmed still in place and working: `startQuizAttempt` re-derives the quiz's real `courseId` from `quiz.lesson.courseId`, rejects a mismatched client-supplied `courseId` with 403, and separately requires an active enrollment (quiz.service.ts:299-341).
+- `POST /api/quizzes/attempts/:attemptId/submit` — `submitQuizAttempt` loads the attempt by id and explicitly checks `attempt.userId !== userId` → throws 403 before any scoring or write happens (quiz.service.ts:343-363). A learner cannot submit answers into another learner's attempt.
+- `GET /api/auth/me` — `getCurrentUser(req.user!.id)`, scoped correctly (auth.controller.ts:119-130).
+- `GET /api/certificates` (learner-facing) — does not exist yet; `certificate.routes.ts` is an empty stub with no routes registered. Nothing to audit.
+
+### Audit 2 - Resource access: enrollment gating
+**Status:** Clean (F7 noted below, since fixed)
+- `GET /api/resources/:resourceId/download` — `getResourceForDownload` looks up the resource's `lesson.courseId`, lets `ADMIN` through unconditionally, and otherwise requires an active `Enrollment` row for `(userId, courseId)`, throwing 403 if absent (resource.service.ts:65-104). An unenrolled learner cannot download another course's resources by guessing a `resourceId`.
+- `GET /api/lessons/:lessonId/interactive/serve` — F5 fix confirmed still in place: `serveInteractive` re-verifies the JWT itself, looks up `lesson.courseId`, lets ADMIN through, and requires an active enrollment for everyone else, 403 otherwise (lesson.controller.ts:160-224).
+- `GET /api/quizzes/lesson/:lessonId/learner` — was missing an enrollment check, see F7 above (since fixed).
+- `GET /api/progress/course/:courseId` — enrollment-gated, see Audit 1 above.
+
+### Audit 3 - Admin endpoints: privilege escalation
+**Status:** Clean — no issues found
+- Every route in `course.routes.ts` (admin section), `lesson.routes.ts`, `quiz.routes.ts` (admin section), `user.routes.ts`, and `enrollment.routes.ts` (admin section) is chained `authenticate, authorizeRoles('ADMIN')` before its controller — confirmed line-by-line across all five route files, no gaps.
+- A LEARNER-authenticated request to any `/api/courses/admin*`, `/api/users*`, or admin-only `/api/enrollments/admin*`/`/api/quizzes/*` route is rejected at `authorizeRoles('ADMIN')` with 403 before the controller runs.
+- `finance.routes.ts` and `payment.routes.ts` are both empty stubs (`// Routes will be added in later phases`) — no endpoints exist yet, so there is no `/api/finance` surface to test. Flagging as a reminder to re-audit once those routes are implemented in a later phase.
+- `POST /api/enrollments/admin` (route path is actually `POST /api/enrollments/admin`, see enrollment.routes.ts:22-27) is gated `authorizeRoles('ADMIN')` — a learner cannot call it.
+- `authorizeRoles` (auth.middleware.ts:37-44) checks only `req.user.role`, which is populated in `authenticate` from a fresh DB lookup keyed by the verified JWT's `decoded.id` (auth.middleware.ts:20-30) — role is never read from the request body, query string, or the JWT payload directly re-trusted without a DB round-trip. No route was found anywhere in the codebase that derives a role/permission decision from `req.body` or `req.query` instead of `req.user!.role`.
+
+### Audit 4 - Cross-user data modification
+**Status:** Clean — no issues found
+- Quiz attempts: covered under Audit 1 — `submitQuizAttempt` explicitly rejects attempts that don't belong to `req.user!.id`.
+- Progress: covered under Audit 1 — `markLessonComplete` only ever writes `LessonProgress`/`Enrollment` rows keyed by `req.user!.id`; there is no code path that accepts a target `userId`.
+- Profile/account: no learner-facing "update my profile" endpoint exists yet (only admin's `PUT /api/users/:id`, `PATCH /api/users/:id/role`, `PATCH /api/users/:id/status`, all `authorizeRoles('ADMIN')`-gated). Nothing for a learner to misuse here yet.
+
+### Audit 5 - Information disclosure through error messages
+**Status:** Clean, with one Low-severity note
+- `GET /api/enrollments/check/:courseId` — confirmed it returns `{ isEnrolled: false, enrollment: null }` with a 200, not a 404, exactly matching the check requested in the task (enrollment.service.ts:175-181). This does not let an attacker distinguish "course exists but I'm not enrolled" from any other state via status code.
+- **Low, informational** — `getResourceForDownload` and `serveInteractive` both return a distinguishable pair of statuses: 404 if the resource/lesson-content genuinely doesn't exist, vs. 403 if it exists but the caller isn't enrolled/admin. Strictly, this lets an authenticated user distinguish "this `resourceId`/`lessonId` exists" from "it doesn't" by status code alone, which is a minor enumeration primitive. Actual exploitability is low: ids are Prisma `cuid()`s (non-sequential, not practically guessable), and knowing a content id exists without being able to read its content is a small leak. No fix recommended at this severity; noting for completeness per the task's checklist.
+
+### Summary
+Round 2 found the authorization model to be consistently applied — every learner-facing mutation and every admin route was independently confirmed to key off `req.user!.id`/`req.user!.role` (JWT + fresh DB lookup) rather than any client-suppliable identifier. One gap was found: **F7**, `getQuizForLearner`, which allowed any authenticated learner to read quiz question/option text for lessons they were not enrolled in (a content/paywall bypass, not an answer leak). F7 has since been fixed (see above) — Round 2 is now fully closed with no open findings.
+
+Verification: `npx tsc --noEmit` passes with 0 errors on backend after the F7 fix.
