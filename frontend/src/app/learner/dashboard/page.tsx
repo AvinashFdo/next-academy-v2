@@ -10,6 +10,7 @@ import {
 import RequireAuth from '@/components/auth/RequireAuth';
 import StatsCard from '@/components/common/StatsCard';
 import EmptyState from '@/components/common/EmptyState';
+import ErrorMessage from '@/components/common/ErrorMessage';
 import LearnerNav from '@/components/learner/LearnerNav';
 import { useAuth } from '@/hooks/useAuth';
 import { apiGet } from '@/lib/api';
@@ -79,11 +80,14 @@ function DashboardContent() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [fetchKey, setFetchKey] = useState(0);
 
   useEffect(() => {
     let active = true;
 
     const load = async () => {
+      setIsLoading(true);
+      setError(null);
       try {
         const res = await apiGet<DashboardStats>('/api/enrollments/me/stats');
         if (active) {
@@ -100,7 +104,23 @@ function DashboardContent() {
 
     load();
     return () => { active = false; };
-  }, []);
+  }, [fetchKey]);
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC]">
+        <LearnerNav backLabel="Home" backHref="/" />
+        <div className="flex items-center justify-center min-h-[calc(100vh-3.5rem)]">
+          <div className="text-center">
+            <ErrorMessage
+              message={error}
+              onRetry={() => setFetchKey((k) => k + 1)}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-white">
@@ -180,10 +200,6 @@ function DashboardContent() {
 
       {/* ── Main content ── */}
       <div className="max-w-7xl mx-auto px-6 pt-8 pb-12">
-
-        {error && (
-          <p className="text-sm text-red-500 mb-6">{error}</p>
-        )}
 
         <div className="grid lg:grid-cols-[1fr_340px] gap-6">
 

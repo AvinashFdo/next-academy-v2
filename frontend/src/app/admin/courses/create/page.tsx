@@ -34,7 +34,7 @@ export default function CreateCoursePage() {
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      toast.error(msg ?? 'Failed to create course');
+      toast.error(msg ?? 'Failed to create course', { duration: 6000 });
     } finally {
       setIsSubmitting(false);
     }

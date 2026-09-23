@@ -6,6 +6,7 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+  timeout: 30000, // 30 seconds - prevents infinite loading states
 });
 
 // Attach token to every request
@@ -17,10 +18,16 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Handle 401 globally
+// Handle 401s, timeouts, and network failures globally
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    if (error.code === 'ECONNABORTED' || error.code === 'ERR_NETWORK') {
+      // Timeout or network failure - don't redirect to login
+      return Promise.reject(
+        new Error('Request timed out. Please check your connection and try again.')
+      );
+    }
     if (error.response?.status === 401) {
       clearAuth();
       if (typeof window !== 'undefined') {

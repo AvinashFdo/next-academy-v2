@@ -76,7 +76,7 @@ export default function EditCoursePage() {
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      toast.error(msg ?? 'Failed to update course');
+      toast.error(msg ?? 'Failed to update course', { duration: 6000 });
     } finally {
       setIsSubmitting(false);
     }

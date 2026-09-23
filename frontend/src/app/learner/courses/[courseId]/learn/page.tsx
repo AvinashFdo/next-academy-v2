@@ -375,10 +375,10 @@ function LearnPageContent() {
     } catch (err: unknown) {
       const status = (err as { response?: { status?: number } })?.response?.status;
       if (status === 403) {
-        toast.error('You must enroll in this course to access it');
+        toast.error('You must enroll in this course to access it', { duration: 6000 });
         router.push('/catalog');
       } else {
-        toast.error('Failed to load course');
+        toast.error('Failed to load course', { duration: 6000 });
         setIsLoading(false);
       }
     }
@@ -411,6 +411,7 @@ function LearnPageContent() {
       toast.error(
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
           'Failed to mark lesson complete',
+        { duration: 6000 }
       );
     } finally {
       setIsCompleting(false);
@@ -430,7 +431,7 @@ function LearnPageContent() {
       link.click();
       window.URL.revokeObjectURL(url);
     } catch {
-      toast.error('Download failed. Please try again.');
+      toast.error('Download failed. Please try again.', { duration: 6000 });
     } finally {
       setDownloading(null);
     }

@@ -166,7 +166,7 @@ export default function AdminEnrollmentsPage() {
       setLearners(learnersRes.data.users);
       setCourses(coursesRes.data.courses);
     } catch {
-      toast.error('Failed to load learners or courses');
+      toast.error('Failed to load learners or courses', { duration: 6000 });
     } finally {
       setIsLoadingModal(false);
     }
@@ -185,7 +185,7 @@ export default function AdminEnrollmentsPage() {
       setEnrollOpen(false);
       setFetchKey((k) => k + 1);
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to enroll learner');
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to enroll learner', { duration: 6000 });
     } finally {
       setIsEnrolling(false);
     }
@@ -202,7 +202,7 @@ export default function AdminEnrollmentsPage() {
       setDeleteTarget(null);
       setFetchKey((k) => k + 1);
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to remove enrollment');
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to remove enrollment', { duration: 6000 });
     } finally {
       setIsDeleting(false);
     }

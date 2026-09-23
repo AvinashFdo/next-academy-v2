@@ -56,7 +56,7 @@ export default function ForgotPasswordForm() {
       setSentEmail(data.email);
       setIsSent(true);
     } catch {
-      toast.error('Failed to send reset link. Please check your connection and try again.');
+      toast.error('Failed to send reset link. Please check your connection and try again.', { duration: 6000 });
     } finally {
       setIsLoading(false);
     }

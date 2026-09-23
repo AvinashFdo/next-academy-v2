@@ -73,7 +73,7 @@ export default function EnrollButton({ courseId, courseSlug, courseType, price }
       toast.error(
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
           'Enrollment failed. Please try again.'
-      );
+      , { duration: 6000 });
     } finally {
       setIsEnrolling(false);
     }

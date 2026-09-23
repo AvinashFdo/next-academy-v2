@@ -155,7 +155,7 @@ function LessonCard({
     editForm.embedCode !== (lesson.embedCode ?? '');
 
   const handleSave = async () => {
-    if (!editForm.title.trim()) { toast.error('Title is required'); return; }
+    if (!editForm.title.trim()) { toast.error('Title is required', { duration: 6000 }); return; }
     setIsSaving(true);
     try {
       await apiPut(`/api/lessons/${lesson.id}`, {
@@ -167,7 +167,7 @@ function LessonCard({
       toast.success('Lesson updated');
       onRefetch();
     } catch {
-      toast.error('Failed to update lesson');
+      toast.error('Failed to update lesson', { duration: 6000 });
     } finally {
       setIsSaving(false);
     }
@@ -592,7 +592,7 @@ export default function CourseBuilderPage() {
 
   // ── Add lesson ─────────────────────────────────────────────────────────────
   const handleAddLesson = async () => {
-    if (!addTitle.trim()) { toast.error('Lesson title is required'); return; }
+    if (!addTitle.trim()) { toast.error('Lesson title is required', { duration: 6000 }); return; }
     setIsAddingLesson(true);
     try {
       await apiPost(`/api/lessons/course/${courseId}`, {
@@ -604,7 +604,7 @@ export default function CourseBuilderPage() {
       setAddDescription('');
       refetch();
     } catch {
-      toast.error('Failed to add lesson');
+      toast.error('Failed to add lesson', { duration: 6000 });
     } finally {
       setIsAddingLesson(false);
     }
@@ -621,7 +621,7 @@ export default function CourseBuilderPage() {
       await apiPatch(`/api/lessons/course/${courseId}/reorder`, { lessonOrders: updated });
       refetch();
     } catch {
-      toast.error('Failed to reorder lessons');
+      toast.error('Failed to reorder lessons', { duration: 6000 });
     }
   };
 
@@ -635,7 +635,7 @@ export default function CourseBuilderPage() {
       setDeleteLessonTarget(null);
       refetch();
     } catch {
-      toast.error('Failed to delete lesson');
+      toast.error('Failed to delete lesson', { duration: 6000 });
     } finally {
       setIsDeletingLesson(false);
     }
@@ -653,7 +653,7 @@ export default function CourseBuilderPage() {
       toast.success('Resource uploaded');
       refetch();
     } catch {
-      toast.error('Failed to upload resource');
+      toast.error('Failed to upload resource', { duration: 6000 });
     } finally {
       setUploadingResourceId(null);
     }
@@ -669,7 +669,7 @@ export default function CourseBuilderPage() {
       setDeleteResourceTarget(null);
       refetch();
     } catch {
-      toast.error('Failed to delete resource');
+      toast.error('Failed to delete resource', { duration: 6000 });
     } finally {
       setIsDeletingResource(false);
     }
@@ -687,7 +687,7 @@ export default function CourseBuilderPage() {
       toast.success('Interactive content uploaded');
       refetch();
     } catch {
-      toast.error('Failed to upload interactive content');
+      toast.error('Failed to upload interactive content', { duration: 6000 });
     } finally {
       setUploadingInteractiveId(null);
     }
@@ -703,7 +703,7 @@ export default function CourseBuilderPage() {
       setInteractiveDeleteTarget(null);
       refetch();
     } catch {
-      toast.error('Failed to remove interactive content');
+      toast.error('Failed to remove interactive content', { duration: 6000 });
     } finally {
       setIsDeletingInteractive(false);
     }
@@ -723,7 +723,7 @@ export default function CourseBuilderPage() {
       toast.success(newStatus === 'PUBLISHED' ? 'Course published' : 'Course unpublished');
       setPublishModalOpen(false);
     } catch {
-      toast.error('Failed to update course status');
+      toast.error('Failed to update course status', { duration: 6000 });
     } finally {
       setIsPublishing(false);
     }

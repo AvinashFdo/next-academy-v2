@@ -83,9 +83,9 @@ export default function RegisterForm() {
       router.push('/learner/dashboard');
     } catch (err: unknown) {
       if (axios.isAxiosError(err) && err.response?.data?.error) {
-        toast.error(err.response.data.error);
+        toast.error(err.response.data.error, { duration: 6000 });
       } else {
-        toast.error('Something went wrong. Please try again.');
+        toast.error('Something went wrong. Please try again.', { duration: 6000 });
       }
     } finally {
       setIsLoading(false);

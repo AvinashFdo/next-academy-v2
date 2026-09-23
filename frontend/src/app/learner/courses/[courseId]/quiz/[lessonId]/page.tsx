@@ -189,7 +189,7 @@ function QuizInProgress({ quiz, attemptId, startedAt, onComplete }: InProgressPr
       toast.error(
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
           'Failed to submit quiz'
-      );
+      , { duration: 6000 });
       setIsSubmitting(false);
     }
   }, [attemptId, onComplete]);
@@ -516,7 +516,7 @@ function QuizPageContent() {
 
       setPageState('start');
     } catch {
-      toast.error('Failed to load quiz');
+      toast.error('Failed to load quiz', { duration: 6000 });
       router.push(`/learner/courses/${courseId}/learn`);
     }
   }, [lessonId, courseId, router]);
@@ -541,7 +541,7 @@ function QuizPageContent() {
       toast.error(
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
           'Failed to start quiz'
-      );
+      , { duration: 6000 });
     } finally {
       setIsStarting(false);
     }

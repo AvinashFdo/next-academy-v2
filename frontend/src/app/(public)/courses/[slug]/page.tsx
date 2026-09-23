@@ -38,16 +38,15 @@ interface Course {
 
 async function getCourse(slug: string): Promise<Course | null> {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
-  try {
-    const res = await fetch(`${apiUrl}/api/courses/slug/${slug}`, {
-      next: { revalidate: 60 },
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    return (data.course ?? null) as Course | null;
-  } catch {
-    return null;
-  }
+  const res = await fetch(`${apiUrl}/api/courses/slug/${slug}`, {
+    next: { revalidate: 60 },
+  });
+
+  if (res.status === 404) return null; // Course not found
+  if (!res.ok) throw new Error(`Server error: ${res.status}`);
+
+  const data = await res.json();
+  return (data.course ?? null) as Course | null;
 }
 
 export async function generateMetadata(

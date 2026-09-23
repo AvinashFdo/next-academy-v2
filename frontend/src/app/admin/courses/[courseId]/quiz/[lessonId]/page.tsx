@@ -276,7 +276,7 @@ export default function AdminQuizBuilderPage() {
       setCreateTimeLimit('');
       setFetchKey((k) => k + 1);
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to create quiz');
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to create quiz', { duration: 6000 });
     } finally {
       setIsCreating(false);
     }
@@ -309,7 +309,7 @@ export default function AdminQuizBuilderPage() {
       setEditingField(null);
       setFetchKey((k) => k + 1);
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to update quiz');
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to update quiz', { duration: 6000 });
     } finally {
       setIsSavingSettings(false);
     }
@@ -323,7 +323,7 @@ export default function AdminQuizBuilderPage() {
       toast.success('Quiz deleted');
       router.push(`/admin/courses/${courseId}/builder`);
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to delete quiz');
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to delete quiz', { duration: 6000 });
       setIsDeletingQuiz(false);
       setDeleteQuizOpen(false);
     }
@@ -337,7 +337,7 @@ export default function AdminQuizBuilderPage() {
       await apiPatch(`/api/quizzes/questions/${questionId}/move`, { direction });
       setFetchKey((k) => k + 1);
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to move question');
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to move question', { duration: 6000 });
     } finally {
       setMovingQuestionId(null);
     }
@@ -398,7 +398,7 @@ export default function AdminQuizBuilderPage() {
       setEditingQuestionId(null);
       setFetchKey((k) => k + 1);
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to update question');
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to update question', { duration: 6000 });
     } finally {
       setIsSavingQuestion(false);
     }
@@ -413,7 +413,7 @@ export default function AdminQuizBuilderPage() {
       setDeleteQuestionTarget(null);
       setFetchKey((k) => k + 1);
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to delete question');
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to delete question', { duration: 6000 });
     } finally {
       setIsDeletingQuestion(false);
     }
@@ -440,7 +440,7 @@ export default function AdminQuizBuilderPage() {
       setEditingOptionId(null);
       setFetchKey((k) => k + 1);
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to update option');
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to update option', { duration: 6000 });
     } finally {
       setIsSavingOption(false);
     }
@@ -455,7 +455,7 @@ export default function AdminQuizBuilderPage() {
       setDeleteOptionTarget(null);
       setFetchKey((k) => k + 1);
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to delete option');
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to delete option', { duration: 6000 });
     } finally {
       setIsDeletingOption(false);
     }
@@ -477,7 +477,7 @@ export default function AdminQuizBuilderPage() {
       setNewOptionCorrect(false);
       setFetchKey((k) => k + 1);
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to add option');
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to add option', { duration: 6000 });
     } finally {
       setIsAddingOption(false);
     }
@@ -541,7 +541,7 @@ export default function AdminQuizBuilderPage() {
       resetAddForm();
       setFetchKey((k) => k + 1);
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to add question');
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to add question', { duration: 6000 });
     } finally {
       setIsAddingQuestion(false);
     }

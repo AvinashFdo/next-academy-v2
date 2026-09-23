@@ -37,16 +37,16 @@ export default function GoogleLoginButton() {
         redirectByRole(user.role);
       } catch (err: unknown) {
         if (axios.isAxiosError(err) && err.response?.data?.error) {
-          toast.error(err.response.data.error);
+          toast.error(err.response.data.error, { duration: 6000 });
         } else {
-          toast.error('Google sign-in failed. Please try again.');
+          toast.error('Google sign-in failed. Please try again.', { duration: 6000 });
         }
       } finally {
         setIsLoading(false);
       }
     },
     onError: () => {
-      toast.error('Google sign-in was cancelled or failed.');
+      toast.error('Google sign-in was cancelled or failed.', { duration: 6000 });
     },
   });
 

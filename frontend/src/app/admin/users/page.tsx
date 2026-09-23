@@ -184,7 +184,7 @@ export default function AdminUsersPage() {
       resetAddForm();
       setFetchKey((k) => k + 1);
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to create user');
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to create user', { duration: 6000 });
     } finally {
       setIsAdding(false);
     }
@@ -217,7 +217,7 @@ export default function AdminUsersPage() {
       setEditUser(null);
       setFetchKey((k) => k + 1);
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to update user');
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to update user', { duration: 6000 });
     } finally {
       setIsSavingEdit(false);
     }
@@ -235,7 +235,7 @@ export default function AdminUsersPage() {
       setStatusTarget(null);
       setFetchKey((k) => k + 1);
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to update status');
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to update status', { duration: 6000 });
     } finally {
       setIsChangingStatus(false);
     }

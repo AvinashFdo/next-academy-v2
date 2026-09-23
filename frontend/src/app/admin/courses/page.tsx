@@ -129,7 +129,7 @@ export default function AdminCoursesPage() {
       setDeleteTarget(null);
       setFetchKey((k) => k + 1);
     } catch {
-      toast.error('Failed to delete course.');
+      toast.error('Failed to delete course.', { duration: 6000 });
     } finally {
       setIsDeleting(false);
     }
