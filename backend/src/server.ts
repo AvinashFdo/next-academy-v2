@@ -36,8 +36,19 @@ app.use(cors({
 }));
 
 // Only serve thumbnails as static — resources and interactive content go
-// through authenticated handlers (see resourceRoutes / lessonRoutes)
-app.use('/uploads/thumbnails', express.static(path.join(__dirname, '..', 'uploads', 'thumbnails')));
+// through authenticated handlers (see resourceRoutes / lessonRoutes).
+// Defense-in-depth on top of the F10 multer fileFilter: reject any request
+// for a non-image extension outright, so even a file that somehow ended up
+// here with an unexpected extension can't be served as e.g. text/html.
+app.use('/uploads/thumbnails', (req: Request, res: Response, next: NextFunction) => {
+  const ext = path.extname(req.path).toLowerCase();
+  const allowedExts = ['.jpg', '.jpeg', '.png', '.webp', '.gif'];
+  if (!allowedExts.includes(ext)) {
+    res.status(403).json({ error: 'Forbidden' });
+    return;
+  }
+  next();
+}, express.static(path.join(__dirname, '..', 'uploads', 'thumbnails')));
 
 // Body parsing
 app.use(express.json());

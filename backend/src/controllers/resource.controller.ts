@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
-import path from 'path';
 import fs from 'fs';
 import * as resourceService from '../services/resource.service';
+import { safeResolvePath, UPLOAD_DIRS } from '../utils/files';
 
 export const addResource = async (
   req: Request,
@@ -65,11 +65,7 @@ export const downloadResource = async (
       req.user!.role
     );
 
-    const filePath = path.join(
-      __dirname,
-      '../../',
-      resource.fileUrl.replace(/^\//, '')
-    );
+    const filePath = safeResolvePath(resource.fileUrl, UPLOAD_DIRS.resources);
 
     if (!fs.existsSync(filePath)) {
       res.status(404).json({ error: 'File not found on server' });

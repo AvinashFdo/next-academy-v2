@@ -9,9 +9,10 @@ import {
   uploadInteractive,
   deleteInteractive,
   serveInteractive,
+  generateInteractiveToken,
 } from '../controllers/lesson.controller';
 import { authenticate, authorizeRoles } from '../middlewares/auth.middleware';
-import { upload } from '../middlewares/upload.middleware';
+import { uploadInteractiveFile } from '../middlewares/upload.middleware';
 
 const router = Router();
 
@@ -29,7 +30,7 @@ router.post(
   '/:lessonId/interactive',
   authenticate,
   authorizeRoles('ADMIN'),
-  upload.single('interactive'),
+  uploadInteractiveFile.single('interactive'),
   uploadInteractive
 );
 
@@ -40,10 +41,19 @@ router.delete(
   deleteInteractive
 );
 
+// Mints a short-lived, single-use serve token after verifying enrollment.
+// Requires normal authentication (the frontend calls this via axios,
+// which can send an Authorization header, unlike an <iframe src>).
+router.post(
+  '/:lessonId/interactive/token',
+  authenticate,
+  generateInteractiveToken
+);
+
 // No `authenticate` middleware here — this is loaded as an <iframe src>,
-// which can't send an Authorization header, so serveInteractive verifies
-// the token itself (from the header or a query param) and checks
-// enrollment/role manually.
+// which can't send an Authorization header. It only accepts the short-lived
+// single-use serve token minted above (never the learner's real JWT), so
+// there is no long-lived credential to steal from this URL.
 router.get('/:lessonId/interactive/serve', serveInteractive);
 
 export default router;

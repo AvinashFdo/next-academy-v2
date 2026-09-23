@@ -1,7 +1,7 @@
 import prisma from '../utils/prisma';
 import { AppError } from '../utils/errors';
 import fs from 'fs';
-import path from 'path';
+import { safeResolvePath, UPLOAD_DIRS } from '../utils/files';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -117,21 +117,16 @@ export const deleteLesson = async (lessonId: string) => {
   if (!lesson) throw new AppError('Lesson not found', 404);
 
   for (const resource of lesson.resources) {
-    const filePath = path.join(
-      __dirname,
-      '../../',
-      resource.fileUrl.replace(/^\//, '')
-    );
+    const filePath = safeResolvePath(resource.fileUrl, UPLOAD_DIRS.resources);
     if (fs.existsSync(filePath)) {
       fs.unlinkSync(filePath);
     }
   }
 
   if (lesson.interactiveUrl) {
-    const interactivePath = path.join(
-      __dirname,
-      '../../',
-      lesson.interactiveUrl.replace(/^\//, '')
+    const interactivePath = safeResolvePath(
+      lesson.interactiveUrl,
+      UPLOAD_DIRS.interactive
     );
     if (fs.existsSync(interactivePath)) {
       fs.rmSync(interactivePath, { recursive: true, force: true });
@@ -185,10 +180,9 @@ export const uploadInteractive = async (
   // Delete existing interactive file if any (may be a leftover directory
   // from a lesson that had an old H5P package before this system existed)
   if (lesson.interactiveUrl) {
-    const existingPath = path.join(
-      __dirname,
-      '../../',
-      lesson.interactiveUrl.replace(/^\//, '')
+    const existingPath = safeResolvePath(
+      lesson.interactiveUrl,
+      UPLOAD_DIRS.interactive
     );
     if (fs.existsSync(existingPath)) {
       fs.rmSync(existingPath, { recursive: true, force: true });
@@ -214,10 +208,9 @@ export const deleteInteractive = async (lessonId: string) => {
     throw new AppError('No interactive content for this lesson', 404);
   }
 
-  const filePath = path.join(
-    __dirname,
-    '../../',
-    lesson.interactiveUrl.replace(/^\//, '')
+  const filePath = safeResolvePath(
+    lesson.interactiveUrl,
+    UPLOAD_DIRS.interactive
   );
 
   if (fs.existsSync(filePath)) fs.rmSync(filePath, { recursive: true, force: true });

@@ -6,7 +6,7 @@ import {
   downloadResource,
 } from '../controllers/resource.controller';
 import { authenticate, authorizeRoles } from '../middlewares/auth.middleware';
-import { upload } from '../middlewares/upload.middleware';
+import { uploadResource } from '../middlewares/upload.middleware';
 
 const router = Router();
 
@@ -15,7 +15,7 @@ router.post(
   '/lesson/:lessonId',
   authenticate,
   authorizeRoles('ADMIN'),
-  upload.single('resource'),
+  uploadResource.single('resource'),
   addResource
 );
 

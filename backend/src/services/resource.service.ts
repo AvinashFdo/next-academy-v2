@@ -1,7 +1,7 @@
 import prisma from '../utils/prisma';
 import { AppError } from '../utils/errors';
 import fs from 'fs';
-import path from 'path';
+import { safeResolvePath, UPLOAD_DIRS } from '../utils/files';
 
 // ─── Add resource to a lesson ─────────────────────────────────────────────────
 
@@ -47,11 +47,7 @@ export const deleteResource = async (resourceId: string) => {
 
   if (!resource) throw new AppError('Resource not found', 404);
 
-  const filePath = path.join(
-    __dirname,
-    '../../',
-    resource.fileUrl.replace(/^\//, '')
-  );
+  const filePath = safeResolvePath(resource.fileUrl, UPLOAD_DIRS.resources);
 
   if (fs.existsSync(filePath)) {
     fs.unlinkSync(filePath);

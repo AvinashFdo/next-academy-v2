@@ -1,8 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import fs from 'fs';
-import path from 'path';
 import * as lessonService from '../services/lesson.service';
 import prisma from '../utils/prisma';
+import { safeResolvePath, UPLOAD_DIRS } from '../utils/files';
 
 export const getLessons = async (
   req: Request,
@@ -64,11 +64,36 @@ export const editLesson = async (
   next: NextFunction
 ): Promise<void> => {
   try {
+    // Explicitly whitelist allowed fields - never pass req.body
+    // directly to prevent interactiveUrl/courseId injection
+    const allowedFields: {
+      title?: string;
+      description?: string;
+      videoUrl?: string;
+      embedCode?: string;
+    } = {};
+
+    if (req.body.title !== undefined) {
+      allowedFields.title = String(req.body.title);
+    }
+    if (req.body.description !== undefined) {
+      allowedFields.description = String(req.body.description);
+    }
+    if (req.body.videoUrl !== undefined) {
+      allowedFields.videoUrl = String(req.body.videoUrl);
+    }
+    if (req.body.embedCode !== undefined) {
+      allowedFields.embedCode = String(req.body.embedCode);
+    }
+
     const lesson = await lessonService.editLesson(
       String(req.params.lessonId),
-      req.body
+      allowedFields
     );
-    res.status(200).json({ message: 'Lesson updated successfully', lesson });
+    res.status(200).json({
+      message: 'Lesson updated successfully',
+      lesson,
+    });
   } catch (error) {
     next(error);
   }
@@ -154,67 +179,42 @@ export const deleteInteractive = async (
   }
 };
 
-// This route deliberately skips the `authenticate` middleware: it is loaded
-// as an <iframe src>, which cannot send an Authorization header, so the
-// token is accepted as a query param and verified manually below.
-export const serveInteractive = async (
+// Mints a short-lived, single-use serve token for the interactive/serve
+// endpoint below. Enrollment (or ADMIN bypass) is verified here, once,
+// at mint time — the serve endpoint itself no longer needs the learner's
+// real JWT, so there is nothing long-lived to steal from its URL.
+export const generateInteractiveToken = async (
   req: Request,
   res: Response,
   next: NextFunction
 ): Promise<void> => {
   try {
-    // Accept token from Authorization header OR query param
-    const token = req.headers.authorization?.split(' ')[1] ||
-      (req.query.token as string);
+    const lessonId = String(req.params.lessonId);
+    const userId = req.user!.id;
 
-    if (!token) {
-      res.status(401).json({ error: 'No token provided' });
-      return;
-    }
-
-    let authedUser: { id: string; email: string; role: string };
-    try {
-      const { verifyToken } = await import('../utils/jwt');
-      const decoded = verifyToken(token);
-      const user = await prisma.user.findUnique({
-        where: { id: decoded.id },
-        select: { id: true, email: true, role: true, status: true },
-      });
-      if (!user || user.status !== 'ACTIVE') {
-        res.status(403).json({ error: 'Account inactive' });
-        return;
-      }
-      authedUser = { id: user.id, email: user.email, role: user.role };
-    } catch {
-      res.status(401).json({ error: 'Invalid token' });
-      return;
-    }
-
+    // Verify the lesson exists and has interactive content
     const lesson = await prisma.lesson.findUnique({
-      where: { id: String(req.params.lessonId) },
-      select: {
-        interactiveUrl: true,
-        courseId: true,
-      },
+      where: { id: lessonId },
+      select: { interactiveUrl: true, courseId: true },
     });
 
     if (!lesson?.interactiveUrl) {
-      res.status(404).json({ error: 'No interactive content found' });
+      res.status(404).json({
+        error: 'No interactive content for this lesson',
+      });
       return;
     }
 
-    // Admins can always access
-    if (authedUser.role !== 'ADMIN') {
-      // Learners must be enrolled
+    // Verify enrollment (admin bypass)
+    if (req.user!.role !== 'ADMIN') {
       const enrollment = await prisma.enrollment.findUnique({
         where: {
           userId_courseId: {
-            userId: authedUser.id,
+            userId,
             courseId: lesson.courseId,
           },
         },
       });
-
       if (!enrollment) {
         res.status(403).json({
           error: 'You must be enrolled to access this content',
@@ -223,14 +223,66 @@ export const serveInteractive = async (
       }
     }
 
-    const filePath = path.join(
-      __dirname,
-      '../../',
-      lesson.interactiveUrl.replace(/^\//, '')
+    const { generateServeToken } = await import('../utils/jwt');
+    const serveToken = generateServeToken(userId, lessonId);
+
+    res.status(200).json({ token: serveToken });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// This route deliberately skips the `authenticate` middleware: it is loaded
+// as an <iframe src>, which cannot send an Authorization header. It only
+// accepts the short-lived, single-use serve token minted by
+// generateInteractiveToken above — never the learner's real session JWT —
+// so there is no long-lived credential exposed via this URL's query string.
+export const serveInteractive = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const serveToken = req.query.token as string;
+
+    if (!serveToken) {
+      res.status(401).send('<h1>Unauthorized</h1>');
+      return;
+    }
+
+    const { consumeServeToken } = await import('../utils/jwt');
+    const tokenData = consumeServeToken(serveToken);
+
+    if (!tokenData) {
+      res.status(401).send('<h1>Invalid or expired token</h1>');
+      return;
+    }
+
+    // Verify the token's lessonId matches the requested lessonId
+    if (tokenData.lessonId !== String(req.params.lessonId)) {
+      res.status(403).send('<h1>Forbidden</h1>');
+      return;
+    }
+
+    // Fetch lesson and serve file - enrollment already verified
+    // at token generation time
+    const lesson = await prisma.lesson.findUnique({
+      where: { id: String(req.params.lessonId) },
+      select: { interactiveUrl: true },
+    });
+
+    if (!lesson?.interactiveUrl) {
+      res.status(404).send('<h1>Not found</h1>');
+      return;
+    }
+
+    const filePath = safeResolvePath(
+      lesson.interactiveUrl,
+      UPLOAD_DIRS.interactive
     );
 
     if (!fs.existsSync(filePath)) {
-      res.status(404).json({ error: 'File not found' });
+      res.status(404).send('<h1>File not found</h1>');
       return;
     }
 
@@ -246,6 +298,9 @@ export const serveInteractive = async (
     //    inline scripts get silently blocked and the content never
     //    initializes. This is scoped to only this route, not applied
     //    globally to the rest of the API.
+    // Preserved from the Round 1 F2 fix: modify helmet's existing CSP in
+    // place (frame-ancestors, script-src) instead of overwriting the whole
+    // header, so default-src/object-src/style-src etc. stay in effect.
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
     const existingCsp = res.getHeader('Content-Security-Policy');
     const cspValue = Array.isArray(existingCsp)
