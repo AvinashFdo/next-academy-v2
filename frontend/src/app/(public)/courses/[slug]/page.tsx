@@ -1,6 +1,7 @@
 // Server Component — SSR for SEO
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import {
   BookOpen, Users, Clock, BarChart3,
   CheckCircle2, Lock, PlayCircle,
@@ -248,12 +249,16 @@ export default async function CourseDetailPage(
 
               {/* Thumbnail */}
               {thumbnailUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={thumbnailUrl}
-                  alt={course.title}
-                  className="w-full aspect-video object-cover"
-                />
+                <div className="relative w-full aspect-video">
+                  <Image
+                    src={thumbnailUrl}
+                    alt={course.title}
+                    fill
+                    priority
+                    className="object-cover"
+                    sizes="(max-width: 1024px) 100vw, 400px"
+                  />
+                </div>
               ) : (
                 <div className="w-full aspect-video bg-gradient-to-br from-[#0D0F1F] to-[#1e3a8a] flex items-center justify-center">
                   <BookOpen className="h-12 w-12 text-white/30" />

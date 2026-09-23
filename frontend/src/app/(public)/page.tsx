@@ -1,9 +1,28 @@
 import Link from 'next/link';
-import HeroVisual from './HeroVisual';
+import HeroVisual from './HeroVisualLazy';
 import StatsStrip from './StatsStrip';
 import FeaturedCourses from './FeaturedCourses';
+import type { CourseCardProps } from '@/components/course/CourseCard';
 
-export default function HomePage() {
+// ─── Server-side featured courses fetch ────────────────────────────────────────
+
+async function getFeaturedCourses(): Promise<CourseCardProps[]> {
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+  try {
+    const res = await fetch(`${apiUrl}/api/courses?limit=3`, {
+      next: { revalidate: 300 }, // cache 5 minutes
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return data.courses || [];
+  } catch {
+    return [];
+  }
+}
+
+export default async function HomePage() {
+  const featuredCourses = await getFeaturedCourses();
+
   return (
     <main>
       {/* Band 1 — Hero */}
@@ -59,7 +78,7 @@ export default function HomePage() {
       <StatsStrip />
 
       {/* Band 3 — Featured courses */}
-      <FeaturedCourses />
+      <FeaturedCourses courses={featuredCourses} />
     </main>
   );
 }

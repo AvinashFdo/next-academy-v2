@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import {
   BookOpen, CheckCircle, Target, Award,
@@ -216,13 +217,14 @@ function DashboardContent() {
                     >
                       {/* Thumbnail with gradient fade */}
                       <div className="relative">
-                        <div className="aspect-video w-full overflow-hidden">
+                        <div className="relative aspect-video w-full overflow-hidden">
                           {thumbUrl ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
+                            <Image
                               src={thumbUrl}
                               alt={enrollment.course.title}
-                              className="w-full h-full object-cover"
+                              fill
+                              className="object-cover"
+                              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                             />
                           ) : (
                             <div className="w-full h-full bg-gradient-to-br from-[#0D0F1F] to-[#2563EB]" />

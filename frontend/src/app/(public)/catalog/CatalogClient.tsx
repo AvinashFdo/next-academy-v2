@@ -36,15 +36,35 @@ interface InitialParams {
   page?: string;
 }
 
-type SortOption = 'newest' | 'popular';
+interface CatalogClientProps {
+  initialParams: InitialParams;
+  initialCourses: Course[];
+  initialTotal: number;
+  initialTotalPages: number;
+  initialPage: number;
+  initialLimit: number;
+  initialCategories: string[];
+}
 
-const LIMIT = 12;
+type SortOption = 'newest' | 'popular';
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export default function CatalogClient({ initialParams }: { initialParams: InitialParams }) {
+export default function CatalogClient({
+  initialParams,
+  initialCourses,
+  initialTotal,
+  initialTotalPages,
+  initialPage,
+  initialLimit,
+  initialCategories,
+}: CatalogClientProps) {
   const router = useRouter();
   const isFirstRender = useRef(true);
+  // Separate from isFirstRender above (which the URL-sync effect below
+  // already consumes on mount) — this guards the data-fetch effect so it
+  // doesn't immediately re-fetch data the server already provided.
+  const isInitialDataLoad = useRef(true);
 
   // Filter state — seeded from SSR search params
   const [search, setSearch] = useState(initialParams.search ?? '');
@@ -53,17 +73,19 @@ export default function CatalogClient({ initialParams }: { initialParams: Initia
   const [level, setLevel] = useState(initialParams.level ?? '');
   const [type, setType] = useState(initialParams.type ?? '');
   const [sort, setSort] = useState<SortOption>('newest');
-  const [page, setPage] = useState(Number(initialParams.page ?? 1));
+  const [page, setPage] = useState(initialPage || Number(initialParams.page ?? 1));
+  const [limit] = useState(initialLimit || 12);
 
-  // Data state
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
-  const [isLoading, setIsLoading] = useState(true);
+  // Data state — seeded from SSR data, so the first paint already has
+  // real content instead of an empty/skeleton state
+  const [courses, setCourses] = useState<Course[]>(initialCourses);
+  const [total, setTotal] = useState(initialTotal);
+  const [totalPages, setTotalPages] = useState(initialTotalPages || 1);
+  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Categories for the filter dropdown
-  const [categories, setCategories] = useState<string[]>([]);
+  // Categories for the filter dropdown — seeded from SSR data
+  const [categories] = useState<string[]>(initialCategories);
 
   const hasFilters = !!(debouncedSearch || category || level || type);
 
@@ -94,23 +116,16 @@ export default function CatalogClient({ initialParams }: { initialParams: Initia
     router.push(q ? `/catalog?${q}` : '/catalog', { scroll: false });
   }, [debouncedSearch, category, level, type, page, router]);
 
-  // ─── Fetch categories once ────────────────────────────────────────────────
-
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const res = await apiGet<{ categories: string[] }>('/api/courses/categories');
-        setCategories(res.data.categories);
-      } catch {
-        // fail silently - filter just shows empty
-      }
-    };
-    load();
-  }, []);
-
   // ─── Fetch courses ─────────────────────────────────────────────────────────
+  // Categories are not re-fetched here — they're seeded once from server
+  // data above and never change based on filter interactions.
 
   useEffect(() => {
+    if (isInitialDataLoad.current) {
+      isInitialDataLoad.current = false;
+      return; // Skip fetch on first render - server already provided this data
+    }
+
     let active = true;
 
     const load = async () => {
@@ -123,7 +138,7 @@ export default function CatalogClient({ initialParams }: { initialParams: Initia
         if (level) params.set('level', level);
         if (type) params.set('type', type);
         params.set('page', String(page));
-        params.set('limit', String(LIMIT));
+        params.set('limit', String(limit));
 
         const res = await apiGet<CoursesResponse>(`/api/courses?${params}`);
         if (!active) return;
@@ -139,7 +154,7 @@ export default function CatalogClient({ initialParams }: { initialParams: Initia
 
     load();
     return () => { active = false; };
-  }, [debouncedSearch, category, level, type, page]);
+  }, [debouncedSearch, category, level, type, page, limit]);
 
   // ─── Client-side sort ──────────────────────────────────────────────────────
 
@@ -161,8 +176,8 @@ export default function CatalogClient({ initialParams }: { initialParams: Initia
     if (total === 0) return null;
     if (total === 1) return '1 course found';
     if (totalPages <= 1) return `${total} courses found`;
-    const from = (page - 1) * LIMIT + 1;
-    const to = Math.min(page * LIMIT, total);
+    const from = (page - 1) * limit + 1;
+    const to = Math.min(page * limit, total);
     return `Showing ${from} to ${to} of ${total} courses`;
   };
 

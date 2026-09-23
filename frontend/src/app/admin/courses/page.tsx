@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Plus, Search, Pencil, Layers, Trash2, BookOpen } from 'lucide-react';
 import { toast } from 'sonner';
@@ -255,8 +256,13 @@ export default function AdminCoursesPage() {
                     {/* Thumbnail */}
                     <div className="h-10 w-10 shrink-0 rounded-md overflow-hidden bg-slate-100 flex items-center justify-center">
                       {course.thumbnail ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={getImageUrl(course.thumbnail) ?? undefined} alt="" className="h-full w-full object-cover" />
+                        <Image
+                          src={getImageUrl(course.thumbnail) || ''}
+                          alt=""
+                          width={40}
+                          height={40}
+                          className="h-full w-full object-cover"
+                        />
                       ) : (
                         <BookOpen className="h-4 w-4 text-slate-300" />
                       )}

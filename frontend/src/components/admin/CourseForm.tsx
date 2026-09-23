@@ -348,6 +348,11 @@ export default function CourseForm({
               className="cursor-pointer rounded-lg border-2 border-dashed border-[#E2E8F0] hover:border-brand-blue hover:bg-blue-50/30 transition-colors overflow-hidden"
             >
               {previewUrl ? (
+                // Intentionally a plain <img>, not next/image: previewUrl is a
+                // local blob: object URL from URL.createObjectURL() (the
+                // file the admin just picked, before it's uploaded) — Next's
+                // image optimizer can't fetch/optimize a blob: URL, so
+                // next/image isn't applicable here.
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={previewUrl}
