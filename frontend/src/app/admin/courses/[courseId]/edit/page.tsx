@@ -26,6 +26,11 @@ interface CourseDetail {
   thumbnail: string | null;
   status: 'DRAFT' | 'PUBLISHED' | 'UNPUBLISHED';
   learningOutcomes: string[];
+  highlights: string[];
+  whoIsItFor: string[];
+  entryRequirements: string[];
+  courseIncludes: string[];
+  faqs: { question: string; answer: string }[];
 }
 
 export default function EditCoursePage() {
@@ -139,6 +144,11 @@ export default function EditCoursePage() {
             instructor: course.instructor,
             status: course.status,
             learningOutcomes: course.learningOutcomes,
+            highlights: course.highlights,
+            whoIsItFor: course.whoIsItFor,
+            entryRequirements: course.entryRequirements,
+            courseIncludes: course.courseIncludes,
+            faqs: course.faqs,
           }}
           existingThumbnail={course.thumbnail ?? undefined}
           onSubmit={handleSubmit}

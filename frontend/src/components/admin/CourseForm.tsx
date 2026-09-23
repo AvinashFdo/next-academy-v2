@@ -35,24 +35,35 @@ export default function CourseForm({
   const form = useForm<CourseFormData>({
     resolver: zodResolver(courseSchema),
     defaultValues: {
-      title: '',
-      shortDescription: '',
-      description: '',
-      category: '',
-      type: 'FREE',
-      level: 'BEGINNER',
-      price: 0,
-      duration: '',
-      instructor: '',
-      status: 'DRAFT',
-      learningOutcomes: [],
-      ...defaultValues,
+      title: defaultValues?.title || '',
+      shortDescription: defaultValues?.shortDescription || '',
+      description: defaultValues?.description || '',
+      category: defaultValues?.category || '',
+      type: defaultValues?.type || 'FREE',
+      level: defaultValues?.level || 'BEGINNER',
+      price: defaultValues?.price || 0,
+      duration: defaultValues?.duration || '',
+      instructor: defaultValues?.instructor || '',
+      status: defaultValues?.status || 'DRAFT',
+      learningOutcomes: defaultValues?.learningOutcomes || [],
+      highlights: defaultValues?.highlights || [],
+      whoIsItFor: defaultValues?.whoIsItFor || [],
+      entryRequirements: defaultValues?.entryRequirements || [],
+      courseIncludes: defaultValues?.courseIncludes || [],
+      faqs: defaultValues?.faqs || [],
     },
   });
+
+  const { setValue } = form;
 
   const watchType = useWatch({ control: form.control, name: 'type' });
   const watchShortDesc = useWatch({ control: form.control, name: 'shortDescription' }) ?? '';
   const outcomes = useWatch({ control: form.control, name: 'learningOutcomes' }) ?? [];
+  const watchedHighlights = useWatch({ control: form.control, name: 'highlights' });
+  const watchedWhoIsItFor = useWatch({ control: form.control, name: 'whoIsItFor' });
+  const watchedEntryRequirements = useWatch({ control: form.control, name: 'entryRequirements' });
+  const watchedCourseIncludes = useWatch({ control: form.control, name: 'courseIncludes' });
+  const watchedFaqs = useWatch({ control: form.control, name: 'faqs' });
 
   const [thumbnailFile, setThumbnailFile] = useState<File | undefined>();
   const [previewUrl, setPreviewUrl] = useState<string | undefined>(
@@ -208,6 +219,272 @@ export default function CourseForm({
             >
               <Plus className="h-3.5 w-3.5" />
               Add outcome
+            </button>
+          </div>
+
+          {/* Course Highlights */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">
+              Course Highlights
+            </label>
+            <p className="text-xs text-slate-400 mb-3">
+              Key selling points shown at the top of the course page
+            </p>
+            <div className="space-y-2">
+              {(watchedHighlights || []).map((item: string, index: number) => (
+                <div key={index} className="flex gap-2">
+                  <input
+                    type="text"
+                    value={item}
+                    onChange={(e) => {
+                      const updated = [...(watchedHighlights || [])];
+                      updated[index] = e.target.value;
+                      setValue('highlights', updated);
+                    }}
+                    placeholder="e.g. Industry-recognised certificate"
+                    className="flex-1 rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB] outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const updated = (watchedHighlights || [])
+                        .filter((_: string, i: number) => i !== index);
+                      setValue('highlights', updated);
+                    }}
+                    className="text-slate-400 hover:text-red-500 transition-colors p-2"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                setValue('highlights', [...(watchedHighlights || []), ''])
+              }
+              className="mt-2 text-sm text-[#2563EB] hover:text-[#1D4ED8] font-medium transition-colors"
+            >
+              + Add highlight
+            </button>
+          </div>
+
+          {/* Who Is This Course For */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">
+              Who Is This Course For
+            </label>
+            <p className="text-xs text-slate-400 mb-3">
+              Describe the target audience for this course
+            </p>
+            <div className="space-y-2">
+              {(watchedWhoIsItFor || []).map((item: string, index: number) => (
+                <div key={index} className="flex gap-2">
+                  <input
+                    type="text"
+                    value={item}
+                    onChange={(e) => {
+                      const updated = [...(watchedWhoIsItFor || [])];
+                      updated[index] = e.target.value;
+                      setValue('whoIsItFor', updated);
+                    }}
+                    placeholder="e.g. People already working in a management role"
+                    className="flex-1 rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB] outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const updated = (watchedWhoIsItFor || [])
+                        .filter((_: string, i: number) => i !== index);
+                      setValue('whoIsItFor', updated);
+                    }}
+                    className="text-slate-400 hover:text-red-500 transition-colors p-2"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                setValue('whoIsItFor', [...(watchedWhoIsItFor || []), ''])
+              }
+              className="mt-2 text-sm text-[#2563EB] hover:text-[#1D4ED8] font-medium transition-colors"
+            >
+              + Add audience
+            </button>
+          </div>
+
+          {/* Entry Requirements */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">
+              Entry Requirements
+            </label>
+            <p className="text-xs text-slate-400 mb-3">
+              Prerequisites and requirements to enroll
+            </p>
+            <div className="space-y-2">
+              {(watchedEntryRequirements || []).map((item: string, index: number) => (
+                <div key={index} className="flex gap-2">
+                  <input
+                    type="text"
+                    value={item}
+                    onChange={(e) => {
+                      const updated = [...(watchedEntryRequirements || [])];
+                      updated[index] = e.target.value;
+                      setValue('entryRequirements', updated);
+                    }}
+                    placeholder="e.g. No prior experience required"
+                    className="flex-1 rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB] outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const updated = (watchedEntryRequirements || [])
+                        .filter((_: string, i: number) => i !== index);
+                      setValue('entryRequirements', updated);
+                    }}
+                    className="text-slate-400 hover:text-red-500 transition-colors p-2"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                setValue('entryRequirements', [...(watchedEntryRequirements || []), ''])
+              }
+              className="mt-2 text-sm text-[#2563EB] hover:text-[#1D4ED8] font-medium transition-colors"
+            >
+              + Add requirement
+            </button>
+          </div>
+
+          {/* Course Includes */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">
+              Course Includes
+            </label>
+            <p className="text-xs text-slate-400 mb-3">
+              What learners get with this course (shown in the enrollment sidebar)
+            </p>
+            <div className="space-y-2">
+              {(watchedCourseIncludes || []).map((item: string, index: number) => (
+                <div key={index} className="flex gap-2">
+                  <input
+                    type="text"
+                    value={item}
+                    onChange={(e) => {
+                      const updated = [...(watchedCourseIncludes || [])];
+                      updated[index] = e.target.value;
+                      setValue('courseIncludes', updated);
+                    }}
+                    placeholder="e.g. Certificate of completion"
+                    className="flex-1 rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB] outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const updated = (watchedCourseIncludes || [])
+                        .filter((_: string, i: number) => i !== index);
+                      setValue('courseIncludes', updated);
+                    }}
+                    className="text-slate-400 hover:text-red-500 transition-colors p-2"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                setValue('courseIncludes', [...(watchedCourseIncludes || []), ''])
+              }
+              className="mt-2 text-sm text-[#2563EB] hover:text-[#1D4ED8] font-medium transition-colors"
+            >
+              + Add item
+            </button>
+          </div>
+
+          {/* FAQs */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">
+              Frequently Asked Questions
+            </label>
+            <p className="text-xs text-slate-400 mb-3">
+              Common questions learners ask about this course
+            </p>
+            <div className="space-y-4">
+              {(watchedFaqs || []).map(
+                (faq: { question: string; answer: string }, index: number) => (
+                  <div key={index} className="border border-[#E2E8F0] rounded-xl p-4 bg-slate-50">
+                    <div className="flex items-start justify-between mb-3">
+                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                        FAQ {index + 1}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const updated = (watchedFaqs || [])
+                            .filter(
+                              (_: { question: string; answer: string }, i: number) => i !== index
+                            );
+                          setValue('faqs', updated);
+                        }}
+                        className="text-slate-400 hover:text-red-500 transition-colors"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <div className="space-y-2">
+                      <input
+                        type="text"
+                        value={faq.question}
+                        onChange={(e) => {
+                          const updated = [...(watchedFaqs || [])];
+                          updated[index] = {
+                            ...updated[index],
+                            question: e.target.value,
+                          };
+                          setValue('faqs', updated);
+                        }}
+                        placeholder="Question"
+                        className="w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB] outline-none bg-white"
+                      />
+                      <textarea
+                        value={faq.answer}
+                        onChange={(e) => {
+                          const updated = [...(watchedFaqs || [])];
+                          updated[index] = {
+                            ...updated[index],
+                            answer: e.target.value,
+                          };
+                          setValue('faqs', updated);
+                        }}
+                        placeholder="Answer"
+                        rows={3}
+                        className="w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB] outline-none bg-white resize-none"
+                      />
+                    </div>
+                  </div>
+                )
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                setValue('faqs', [
+                  ...(watchedFaqs || []),
+                  { question: '', answer: '' },
+                ])
+              }
+              className="mt-3 text-sm text-[#2563EB] hover:text-[#1D4ED8] font-medium transition-colors"
+            >
+              + Add FAQ
             </button>
           </div>
         </div>
