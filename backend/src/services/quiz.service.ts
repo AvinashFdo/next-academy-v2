@@ -445,6 +445,17 @@ export const getLatestAttempt = async (
   return prisma.quizAttempt.findFirst({
     where: { quizId, userId },
     orderBy: { startedAt: 'desc' },
+    select: {
+      id: true,
+      userId: true,
+      quizId: true,
+      courseId: true,
+      score: true,
+      passed: true,
+      startedAt: true,
+      submittedAt: true,
+      // answers intentionally excluded - never read by frontend
+    },
   });
 };
 
@@ -454,7 +465,17 @@ export const getMyAttempts = async (userId: string, courseId: string) => {
   return prisma.quizAttempt.findMany({
     where: { userId, courseId },
     orderBy: { startedAt: 'desc' },
-    include: {
+    take: 50,
+    select: {
+      id: true,
+      userId: true,
+      quizId: true,
+      courseId: true,
+      score: true,
+      passed: true,
+      startedAt: true,
+      submittedAt: true,
+      // answers intentionally excluded - never read by frontend
       quiz: {
         select: {
           id: true,

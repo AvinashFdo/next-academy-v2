@@ -7,6 +7,7 @@ export const getCourseLearningData = async (
   userId: string,
   courseId: string
 ) => {
+  // Enrollment check must be first - it's the gate
   const enrollment = await prisma.enrollment.findUnique({
     where: { userId_courseId: { userId, courseId } },
   });
@@ -15,32 +16,39 @@ export const getCourseLearningData = async (
     throw new AppError('You must be enrolled in this course to access it', 403);
   }
 
-  const course = await prisma.course.findUnique({
-    where: { id: courseId },
-    include: {
-      lessons: {
-        include: {
-          resources: true,
-          quiz: {
-            select: {
-              id: true,
-              title: true,
-              passMark: true,
-              timeLimitMinutes: true,
-              _count: { select: { questions: true } },
+  // Course, progress, and passed-quiz lookups are independent - run in parallel
+  const [course, completedProgress, passedAttempts] = await Promise.all([
+    prisma.course.findUnique({
+      where: { id: courseId },
+      include: {
+        lessons: {
+          include: {
+            resources: true,
+            quiz: {
+              select: {
+                id: true,
+                title: true,
+                passMark: true,
+                timeLimitMinutes: true,
+                _count: { select: { questions: true } },
+              },
             },
           },
+          orderBy: { order: 'asc' },
         },
-        orderBy: { order: 'asc' },
       },
-    },
-  });
+    }),
+    prisma.lessonProgress.findMany({
+      where: { userId, courseId },
+    }),
+    // Include passed quiz IDs so the frontend can gate the complete button
+    prisma.quizAttempt.findMany({
+      where: { userId, courseId, passed: true },
+      select: { quizId: true },
+    }),
+  ]);
 
   if (!course) throw new AppError('Course not found', 404);
-
-  const completedProgress = await prisma.lessonProgress.findMany({
-    where: { userId, courseId },
-  });
 
   const completedLessonIds = new Set(
     completedProgress.filter((p) => p.completed).map((p) => p.lessonId)
@@ -60,11 +68,6 @@ export const getCourseLearningData = async (
     };
   });
 
-  // Include passed quiz IDs so the frontend can gate the complete button
-  const passedAttempts = await prisma.quizAttempt.findMany({
-    where: { userId, courseId, passed: true },
-    select: { quizId: true },
-  });
   const passedQuizIds = passedAttempts.map((a) => a.quizId);
 
   return {

@@ -136,7 +136,7 @@ model Lesson {
   quiz      Quiz?
   progress  LessonProgress[]
 
-  @@index([courseId])
+  @@index([courseId, order])
   @@map("lessons")
 }
 

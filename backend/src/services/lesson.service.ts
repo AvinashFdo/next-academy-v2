@@ -138,6 +138,10 @@ export const deleteLesson = async (lessonId: string) => {
 
 // ─── Reorder lessons ──────────────────────────────────────────────────────────
 
+// Note: Prisma does not support batch UPDATE with per-row
+// values. N parallel updates is the optimal approach without
+// raw SQL. Consider raw SQL if this becomes a bottleneck
+// with courses that have 50+ lessons.
 export const reorderLessons = async (
   courseId: string,
   lessonOrders: { id: string; order: number }[]

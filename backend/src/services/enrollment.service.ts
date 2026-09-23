@@ -183,23 +183,46 @@ export const checkEnrollment = async (userId: string, courseId: string) => {
 // ─── Learner dashboard stats ───────────────────────────────────────────────────
 
 export const getLearnerDashboardStats = async (userId: string) => {
-  const enrollments = await prisma.enrollment.findMany({
-    where: { userId },
-    include: {
-      course: {
-        select: {
-          id: true,
-          title: true,
-          slug: true,
-          thumbnail: true,
-          category: true,
-          duration: true,
-          instructor: true,
+  // Run all independent queries in parallel
+  const [enrollments, allAttempts, passedAttempts, recentQuizAttempts] =
+    await Promise.all([
+      prisma.enrollment.findMany({
+        where: { userId },
+        include: {
+          course: {
+            select: {
+              id: true,
+              title: true,
+              slug: true,
+              thumbnail: true,
+              category: true,
+              duration: true,
+              instructor: true,
+            },
+          },
         },
-      },
-    },
-    orderBy: { enrolledAt: 'desc' },
-  });
+        orderBy: { enrolledAt: 'desc' },
+      }),
+      prisma.quizAttempt.count({
+        where: { userId, submittedAt: { not: null } },
+      }),
+      prisma.quizAttempt.count({
+        where: { userId, submittedAt: { not: null }, passed: true },
+      }),
+      prisma.quizAttempt.findMany({
+        where: { userId, submittedAt: { not: null } },
+        orderBy: { submittedAt: 'desc' },
+        take: 5,
+        include: {
+          quiz: {
+            select: {
+              title: true,
+              lesson: { select: { title: true } },
+            },
+          },
+        },
+      }),
+    ]);
 
   const totalEnrolled = enrollments.length;
   const completedCourses = enrollments.filter((e) => e.progress >= 100).length;
@@ -209,28 +232,6 @@ export const getLearnerDashboardStats = async (userId: string) => {
           enrollments.reduce((sum, e) => sum + e.progress, 0) / totalEnrolled
         )
       : 0;
-
-  const recentQuizAttempts = await prisma.quizAttempt.findMany({
-    where: { userId, submittedAt: { not: null } },
-    orderBy: { submittedAt: 'desc' },
-    take: 5,
-    include: {
-      quiz: {
-        select: {
-          title: true,
-          lesson: { select: { title: true } },
-        },
-      },
-    },
-  });
-
-  const allAttempts = await prisma.quizAttempt.count({
-    where: { userId, submittedAt: { not: null } },
-  });
-
-  const passedAttempts = await prisma.quizAttempt.count({
-    where: { userId, submittedAt: { not: null }, passed: true },
-  });
 
   const quizPassRate = allAttempts > 0
     ? Math.round((passedAttempts / allAttempts) * 100)
