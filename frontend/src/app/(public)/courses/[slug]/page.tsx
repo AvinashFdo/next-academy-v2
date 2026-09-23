@@ -2,39 +2,12 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import {
-  BookOpen, Users, Clock, BarChart3,
-  CheckCircle2, Lock, PlayCircle,
-} from 'lucide-react';
+import Link from 'next/link';
+import { User, Users, Clock, BookOpen, CheckCircle } from 'lucide-react';
 import { getImageUrl } from '@/lib/utils';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import type { Course } from '@/types';
 import EnrollButton from '@/components/course/EnrollButton';
-
-interface Lesson {
-  id: string;
-  title: string;
-  description: string | null;
-  order: number;
-  quiz: { id: string; title: string } | null;
-}
-
-interface Course {
-  id: string;
-  title: string;
-  slug: string;
-  shortDescription: string;
-  description: string;
-  category: string;
-  type: 'FREE' | 'PAID';
-  level: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
-  price: number | null;
-  duration: string | null;
-  instructor: string | null;
-  thumbnail: string | null;
-  learningOutcomes: string[];
-  _count: { enrollments: number };
-  lessons: Lesson[];
-}
+import CourseDetailTabs from './CourseDetailTabs';
 
 async function getCourse(slug: string): Promise<Course | null> {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
@@ -73,10 +46,10 @@ const LEVEL_LABELS: Record<Course['level'], string> = {
   ADVANCED: 'Advanced',
 };
 
-const LEVEL_COLORS: Record<Course['level'], string> = {
-  BEGINNER: 'bg-green-50 text-green-700',
-  INTERMEDIATE: 'bg-amber-100 text-amber-700',
-  ADVANCED: 'bg-rose-100 text-rose-700',
+const LEVEL_BADGE_CLASSES: Record<Course['level'], string> = {
+  BEGINNER: 'bg-green-500/20 text-green-400 border border-green-500/30',
+  INTERMEDIATE: 'bg-amber-500/20 text-amber-400 border border-amber-500/30',
+  ADVANCED: 'bg-red-500/20 text-red-400 border border-red-500/30',
 };
 
 export default async function CourseDetailPage(
@@ -85,170 +58,89 @@ export default async function CourseDetailPage(
   const { slug } = await params;
   const course = await getCourse(slug);
 
-  if (!course) notFound();
+  if (course === null) notFound();
 
   const thumbnailUrl = getImageUrl(course.thumbnail);
-  const quizCount = course.lessons.filter((l) => l.quiz).length;
 
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
 
-      {/* ── Dark hero ── */}
+      {/* Navy hero band */}
       <div className="bg-[#0D0F1F]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12">
-          {/* Breadcrumb */}
-          <nav className="flex items-center gap-2 text-xs text-slate-400 mb-6 flex-wrap">
-            <a href="/catalog" className="hover:text-slate-200 transition-colors">Courses</a>
+        {/* Breadcrumb */}
+        <div className="max-w-7xl mx-auto px-6 pt-6">
+          <nav className="flex items-center gap-2 text-xs text-slate-400">
+            <Link href="/catalog" className="hover:text-white transition-colors">Courses</Link>
             <span>/</span>
-            <span className="text-slate-300">{course.category}</span>
+            <span className="text-slate-500">{course.category}</span>
             <span>/</span>
-            <span className="text-slate-400 truncate max-w-[200px]">{course.title}</span>
+            <span className="text-slate-300 truncate max-w-xs">{course.title}</span>
           </nav>
+        </div>
 
-          <div className="grid lg:grid-cols-[1fr_340px] gap-8 items-start">
-            {/* Left — course header */}
-            <div>
-              {/* Category + level */}
-              <div className="flex items-center gap-2.5 mb-4">
-                <span className="text-xs font-semibold uppercase tracking-widest text-[#3B82F6]">
-                  {course.category}
-                </span>
-                <span className="text-slate-700">·</span>
-                <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium ${LEVEL_COLORS[course.level]}`}>
-                  {LEVEL_LABELS[course.level]}
-                </span>
-              </div>
-
-              {/* Title */}
-              <h1 className="text-3xl sm:text-4xl font-bold text-white leading-tight mb-4">
-                {course.title}
-              </h1>
-
-              {/* Short description */}
-              <p className="text-base text-slate-300 leading-relaxed mb-6 max-w-2xl">
-                {course.shortDescription}
-              </p>
-
-              {/* Meta row */}
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-400">
-                {course.instructor && (
-                  <span className="flex items-center gap-1.5">
-                    <BookOpen className="h-4 w-4 text-slate-500 shrink-0" />
-                    {course.instructor}
-                  </span>
-                )}
-                {course.duration && (
-                  <span className="flex items-center gap-1.5">
-                    <Clock className="h-4 w-4 text-slate-500 shrink-0" />
-                    {course.duration}
-                  </span>
-                )}
-                <span className="flex items-center gap-1.5">
-                  <Users className="h-4 w-4 text-slate-500 shrink-0" />
-                  {course._count.enrollments.toLocaleString()} enrolled
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <BarChart3 className="h-4 w-4 text-slate-500 shrink-0" />
-                  {course.lessons.length} {course.lessons.length === 1 ? 'lesson' : 'lessons'}
-                </span>
-              </div>
+        {/* Main hero content */}
+        <div className="max-w-7xl mx-auto px-6 py-10">
+          <div className="max-w-3xl">
+            {/* Category + Level badges */}
+            <div className="flex items-center gap-3 mb-4">
+              <span className="text-[#2563EB] text-xs font-semibold uppercase tracking-widest">
+                {course.category}
+              </span>
+              <span className="text-slate-600">·</span>
+              <span className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${LEVEL_BADGE_CLASSES[course.level]}`}>
+                {LEVEL_LABELS[course.level]}
+              </span>
             </div>
 
-            {/* Right spacer — sidebar appears below on desktop via grid */}
-            <div className="hidden lg:block" />
+            {/* Title */}
+            <h1 className="text-3xl lg:text-4xl font-bold text-white tracking-tight leading-tight mb-4">
+              {course.title}
+            </h1>
+
+            {/* Short description */}
+            <p className="text-slate-300 text-base leading-relaxed mb-6">
+              {course.shortDescription}
+            </p>
+
+            {/* Stats row */}
+            <div className="flex flex-wrap items-center gap-6 text-sm text-slate-400">
+              <div className="flex items-center gap-2">
+                <User className="h-4 w-4" />
+                <span>{course.instructor}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4" />
+                <span>{course.duration}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <BookOpen className="h-4 w-4" />
+                <span>{course.lessons?.length || 0} lessons</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Users className="h-4 w-4" />
+                <span>{course._count?.enrollments || 0} enrolled</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* ── Body ── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <div className="grid lg:grid-cols-[1fr_340px] gap-8 items-start">
+      {/* Main content: tabs left, sidebar right */}
+      <div className="max-w-7xl mx-auto px-6">
+        <div className="flex flex-col lg:flex-row gap-8 items-start">
 
-          {/* ── Left column — tabs ── */}
-          <div>
-            <Tabs defaultValue="overview">
-              <div className="border-b border-[#E2E8F0] mb-8">
-                <TabsList variant="line">
-                  <TabsTrigger value="overview">Overview</TabsTrigger>
-                  <TabsTrigger value="curriculum">Curriculum</TabsTrigger>
-                </TabsList>
-              </div>
-
-              {/* Overview */}
-              <TabsContent value="overview">
-                <div className="space-y-10">
-                  {course.description && (
-                    <div>
-                      <h2 className="text-lg font-semibold text-[#0D0F1F] mb-4">About this course</h2>
-                      <div className="text-slate-600 leading-relaxed space-y-3 text-base">
-                        {course.description.split('\n').filter(Boolean).map((para, i) => (
-                          <p key={i}>{para}</p>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {course.learningOutcomes && course.learningOutcomes.length > 0 && (
-                    <div>
-                      <h2 className="text-lg font-semibold text-[#0D0F1F] mb-5">What you will learn</h2>
-                      <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-3">
-                        {course.learningOutcomes.map((outcome, i) => (
-                          <li key={i} className="flex items-start gap-2.5 text-base text-slate-600">
-                            <CheckCircle2 className="h-4 w-4 text-green-600 mt-0.5 shrink-0" />
-                            <span>{outcome}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {!course.description && (!course.learningOutcomes || course.learningOutcomes.length === 0) && (
-                    <p className="text-slate-400 text-sm">No overview available yet.</p>
-                  )}
-                </div>
-              </TabsContent>
-
-              {/* Curriculum */}
-              <TabsContent value="curriculum">
-                <div>
-                  <h2 className="text-lg font-semibold text-[#0D0F1F] mb-5">
-                    {course.lessons.length} {course.lessons.length === 1 ? 'lesson' : 'lessons'}
-                  </h2>
-                  {course.lessons.length === 0 ? (
-                    <p className="text-sm text-slate-400">No lessons added yet.</p>
-                  ) : (
-                    <div className="divide-y divide-[#E2E8F0] border border-[#E2E8F0] rounded-xl overflow-hidden bg-white">
-                      {course.lessons.map((lesson, idx) => (
-                        <div key={lesson.id} className="flex items-center gap-3 px-4 py-3.5">
-                          <span className="w-6 h-6 flex items-center justify-center rounded-full bg-slate-100 text-xs font-medium text-slate-500 shrink-0">
-                            {idx + 1}
-                          </span>
-                          <PlayCircle className="h-4 w-4 text-slate-300 shrink-0" />
-                          <span className="flex-1 text-base text-slate-600 min-w-0 truncate">
-                            {lesson.title}
-                          </span>
-                          {lesson.quiz && (
-                            <span className="text-xs font-medium text-[#2563EB] bg-blue-50 px-2 py-0.5 rounded-full shrink-0">
-                              Quiz
-                            </span>
-                          )}
-                          <Lock className="h-3.5 w-3.5 text-slate-300 shrink-0" />
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </TabsContent>
-            </Tabs>
+          {/* Left: tabs (takes remaining space) */}
+          <div className="flex-1 min-w-0 w-full">
+            <CourseDetailTabs course={course} />
           </div>
 
-          {/* ── Right column — sticky sidebar ── */}
-          <div className="lg:sticky lg:top-6 z-10">
-            <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm overflow-hidden">
+          {/* Right: sticky sidebar */}
+          <div className="w-full lg:w-96 shrink-0 py-10">
+            <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm overflow-hidden lg:sticky lg:top-20">
 
               {/* Thumbnail */}
               {thumbnailUrl ? (
-                <div className="relative w-full aspect-video">
+                <div className="relative aspect-video w-full">
                   <Image
                     src={thumbnailUrl}
                     alt={course.title}
@@ -264,20 +156,18 @@ export default async function CourseDetailPage(
                 </div>
               )}
 
-              {/* Card body */}
-              <div className="p-5 space-y-4">
-                {/* Price */}
-                <div>
+              {/* Price and CTA */}
+              <div className="p-6">
+                {/* Price display */}
+                <div className="mb-4">
                   {course.type === 'FREE' ? (
-                    <span className="text-2xl font-bold text-green-600">Free</span>
+                    <span className="text-3xl font-bold text-green-600">Free</span>
                   ) : (
-                    <span className="text-2xl font-bold text-[#0D0F1F]">
-                      ${course.price != null ? course.price.toFixed(2) : '--'}
-                    </span>
+                    <span className="text-3xl font-bold text-[#0D0F1F]">${course.price}</span>
                   )}
                 </div>
 
-                {/* Enroll CTA */}
+                {/* Enroll button */}
                 <EnrollButton
                   courseId={course.id}
                   courseSlug={course.slug}
@@ -285,32 +175,36 @@ export default async function CourseDetailPage(
                   price={course.price}
                 />
 
-                {/* Course includes */}
-                <div className="pt-3 border-t border-[#E2E8F0] space-y-3">
-                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                {/* Reassurance text */}
+                <p className="text-xs text-slate-400 text-center mt-3">
+                  {course.type === 'FREE'
+                    ? 'No payment required'
+                    : 'One-time payment, lifetime access'}
+                </p>
+
+                {/* Divider */}
+                <div className="border-t border-[#E2E8F0] my-5" />
+
+                {/* This course includes */}
+                <div>
+                  <h4 className="text-sm font-semibold text-[#0D0F1F] mb-3">
                     This course includes
-                  </p>
-                  <ul className="space-y-2">
-                    <li className="flex items-center gap-2.5 text-sm text-slate-600">
-                      <PlayCircle className="h-4 w-4 text-slate-400 shrink-0" />
-                      {course.lessons.length} video {course.lessons.length === 1 ? 'lesson' : 'lessons'}
-                    </li>
-                    {quizCount > 0 && (
-                      <li className="flex items-center gap-2.5 text-sm text-slate-600">
-                        <BarChart3 className="h-4 w-4 text-slate-400 shrink-0" />
-                        {quizCount} {quizCount === 1 ? 'quiz' : 'quizzes'}
+                  </h4>
+                  <ul className="space-y-2.5">
+                    {(course.courseIncludes.length > 0
+                      ? course.courseIncludes
+                      : [
+                          `${course.lessons?.length || 0} lessons`,
+                          course.duration,
+                          `${LEVEL_LABELS[course.level]} level`,
+                          'Certificate of completion',
+                        ]
+                    ).map((item, i) => (
+                      <li key={i} className="flex items-center gap-2.5 text-sm text-slate-600">
+                        <CheckCircle className="h-4 w-4 text-green-500 shrink-0" />
+                        {item}
                       </li>
-                    )}
-                    {course.duration && (
-                      <li className="flex items-center gap-2.5 text-sm text-slate-600">
-                        <Clock className="h-4 w-4 text-slate-400 shrink-0" />
-                        {course.duration} of content
-                      </li>
-                    )}
-                    <li className="flex items-center gap-2.5 text-sm text-slate-600">
-                      <CheckCircle2 className="h-4 w-4 text-slate-400 shrink-0" />
-                      Certificate of completion
-                    </li>
+                    ))}
                   </ul>
                 </div>
               </div>

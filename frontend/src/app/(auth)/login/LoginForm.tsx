@@ -60,7 +60,14 @@ export default function LoginForm() {
       const res = await apiPost<AuthResponse>('/api/auth/login', data);
       const { user, token } = res.data;
       setAuth(token, user);
-      redirectByRole(user.role);
+
+      const searchParams = new URLSearchParams(window.location.search);
+      const redirect = searchParams.get('redirect');
+      if (redirect && redirect.startsWith('/')) {
+        router.push(redirect);
+      } else {
+        redirectByRole(user.role);
+      }
     } catch (err: unknown) {
       if (axios.isAxiosError(err) && err.response?.data?.error) {
         toast.error(err.response.data.error, { duration: 6000 });
