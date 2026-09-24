@@ -33,4 +33,5 @@ export const UPLOAD_DIRS = {
   thumbnails: path.resolve(__dirname, '../../uploads/thumbnails'),
   resources: path.resolve(__dirname, '../../uploads/resources'),
   interactive: path.resolve(__dirname, '../../uploads/interactive'),
+  certificates: path.resolve(__dirname, '../../uploads/certificates'),
 };

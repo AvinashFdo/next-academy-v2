@@ -36,6 +36,10 @@ export const getCourseLearningData = async (
           },
           orderBy: { order: 'asc' },
         },
+        modules: {
+          orderBy: { order: 'asc' },
+          select: { id: true, title: true, order: true, lessons: { select: { id: true }, orderBy: { order: 'asc' } } },
+        },
       },
     }),
     prisma.lessonProgress.findMany({
@@ -70,12 +74,39 @@ export const getCourseLearningData = async (
 
   const passedQuizIds = passedAttempts.map((a) => a.quizId);
 
+  // Lessons grouped by module — same status flags as the flat list above
+  const lessonsWithStatusById = new Map(lessonsWithStatus.map((l) => [l.id, l]));
+  const modulesWithStatus = course.modules.map((mod) => ({
+    id: mod.id,
+    title: mod.title,
+    order: mod.order,
+    lessons: mod.lessons.map((l) => lessonsWithStatusById.get(l.id)).filter(Boolean),
+  }));
+
   return {
-    course: { ...course, lessons: undefined },
+    course: { ...course, lessons: undefined, modules: undefined },
     lessons: lessonsWithStatus,
+    modules: modulesWithStatus,
     enrollment,
     passedQuizIds,
   };
+};
+
+// ─── Track "last viewed lesson" for the learner dashboard's resume card ──────
+
+export const trackLessonView = async (userId: string, lessonId: string) => {
+  const lesson = await prisma.lesson.findUnique({ where: { id: lessonId } });
+  if (!lesson) throw new AppError('Lesson not found', 404);
+
+  const enrollment = await prisma.enrollment.findUnique({
+    where: { userId_courseId: { userId, courseId: lesson.courseId } },
+  });
+  if (!enrollment) throw new AppError('You are not enrolled in this course', 403);
+
+  return prisma.enrollment.update({
+    where: { userId_courseId: { userId, courseId: lesson.courseId } },
+    data: { lastLessonId: lessonId, lastAccessedAt: new Date() },
+  });
 };
 
 // ─── Mark a lesson complete ────────────────────────────────────────────────────
@@ -159,6 +190,16 @@ export const markLessonComplete = async (
 
     return updatedEnrollment;
   });
+
+  // Fire-and-forget — certificate PDF generation shouldn't block the
+  // learner's "lesson complete" response. issueCertificateIfEligible is a
+  // no-op unless progress is actually 100 and no certificate exists yet.
+  if (result.progress >= 100) {
+    const { issueCertificateIfEligible } = await import('./certificate.service');
+    issueCertificateIfEligible(userId, lesson.courseId).catch((err) =>
+      console.error('[markLessonComplete] certificate issuance failed:', err)
+    );
+  }
 
   return result;
 };

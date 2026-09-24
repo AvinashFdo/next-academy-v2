@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   getCourseLearningData,
   markLessonComplete,
+  trackLessonView,
 } from '../controllers/progress.controller';
 import { authenticate, authorizeRoles } from '../middlewares/auth.middleware';
 
@@ -19,6 +20,13 @@ router.patch(
   authenticate,
   authorizeRoles('LEARNER'),
   markLessonComplete
+);
+
+router.patch(
+  '/lesson/:lessonId/view',
+  authenticate,
+  authorizeRoles('LEARNER'),
+  trackLessonView
 );
 
 export default router;

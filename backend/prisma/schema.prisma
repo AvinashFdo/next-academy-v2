@@ -62,6 +62,12 @@ enum QuestionType {
   SHORT_ANSWER
 }
 
+enum ReviewStatus {
+  PENDING
+  PUBLISHED
+  HIDDEN
+}
+
 // ─── Models ───────────────────────────────────────────────────────────────────
 
 model User {
@@ -79,15 +85,71 @@ model User {
   createdAt            DateTime     @default(now())
   updatedAt            DateTime     @updatedAt
 
+  // Notification preferences
+  notifyCourseUpdates Boolean @default(true)
+  notifyQuizResults   Boolean @default(true)
+  notifyCertificates  Boolean @default(true)
+  notifyMarketing     Boolean @default(false)
+
   enrollments    Enrollment[]
   quizAttempts   QuizAttempt[]
   lessonProgress LessonProgress[]
   certificates   Certificate[]
   transactions   Transaction[]
+  reviews        Review[]
 
   @@index([email])
   @@index([passwordResetToken])
   @@map("users")
+}
+
+model Category {
+  id          String     @id @default(cuid())
+  name        String
+  slug        String     @unique
+  description String?
+  color       String     @default("#DCEAFB")
+  order       Int        @default(0)
+  parentId    String?
+  parent      Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children    Category[] @relation("CategoryTree")
+  courses     Course[]   @relation("CourseCategory")
+  subCourses  Course[]   @relation("CourseSubCategory")
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([parentId])
+  @@map("categories")
+}
+
+model Instructor {
+  id        String   @id @default(cuid())
+  name      String
+  title     String?
+  bio       String?
+  photo     String?
+  courses   Course[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("instructors")
+}
+
+model Review {
+  id        String       @id @default(cuid())
+  userId    String
+  courseId  String
+  rating    Int
+  comment   String?
+  status    ReviewStatus @default(PENDING)
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course    Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@unique([userId, courseId])
+  @@index([courseId, status])
+  @@map("reviews")
 }
 
 model Course {
@@ -96,12 +158,10 @@ model Course {
   slug             String       @unique
   shortDescription String
   description      String
-  category         String
   type             CourseType   @default(FREE)
   level            CourseLevel  @default(BEGINNER)
   price            Float        @default(0)
   duration         String
-  instructor       String
   thumbnail        String?
   status           CourseStatus @default(DRAFT)
   learningOutcomes String[]
@@ -113,38 +173,74 @@ model Course {
   courseIncludes    String[]     // What's included (overrides auto-generated)
   faqs              Json[]       // Array of {question: string, answer: string}
 
+  // Catalog relations
+  categoryId     String
+  category       Category    @relation("CourseCategory", fields: [categoryId], references: [id])
+  subCategoryId  String?
+  subCategory    Category?   @relation("CourseSubCategory", fields: [subCategoryId], references: [id])
+  // Optional — hide the instructor line/section entirely when null
+  instructorId   String?
+  instructor     Instructor? @relation(fields: [instructorId], references: [id])
+
+  compareAtPrice Float?
+  isFeatured     Boolean  @default(false)
+  featuredOrder  Int?
+  ratingAvg      Float    @default(0)
+  ratingCount    Int      @default(0)
+
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
 
   lessons      Lesson[]
+  modules      Module[]
   enrollments  Enrollment[]
   certificates Certificate[]
   transactions Transaction[]
+  reviews      Review[]
 
   @@index([status])
-  @@index([category])
+  @@index([categoryId])
+  @@index([instructorId])
   @@index([slug])
   @@map("courses")
 }
 
+model Module {
+  id        String   @id @default(cuid())
+  courseId  String
+  title     String
+  order     Int
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons   Lesson[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([courseId, order])
+  @@map("modules")
+}
+
 model Lesson {
-  id             String   @id @default(cuid())
-  courseId       String
-  title          String
-  description    String?
-  videoUrl       String?
-  embedCode      String?
-  interactiveUrl String?
-  order          Int
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id              String   @id @default(cuid())
+  courseId        String
+  title           String
+  description     String?
+  videoUrl        String?
+  embedCode       String?
+  interactiveUrl  String?
+  order           Int
+  moduleId        String
+  durationMinutes Int?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   course    Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  module    Module           @relation(fields: [moduleId], references: [id])
   resources LessonResource[]
   quiz      Quiz?
   progress  LessonProgress[]
 
   @@index([courseId, order])
+  @@index([moduleId])
   @@map("lessons")
 }
 
@@ -219,6 +315,10 @@ model Enrollment {
   stripePaymentIntentId String?
   progress              Float         @default(0)
   completedAt           DateTime?
+  // "Pick up where you left off" — no FK constraint, since a deleted lesson
+  // should just make this stale rather than block the delete.
+  lastLessonId          String?
+  lastAccessedAt        DateTime?
   enrolledAt            DateTime      @default(now())
   updatedAt             DateTime      @updatedAt
 
@@ -270,12 +370,15 @@ model QuizAttempt {
 }
 
 model Certificate {
-  id                String   @id @default(cuid())
+  id                String    @id @default(cuid())
   userId            String
   courseId          String
-  certificateNumber String   @unique @default(cuid())
+  // Readable format generated in the service layer: ALL-{YYYY}-{6 digits}
+  certificateNumber String    @unique
   fileUrl           String?
-  issuedAt          DateTime @default(now())
+  issuedAt          DateTime  @default(now())
+  revokedAt         DateTime?
+  revokedReason     String?
 
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)

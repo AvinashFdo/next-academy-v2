@@ -10,7 +10,26 @@ interface LessonData {
   description?: string;
   videoUrl?: string;
   embedCode?: string;
+  moduleId?: string;
+  durationMinutes?: number;
 }
+
+// The curriculum builder UI doesn't have a module picker yet (that's a
+// later phase), so lessons created without a moduleId fall into a single
+// default "Module 1" — created on first use, same shape as the migration
+// backfill. Keeps `moduleId` required in the DB with zero frontend changes.
+const getOrCreateDefaultModule = async (courseId: string): Promise<string> => {
+  const existing = await prisma.module.findFirst({
+    where: { courseId },
+    orderBy: { order: 'asc' },
+  });
+  if (existing) return existing.id;
+
+  const created = await prisma.module.create({
+    data: { courseId, title: 'Module 1', order: 1 },
+  });
+  return created.id;
+};
 
 // ─── Get all lessons for a course ─────────────────────────────────────────────
 
@@ -73,14 +92,17 @@ export const addLesson = async (courseId: string, data: LessonData) => {
   });
 
   const order = lastLesson ? lastLesson.order + 1 : 1;
+  const moduleId = data.moduleId ?? (await getOrCreateDefaultModule(courseId));
 
   return prisma.lesson.create({
     data: {
       courseId,
+      moduleId,
       title: data.title,
       description: data.description,
       videoUrl: data.videoUrl,
       embedCode: data.embedCode,
+      durationMinutes: data.durationMinutes,
       order,
     },
     include: {

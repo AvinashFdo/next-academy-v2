@@ -20,6 +20,10 @@ import userRoutes from './routes/user.routes';
 import certificateRoutes from './routes/certificate.routes';
 import paymentRoutes from './routes/payment.routes';
 import financeRoutes from './routes/finance.routes';
+import categoryRoutes from './routes/category.routes';
+import instructorRoutes from './routes/instructor.routes';
+import moduleRoutes from './routes/module.routes';
+import reviewRoutes from './routes/review.routes';
 import { AppError } from './utils/errors';
 import { generalRateLimiter } from './middlewares/rateLimiter.middleware';
 
@@ -81,6 +85,10 @@ app.use('/api/users', userRoutes);
 app.use('/api/certificates', certificateRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/finance', financeRoutes);
+app.use('/api/categories', categoryRoutes);
+app.use('/api/instructors', instructorRoutes);
+app.use('/api/modules', moduleRoutes);
+app.use('/api/reviews', reviewRoutes);
 
 // 404 handler
 app.use((req: Request, res: Response) => {

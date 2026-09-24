@@ -9,8 +9,11 @@ import {
   updateCourse,
   deleteCourse,
   updateCourseStatus,
+  toggleFeatured,
   getAdminStats,
 } from '../controllers/course.controller';
+import { addModule, reorderCurriculum } from '../controllers/module.controller';
+import { getCourseReviews, createReview } from '../controllers/review.controller';
 import { authenticate, authorizeRoles } from '../middlewares/auth.middleware';
 import { uploadThumbnail } from '../middlewares/upload.middleware';
 
@@ -20,6 +23,8 @@ const router = Router();
 router.get('/', getPublishedCourses);
 router.get('/categories', getCategories);
 router.get('/slug/:slug', getCourseBySlug);
+router.get('/:courseId/reviews', getCourseReviews);
+router.post('/:courseId/reviews', authenticate, authorizeRoles('LEARNER'), createReview);
 
 // ─── Admin routes ─────────────────────────────────────────────────────────────
 router.get('/admin', authenticate, authorizeRoles('ADMIN'), getAllCoursesAdmin);
@@ -29,6 +34,10 @@ router.get('/admin/:id', authenticate, authorizeRoles('ADMIN'), getCourseByIdAdm
 router.post('/', authenticate, authorizeRoles('ADMIN'), uploadThumbnail.single('thumbnail'), createCourse);
 router.put('/:id', authenticate, authorizeRoles('ADMIN'), uploadThumbnail.single('thumbnail'), updateCourse);
 router.patch('/:id/status', authenticate, authorizeRoles('ADMIN'), updateCourseStatus);
+router.patch('/:id/featured', authenticate, authorizeRoles('ADMIN'), toggleFeatured);
 router.delete('/:id', authenticate, authorizeRoles('ADMIN'), deleteCourse);
+
+router.post('/:courseId/modules', authenticate, authorizeRoles('ADMIN'), addModule);
+router.patch('/:courseId/curriculum/reorder', authenticate, authorizeRoles('ADMIN'), reorderCurriculum);
 
 export default router;

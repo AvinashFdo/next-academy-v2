@@ -62,12 +62,28 @@ export const getAllUsers = async (filters: UserFilters = {}) => {
     prisma.user.count({ where }),
   ]);
 
+  // Role tab counts — ignore the role filter itself so all tabs stay visible,
+  // but respect search/status so the counts match what's actually browsable
+  const roleCountWhere = { ...where };
+  delete roleCountWhere.role;
+  const [adminCount, financeCount, learnerCount] = await Promise.all([
+    prisma.user.count({ where: { ...roleCountWhere, role: 'ADMIN' } }),
+    prisma.user.count({ where: { ...roleCountWhere, role: 'FINANCE' } }),
+    prisma.user.count({ where: { ...roleCountWhere, role: 'LEARNER' } }),
+  ]);
+
   return {
     users,
     total,
     page,
     limit,
     totalPages: Math.ceil(total / limit),
+    roleCounts: {
+      all: adminCount + financeCount + learnerCount,
+      ADMIN: adminCount,
+      FINANCE: financeCount,
+      LEARNER: learnerCount,
+    },
   };
 };
 
@@ -204,6 +220,97 @@ export const changeUserRole = async (userId: string, role: UserRole) => {
       role: true,
       status: true,
     },
+  });
+};
+
+// ─── Learner: update my own profile (name, photo) ─────────────────────────────
+
+export const updateMyProfile = async (
+  userId: string,
+  data: { name?: string; profileImage?: string }
+) => {
+  return prisma.user.update({
+    where: { id: userId },
+    data,
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      profileImage: true,
+    },
+  });
+};
+
+// ─── Learner: change my own password (LOCAL accounts only) ────────────────────
+
+export const changeMyPassword = async (
+  userId: string,
+  currentPassword: string,
+  newPassword: string
+) => {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) throw new AppError('User not found', 404);
+
+  if (user.authProvider !== 'LOCAL' || !user.password) {
+    throw new AppError('Google sign-in accounts cannot change their password here', 400);
+  }
+
+  const isValid = await bcrypt.compare(currentPassword, user.password);
+  if (!isValid) throw new AppError('Current password is incorrect', 400);
+
+  if (newPassword.length < 8) {
+    throw new AppError('New password must be at least 8 characters', 400);
+  }
+
+  const hashedPassword = await bcrypt.hash(newPassword, 12);
+  await prisma.user.update({ where: { id: userId }, data: { password: hashedPassword } });
+};
+
+// ─── Learner: notification preferences ─────────────────────────────────────────
+
+export const getMyNotificationPreferences = async (userId: string) => {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      notifyCourseUpdates: true,
+      notifyQuizResults: true,
+      notifyCertificates: true,
+      notifyMarketing: true,
+    },
+  });
+  if (!user) throw new AppError('User not found', 404);
+  return user;
+};
+
+export const updateMyNotificationPreferences = async (
+  userId: string,
+  data: {
+    notifyCourseUpdates?: boolean;
+    notifyQuizResults?: boolean;
+    notifyCertificates?: boolean;
+    notifyMarketing?: boolean;
+  }
+) => {
+  return prisma.user.update({
+    where: { id: userId },
+    data,
+    select: {
+      notifyCourseUpdates: true,
+      notifyQuizResults: true,
+      notifyCertificates: true,
+      notifyMarketing: true,
+    },
+  });
+};
+
+// ─── Learner: purchase history ─────────────────────────────────────────────────
+
+export const getMyTransactions = async (userId: string) => {
+  return prisma.transaction.findMany({
+    where: { userId },
+    include: { course: { select: { id: true, title: true, slug: true, thumbnail: true } } },
+    orderBy: { createdAt: 'desc' },
   });
 };
 

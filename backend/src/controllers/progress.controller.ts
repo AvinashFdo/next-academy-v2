@@ -35,3 +35,19 @@ export const markLessonComplete = async (
     next(error);
   }
 };
+
+export const trackLessonView = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const enrollment = await progressService.trackLessonView(
+      req.user!.id,
+      String(req.params.lessonId)
+    );
+    res.status(200).json({ enrollment });
+  } catch (error) {
+    next(error);
+  }
+};

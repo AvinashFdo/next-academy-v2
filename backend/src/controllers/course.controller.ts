@@ -12,12 +12,17 @@ export const getPublishedCourses = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const { page, limit } = req.query;
+    const { page, limit, minPrice, maxPrice } = req.query;
     const result = await courseService.getPublishedCourses({
       search: qs(req.query.search),
       category: qs(req.query.category),
+      subCategory: qs(req.query.subCategory),
       level: qs(req.query.level) as CourseLevel | undefined,
       type: qs(req.query.type) as CourseType | undefined,
+      featured: qs(req.query.featured) === 'true',
+      minPrice: minPrice ? Number(minPrice) : undefined,
+      maxPrice: maxPrice ? Number(maxPrice) : undefined,
+      sort: qs(req.query.sort) as 'popular' | 'newest' | 'price_asc' | 'price_desc' | 'rating' | undefined,
       page: page ? Number(page) : undefined,
       limit: limit ? Number(limit) : undefined,
     });
@@ -161,6 +166,19 @@ export const getAdminStats = async (
   try {
     const stats = await courseService.getAdminStats();
     res.status(200).json(stats);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const toggleFeatured = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const course = await courseService.toggleFeatured(String(req.params.id));
+    res.status(200).json({ message: 'Course updated successfully', course });
   } catch (error) {
     next(error);
   }

@@ -40,7 +40,7 @@ export const addLesson = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const { title, description, videoUrl, embedCode } = req.body;
+    const { title, description, videoUrl, embedCode, moduleId, durationMinutes } = req.body;
 
     if (!title) {
       res.status(400).json({ error: 'Lesson title is required' });
@@ -49,7 +49,10 @@ export const addLesson = async (
 
     const lesson = await lessonService.addLesson(
       String(req.params.courseId),
-      { title, description, videoUrl, embedCode }
+      {
+        title, description, videoUrl, embedCode, moduleId,
+        durationMinutes: durationMinutes !== undefined ? Number(durationMinutes) : undefined,
+      }
     );
 
     res.status(201).json({ message: 'Lesson added successfully', lesson });
@@ -71,6 +74,8 @@ export const editLesson = async (
       description?: string;
       videoUrl?: string;
       embedCode?: string;
+      moduleId?: string;
+      durationMinutes?: number;
     } = {};
 
     if (req.body.title !== undefined) {
@@ -84,6 +89,12 @@ export const editLesson = async (
     }
     if (req.body.embedCode !== undefined) {
       allowedFields.embedCode = String(req.body.embedCode);
+    }
+    if (req.body.moduleId !== undefined) {
+      allowedFields.moduleId = String(req.body.moduleId);
+    }
+    if (req.body.durationMinutes !== undefined) {
+      allowedFields.durationMinutes = Number(req.body.durationMinutes);
     }
 
     const lesson = await lessonService.editLesson(

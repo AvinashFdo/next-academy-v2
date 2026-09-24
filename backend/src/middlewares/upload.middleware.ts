@@ -15,6 +15,12 @@ const ALLOWED_TYPES: Record<string, string[]> = {
     'image/webp',
     'image/gif',
   ],
+  photo: [
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/gif',
+  ],
   resource: [
     'application/pdf',
     'application/vnd.ms-powerpoint',
@@ -40,6 +46,7 @@ const ALLOWED_TYPES: Record<string, string[]> = {
 // Max file sizes per field (in bytes)
 const MAX_SIZES: Record<string, number> = {
   thumbnail: 5 * 1024 * 1024,    // 5MB
+  photo: 5 * 1024 * 1024,        // 5MB
   resource: 200 * 1024 * 1024,   // 200MB
   interactive: 50 * 1024 * 1024, // 50MB
 };
@@ -47,7 +54,7 @@ const MAX_SIZES: Record<string, number> = {
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
     let uploadPath = 'uploads/misc';
-    if (file.fieldname === 'thumbnail') {
+    if (file.fieldname === 'thumbnail' || file.fieldname === 'photo') {
       uploadPath = 'uploads/thumbnails';
     } else if (file.fieldname === 'resource') {
       uploadPath = 'uploads/resources';
@@ -103,6 +110,12 @@ export const uploadThumbnail = multer({
   storage,
   fileFilter,
   limits: { fileSize: MAX_SIZES.thumbnail, files: 1 },
+});
+
+export const uploadPhoto = multer({
+  storage,
+  fileFilter,
+  limits: { fileSize: MAX_SIZES.photo, files: 1 },
 });
 
 export const uploadResource = multer({

@@ -114,6 +114,63 @@ export const changeUserRole = async (
   }
 };
 
+// ─── Learner: my own profile ────────────────────────────────────────────────
+
+export const updateMyProfile = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const profileImage = req.file ? `/uploads/thumbnails/${req.file.filename}` : undefined;
+    const { name } = req.body;
+    const user = await userService.updateMyProfile(req.user!.id, {
+      ...(name && { name }),
+      ...(profileImage && { profileImage }),
+    });
+    res.status(200).json({ message: 'Profile updated successfully', user });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const changeMyPassword = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    if (!currentPassword || !newPassword) {
+      res.status(400).json({ error: 'Current and new password are required' });
+      return;
+    }
+    await userService.changeMyPassword(req.user!.id, currentPassword, newPassword);
+    res.status(200).json({ message: 'Password changed successfully' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getMyNotificationPreferences = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const preferences = await userService.getMyNotificationPreferences(req.user!.id);
+    res.status(200).json({ preferences });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateMyNotificationPreferences = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const preferences = await userService.updateMyNotificationPreferences(req.user!.id, req.body);
+    res.status(200).json({ preferences });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getMyTransactions = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const transactions = await userService.getMyTransactions(req.user!.id);
+    res.status(200).json({ transactions });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const changeUserStatus = async (
   req: Request,
   res: Response,

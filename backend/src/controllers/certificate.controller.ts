@@ -1,2 +1,70 @@
-// Controller functions will be added in later phases
-export {};
+import { Request, Response, NextFunction } from 'express';
+import * as certificateService from '../services/certificate.service';
+
+export const getMyCertificates = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const certificates = await certificateService.getMyCertificates(req.user!.id);
+    res.status(200).json({ certificates });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const downloadCertificate = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const filePath = await certificateService.getCertificateForDownload(
+      String(req.params.id),
+      req.user!.id,
+      req.user!.role
+    );
+    res.download(filePath);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const verifyCertificate = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const result = await certificateService.verifyCertificate(String(req.params.number));
+    res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getAdminCertificates = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const certificates = await certificateService.getAdminCertificates(req.query.search as string | undefined);
+    res.status(200).json({ certificates });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const manuallyIssueCertificate = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { userId, courseId } = req.body;
+    const certificate = await certificateService.manuallyIssueCertificate(userId, courseId);
+    res.status(201).json({ message: 'Certificate issued successfully', certificate });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resendCertificate = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    await certificateService.resendCertificate(String(req.params.id));
+    res.status(200).json({ message: 'Certificate resent successfully' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const revokeCertificate = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const certificate = await certificateService.revokeCertificate(String(req.params.id), req.body.reason);
+    res.status(200).json({ message: 'Certificate revoked successfully', certificate });
+  } catch (error) {
+    next(error);
+  }
+};

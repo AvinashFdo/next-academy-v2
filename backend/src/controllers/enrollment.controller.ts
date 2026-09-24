@@ -2,6 +2,8 @@ import { Request, Response, NextFunction } from 'express';
 import * as enrollmentService from '../services/enrollment.service';
 import { PaymentStatus } from '../generated/prisma';
 
+const csvEscape = (value: string): string => `"${value.replace(/"/g, '""')}"`;
+
 // Admin
 export const getAllEnrollments = async (
   req: Request,
@@ -9,12 +11,36 @@ export const getAllEnrollments = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const { search, courseId, paymentStatus, page, limit } = req.query;
+    const { search, courseId, paymentStatus, page, limit, format } = req.query;
 
-    const result = await enrollmentService.getAllEnrollments({
+    const filters = {
       search: search as string,
       courseId: courseId as string,
       paymentStatus: paymentStatus as PaymentStatus,
+    };
+
+    if (format === 'csv') {
+      const enrollments = await enrollmentService.getAllEnrollmentsForExport(filters);
+      const header = ['Learner', 'Email', 'Course', 'Payment status', 'Progress', 'Enrolled at', 'Completed at'];
+      const rows = enrollments.map((e) => [
+        e.user.name,
+        e.user.email,
+        e.course.title,
+        e.paymentStatus,
+        `${e.progress}%`,
+        e.enrolledAt.toISOString(),
+        e.completedAt ? e.completedAt.toISOString() : '',
+      ]);
+      const csv = [header, ...rows].map((row) => row.map((cell) => csvEscape(String(cell))).join(',')).join('\n');
+
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', 'attachment; filename="enrollments.csv"');
+      res.status(200).send(csv);
+      return;
+    }
+
+    const result = await enrollmentService.getAllEnrollments({
+      ...filters,
       page: page ? Number(page) : undefined,
       limit: limit ? Number(limit) : undefined,
     });

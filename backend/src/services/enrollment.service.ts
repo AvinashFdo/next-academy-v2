@@ -59,6 +59,30 @@ export const getAllEnrollments = async (filters: EnrollmentFilters = {}) => {
   };
 };
 
+export const getAllEnrollmentsForExport = async (filters: Omit<EnrollmentFilters, 'page' | 'limit'> = {}) => {
+  const { search, courseId, paymentStatus } = filters;
+
+  const where: Prisma.EnrollmentWhereInput = {};
+  if (courseId) where.courseId = courseId;
+  if (paymentStatus) where.paymentStatus = paymentStatus;
+  if (search) {
+    where.OR = [
+      { user: { name: { contains: search, mode: 'insensitive' } } },
+      { user: { email: { contains: search, mode: 'insensitive' } } },
+      { course: { title: { contains: search, mode: 'insensitive' } } },
+    ];
+  }
+
+  return prisma.enrollment.findMany({
+    where,
+    include: {
+      user: { select: { name: true, email: true } },
+      course: { select: { title: true } },
+    },
+    orderBy: { enrolledAt: 'desc' },
+  });
+};
+
 // ─── Enroll a learner manually (admin action) ─────────────────────────────────
 
 export const adminEnrollLearner = async (userId: string, courseId: string) => {
@@ -150,7 +174,7 @@ export const enrollLearnerInCourse = async (userId: string, courseId: string) =>
 // ─── Learner: get my enrollments ──────────────────────────────────────────────
 
 export const getMyEnrollments = async (userId: string) => {
-  return prisma.enrollment.findMany({
+  const enrollments = await prisma.enrollment.findMany({
     where: { userId },
     include: {
       course: {
@@ -159,15 +183,26 @@ export const getMyEnrollments = async (userId: string) => {
           title: true,
           slug: true,
           thumbnail: true,
-          category: true,
           level: true,
           duration: true,
-          instructor: true,
+          category: { select: { name: true } },
+          instructor: { select: { name: true } },
         },
       },
     },
     orderBy: { enrolledAt: 'desc' },
   });
+
+  // Flatten category/instructor back to strings — matches the shape the
+  // pre-Phase-2 frontend Course type expects.
+  return enrollments.map((e) => ({
+    ...e,
+    course: {
+      ...e.course,
+      category: e.course.category?.name ?? '',
+      instructor: e.course.instructor?.name ?? '',
+    },
+  }));
 };
 
 // ─── Check if learner is enrolled in a specific course ────────────────────────
@@ -195,9 +230,10 @@ export const getLearnerDashboardStats = async (userId: string) => {
               title: true,
               slug: true,
               thumbnail: true,
-              category: true,
               duration: true,
-              instructor: true,
+              category: { select: { id: true, name: true } },
+              instructor: { select: { id: true, name: true } },
+              _count: { select: { lessons: true } },
             },
           },
         },
@@ -237,13 +273,95 @@ export const getLearnerDashboardStats = async (userId: string) => {
     ? Math.round((passedAttempts / allAttempts) * 100)
     : 0;
 
+  // "Pick up where you left off" — most recently accessed in-progress enrollment
+  const resumeEnrollment = enrollments
+    .filter((e) => e.lastLessonId && e.progress < 100)
+    .sort((a, b) => (b.lastAccessedAt?.getTime() ?? 0) - (a.lastAccessedAt?.getTime() ?? 0))[0];
+
+  let resume = null;
+  if (resumeEnrollment?.lastLessonId) {
+    const lesson = await prisma.lesson.findUnique({
+      where: { id: resumeEnrollment.lastLessonId },
+      select: { title: true, order: true },
+    });
+
+    if (lesson) {
+      const [totalLessons, lessonsBeforeIt] = await Promise.all([
+        prisma.lesson.count({ where: { courseId: resumeEnrollment.courseId } }),
+        prisma.lesson.count({
+          where: { courseId: resumeEnrollment.courseId, order: { lt: lesson.order } },
+        }),
+      ]);
+      const avgMinutes = 8; // rough estimate absent real per-lesson durations
+      resume = {
+        courseId: resumeEnrollment.courseId,
+        courseTitle: resumeEnrollment.course.title,
+        thumbnail: resumeEnrollment.course.thumbnail,
+        lessonId: resumeEnrollment.lastLessonId,
+        lessonTitle: lesson.title,
+        lessonNumber: lessonsBeforeIt + 1,
+        totalLessons,
+        progress: resumeEnrollment.progress,
+        minutesLeft: Math.max(0, (totalLessons - (lessonsBeforeIt + 1)) * avgMinutes),
+      };
+    }
+  }
+
+  // Recommended courses — from the learner's enrolled categories, excluding
+  // courses they're already in, falling back to featured courses
+  const enrolledCourseIds = enrollments.map((e) => e.courseId);
+  const categoryIds = [...new Set(enrollments.map((e) => e.course.category?.id).filter(Boolean))] as string[];
+
+  let recommended = categoryIds.length > 0
+    ? await prisma.course.findMany({
+        where: {
+          status: 'PUBLISHED',
+          categoryId: { in: categoryIds },
+          id: { notIn: enrolledCourseIds },
+        },
+        select: {
+          id: true, title: true, slug: true, thumbnail: true, price: true, type: true,
+          category: { select: { name: true } },
+        },
+        take: 3,
+      })
+    : [];
+
+  if (recommended.length < 3) {
+    const featured = await prisma.course.findMany({
+      where: { status: 'PUBLISHED', isFeatured: true, id: { notIn: [...enrolledCourseIds, ...recommended.map((c) => c.id)] } },
+      select: {
+        id: true, title: true, slug: true, thumbnail: true, price: true, type: true,
+        category: { select: { name: true } },
+      },
+      take: 3 - recommended.length,
+    });
+    recommended = [...recommended, ...featured];
+  }
+
+  // Per-enrollment lesson counters for the dashboard course list — and
+  // flatten category/instructor back to strings, matching the shape the
+  // pre-Phase-2 frontend Course type expects.
+  const enrollmentsWithCounts = enrollments.map((e) => ({
+    ...e,
+    course: {
+      ...e.course,
+      category: e.course.category?.name ?? '',
+      instructor: e.course.instructor?.name ?? '',
+    },
+    lessonNumber: Math.round((e.progress / 100) * e.course._count.lessons),
+    totalLessons: e.course._count.lessons,
+  }));
+
   return {
     totalEnrolled,
     completedCourses,
     averageProgress,
     quizPassRate,
     certificateCount: completedCourses,
-    enrollments,
+    enrollments: enrollmentsWithCounts,
     recentQuizAttempts,
+    resume,
+    recommended,
   };
 };
