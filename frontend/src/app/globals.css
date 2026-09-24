@@ -47,115 +47,112 @@
   --radius-2xl: calc(var(--radius) * 1.8);
 }
 
-/* Brand design tokens — available as Tailwind utilities */
+/* Altitude Learning Lab design tokens — available as Tailwind utilities */
 @theme {
-  /* Brand colors */
-  --color-brand-navy: #0D0F1F;
-  --color-brand-blue: #2563EB;
-  --color-brand-blue-vivid: #3B82F6;
-  --color-brand-blue-light: #EFF6FF;
+  /* ink & text */
+  --color-ink: #161B26;          /* headings, primary text, dark buttons */
+  --color-ink-soft: #2B3242;     /* dark button hover */
+  --color-body: #394152;         /* paragraph text */
+  --color-muted: #525B6B;        /* secondary text */
+  --color-subtle: #626B7A;       /* meta text */
+  --color-faint: #838B99;        /* placeholders, table headers */
 
-  /* Neutral surface scale */
-  --color-surface-0: #FFFFFF;
-  --color-surface-1: #F8FAFC;
-  --color-surface-2: #F1F5F9;
-  --color-surface-3: #E2E8F0;
+  /* brand blue */
+  --color-accent: #2F6FDB;
+  --color-accent-hover: #2458B5;
+  --color-accent-deep: #1F4E9E;  /* eyebrow text on blue tints */
+  --color-accent-soft: #8FB8F5;  /* on dark backgrounds */
 
-  /* Text scale */
-  --color-text-primary: #0D0F1F;
-  --color-text-secondary: #475569;
-  --color-text-muted: #94A3B8;
-  --color-text-inverse: #FFFFFF;
+  /* surfaces */
+  --color-surface: #FFFFFF;
+  --color-off: #F7F9FC;          /* app background, alternating sections */
+  --color-header: #F3F7FC;       /* public header, admin sidebar, input addons */
+  --color-tint: #EAF2FC;         /* section wash, selected rows */
+  --color-tint-strong: #DCEAFB;  /* light-blue cards */
+  --color-tint-mid: #BFD7F7;
+  --color-border: #E2E9F3;
+  --color-border-strong: #DDE5F0;
+  --color-track: #E3ECF8;        /* progress-bar track */
 
-  /* Status colors */
-  --color-success: #16A34A;
-  --color-success-light: #DCFCE7;
-  --color-warning: #D97706;
-  --color-warning-light: #FEF3C7;
-  --color-danger: #DC2626;
-  --color-danger-light: #FEE2E2;
-  --color-info: #0284C7;
-  --color-info-light: #E0F2FE;
+  /* pastel card tints (rotate for variety) */
+  --color-butter: #FFF1D6;
+  --color-lavender: #E9E4FB;
+  --color-mint: #DDF1E6;
+  --color-sun: #FFD98A;          /* discount badge, accent circles */
+
+  /* status */
+  --color-success: #3FB984;
+  --color-success-text: #1F7A4E;
+  --color-success-bg: #DDF1E6;
+  --color-warning-text: #8A5A00;
+  --color-warning-bg: #FFF4DF;
+  --color-danger: #C23B3B;
+  --color-danger-bg: #FDECEC;
+  --color-star: #F2A93B;
+
+  /* dark surfaces */
+  --color-navy: #1C2C4A;   /* course detail header gradient start */
+  --color-navy-deep: #131E33;
 
   /* Extra spacing */
   --spacing-18: 4.5rem;
   --spacing-88: 22rem;
   --spacing-128: 32rem;
 
-  /* Shadows */
-  --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
-  --shadow-card-hover: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-  --shadow-modal: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  /* Shadows — soft, tinted, no harsh grey */
+  --shadow-card: 0 22px 40px -22px rgba(40, 70, 120, .3);
+  --shadow-card-hover: 0 22px 40px -22px rgba(40, 70, 120, .3);
+  --shadow-modal: 0 30px 60px -30px rgba(20, 35, 70, .4);
+
+  /*
+   * Back-compat aliases for the old brand tokens (pre-redesign).
+   * Phase 1 only rebuilds the shared components and shell — pages that still
+   * use these classes are updated to the new tokens as later phases touch
+   * them (see the design rules, "Delete / stop using"). Remove this block once no
+   * file references the old brand, surface-1 or danger-light utilities.
+   */
+  --color-brand-navy: var(--color-ink);
+  --color-brand-blue: var(--color-accent);
+  --color-brand-blue-vivid: var(--color-accent-hover);
+  --color-brand-blue-light: var(--color-tint);
+  --color-surface-1: var(--color-off);
+  --color-danger-light: var(--color-danger-bg);
 }
 
-/* shadcn/ui semantic tokens — light mode (oklch for v4 compatibility) */
+/* shadcn/ui semantic tokens — pointed at Altitude Learning Lab brand tokens */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.178 0.027 262);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.178 0.027 262);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.178 0.027 262);
-  --primary: oklch(0.546 0.245 263);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.946 0.011 252);
-  --secondary-foreground: oklch(0.178 0.027 262);
-  --muted: oklch(0.972 0.006 252);
-  --muted-foreground: oklch(0.554 0.021 252);
-  --accent: oklch(0.946 0.011 252);
-  --accent-foreground: oklch(0.178 0.027 262);
-  --destructive: oklch(0.537 0.237 27);
-  --border: oklch(0.924 0.011 252);
-  --input: oklch(0.924 0.011 252);
-  --ring: oklch(0.546 0.245 263);
-  --radius: 0.5rem;
-  --chart-1: oklch(0.546 0.245 263);
-  --chart-2: oklch(0.627 0.194 149);
-  --chart-3: oklch(0.769 0.188 70);
-  --chart-4: oklch(0.648 0.222 316);
-  --chart-5: oklch(0.586 0.253 17);
-  --sidebar: oklch(0.972 0.006 252);
-  --sidebar-foreground: oklch(0.178 0.027 262);
-  --sidebar-primary: oklch(0.546 0.245 263);
-  --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.946 0.011 252);
-  --sidebar-accent-foreground: oklch(0.178 0.027 262);
-  --sidebar-border: oklch(0.924 0.011 252);
-  --sidebar-ring: oklch(0.546 0.245 263);
-}
-
-.dark {
-  --background: oklch(0.134 0.02 262);
-  --foreground: oklch(0.96 0.006 252);
-  --card: oklch(0.178 0.027 262);
-  --card-foreground: oklch(0.96 0.006 252);
-  --popover: oklch(0.178 0.027 262);
-  --popover-foreground: oklch(0.96 0.006 252);
-  --primary: oklch(0.623 0.214 259);
-  --primary-foreground: oklch(0.134 0.02 262);
-  --secondary: oklch(0.234 0.031 262);
-  --secondary-foreground: oklch(0.96 0.006 252);
-  --muted: oklch(0.205 0.027 262);
-  --muted-foreground: oklch(0.62 0.018 252);
-  --accent: oklch(0.234 0.031 262);
-  --accent-foreground: oklch(0.96 0.006 252);
-  --destructive: oklch(0.647 0.213 27);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.623 0.214 259);
-  --chart-1: oklch(0.623 0.214 259);
-  --chart-2: oklch(0.696 0.17 162);
-  --chart-3: oklch(0.769 0.188 70);
-  --chart-4: oklch(0.648 0.222 316);
-  --chart-5: oklch(0.645 0.246 16);
-  --sidebar: oklch(0.178 0.027 262);
-  --sidebar-foreground: oklch(0.96 0.006 252);
-  --sidebar-primary: oklch(0.623 0.214 259);
-  --sidebar-primary-foreground: oklch(0.134 0.02 262);
-  --sidebar-accent: oklch(0.234 0.031 262);
-  --sidebar-accent-foreground: oklch(0.96 0.006 252);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.623 0.214 259);
+  --background: var(--color-surface);
+  --foreground: var(--color-ink);
+  --card: var(--color-surface);
+  --card-foreground: var(--color-ink);
+  --popover: var(--color-surface);
+  --popover-foreground: var(--color-ink);
+  --primary: var(--color-accent);
+  --primary-foreground: var(--color-surface);
+  --secondary: var(--color-header);
+  --secondary-foreground: var(--color-ink);
+  --muted: var(--color-off);
+  --muted-foreground: var(--color-muted);
+  --accent: var(--color-tint);
+  --accent-foreground: var(--color-accent-deep);
+  --destructive: var(--color-danger);
+  --border: var(--color-border);
+  --input: var(--color-border);
+  --ring: var(--color-accent);
+  --radius: 0.75rem;
+  --chart-1: var(--color-accent);
+  --chart-2: var(--color-success);
+  --chart-3: var(--color-star);
+  --chart-4: var(--color-lavender);
+  --chart-5: var(--color-danger);
+  --sidebar: var(--color-header);
+  --sidebar-foreground: var(--color-ink);
+  --sidebar-primary: var(--color-accent);
+  --sidebar-primary-foreground: var(--color-surface);
+  --sidebar-accent: var(--color-tint);
+  --sidebar-accent-foreground: var(--color-accent-deep);
+  --sidebar-border: var(--color-border);
+  --sidebar-ring: var(--color-accent);
 }
 
 @layer base {
@@ -180,7 +177,7 @@
 
 /* Selection */
 ::selection {
-  background-color: oklch(0.546 0.245 263 / 0.15);
+  background-color: color-mix(in srgb, var(--color-accent) 15%, transparent);
   color: var(--foreground);
 }
 
@@ -198,4 +195,18 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--muted-foreground);
+}
+
+/* Angled section divider (see components/common/SectionDivider.tsx) */
+.angled-divider {
+  clip-path: polygon(0 5%, 100% 0, 100% 95%, 0 100%);
+}
+
+/* ImageReel Ken Burns zoom (see components/common/ImageReel.tsx) */
+@keyframes image-reel-kb {
+  0% { transform: scale(1.02); }
+  100% { transform: scale(1.13) translate(-1.5%, -1%); }
+}
+.image-reel-kb img {
+  animation: image-reel-kb 4s ease-out forwards;
 }

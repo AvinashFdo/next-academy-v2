@@ -31,6 +31,9 @@ The Tweaks panel options (currency, role, googleUser, motion) are mockup-only to
 
 Admin content tools come before public pages so real categories, instructors, modules and featured courses exist to render.
 
+## Rebuild, don't restyle
+Page phases (3–6) **replace each page's layout with the mockup's layout**, section by section, top to bottom. Do not keep old page structure (e.g. the old split hero with the dark dot-grid visual, dark navy bands, accordion player) and just recolour it. If an old component doesn't exist in the mockup, delete it. If a mockup section needs data the API doesn't have yet, build the section with seed/placeholder data and a `// TODO(data)` comment — never skip the section.
+
 ## How to run each phase
 
 To start a phase (swap the phase number):

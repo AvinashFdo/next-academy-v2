@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { BookOpen, CheckCircle, Users, GraduationCap, PlusCircle, UserCog } from 'lucide-react';
-import StatsCard from '@/components/common/StatsCard';
+import StatCard from '@/components/common/StatCard';
 import ErrorMessage from '@/components/common/ErrorMessage';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiGet } from '@/lib/api';
@@ -111,10 +111,10 @@ export default function AdminDashboardPage() {
 
       {/* Stats grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <StatsCard label="Total Courses"      value={stats.totalCourses}      icon={BookOpen}      color="blue"   isLoading={isLoading} />
-        <StatsCard label="Published Courses"  value={stats.publishedCourses}  icon={CheckCircle}   color="green"  isLoading={isLoading} />
-        <StatsCard label="Total Enrollments"  value={stats.totalEnrollments}  icon={Users}         color="purple" isLoading={isLoading} />
-        <StatsCard label="Total Learners"     value={stats.totalLearners}     icon={GraduationCap} color="amber"  isLoading={isLoading} />
+        <StatCard label="Total Courses"      value={stats.totalCourses}      icon={BookOpen}      tint="tint"     isLoading={isLoading} />
+        <StatCard label="Published Courses"  value={stats.publishedCourses}  icon={CheckCircle}   tint="mint"     isLoading={isLoading} />
+        <StatCard label="Total Enrollments"  value={stats.totalEnrollments}  icon={Users}         tint="lavender" isLoading={isLoading} />
+        <StatCard label="Total Learners"     value={stats.totalLearners}     icon={GraduationCap} tint="butter"   isLoading={isLoading} />
       </div>
 
       {/* Bottom grid */}

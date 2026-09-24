@@ -8,7 +8,7 @@ import {
   BookOpen, CheckCircle, Target, Award,
 } from 'lucide-react';
 import RequireAuth from '@/components/auth/RequireAuth';
-import StatsCard from '@/components/common/StatsCard';
+import StatCard from '@/components/common/StatCard';
 import EmptyState from '@/components/common/EmptyState';
 import ErrorMessage from '@/components/common/ErrorMessage';
 import LearnerNav from '@/components/learner/LearnerNav';
@@ -163,37 +163,33 @@ function DashboardContent() {
       {/* ── KPI cards — overlapping navy band ── */}
       <div className="max-w-7xl mx-auto px-6 pt-8">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatsCard
+          <StatCard
             label="Enrolled Courses"
             value={stats?.totalEnrolled ?? 0}
             icon={BookOpen}
-            color="blue"
+            tint="tint"
             isLoading={isLoading}
-            bgClassName="bg-blue-50"
           />
-          <StatsCard
+          <StatCard
             label="Completed Courses"
             value={stats?.completedCourses ?? 0}
             icon={CheckCircle}
-            color="green"
+            tint="mint"
             isLoading={isLoading}
-            bgClassName="bg-green-50"
           />
-          <StatsCard
+          <StatCard
             label="Quiz Pass Rate"
             value={isLoading ? 0 : `${stats?.quizPassRate ?? 0}%`}
             icon={Target}
-            color="purple"
+            tint="lavender"
             isLoading={isLoading}
-            bgClassName="bg-purple-100"
           />
-          <StatsCard
+          <StatCard
             label="Certificates"
             value={stats?.certificateCount ?? 0}
             icon={Award}
-            color="amber"
+            tint="butter"
             isLoading={isLoading}
-            bgClassName="bg-amber-100"
           />
         </div>
       </div>

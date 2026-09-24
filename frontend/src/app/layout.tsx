@@ -14,16 +14,16 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: {
-    default: 'NEXT Academy - Learn Without Limits',
-    template: '%s | NEXT Academy',
+    default: 'Altitude Learning Lab - Learn Without Limits',
+    template: '%s | Altitude Learning Lab',
   },
   description:
-    'Discover expert-led courses in technology, business, and creative skills. Learn at your own pace and advance your career with NEXT Academy.',
+    'Discover expert-led courses in technology, business, and creative skills. Learn at your own pace and advance your career with Altitude Learning Lab.',
   keywords: ['online courses', 'e-learning', 'professional development', 'skills training'],
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    siteName: 'NEXT Academy',
+    siteName: 'Altitude Learning Lab',
   },
 };
 
@@ -38,7 +38,7 @@ export default function RootLayout({
         <ThemeProvider
           attribute="class"
           defaultTheme="light"
-          enableSystem
+          forcedTheme="light"
           disableTransitionOnChange
         >
           <GoogleProvider>

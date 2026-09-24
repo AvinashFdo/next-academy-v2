@@ -1,28 +1,83 @@
+'use client';
+
 import Link from 'next/link';
+import Logo from '@/components/common/Logo';
+
+const LEARN_LINKS = [
+  { label: 'All courses', href: '/catalog' },
+  { label: 'Categories', href: '/catalog' },
+];
+
+const COMPANY_LINKS = [
+  { label: 'About', href: '/about' },
+];
+
+const SUPPORT_LINKS = [
+  { label: 'Help centre', href: '/contact' },
+  { label: 'Verify certificate', href: '/certificates/verify' },
+  { label: 'Privacy', href: '/privacy' },
+  { label: 'Terms', href: '/terms' },
+];
+
+function FooterColumn({ title, links }: { title: string; links: { label: string; href: string }[] }) {
+  return (
+    <div className="flex-1 min-w-[140px] flex flex-col gap-2.5">
+      <p className="text-sm font-extrabold text-ink mb-1">{title}</p>
+      {links.map((link) => (
+        <Link
+          key={link.label}
+          href={link.href}
+          className="text-sm text-body hover:text-ink transition-colors duration-150"
+        >
+          {link.label}
+        </Link>
+      ))}
+    </div>
+  );
+}
 
 export default function Footer() {
   return (
-    <footer className="border-t border-slate-100 bg-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 flex flex-col md:flex-row items-center justify-between gap-6">
-        <div className="flex items-center gap-1.5 select-none">
-          <span className="text-sm font-bold tracking-tight text-brand-navy">NEXT</span>
-          <span className="text-sm font-semibold tracking-tight text-brand-blue">Academy</span>
+    <footer className="bg-[#EEF3F9]">
+      <div className="max-w-[1240px] mx-auto px-7 pt-16 pb-7">
+        <div className="flex flex-wrap gap-12">
+          {/* Brand + newsletter */}
+          <div className="flex-[1.4_1_300px]">
+            <Logo variant="vertical" className="-ml-2.5" />
+            <p className="mt-4 text-sm leading-relaxed text-muted max-w-[340px]">
+              Expert-led online courses that help you build real skills, earn certificates and move
+              your career forward.
+            </p>
+            <form
+              onSubmit={(e) => e.preventDefault()}
+              className="flex items-center mt-5 bg-white rounded-xl p-1.5 pl-3.5 max-w-[360px]"
+            >
+              <input
+                type="email"
+                placeholder="Your email"
+                className="flex-1 min-w-0 text-sm bg-transparent outline-none text-ink placeholder:text-faint"
+              />
+              <button
+                type="submit"
+                className="shrink-0 bg-accent text-white text-sm font-bold px-4 py-2.5 rounded-lg hover:bg-accent-hover transition-colors"
+              >
+                Subscribe
+              </button>
+            </form>
+          </div>
+
+          <FooterColumn title="Learn" links={LEARN_LINKS} />
+          <FooterColumn title="Company" links={COMPANY_LINKS} />
+          <FooterColumn title="Support" links={SUPPORT_LINKS} />
         </div>
 
-        <p className="text-xs text-slate-400 order-last md:order-none">
-          &copy; {new Date().getFullYear()} NEXT Academy. All rights reserved.
-        </p>
-
-        <div className="flex items-center gap-6">
-          <Link href="/privacy" className="text-xs text-slate-400 hover:text-brand-navy transition-colors duration-150">
-            Privacy
-          </Link>
-          <Link href="/terms" className="text-xs text-slate-400 hover:text-brand-navy transition-colors duration-150">
-            Terms
-          </Link>
-          <Link href="/contact" className="text-xs text-slate-400 hover:text-brand-navy transition-colors duration-150">
-            Contact
-          </Link>
+        <div className="mt-12 pt-5 border-t border-[#DAE2EE] flex flex-wrap items-center justify-between gap-2.5 text-xs text-subtle">
+          <span>&copy; {new Date().getFullYear()} Altitude Learning Lab. All rights reserved.</span>
+          <div className="flex items-center gap-4">
+            <Link href="/privacy" className="hover:text-ink transition-colors duration-150">Privacy</Link>
+            <Link href="/terms" className="hover:text-ink transition-colors duration-150">Terms</Link>
+            <Link href="/contact" className="hover:text-ink transition-colors duration-150">Contact</Link>
+          </div>
         </div>
       </div>
     </footer>
