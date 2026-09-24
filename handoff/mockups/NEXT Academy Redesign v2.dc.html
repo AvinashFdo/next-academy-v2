@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fff;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26;-webkit-font-smoothing:antialiased}
+a{color:#2F6FDB;text-decoration:none}a:hover{color:#2458B5}
+*{box-sizing:border-box}
+@keyframes reelFade{0%{opacity:0}5%{opacity:1}25%{opacity:1}30%{opacity:0}100%{opacity:0}}
+@keyframes kb{0%{transform:scale(1.02)}30%{transform:scale(1.13) translate(-1.5%,-1%)}100%{transform:scale(1.13) translate(-1.5%,-1%)}}
+@keyframes tick{from{transform:translateY(0)}to{transform:translateY(-50%)}}
+@keyframes pulse{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.9);opacity:0}}
+@keyframes floaty{0%,100%{translate:0 0}50%{translate:0 -12px}}
+@keyframes grow{from{width:0}}
+</style>
+</helmet>
+
+<div style="min-height:100vh;background:#fff">
+
+<header style="position:sticky;top:0;z-index:50;background:#F3F7FC;border-bottom:1px solid #E2E9F3">
+  <div style="max-width:1280px;margin:0 auto;padding:12px 28px;display:flex;align-items:center;gap:22px;flex-wrap:wrap">
+    <div onClick="{{ goHome }}" style="display:flex;align-items:center;gap:9px;cursor:pointer">
+      <img src="assets/brand/altitude-horizontal.png" alt="Altitude Learning Lab" style="height:44px;width:auto;display:block">
+    </div>
+    <button onClick="{{ toggleMenu }}" style="border:none;background:{{ menuBtnBg }};font:inherit;font-weight:600;font-size:15px;color:#161B26;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap;padding:8px 12px;border-radius:10px">Explore courses <span style="font-size:10px">{{ menuChev }}</span></button>
+    <div style="flex:1 1 180px;min-width:0;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #E2E9F3;border-radius:12px;padding:9px 12px">
+      <span style="width:24px;height:24px;border-radius:50%;background:#161B26;color:#fff;display:grid;place-items:center;font-size:12px">⌕</span>
+      <span style="color:#838B99;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">Search courses, skills and certificates</span>
+    </div>
+    <nav style="display:flex;align-items:center;gap:18px;font-size:15px;font-weight:600;white-space:nowrap;flex-wrap:wrap">
+                  <span style="width:38px;height:38px;border-radius:10px;border:1px solid #DDE5F0;display:grid;place-items:center;background:#fff;font-size:15px">🛒︎</span>
+      <span style="color:#161B26;cursor:pointer">Log in ↗</span>
+      <button style="border:none;background:#161B26;color:#fff;font:inherit;font-weight:700;font-size:15px;padding:11px 20px;border-radius:10px;cursor:pointer;white-space:nowrap" style-hover="background:#2B3242">Sign up</button>
+    </nav>
+  </div>
+
+  <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+  <div onMouseLeave="{{ closeMenu }}" style="position:absolute;left:0;right:0;top:100%;padding:0 28px">
+    <div style="max-width:1224px;margin:0 auto;background:#fff;border-radius:0 0 24px 24px;border:1px solid #E2E9F3;border-top:none;box-shadow:0 40px 80px -30px rgba(20,35,70,.35);display:grid;grid-template-columns:minmax(220px,280px) minmax(0,1fr) minmax(0,1fr);overflow:hidden">
+      <div style="background:#F3F7FC;padding:18px 12px;display:flex;flex-direction:column;gap:4px">
+        <div style="font-size:12px;font-weight:700;letter-spacing:.1em;color:#626B7A;padding:4px 12px 10px">SUBJECTS</div>
+        <sc-for list="{{ menuCats }}" as="k" hint-placeholder-count="6">
+          <div onMouseEnter="{{ k.hover }}" onClick="{{ k.hover }}" style="display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:12px;cursor:pointer;background:{{ k.rowBg }};font-size:15px;font-weight:600">
+            <span style="width:28px;height:28px;border-radius:8px;background:{{ k.bg }};flex:none"></span>{{ k.name }}<span style="margin-left:auto;color:#838B99;font-size:13px">›</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="padding:26px 28px;border-right:1px solid #EEF2F8">
+        <div style="font-size:22px;font-weight:800;letter-spacing:-0.02em">{{ menuCat.name }}</div>
+        <p style="margin:8px 0 0;font-size:14px;line-height:1.6;color:#525B6B">{{ menuCat.desc }}</p>
+        <button onClick="{{ goCourses }}" style="margin-top:14px;border:1.5px solid #161B26;background:#fff;font:inherit;font-size:14px;font-weight:700;padding:9px 18px;border-radius:10px;cursor:pointer">View all {{ menuCat.name }}</button>
+        <div style="font-size:12px;font-weight:700;letter-spacing:.1em;color:#626B7A;margin-top:24px">SUB-CATEGORIES</div>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">
+          <sc-for list="{{ menuCat.subs }}" as="sub" hint-placeholder-count="3">
+            <div onClick="{{ goCourses }}" style="padding:11px 14px;border-radius:10px;border:1px solid #E6ECF4;font-size:14px;cursor:pointer" style-hover="background:#EEF3FA">{{ sub }}</div>
+          </sc-for>
+        </div>
+      </div>
+      <div style="padding:26px 28px">
+        <div style="font-size:12px;font-weight:700;letter-spacing:.1em;color:#626B7A">POPULAR IN {{ menuCat.upper }}</div>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">
+          <sc-for list="{{ menuCourses }}" as="c" hint-placeholder-count="3">
+            <div onClick="{{ c.open }}" style="display:flex;gap:12px;align-items:center;padding:8px;border-radius:14px;cursor:pointer" style-hover="background:#F3F7FC">
+              <img src="{{ c.img }}" alt="" style="width:64px;height:48px;border-radius:10px;object-fit:cover;background:{{ c.bg }};flex:none">
+              <div style="min-width:0"><div style="font-weight:700;font-size:14px">{{ c.title }}</div><div style="font-size:12px;color:#626B7A;margin-top:2px">{{ c.level }} · {{ c.duration }} · {{ c.price }}</div></div>
+            </div>
+          </sc-for>
+        </div>
+        <div onClick="{{ goCourses }}" style="margin-top:14px;font-weight:700;font-size:14px;cursor:pointer;padding:0 8px">Browse all courses →</div>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+</header>
+
+<sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+<main data-screen-label="Home">
+
+  <section style="position:relative;overflow:hidden;background:linear-gradient(180deg,#FFFFFF 0%,#FFFFFF 35%,#EAF2FC 100%)">
+    {{ heroTiles }}
+    <div style="position:relative;max-width:980px;margin:0 auto;padding:84px 28px 44px;text-align:center">
+      
+      <h1 style="margin:0;font-size:clamp(44px,6.4vw,84px);line-height:1.02;letter-spacing:-0.035em;font-weight:800;text-wrap:balance">Learn new skills,<br><span style="color:#2F6FDB">advance your career.</span></h1>
+      <svg width="260" height="22" viewBox="0 0 260 22" style="display:block;margin:10px auto 0"><path d="M4 14 C 60 2, 120 22, 180 10 S 240 8, 256 12" fill="none" stroke="#3FB984" stroke-width="4" stroke-linecap="round"></path></svg>
+      <p style="margin:22px auto 0;max-width:620px;font-size:20px;line-height:1.55;color:#475062;text-wrap:pretty">Expert-led courses built for real-world results. Learn at your own pace, on any device, at any skill level.</p>
+      <div style="display:flex;gap:12px;justify-content:center;margin-top:30px;flex-wrap:wrap">
+        <button onClick="{{ goCourses }}" style="border:none;background:#2F6FDB;color:#fff;font:inherit;font-weight:700;font-size:16px;padding:15px 28px;border-radius:12px;cursor:pointer;box-shadow:0 8px 24px -8px rgba(47,111,219,.5)" style-hover="background:#2458B5">Browse courses</button>
+              </div>
+    </div>
+
+    <div style="position:relative;max-width:1240px;margin:0 auto;padding:10px 28px 90px;display:flex;flex-direction:column;gap:16px">
+      <div style="display:flex;gap:16px;flex-wrap:wrap">
+        <div style="flex:1.5 1 440px;height:380px;position:relative;border-radius:28px;background:#DCEAFB;padding:12px">
+          <div style="position:relative;width:100%;height:100%;border-radius:20px;overflow:hidden">
+            {{ heroReel }}
+            <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(22,27,38,0) 55%,rgba(22,27,38,.55) 100%)"></div>
+            <div style="position:absolute;top:16px;left:16px;background:#fff;border-radius:999px;padding:7px 13px;font-size:13px;font-weight:700;display:flex;gap:6px;align-items:center"><span style="color:#F2A93B">★</span>4.8/5 average rating</div>
+            <div style="position:absolute;left:18px;bottom:18px;display:flex;align-items:center;gap:12px;color:#fff">
+              <span style="position:relative;width:48px;height:48px">{{ playPulse }}<span style="position:absolute;inset:0;border-radius:50%;background:#fff;color:#2F6FDB;display:grid;place-items:center;font-size:16px;padding-left:3px">▶</span></span>
+              <div><div style="font-weight:700;font-size:16px">See how learning works</div><div style="font-size:13px;opacity:.85">1:24 · Course tour</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="flex:1 1 260px;height:380px;display:flex;flex-direction:column;gap:16px">
+          <div style="background:#FFF1D6;border-radius:28px;padding:22px 24px">
+            <div style="display:flex">
+              <sc-for list="{{ avatars }}" as="a" hint-placeholder-count="4">
+                <img src="{{ a }}" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:3px solid #FFF1D6;margin-right:-10px;background:#EBD9B8">
+              </sc-for>
+            </div>
+            <div style="font-size:21px;font-weight:700;line-height:1.25;margin-top:14px;letter-spacing:-0.01em">Learn from industry experts</div>
+            <div style="font-size:14px;color:#525B6B;margin-top:6px">Real practitioners, practical lessons.</div>
+          </div>
+          <div style="flex:1;min-height:0;background:#E9E4FB;border-radius:28px;overflow:hidden;position:relative;padding:0 20px">
+            <div style="position:absolute;inset:0;background:linear-gradient(180deg,#E9E4FB 0%,rgba(233,228,251,0) 22%,rgba(233,228,251,0) 78%,#E9E4FB 100%);z-index:2;pointer-events:none"></div>
+            {{ ticker }}
+          </div>
+        </div>
+
+        <div style="flex:1 1 300px;height:380px;background:#161B26;color:#fff;border-radius:28px;padding:26px;display:flex;flex-direction:column;position:relative;overflow:hidden">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px 12px">
+            <div><div style="font-size:30px;font-weight:800;letter-spacing:-0.02em">2,400+</div><div style="font-size:13px;color:#B9C2D1">Learners enrolled</div></div>
+            <div><div style="font-size:30px;font-weight:800;letter-spacing:-0.02em">48</div><div style="font-size:13px;color:#B9C2D1">Expert courses</div></div>
+            <div><div style="font-size:30px;font-weight:800;letter-spacing:-0.02em;color:#8FB8F5">94%</div><div style="font-size:13px;color:#B9C2D1">Completion rate</div></div>
+            <div><div style="font-size:30px;font-weight:800;letter-spacing:-0.02em">4.8/5</div><div style="font-size:13px;color:#B9C2D1">Average rating</div></div>
+          </div>
+          <div style="margin-top:22px;font-size:24px;line-height:1.2;font-weight:500">Build skills.<br><b style="font-weight:800">Grow your career.</b></div>
+          <div style="flex:1;position:relative;margin:14px -26px -26px;min-height:0">
+            <svg viewBox="0 0 300 160" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%"><path d="M0 150 L0 130 L40 118 L80 124 L120 96 L160 102 L200 70 L240 58 L300 20 L300 160 L0 160 Z" fill="#2F6FDB" opacity=".35"></path><path d="M0 130 L40 118 L80 124 L120 96 L160 102 L200 70 L240 58 L300 20" fill="none" stroke="#8FB8F5" stroke-width="3"></path></svg>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:16px;flex-wrap:wrap">
+        
+        <div style="flex:2 1 560px;background:#EEF3F9;border-radius:28px;padding:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
+          <div style="grid-column:span 2;background:#fff;border-radius:20px;padding:12px;display:flex;gap:14px;align-items:center;min-width:0">
+            <img src="{{ img.s18 }}" alt="" style="width:108px;height:100%;min-height:120px;border-radius:14px;object-fit:cover;flex:none;background:#D6E3F4">
+            <div style="flex:1;min-width:0;padding-right:6px">
+              <div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:#2F6FDB">CONTINUE LEARNING</div>
+              <div style="font-weight:700;font-size:17px;margin-top:4px">Advanced Leadership</div>
+              <div style="font-size:13px;color:#626B7A;margin-top:2px">Lesson 8 · Delegating with confidence</div>
+              <div style="height:6px;border-radius:9px;background:#E3ECF8;margin-top:12px;overflow:hidden">{{ progressBar }}</div>
+              <div style="font-size:12px;color:#626B7A;margin-top:6px">65% complete</div>
+            </div>
+          </div>
+          <div style="background:#FFD98A;border-radius:20px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:16px">
+            <span style="width:36px;height:36px;border-radius:11px;background:#fff;display:grid;place-items:center;font-size:14px">▶</span>
+            <div><div style="font-weight:700;font-size:16px;line-height:1.25">Interactive lessons</div><div style="font-size:13px;color:#5A4A22;margin-top:4px">Video, quizzes &amp; exercises</div></div>
+          </div>
+          <div style="background:#BFD7F7;border-radius:20px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:16px">
+            <div style="font-size:30px;font-weight:800;letter-spacing:-0.02em;line-height:1">24/7</div>
+            <div><div style="font-weight:700;font-size:16px;line-height:1.25">Learn at your own pace</div><div style="font-size:13px;color:#2B3F63;margin-top:4px">On any device</div></div>
+          </div>
+        </div>
+        <div style="flex:1 1 300px;background:#DDF1E6;border-radius:28px;padding:24px;display:flex;gap:16px;align-items:center">
+          <div style="flex:1">
+            <div style="font-size:21px;font-weight:700;line-height:1.25;letter-spacing:-0.01em">Earn a certificate you can share</div>
+            <div style="font-size:14px;color:#44574C;margin-top:8px">Add it to your CV and LinkedIn the day you finish.</div>
+          </div>
+          <img src="{{ img.s6 }}" alt="" style="width:110px;height:140px;border-radius:18px;object-fit:cover;transform:rotate(4deg);box-shadow:0 10px 24px -10px rgba(0,0,0,.3);background:#C5E3D2">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="position:relative;background:#EAF2FC">
+    <div style="position:absolute;inset:0;background:#F7F9FC;clip-path:polygon(0 5%,100% 0,100% 95%,0 100%)"></div>
+    <div style="position:relative;max-width:1240px;margin:0 auto;padding:110px 28px 120px">
+      <div style="text-align:center">
+        <div style="font-size:13px;font-weight:700;letter-spacing:.1em;color:#2F6FDB">FEATURED COURSES</div>
+        <h2 style="margin:10px 0 0;font-size:clamp(32px,3.6vw,46px);letter-spacing:-0.03em;font-weight:800">Start learning today</h2>
+        <p style="margin:12px auto 0;font-size:17px;color:#525B6B;max-width:560px">Explore our most popular courses, picked by learners like you.</p>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:30px 0 36px">
+        <sc-for list="{{ chips }}" as="c" hint-placeholder-count="6">
+          <button onClick="{{ c.pick }}" style="border:1.5px solid {{ c.border }};background:{{ c.bg }};color:{{ c.fg }};font:inherit;font-weight:600;font-size:14px;padding:9px 16px;border-radius:999px;cursor:pointer">{{ c.name }}</button>
+        </sc-for>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:20px">
+        <sc-for list="{{ featured }}" as="c" hint-placeholder-count="6">
+          <article onClick="{{ c.open }}" style="background:#fff;border-radius:22px;padding:10px;border:1px solid #E4EAF2;cursor:pointer;transition:transform .2s,box-shadow .2s;display:flex;flex-direction:column" style-hover="transform:translateY(-4px);box-shadow:0 22px 40px -22px rgba(40,70,120,.3)">
+            <div style="position:relative;height:190px;border-radius:16px;overflow:hidden;background:{{ c.bg }}">
+              <img src="{{ c.img }}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">
+              <span style="position:absolute;top:12px;left:12px;background:#fff;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700">{{ c.level }}</span>
+              <span style="position:absolute;top:12px;right:12px;background:#161B26;color:#fff;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700">★ {{ c.rating }}</span>
+            </div>
+            <div style="padding:16px 10px 8px;display:flex;flex-direction:column;flex:1">
+              <div style="font-size:12px;font-weight:700;letter-spacing:.08em;color:#2F6FDB;text-transform:uppercase">{{ c.cat }}</div>
+              <h3 style="margin:6px 0 0;font-size:18px;line-height:1.3;font-weight:700;letter-spacing:-0.01em">{{ c.title }}</h3>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">
+                <span style="background:#EEF3FA;border-radius:999px;padding:4px 10px;font-size:12px;color:#525B6B">{{ c.lessons }} lessons</span>
+                <span style="background:#EEF3FA;border-radius:999px;padding:4px 10px;font-size:12px;color:#525B6B">{{ c.duration }}</span>
+                <span style="background:#EEF3FA;border-radius:999px;padding:4px 10px;font-size:12px;color:#525B6B">Certificate</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13px;color:#525B6B"><img src="{{ c.tutorImg }}" alt="" style="width:24px;height:24px;border-radius:50%;object-fit:cover;background:#eee">{{ c.tutor }}</div>
+              <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:auto;padding-top:16px;border-top:1px solid #E8EDF5;margin-top:16px">
+                <div><span style="font-size:22px;font-weight:800">{{ c.price }}</span> <span style="font-size:14px;color:#969DAA;text-decoration:line-through">{{ c.old }}</span></div>
+                <span style="font-size:14px;font-weight:700;color:#161B26">View details →</span>
+              </div>
+            </div>
+          </article>
+        </sc-for>
+      </div>
+      <div style="text-align:center;margin-top:36px">
+        <button onClick="{{ goCourses }}" style="border:1.5px solid #161B26;background:transparent;font:inherit;font-weight:700;font-size:15px;padding:12px 24px;border-radius:12px;cursor:pointer" style-hover="background:#161B26;color:#fff">Browse all courses</button>
+      </div>
+    </div>
+  </section>
+
+  <section style="background:#fff">
+    <div style="max-width:1240px;margin:0 auto;padding:100px 28px;display:flex;gap:56px;align-items:center;flex-wrap:wrap">
+      <div style="flex:1 1 480px;position:relative;height:520px">
+        <div style="position:absolute;right:0;top:0;width:78%;height:86%;border-radius:32px;background:#DCEAFB"></div>
+        <div style="position:absolute;left:0;bottom:0;width:86%;height:88%;border-radius:28px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(30,50,90,.4)">
+          {{ expReel }}
+          <div style="position:absolute;inset:0;display:grid;place-items:center">
+            <span style="position:relative;width:84px;height:84px">{{ playPulse }}<span style="position:absolute;inset:0;border-radius:50%;background:#2F6FDB;color:#fff;display:grid;place-items:center;font-size:26px;padding-left:5px">▶</span></span>
+          </div>
+        </div>
+        <div style="position:absolute;right:6px;bottom:40px;background:#fff;border-radius:18px;padding:14px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 16px 40px -16px rgba(0,0,0,.3)">
+          <img src="{{ img.p3 }}" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;background:#eee">
+          <div><div style="font-weight:700;font-size:14px">“Finished in 5 weeks”</div><div style="font-size:12px;color:#626B7A">Priya · Project Management</div></div>
+        </div>
+      </div>
+      <div style="flex:1 1 400px">
+        <div style="font-size:13px;font-weight:700;letter-spacing:.1em;color:#2F6FDB">HOW IT WORKS</div>
+        <h2 style="margin:10px 0 0;font-size:clamp(32px,3.6vw,46px);line-height:1.08;letter-spacing:-0.03em;font-weight:800;text-wrap:balance">Learning that fits around your life</h2>
+        <div style="display:flex;flex-direction:column;gap:14px;margin-top:32px">
+          <sc-for list="{{ steps }}" as="s" hint-placeholder-count="3">
+            <div style="display:flex;gap:18px;align-items:flex-start;padding:20px;border-radius:20px;background:{{ s.bg }}">
+              <span style="flex:none;width:44px;height:44px;border-radius:14px;background:#fff;display:grid;place-items:center;font-weight:800;font-size:17px">{{ s.n }}</span>
+              <div><div style="font-weight:700;font-size:18px">{{ s.t }}</div><div style="font-size:15px;color:#525B6B;margin-top:4px;line-height:1.5">{{ s.d }}</div></div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  
+
+  <section style="position:relative;background:linear-gradient(180deg,#FFFFFF 0%,#F7F9FC 100%)">
+    <div style="max-width:780px;margin:0 auto;padding:40px 28px 40px;text-align:center;position:relative">
+      <div style="font-size:13px;font-weight:700;letter-spacing:.1em;color:#2F6FDB">REVIEWS</div>
+      <h2 style="margin:10px 0 0;font-size:clamp(32px,3.6vw,46px);letter-spacing:-0.03em;font-weight:800">Loved by 2,400+ learners</h2>
+    </div>
+    <div style="position:relative;padding:90px 0 90px">
+      <div style="position:absolute;inset:0;background:#161B26;clip-path:polygon(0 0,100% 18%,100% 100%,0 100%)"></div>
+      <div style="position:relative;max-width:1240px;margin:0 auto;padding:0 28px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px">
+        <sc-for list="{{ reviews }}" as="r" hint-placeholder-count="4">
+          <div style="background:{{ r.bg }};border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:14px">
+            <div style="color:#E8962E;letter-spacing:2px;font-size:14px">★★★★★</div>
+            <p style="margin:0;font-size:15px;line-height:1.55;color:#262C38;flex:1">“{{ r.q }}”</p>
+            <div style="display:flex;gap:10px;align-items:center"><img src="{{ r.img }}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;background:#fff"><div><div style="font-weight:700;font-size:14px">{{ r.name }}</div><div style="font-size:12px;color:#525B6B">{{ r.course }}</div></div></div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+
+  <section style="background:#161B26;padding:0 28px 90px">
+    <div style="max-width:1240px;margin:0 auto;background:#DCEAFB;border-radius:32px;padding:44px 48px 0;display:flex;align-items:flex-end;gap:30px;flex-wrap:wrap;overflow:hidden">
+      <div style="flex:1 1 420px;padding-bottom:44px">
+        <div style="font-size:14px;font-weight:600;color:#1F4E9E">Ready when you are</div>
+        <h2 style="margin:8px 0 0;font-size:clamp(28px,3vw,40px);line-height:1.1;letter-spacing:-0.03em;font-weight:800;text-wrap:balance">Your first lesson is only a minute away</h2>
+        <p style="margin:12px 0 0;font-size:16px;line-height:1.55;color:#394152;max-width:460px">Create your account, pick a course, and start learning at your own pace — on any device.</p>
+        <div style="display:flex;gap:12px;margin-top:24px;flex-wrap:wrap">
+          <button style="border:none;background:#161B26;color:#fff;font:inherit;font-weight:700;font-size:15px;padding:14px 24px;border-radius:12px;cursor:pointer">Create your account</button>
+          <button onClick="{{ goCourses }}" style="border:1.5px solid #161B26;background:transparent;font:inherit;font-weight:700;font-size:15px;padding:13px 22px;border-radius:12px;cursor:pointer">Browse courses</button>
+        </div>
+      </div>
+      <div style="flex:0 0 280px;height:280px;position:relative">
+        <div style="position:absolute;left:0;right:0;bottom:0;height:240px;border-radius:999px 999px 0 0;background:#2F6FDB"></div>
+        <img src="{{ img.p5 }}" alt="" style="position:absolute;left:30px;right:30px;bottom:0;width:220px;height:270px;object-fit:cover;border-radius:999px 999px 0 0;background:#B9D2F2">
+      </div>
+    </div>
+  </section>
+</main>
+</sc-if>
+
+<sc-if value="{{ isCourses }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="Courses">
+  <section style="position:relative;background:#fff">
+    <div style="position:absolute;inset:0;background:linear-gradient(120deg,#DCEAFB 0%,#EFF5FD 55%,#FFF3DF 100%);clip-path:polygon(0 0,100% 0,100% 86%,0 100%)"></div>
+    <div style="position:relative;max-width:1240px;margin:0 auto;padding:36px 28px 90px;display:flex;align-items:center;gap:40px;flex-wrap:wrap">
+      <div style="flex:1 1 480px">
+        <div style="font-size:13px;color:#525B6B"><span onClick="{{ goHome }}" style="cursor:pointer;color:#161B26;font-weight:600">Home</span> / Courses</div>
+        <h1 style="margin:40px 0 0;font-size:clamp(40px,5vw,64px);line-height:1.04;letter-spacing:-0.035em;font-weight:800">Find your <span style="color:#2F6FDB">next</span> course</h1>
+        <p style="margin:16px 0 0;font-size:18px;line-height:1.55;color:#475062;max-width:520px">Browse our full catalogue of expert-led courses and start learning today.</p>
+        <div style="margin-top:28px;display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:8px 8px 8px 18px;max-width:540px;box-shadow:0 16px 40px -20px rgba(40,70,120,.3)">
+          <span style="color:#838B99;font-size:15px;flex:1">What do you want to learn?</span>
+          <button style="border:none;background:#161B26;color:#fff;font:inherit;font-weight:700;font-size:14px;padding:12px 20px;border-radius:11px">Search</button>
+        </div>
+      </div>
+      <div style="flex:0 1 420px;height:360px;position:relative;min-width:300px">
+        <div style="position:absolute;right:10px;bottom:0;width:340px;height:340px;border-radius:50%;background:conic-gradient(from 200deg,#2F6FDB 0 50%,transparent 50% 100%)"></div>
+        <div style="position:absolute;right:60px;bottom:0;width:250px;height:320px;border-radius:999px 999px 24px 24px;overflow:hidden;background:#B9D2F2">{{ catReel }}</div>
+        <div style="position:absolute;left:0;top:60px;background:#fff;border-radius:14px;padding:10px 14px;font-size:13px;font-weight:700;box-shadow:0 12px 30px -14px rgba(0,0,0,.3)">🎓︎ Certificate included</div>
+        <div style="position:absolute;left:24px;bottom:40px;background:#161B26;color:#fff;border-radius:14px;padding:10px 14px;font-size:13px;font-weight:700">48 courses · 6 categories</div>
+      </div>
+    </div>
+  </section>
+
+  <section style="max-width:1240px;margin:0 auto;padding:10px 28px 100px;display:flex;gap:36px;align-items:flex-start;flex-wrap:wrap">
+    <aside style="flex:0 1 250px;min-width:230px;display:flex;flex-direction:column;gap:6px">
+      <div style="border:1px solid #DDE5F0;border-radius:12px;padding:11px 14px;font-size:14px;color:#838B99;display:flex;justify-content:space-between">Search courses <span>⌕</span></div>
+      <div style="padding:18px 2px;border-bottom:1px solid #E8EDF5">
+        <div style="font-weight:700;font-size:15px;display:flex;justify-content:space-between">Category <span>⌃</span></div>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">
+          <sc-for list="{{ categories }}" as="k" hint-placeholder-count="6">
+            <label style="display:flex;gap:10px;align-items:center;font-size:14px;color:#394152;cursor:pointer"><input type="checkbox" style="accent-color:#2F6FDB;width:16px;height:16px">{{ k.name }}<span style="margin-left:auto;color:#969DAA;font-size:12px">{{ k.count }}</span></label>
+          </sc-for>
+        </div>
+      </div>
+      <div style="padding:18px 2px;border-bottom:1px solid #E8EDF5">
+        <div style="font-weight:700;font-size:15px">Level</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">
+          <span style="padding:7px 12px;border-radius:999px;background:#161B26;color:#fff;font-size:13px;font-weight:600">All</span>
+          <span style="padding:7px 12px;border-radius:999px;border:1px solid #DDE5F0;font-size:13px;font-weight:600">Beginner</span>
+          <span style="padding:7px 12px;border-radius:999px;border:1px solid #DDE5F0;font-size:13px;font-weight:600">Intermediate</span>
+          <span style="padding:7px 12px;border-radius:999px;border:1px solid #DDE5F0;font-size:13px;font-weight:600">Advanced</span>
+        </div>
+      </div>
+      <div style="padding:18px 2px;border-bottom:1px solid #E8EDF5">
+        <div style="font-weight:700;font-size:15px">Price</div>
+        <div style="position:relative;height:4px;background:#E2E9F3;border-radius:4px;margin:20px 6px 10px"><div style="position:absolute;left:0;right:30%;top:0;bottom:0;background:#2F6FDB;border-radius:4px"></div><span style="position:absolute;left:-7px;top:-6px;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid #2F6FDB"></span><span style="position:absolute;left:70%;top:-6px;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid #2F6FDB"></span></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:#838B99">Free<span>$199</span></div>
+      </div>
+      <div style="margin-top:14px;border-radius:20px;overflow:hidden;background:#FFF1D6;padding:18px">
+        <div style="font-weight:700;font-size:16px">New courses every month</div>
+        <div style="font-size:13px;color:#525B6B;margin-top:4px;line-height:1.5">Get notified the moment new courses launch.</div>
+        <div style="font-weight:700;font-size:14px;margin-top:10px">Subscribe →</div>
+      </div>
+    </aside>
+    <div style="flex:1 1 560px;min-width:0">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px">
+        <div style="font-size:20px;font-weight:700">{{ allCount }} courses found</div>
+        <div style="display:flex;gap:10px">
+          <select style="font:inherit;font-size:14px;padding:9px 12px;border-radius:10px;border:1px solid #DDE5F0;background:#fff"><option>Most popular</option><option>Newest</option><option>Price: low to high</option></select>
+          <button style="font:inherit;font-size:14px;padding:9px 14px;border-radius:10px;border:1px solid #DDE5F0;background:#fff;color:#626B7A">Clear filters</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px">
+        <sc-for list="{{ allCourses }}" as="c" hint-placeholder-count="6">
+          <article onClick="{{ c.open }}" style="background:#fff;border-radius:22px;padding:10px;border:1px solid #E4EAF2;cursor:pointer;transition:transform .2s,box-shadow .2s;display:flex;flex-direction:column" style-hover="transform:translateY(-4px);box-shadow:0 22px 40px -22px rgba(40,70,120,.3)">
+            <div style="position:relative;height:180px;border-radius:16px;overflow:hidden;background:{{ c.bg }}">
+              <img src="{{ c.img }}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">
+              <span style="position:absolute;top:12px;left:12px;background:#fff;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700">{{ c.level }}</span>
+              <span style="position:absolute;top:12px;right:12px;background:#161B26;color:#fff;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700">★ {{ c.rating }}</span>
+            </div>
+            <div style="padding:16px 10px 8px;display:flex;flex-direction:column;flex:1">
+              <div style="font-size:12px;font-weight:700;letter-spacing:.08em;color:#2F6FDB;text-transform:uppercase">{{ c.cat }}</div>
+              <h3 style="margin:6px 0 0;font-size:18px;line-height:1.3;font-weight:700;letter-spacing:-0.01em">{{ c.title }}</h3>
+              <p style="margin:8px 0 0;font-size:14px;line-height:1.5;color:#525B6B">{{ c.blurb }}</p>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">
+                <span style="background:#EEF3FA;border-radius:999px;padding:4px 10px;font-size:12px;color:#525B6B">{{ c.lessons }} lessons</span>
+                <span style="background:#EEF3FA;border-radius:999px;padding:4px 10px;font-size:12px;color:#525B6B">{{ c.duration }}</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:flex-end;padding-top:16px;border-top:1px solid #E8EDF5;margin-top:16px">
+                <div><span style="font-size:22px;font-weight:800">{{ c.price }}</span> <span style="font-size:14px;color:#969DAA;text-decoration:line-through">{{ c.old }}</span></div>
+                <span style="font-size:14px;font-weight:700">View details →</span>
+              </div>
+            </div>
+          </article>
+        </sc-for>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:36px">
+        <span style="width:40px;height:40px;border-radius:12px;background:#161B26;color:#fff;display:grid;place-items:center;font-weight:700">1</span>
+        <span style="width:40px;height:40px;border-radius:12px;border:1px solid #DDE5F0;display:grid;place-items:center;font-weight:700">2</span>
+        <span style="width:40px;height:40px;border-radius:12px;border:1px solid #DDE5F0;display:grid;place-items:center;font-weight:700">3</span>
+        <span style="width:40px;height:40px;border-radius:12px;border:1px solid #DDE5F0;display:grid;place-items:center;font-weight:700">→</span>
+      </div>
+    </div>
+  </section>
+</main>
+</sc-if>
+
+<sc-if value="{{ isCourse }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="Course detail">
+  <section style="background:linear-gradient(135deg,#1C2C4A 0%,#131E33 100%);color:#fff">
+    <div style="max-width:1240px;margin:0 auto;padding:36px 28px 130px">
+      <div style="max-width:760px">
+        <div style="font-size:13px;color:#C3CDE0"><span onClick="{{ goHome }}" style="cursor:pointer;color:#fff;font-weight:600">Home</span> / <span onClick="{{ goCourses }}" style="cursor:pointer;color:#fff;font-weight:600">Courses</span> / {{ course.cat }}</div>
+        <div style="display:flex;gap:8px;margin-top:28px;flex-wrap:wrap">
+          <span style="background:#8FB8F5;color:#1C2C4A;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase">{{ course.cat }}</span>
+          <span style="background:rgba(255,255,255,.12);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700">{{ course.level }}</span>
+          <span style="background:rgba(255,255,255,.12);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700">Bestseller</span>
+        </div>
+        <h1 style="margin:16px 0 0;font-size:clamp(36px,4.4vw,56px);line-height:1.06;letter-spacing:-0.03em;font-weight:800">{{ course.title }}</h1>
+        <p style="margin:16px 0 0;font-size:18px;line-height:1.55;color:#DCE4F2">{{ course.blurb }}</p>
+        <div style="display:flex;gap:20px;align-items:center;margin-top:22px;flex-wrap:wrap;font-size:15px">
+          <span><b>{{ course.rating }}</b> <span style="color:#F2B84B">★★★★★</span> <span style="color:#C3CDE0">(126 reviews)</span></span>
+          <sc-if value="{{ hasTutor }}" hint-placeholder-val="{{ true }}"><span style="display:flex;align-items:center;gap:8px"><img src="{{ course.tutorImg }}" alt="" style="width:28px;height:28px;border-radius:50%;object-fit:cover;background:#555">by <b>{{ course.tutor }}</b></span></sc-if>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="max-width:1240px;margin:-96px auto 0;padding:0 28px 100px;display:flex;flex-direction:row-reverse;gap:32px;align-items:flex-start;flex-wrap:wrap">
+    <aside style="flex:0 1 360px;min-width:300px;position:sticky;top:84px;align-self:flex-start;z-index:5;background:#fff;border-radius:24px;box-shadow:0 30px 60px -30px rgba(20,35,70,.4);border:1px solid #E8EDF5;overflow:hidden">
+      <div style="position:relative;height:210px;background:#DCEAFB">
+        <img src="{{ course.img }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block">
+        <span style="position:absolute;top:12px;left:12px;background:#fff;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700">{{ course.level }}</span>
+      </div>
+      <div style="padding:20px 22px 24px">
+                <div style="display:flex;align-items:baseline;gap:10px;margin-top:0;flex-wrap:wrap">
+          <span style="font-size:38px;font-weight:800;letter-spacing:-0.02em">$149</span>
+        </div>
+        <button style="width:100%;margin-top:18px;border:none;background:#2F6FDB;color:#fff;font:inherit;font-weight:700;font-size:16px;padding:15px;border-radius:12px;cursor:pointer" style-hover="background:#2458B5">Enrol now</button>
+        <button style="width:100%;margin-top:10px;border:1.5px solid #161B26;background:#fff;color:#161B26;font:inherit;font-weight:700;font-size:16px;padding:13px;border-radius:12px;cursor:pointer">Add to cart</button>
+        <div style="font-weight:700;font-size:15px;margin-top:20px">This course includes</div>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+          <sc-for list="{{ includes }}" as="i" hint-placeholder-count="6">
+            <div style="display:flex;gap:10px;font-size:14px;color:#394152"><span style="color:#3FB984;font-weight:800">✓</span>{{ i }}</div>
+          </sc-for>
+        </div>
+      </div>
+    </aside>
+    <div style="flex:1 1 400px;min-width:0">
+      <div style="background:#fff;border-radius:20px;box-shadow:0 20px 50px -30px rgba(20,35,70,.35);display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+        <div style="padding:20px 22px;border-right:1px solid #E8EDF5"><div style="font-size:22px;font-weight:800">{{ course.lessons }} lessons</div><div style="font-size:13px;color:#626B7A;margin-top:2px">Video + exercises</div></div>
+        <div style="padding:20px 22px;border-right:1px solid #E8EDF5"><div style="font-size:22px;font-weight:800">{{ course.duration }}</div><div style="font-size:13px;color:#626B7A;margin-top:2px">At ~3 hrs per week</div></div>
+        <div style="padding:20px 22px"><div style="font-size:22px;font-weight:800">Certificate</div><div style="font-size:13px;color:#626B7A;margin-top:2px">Shareable on LinkedIn</div></div>
+      </div>
+
+      <div style="display:flex;gap:4px;border-bottom:1.5px solid #E2E9F3;margin-top:34px;overflow-x:auto">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5">
+          <button onClick="{{ t.pick }}" style="border:none;background:transparent;font:inherit;font-size:15px;font-weight:600;padding:14px 16px;cursor:pointer;color:{{ t.fg }};border-bottom:2.5px solid {{ t.line }};margin-bottom:-1.5px;white-space:nowrap">{{ t.name }}</button>
+        </sc-for>
+      </div>
+
+      <h2 style="margin:36px 0 0;font-size:30px;letter-spacing:-0.02em;font-weight:800">About this course</h2>
+      <p style="margin:14px 0 0;font-size:16px;line-height:1.7;color:#394152">Great leaders aren't born — they're built. This course gives you the frameworks, habits and confidence to lead teams through change, make better decisions under pressure, and have the conversations that matter. Every module blends short video lessons with practical exercises you can apply at work the same week.</p>
+
+      <h2 style="margin:40px 0 0;font-size:24px;letter-spacing:-0.02em;font-weight:800">What you'll learn</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 28px;margin-top:16px">
+        <sc-for list="{{ outcomes }}" as="o" hint-placeholder-count="4">
+          <div style="display:flex;gap:10px;font-size:15px;line-height:1.5;color:#394152"><span style="flex:none;width:22px;height:22px;border-radius:50%;background:#DDF1E6;color:#1F7A4E;display:grid;place-items:center;font-size:12px;font-weight:800">✓</span>{{ o }}</div>
+        </sc-for>
+      </div>
+
+      <div style="margin-top:44px;background:#EEF3FA;border-radius:28px;padding:32px">
+        <h2 style="margin:0;font-size:26px;letter-spacing:-0.02em;font-weight:800">What sets this course apart</h2>
+        <p style="margin:8px 0 0;font-size:15px;color:#525B6B">Flexible learning, real support, and extras included with every enrolment.</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:22px">
+          <sc-for list="{{ perks }}" as="p" hint-placeholder-count="6">
+            <div style="background:#fff;border-radius:18px;padding:20px">
+              <span style="width:38px;height:38px;border-radius:11px;background:{{ p.bg }};display:grid;place-items:center;font-weight:800;font-size:15px">{{ p.n }}</span>
+              <div style="font-weight:700;font-size:16px;margin-top:14px;line-height:1.3">{{ p.t }}</div>
+              <div style="font-size:14px;color:#525B6B;margin-top:6px;line-height:1.5">{{ p.d }}</div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="margin-top:28px;background:#FFF1D6;border-radius:28px;padding:30px 32px 0;display:flex;gap:24px;align-items:flex-end;flex-wrap:wrap;overflow:hidden">
+        <div style="flex:1 1 320px;padding-bottom:30px">
+          <h2 style="margin:0;font-size:26px;letter-spacing:-0.02em;font-weight:800">Who is this course for?</h2>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px;font-size:15px;color:#394152;line-height:1.5">
+            <div>• New or aspiring team leaders and managers</div>
+            <div>• Specialists stepping into their first people role</div>
+            <div>• Experienced managers wanting a structured refresh</div>
+          </div>
+        </div>
+        <div style="flex:0 0 200px;height:220px;position:relative">
+          <div style="position:absolute;inset:40px 0 0 0;border-radius:999px 999px 0 0;background:#F2A93B"></div>
+          <img src="{{ img.p2 }}" alt="" style="position:absolute;left:20px;bottom:0;width:160px;height:210px;object-fit:cover;border-radius:999px 999px 0 0;background:#E7C990">
+        </div>
+      </div>
+
+      <div style="margin-top:44px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:8px">
+        <h2 style="margin:0;font-size:26px;letter-spacing:-0.02em;font-weight:800">Course curriculum</h2>
+        <div style="font-size:14px;color:#626B7A">4 modules · {{ course.lessons }} lessons · {{ course.duration }}</div>
+      </div>
+      <div style="margin-top:16px;border:1px solid #DDE5F0;border-radius:20px;overflow:hidden">
+        <sc-for list="{{ modules }}" as="m" hint-placeholder-count="4">
+          <div style="border-top:{{ m.border }}">
+            <div onClick="{{ m.toggle }}" style="display:flex;align-items:center;gap:14px;padding:18px 20px;cursor:pointer;background:{{ m.bg }}">
+              <span style="flex:none;width:34px;height:34px;border-radius:10px;background:#fff;border:1px solid #DDE5F0;display:grid;place-items:center;font-weight:800;font-size:13px">{{ m.n }}</span>
+              <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:16px">{{ m.t }}</div><div style="font-size:13px;color:#626B7A;margin-top:2px">{{ m.meta }}</div></div>
+              
+              <span style="font-size:14px;color:#626B7A">{{ m.chev }}</span>
+            </div>
+            <sc-if value="{{ m.isOpen }}" hint-placeholder-val="{{ false }}">
+              <div style="padding:6px 20px 16px 68px;display:flex;flex-direction:column">
+                <sc-for list="{{ m.lessons }}" as="l" hint-placeholder-count="3">
+                  <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px dashed #E2E9F3;font-size:14px;color:#394152"><span>▷  {{ l.t }}</span><span style="color:#838B99">{{ l.d }}</span></div>
+                </sc-for>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+
+      <sc-if value="{{ hasTutor }}" hint-placeholder-val="{{ true }}">
+      <h2 style="margin:44px 0 0;font-size:26px;letter-spacing:-0.02em;font-weight:800">Your instructor</h2>
+      <div style="margin-top:16px;display:flex;gap:22px;align-items:center;flex-wrap:wrap;border:1px solid #DDE5F0;border-radius:22px;padding:20px">
+        <img src="{{ course.tutorImg }}" alt="" style="width:110px;height:110px;border-radius:22px;object-fit:cover;background:#eee">
+        <div style="flex:1 1 300px">
+          <div style="font-weight:800;font-size:19px">{{ course.tutor }}</div>
+          <div style="font-size:14px;color:#2F6FDB;font-weight:600;margin-top:2px">Leadership coach · 15 years in L&amp;D</div>
+          <p style="margin:8px 0 0;font-size:14px;line-height:1.6;color:#525B6B">Jane has coached over 1,000 managers across tech, retail and public services, and brings real workplace scenarios into every lesson.</p>
+        </div>
+      </div>
+      </sc-if>
+
+      <div style="margin-top:44px;background:#DCEAFB;border-radius:28px;padding:30px 32px 0;display:flex;gap:24px;align-items:flex-end;flex-wrap:wrap;overflow:hidden">
+        <div style="flex:1 1 320px;padding-bottom:30px">
+          <div style="font-size:14px;font-weight:600;color:#1F4E9E">When you finish</div>
+          <h2 style="margin:6px 0 0;font-size:26px;letter-spacing:-0.02em;font-weight:800">Earn a certificate you can be proud of</h2>
+          <p style="margin:10px 0 0;font-size:15px;line-height:1.55;color:#394152">Complete every module to receive a digital certificate — ready to download, add to your CV and share on LinkedIn.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
+            <span style="background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600">Instant PDF download</span>
+            <span style="background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600">Shareable link</span>
+            <span style="background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600">Unique certificate ID</span>
+          </div>
+          <button style="margin-top:18px;border:none;background:#161B26;color:#fff;font:inherit;font-weight:700;font-size:15px;padding:13px 22px;border-radius:12px;cursor:pointer">Enrol and get started</button>
+        </div>
+        <div style="flex:0 0 200px;height:200px;position:relative">
+          <div style="position:absolute;inset:40px 0 0 0;border-radius:999px 999px 0 0;background:#3FB984"></div>
+          <img src="{{ img.p7 }}" alt="" style="position:absolute;left:20px;bottom:0;width:160px;height:190px;object-fit:cover;border-radius:999px 999px 0 0;background:#BFE3CF">
+        </div>
+      </div>
+    </div>
+
+    
+  </section>
+</main>
+</sc-if>
+
+<footer style="background:#EEF3F9">
+  <div style="max-width:1240px;margin:0 auto;padding:64px 28px 28px">
+    <div style="display:flex;gap:48px;flex-wrap:wrap">
+      <div style="flex:1.4 1 300px">
+        <div style="display:flex;align-items:center;gap:9px">
+          <img src="assets/brand/altitude-vertical.png" alt="Altitude Learning Lab" style="height:120px;width:auto;display:block;margin-left:-10px">
+        </div>
+        <p style="margin:16px 0 0;font-size:14px;line-height:1.6;color:#525B6B;max-width:340px">Expert-led online courses that help you build real skills, earn certificates and move your career forward.</p>
+        <div style="display:flex;margin-top:20px;background:#fff;border-radius:12px;padding:6px 6px 6px 14px;max-width:360px;align-items:center"><span style="flex:1;font-size:14px;color:#838B99">Your email</span><button style="border:none;background:#2F6FDB;color:#fff;font:inherit;font-size:14px;font-weight:700;padding:10px 16px;border-radius:9px">Subscribe</button></div>
+      </div>
+      <div style="flex:1 1 140px;display:flex;flex-direction:column;gap:10px;font-size:14px;color:#394152"><div style="font-weight:800;color:#161B26;margin-bottom:4px">Learn</div><span>All courses</span><span>Categories</span><span>Become an instructor</span></div>
+      <div style="flex:1 1 140px;display:flex;flex-direction:column;gap:10px;font-size:14px;color:#394152"><div style="font-weight:800;color:#161B26;margin-bottom:4px">Company</div><span>About</span><span>Reviews</span><span>Blog</span><span>Careers</span></div>
+      <div style="flex:1 1 140px;display:flex;flex-direction:column;gap:10px;font-size:14px;color:#394152"><div style="font-weight:800;color:#161B26;margin-bottom:4px">Support</div><span>Help centre</span><span>Verify certificate</span><span>Privacy</span><span>Terms</span></div>
+    </div>
+    <div style="margin-top:48px;padding-top:20px;border-top:1px solid #DAE2EE;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:13px;color:#626B7A"><span>© 2026 Altitude Learning Lab. All rights reserved.</span><span>Privacy · Terms · Contact</span></div>
+  </div>
+</footer>
+
+<div style="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:100;display:flex;gap:4px;background:#161B26;border-radius:999px;padding:5px;box-shadow:0 12px 30px -10px rgba(0,0,0,.4)">
+  <sc-for list="{{ pages }}" as="p" hint-placeholder-count="3">
+    <button onClick="{{ p.go }}" style="border:none;font:inherit;font-size:13px;font-weight:700;padding:8px 14px;border-radius:999px;cursor:pointer;white-space:nowrap;background:{{ p.bg }};color:{{ p.fg }}">{{ p.name }}</button>
+  </sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;courses&quot;,&quot;course&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;'home'|'courses'|'course'&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;},&quot;showInstructor&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;}}">
+const U = (id, w = 900) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=75`;
+const IMG = {
+  p1: U('1573496359142-b8d87734a5a2', 400), p2: U('1560250097-0b93528c311a', 400), p3: U('1494790108377-be9c29b29330', 200),
+  p4: U('1507003211169-0a1dd7228f2d', 200), p5: U('1438761681033-6461ffad8d80', 500), p6: U('1500648767791-00dcc994a43e', 200),
+  p7: U('1544005313-94ddf0286df2', 400), p8: U('1580489944761-15a19d654956', 200),
+  s1: U('1522202176988-66273c2fd55f'), s2: U('1524178232363-1fb2b075b655'), s3: U('1552664730-d307ca884978', 400),
+  s4: U('1531482615713-2afd69097998', 400), s5: U('1517245386807-bb43f82c33c4'), s6: U('1434030216411-0b793f4b4173', 400),
+  s7: U('1501504905252-473c47e087f8'), s8: U('1498050108023-c5249f4df085'), s9: U('1460925895917-afdab827c52f'),
+  s10: U('1454165804606-c3d57bc86b40'), s11: U('1556761175-5973dc0f32e7'), s12: U('1521737604893-d14cc237f11d'),
+  s13: U('1543269865-cbf427effbad'), s14: U('1523240795612-9a054b0db644'), s15: U('1561070791-2526d30994b5'),
+  s16: U('1557804506-669a67965ba0'), s17: U('1519389950473-47ba0277781c'), s18: U('1542744173-8e7e53415bb0')
+};
+const COURSES = [
+  { title: 'Advanced Leadership', cat: 'Leadership', img: IMG.s18, bg: '#DCEAFB', level: 'Intermediate', lessons: 12, duration: '6 weeks', price: '$149', old: '$199', rating: '4.9', tutor: 'Jane Smith', tutorImg: IMG.p1, blurb: 'Lead teams through change with confidence and clarity.' },
+  { title: 'Project Management Essentials', cat: 'Business', img: IMG.s5, bg: '#FFF1D6', level: 'Beginner', lessons: 10, duration: '4 weeks', price: '$99', old: '$139', rating: '4.8', tutor: 'Marcus Reid', tutorImg: IMG.p4, blurb: 'Plan, run and deliver projects on time and on budget.' },
+  { title: 'Data Analysis with Excel', cat: 'Data & Tech', img: IMG.s9, bg: '#E9E4FB', level: 'Beginner', lessons: 14, duration: '5 weeks', price: '$89', old: '$120', rating: '4.7', tutor: 'Aisha Khan', tutorImg: IMG.p8, blurb: 'Turn spreadsheets into insight with formulas and pivots.' },
+  { title: 'Digital Marketing Fundamentals', cat: 'Marketing', img: IMG.s16, bg: '#DDF1E6', level: 'Beginner', lessons: 11, duration: '4 weeks', price: '$79', old: '$110', rating: '4.8', tutor: 'Tom Hughes', tutorImg: IMG.p6, blurb: 'SEO, social and email — the channels that actually convert.' },
+  { title: 'UX Design Foundations', cat: 'Design', img: IMG.s15, bg: '#DCEAFB', level: 'Beginner', lessons: 16, duration: '8 weeks', price: '$129', old: '$179', rating: '4.9', tutor: 'Lena Park', tutorImg: IMG.p3, blurb: 'Research, wireframe and test products people love.' },
+  { title: 'People & HR Management', cat: 'Business', img: IMG.s12, bg: '#FFF1D6', level: 'Intermediate', lessons: 9, duration: '3 weeks', price: '$109', old: '$149', rating: '4.6', tutor: 'Jane Smith', tutorImg: IMG.p1, blurb: 'Hire, develop and retain great people.' },
+  { title: 'Python for Beginners', cat: 'Data & Tech', img: IMG.s8, bg: '#E9E4FB', level: 'Beginner', lessons: 20, duration: '8 weeks', price: '$119', old: '$159', rating: '4.8', tutor: 'Daniel Osei', tutorImg: IMG.p4, blurb: 'Write your first real programs — no experience needed.' },
+  { title: 'Confident Communication', cat: 'Leadership', img: IMG.s11, bg: '#DDF1E6', level: 'Beginner', lessons: 8, duration: '3 weeks', price: '$69', old: '$95', rating: '4.7', tutor: 'Marcus Reid', tutorImg: IMG.p6, blurb: 'Present, persuade and handle tough conversations.' },
+  { title: 'Strategic Thinking for Managers', cat: 'Leadership', img: IMG.s17, bg: '#FFF1D6', level: 'Advanced', lessons: 10, duration: '5 weeks', price: '$159', old: '$209', rating: '4.8', tutor: 'Jane Smith', tutorImg: IMG.p1, blurb: 'Make decisions that move the whole business forward.' }
+];
+const CATS = [
+  { name: 'Leadership', count: 12, img: IMG.s18, bg: '#DCEAFB', desc: 'Build the confidence to lead people, manage change and make better decisions.', subs: ['Management', 'Communication', 'Strategy'] }, { name: 'Business', count: 10, img: IMG.s10, bg: '#FFF1D6', desc: 'Practical skills for running projects, teams and operations.', subs: ['Project Management', 'Human Resources', 'Operations'] },
+  { name: 'Data & Tech', count: 9, img: IMG.s8, bg: '#E9E4FB', desc: 'From spreadsheets to code — turn data into decisions.', subs: ['Data Analysis', 'Programming', 'Cyber Security'] }, { name: 'Marketing', count: 7, img: IMG.s16, bg: '#DDF1E6', desc: 'Grow audiences and revenue with modern digital channels.', subs: ['Digital Marketing', 'Social Media', 'Content'] },
+  { name: 'Design', count: 5, img: IMG.s15, bg: '#FFF1D6', desc: 'Design products and experiences people love to use.', subs: ['UX Design', 'UI Design', 'Research'] }, { name: 'Personal Growth', count: 5, img: IMG.s7, bg: '#DCEAFB', desc: 'Develop the skills and confidence to thrive at work and beyond.', subs: ['Productivity', 'Wellbeing', 'Career Skills'] }
+];
+
+class Component extends DCLogic {
+  state = { page: null, cat: 'All', open: 0, tab: 'Overview', menu: false, menuCat: 0 };
+  componentDidMount() { try { const p = localStorage.getItem('nextRedesignPage'); if (p) this.setState({ page: p }); } catch (e) {} }
+  go(p) { this.setState({ page: p, menu: false }); try { localStorage.setItem('nextRedesignPage', p); } catch (e) {} window.scrollTo(0, 0); }
+
+  reel(imgs, motion) {
+    const h = React.createElement, n = imgs.length, T = n * 4;
+    return h('div', { style: { position: 'absolute', inset: 0, overflow: 'hidden', background: '#D6E3F4' } },
+      imgs.map((src, i) => h('img', { key: i, src, alt: '', style: {
+        position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover',
+        opacity: motion ? 0 : (i === 0 ? 1 : 0),
+        animation: motion ? `reelFade ${T}s ${i * 4}s infinite, kb ${T}s ${i * 4}s infinite` : 'none' } })));
+  }
+
+  renderVals() {
+    const h = React.createElement;
+    const motion = this.props.motion ?? true;
+    const page = this.state.page || this.props.startPage || 'home';
+    const open = () => this.go('course');
+    const courses = COURSES.map(c => ({ ...c, open }));
+    const featured = (this.state.cat === 'All' ? courses : courses.filter(c => c.cat === this.state.cat)).slice(0, 6);
+    const chipNames = ['All', 'Leadership', 'Business', 'Data & Tech', 'Marketing', 'Design'];
+
+    const tiles = [
+      { l: '8%', t: '90px', r: '-8deg', bg: '#FFD98A', g: '✓', d: 0 },
+      { l: '86%', t: '150px', r: '9deg', bg: '#9DC2F5', g: '▶', d: 1.2 },
+      { l: '13%', t: '330px', r: '6deg', bg: '#C9C0F5', g: 'A+', d: 2.1 },
+      { l: '80%', t: '360px', r: '-6deg', bg: '#A9DEC2', g: '★', d: 0.6 }
+    ];
+    const heroTiles = h('div', { style: { position: 'absolute', inset: 0, pointerEvents: 'none' } }, tiles.map((t, i) =>
+      h('div', { key: i, style: { position: 'absolute', left: t.l, top: t.t, width: 58, height: 58, borderRadius: 16, background: t.bg,
+        display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 20, color: '#161B26', rotate: t.r,
+        boxShadow: '0 14px 30px -14px rgba(0,0,0,.35)', animation: motion ? `floaty 5s ${t.d}s ease-in-out infinite` : 'none' } }, t.g)));
+
+    const pills = ['Leadership', 'Project Management', 'Data Analysis', 'Digital Marketing', 'UX Design', 'Python', 'Communication', 'HR Management'];
+    const ticker = h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 10, animation: motion ? 'tick 16s linear infinite' : 'none' } },
+      [...pills, ...pills].map((p, i) => h('div', { key: i, style: { background: '#fff', borderRadius: 999, padding: '11px 16px', fontSize: 14, fontWeight: 600, display: 'flex', gap: 10, alignItems: 'center' } },
+        h('span', { style: { width: 20, height: 20, borderRadius: 6, background: ['#2F6FDB', '#F2A93B', '#7B6CE0', '#3FB984'][i % 4], flex: 'none' } }), p)));
+
+    const playPulse = h('span', { style: { position: 'absolute', inset: 0, borderRadius: '50%', background: '#fff', animation: motion ? 'pulse 2s ease-out infinite' : 'none' } });
+    const progressBar = h('div', { style: { width: '65%', height: '100%', background: '#2F6FDB', borderRadius: 9, animation: motion ? 'grow 1.6s ease-out' : 'none' } });
+
+    const mc = CATS[this.state.menuCat];
+    const menuMatches = courses.filter(c => c.cat === mc.name);
+    const modTitles = [
+      ['Foundations of modern leadership', 3, true], ['Leading people through change', 3, false],
+      ['Decisions, delegation and accountability', 3, false], ['Difficult conversations and feedback', 3, false]
+    ];
+    const lessonNames = [
+      ['What great leaders do differently', 'Finding your leadership style', 'Building trust from day one'],
+      ['Why change fails', 'Communicating a vision', 'Handling resistance'],
+      ['Making decisions under pressure', 'Delegating with confidence', 'Setting clear expectations'],
+      ['Preparing for tough talks', 'Giving feedback that lands', 'Coaching conversations']
+    ];
+
+    return {
+      img: IMG,
+      menuOpen: this.state.menu, toggleMenu: () => this.setState(s => ({ menu: !s.menu })), closeMenu: () => this.setState({ menu: false }),
+      menuBtnBg: this.state.menu ? '#fff' : 'transparent', menuChev: this.state.menu ? '▲' : '▼',
+      menuCats: CATS.map((k, i) => ({ ...k, hover: () => this.setState({ menuCat: i }), rowBg: this.state.menuCat === i ? '#fff' : 'transparent' })),
+      menuCat: { ...mc, upper: mc.name.toUpperCase() },
+      menuCourses: (menuMatches.length ? menuMatches : courses).slice(0, 3),
+      isHome: page === 'home', isCourses: page === 'courses', isCourse: page === 'course',
+      goHome: () => this.go('home'), goCourses: () => this.go('courses'),
+      pages: [['home', 'Home'], ['courses', 'Courses'], ['course', 'Course detail']].map(([k, n]) => ({
+        name: n, go: () => this.go(k), bg: page === k ? '#fff' : 'transparent', fg: page === k ? '#161B26' : '#fff' })),
+      heroTiles, ticker, playPulse, progressBar,
+      heroReel: this.reel([IMG.s1, IMG.s4, IMG.s13, IMG.s2], motion),
+      expReel: this.reel([IMG.s7, IMG.s14, IMG.s11, IMG.s1], motion),
+      catReel: this.reel([IMG.p1.replace('w=400', 'w=600'), IMG.p7, IMG.p5, IMG.p2], motion),
+      hasTutor: this.props.showInstructor ?? true,
+      avatars: [IMG.p3, IMG.p4, IMG.p8, IMG.p6],
+      chips: chipNames.map(n => {
+        const a = this.state.cat === n;
+        return { name: n, pick: () => this.setState({ cat: n }), bg: a ? '#161B26' : '#fff', fg: a ? '#fff' : '#161B26', border: a ? '#161B26' : '#DDE5F0' };
+      }),
+      featured, allCourses: courses, allCount: courses.length, categories: CATS,
+      steps: [
+        { n: '1', t: 'Pick a course', d: 'Browse 48 expert-led courses and preview lessons before you enrol.', bg: '#EEF3FA' },
+        { n: '2', t: 'Learn at your own pace', d: 'Short video lessons and exercises on any device — pause and resume anytime.', bg: '#FFF1D6' },
+        { n: '3', t: 'Earn your certificate', d: 'Complete the course and share your certificate with employers.', bg: '#DDF1E6' }
+      ],
+      reviews: [
+        { q: 'The lessons are short enough to fit in my lunch break, and I used the frameworks with my team the same week.', name: 'Sarah M.', course: 'Advanced Leadership', img: IMG.p3, bg: '#DCEAFB' },
+        { q: 'Clear, practical and genuinely engaging. I finally understand pivot tables.', name: 'James O.', course: 'Data Analysis with Excel', img: IMG.p4, bg: '#FFF1D6' },
+        { q: 'I switched careers into UX six months after finishing. The portfolio project made the difference.', name: 'Mei L.', course: 'UX Design Foundations', img: IMG.p8, bg: '#E9E4FB' },
+        { q: 'Support was fast and friendly whenever I got stuck. Would recommend to anyone.', name: 'Daniel K.', course: 'Python for Beginners', img: IMG.p6, bg: '#DDF1E6' }
+      ],
+      course: courses[0],
+      tabs: ['Overview', 'Curriculum', 'Instructor', 'Reviews', 'FAQ'].map(n => ({
+        name: n, pick: () => this.setState({ tab: n }), fg: this.state.tab === n ? '#161B26' : '#838B99', line: this.state.tab === n ? '#2F6FDB' : 'transparent' })),
+      outcomes: ['Adapt your leadership style to different people and situations', 'Lead your team confidently through change', 'Delegate effectively and hold people accountable', 'Give feedback that improves performance'],
+      perks: [
+        { n: '01', t: '100% online & flexible', d: 'Study whenever and wherever suits you.', bg: '#DCEAFB' },
+        { n: '02', t: 'Lifetime access', d: 'Revisit lessons and updates any time.', bg: '#FFF1D6' },
+        { n: '03', t: 'Real-world exercises', d: 'Apply every module to your own work.', bg: '#E9E4FB' },
+        { n: '04', t: 'Tutor support', d: 'Ask questions and get answers within 48 hours.', bg: '#DDF1E6' },
+        { n: '05', t: 'Shareable certificate', d: 'Add it to your CV and LinkedIn.', bg: '#DCEAFB' },
+        { n: '06', t: 'Learner community', d: 'Swap ideas with people on the same path.', bg: '#FFF1D6' }
+      ],
+      modules: modTitles.map(([t, c, pv], i) => {
+        const isOpen = this.state.open === i;
+        return { n: String(i + 1).padStart(2, '0'), t, meta: `${c} lessons · ${40 + i * 12} min`, preview: pv, isOpen,
+          chev: isOpen ? '▲' : '▼', bg: isOpen ? '#F7F9FC' : '#fff', border: i === 0 ? 'none' : '1px solid #DDE5F0',
+          toggle: () => this.setState({ open: isOpen ? -1 : i }),
+          lessons: lessonNames[i].map((l, j) => ({ t: l, d: `${8 + j * 3} min` })) };
+      }),
+      includes: ['12 video lessons (6 hrs)', 'Downloadable workbooks', 'Lifetime access', 'Tutor support', 'Certificate of completion', 'Mobile & desktop access']
+    };
+  }
+}
+</script>
+</body>
+</html>

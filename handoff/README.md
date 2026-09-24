@@ -1,0 +1,51 @@
+# Altitude Learning Lab — Redesign Handoff
+
+This folder contains everything needed to rebuild Altitude Learning Lab to match the approved redesign.
+Copy the whole `handoff/` folder into the repo root (`next-academy-v2/handoff/`).
+
+## What's inside
+
+| File | Purpose |
+|---|---|
+| `backend-changes.md` | Every Prisma schema change, data migration and new/changed API endpoint. |
+| `phases/phase-1-foundation.md` … `phase-6-admin-ops-finance.md` | One brief per build phase: which mockup screens, which files to change/create/delete, acceptance checklist. |
+| `mockups/` | The approved mockups. Open any `.dc.html` in a browser (keep `support.js` and `assets/` next to them). |
+| `mockups/assets/brand/` | Logo files (horizontal, vertical, white versions). |
+
+### Mockup files
+- `mockups/Altitude Learning Lab Redesign v2.dc.html` — public site: Home, Courses (catalog), Course detail
+- `mockups/NEXT Learner Pages.dc.html` — Sign in / Register / Forgot / Reset, Dashboard, Lesson player, Quiz + results, Certificates, Profile
+- `mockups/NEXT Admin Pages.dc.html` — Admin dashboard, Courses, Course form, Curriculum builder, Quiz builder, Categories, Instructors, Reviews, Enrollments, Users, Certificates, Finance overview, Transactions
+
+Each mockup has a **black page switcher pill at the bottom** — that is mockup-only navigation, do not build it.
+The Tweaks panel options (currency, role, googleUser, motion) are mockup-only too; they show states the real app must support.
+
+## Build order (one phase at a time)
+
+1. **Foundation** — design tokens, shared UI components, new public Navbar/Footer. No page rewrites.
+2. **Backend & database** — all schema changes in one migration set + new endpoints.
+3. **Admin content tools** — admin shell, Categories, Instructors, Courses list, Course form, Curriculum builder, Quiz builder.
+4. **Public pages** — Home, Catalog, Course detail, Explore-courses mega menu.
+5. **Learner area** — Auth pages, Dashboard, Lesson player, Quiz, Certificates, Profile.
+6. **Admin operations & finance** — Admin dashboard, Enrollments, Users, Reviews, Certificates, Finance, Transactions.
+
+Admin content tools come before public pages so real categories, instructors, modules and featured courses exist to render.
+
+## How to run each phase
+
+To start a phase (swap the phase number):
+
+> Read `handoff/README.md`, `handoff/backend-changes.md` and `handoff/phases/phase-N-*.md`.
+> Open the referenced mockup screens and match them closely (layout, colours, spacing, type, states).
+> Implement phase N only. Use the existing stack and conventions (Next.js App Router, Tailwind v4, shadcn/ui, Express, Prisma).
+> When done, run lint + typecheck + build for frontend and backend, then give me a checklist of what to test.
+
+After each phase: run it locally → test the checklist → commit & push → next phase.
+If something needs changing, fix it in the same phase before moving on.
+
+## Open decisions
+- **Currency** — **USD only**. Use `formatPrice()` everywhere (see the design rules → Currency).
+- **Hero/marketing imagery** — supplied later by the marketing team. Keep placeholders in `frontend/public/images/marketing/` (filenames listed in phase 4).
+
+## Brand
+The product is now **Altitude Learning Lab** (replaces "NEXT Academy" everywhere: UI copy, page titles, metadata, emails, certificate PDFs, README). Logo files are in `mockups/assets/brand/` — see the design rules → Logo.

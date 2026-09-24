@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F7F9FC;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26;-webkit-font-smoothing:antialiased}
+a{color:#2F6FDB;text-decoration:none}a:hover{color:#2458B5}
+*{box-sizing:border-box}
+input,textarea,select,button{font-family:inherit}
+</style>
+</helmet>
+
+<div style="min-height:100vh;display:flex;background:#F7F9FC">
+
+<aside style="flex:none;width:248px;height:100vh;position:sticky;top:0;background:#F3F7FC;border-right:1px solid #E2E9F3;display:flex;flex-direction:column">
+  <div style="padding:20px 20px 16px;display:flex;align-items:center;gap:9px">
+    <img src="assets/brand/altitude-horizontal.png" alt="Altitude Learning Lab" style="height:44px;width:auto;display:block">
+  </div>
+  <nav style="flex:1;overflow-y:auto;padding:6px 12px 12px;display:flex;flex-direction:column;gap:16px">
+    <sc-for list="{{ nav }}" as="s" hint-placeholder-count="5">
+      <div>
+        <div style="padding:0 10px 6px;font-size:11px;font-weight:700;letter-spacing:.1em;color:#838B99">{{ s.label }}</div>
+        <div style="display:flex;flex-direction:column;gap:2px">
+          <sc-for list="{{ s.items }}" as="i" hint-placeholder-count="2">
+            <div onClick="{{ i.go }}" style="display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;cursor:pointer;font-size:14px;font-weight:600;background:{{ i.bg }};color:{{ i.fg }};box-shadow:{{ i.shadow }}">
+              <span style="width:26px;height:26px;border-radius:8px;background:{{ i.iconBg }};display:grid;place-items:center;font-size:12px;font-weight:800">{{ i.g }}</span>{{ i.name }}
+              <sc-if value="{{ i.hasCount }}" hint-placeholder-val="{{ false }}"><span style="margin-left:auto;background:#2F6FDB;color:#fff;border-radius:999px;font-size:11px;font-weight:700;padding:2px 7px">{{ i.count }}</span></sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-for>
+  </nav>
+  <div style="margin:12px;background:#fff;border:1px solid #E2E9F3;border-radius:16px;padding:12px;display:flex;align-items:center;gap:10px">
+    <span style="width:36px;height:36px;border-radius:50%;background:#161B26;color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px">A</span>
+    <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px">Avinash F.</div><div style="font-size:12px;color:#626B7A">{{ roleLabel }}</div></div>
+    <span style="font-size:13px;color:#626B7A;cursor:pointer">⎋</span>
+  </div>
+</aside>
+
+<div style="flex:1;min-width:0;display:flex;flex-direction:column">
+  <div style="position:sticky;top:0;z-index:20;background:rgba(247,249,252,.92);backdrop-filter:blur(8px);border-bottom:1px solid #E2E9F3">
+    <div style="padding:12px 28px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+      <div style="font-size:13px;color:#626B7A;font-weight:600;white-space:nowrap">{{ crumb }}</div>
+      <div style="flex:1"></div>
+      <div style="flex:0 1 320px;min-width:0;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #E2E9F3;border-radius:11px;padding:8px 12px"><span style="color:#838B99">⌕</span><span style="color:#838B99;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Search courses, learners, transactions…</span><span style="margin-left:auto;font-size:11px;color:#838B99;border:1px solid #E2E9F3;border-radius:6px;padding:1px 6px">⌘K</span></div>
+      <span style="width:38px;height:38px;border-radius:11px;background:#fff;border:1px solid #E2E9F3;display:grid;place-items:center;position:relative">🔔︎<span style="position:absolute;top:8px;right:9px;width:7px;height:7px;border-radius:50%;background:#2F6FDB"></span></span>
+    </div>
+  </div>
+
+  <main style="flex:1;padding:26px 28px 90px;max-width:1360px;width:100%">
+
+    <sc-if value="{{ pg.dashboard }}" hint-placeholder-val="{{ true }}">
+    <div data-screen-label="Admin dashboard">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+        <div><div style="font-size:14px;color:#626B7A;font-weight:600">Thursday, 24 September</div><h1 style="margin:4px 0 0;font-size:32px;letter-spacing:-0.03em;font-weight:800">Good morning, Avinash</h1></div>
+        <div style="display:flex;gap:8px"><button style="border:1.5px solid #DDE5F0;background:#fff;font-size:14px;font-weight:700;padding:10px 14px;border-radius:11px;cursor:pointer">Last 30 days ▾</button><button onClick="{{ goNewCourse }}" style="border:none;background:#2F6FDB;color:#fff;font-size:14px;font-weight:700;padding:11px 16px;border-radius:11px;cursor:pointer">+ New course</button></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:22px">
+        <sc-for list="{{ kpis }}" as="k" hint-placeholder-count="4">
+          <div style="background:{{ k.bg }};border-radius:22px;padding:18px 20px">
+            <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:13px;font-weight:700;color:#394152">{{ k.l }}</span><span style="background:#fff;border-radius:999px;padding:3px 8px;font-size:12px;font-weight:700;color:{{ k.dfg }}">{{ k.d }}</span></div>
+            <div style="font-size:30px;font-weight:800;letter-spacing:-0.02em;margin-top:14px">{{ k.v }}</div>
+            <div style="font-size:12px;color:#525B6B;margin-top:2px">{{ k.s }}</div>
+          </div>
+        </sc-for>
+      </div>
+      <div style="display:flex;gap:14px;margin-top:14px;flex-wrap:wrap">
+        <div style="flex:2 1 520px;background:#fff;border:1px solid #E4EAF2;border-radius:22px;padding:20px 22px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><div style="font-weight:800;font-size:17px">Enrollments</div><div style="font-size:13px;color:#626B7A">Last 12 weeks · paid vs free</div></div><div style="display:flex;gap:14px;font-size:12px;color:#525B6B"><span style="display:flex;gap:6px;align-items:center"><span style="width:10px;height:10px;border-radius:3px;background:#2F6FDB"></span>Paid</span><span style="display:flex;gap:6px;align-items:center"><span style="width:10px;height:10px;border-radius:3px;background:#BFD7F7"></span>Free</span></div></div>
+          <div style="height:210px;display:flex;align-items:flex-end;gap:10px;margin-top:18px;padding-bottom:4px;border-bottom:1px solid #EEF2F8">
+            <sc-for list="{{ weeks }}" as="w" hint-placeholder-count="12">
+              <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;gap:3px"><div style="height:{{ w.free }}%;background:#BFD7F7;border-radius:6px 6px 2px 2px"></div><div style="height:{{ w.paid }}%;background:#2F6FDB;border-radius:2px 2px 6px 6px"></div></div>
+            </sc-for>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:#838B99;margin-top:8px"><span>6 Jul</span><span>3 Aug</span><span>31 Aug</span><span>21 Sep</span></div>
+        </div>
+        <div style="flex:1 1 300px;background:#fff;border:1px solid #E4EAF2;border-radius:22px;padding:20px 22px">
+          <div style="font-weight:800;font-size:17px">Needs attention</div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
+            <sc-for list="{{ attention }}" as="a" hint-placeholder-count="4">
+              <div onClick="{{ a.go }}" style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:{{ a.bg }};cursor:pointer">
+                <span style="width:34px;height:34px;border-radius:10px;background:#fff;display:grid;place-items:center;font-weight:800;font-size:14px">{{ a.n }}</span>
+                <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px">{{ a.t }}</div><div style="font-size:12px;color:#525B6B">{{ a.d }}</div></div><span style="color:#525B6B">→</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:14px;margin-top:14px;flex-wrap:wrap">
+        <div style="flex:2 1 520px;background:#fff;border:1px solid #E4EAF2;border-radius:22px;overflow:hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:18px 20px"><div style="font-weight:800;font-size:17px">Top courses</div><span onClick="{{ go.courses }}" style="font-size:13px;font-weight:700;color:#2F6FDB;cursor:pointer">View all</span></div>
+          <div style="overflow-x:auto">
+            <div style="display:grid;grid-template-columns:minmax(220px,1fr) 90px 100px 70px 120px;gap:12px;padding:9px 20px;background:#F7F9FC;font-size:11px;font-weight:700;letter-spacing:.08em;color:#838B99;min-width:640px"><span>COURSE</span><span>ENROLLED</span><span>REVENUE</span><span>RATING</span><span>COMPLETION</span></div>
+            <sc-for list="{{ topCourses }}" as="c" hint-placeholder-count="5">
+              <div style="display:grid;grid-template-columns:minmax(220px,1fr) 90px 100px 70px 120px;gap:12px;padding:10px 20px;border-top:1px solid #EEF2F8;align-items:center;font-size:14px;min-width:640px">
+                <div style="display:flex;gap:10px;align-items:center;min-width:0"><img src="{{ c.img }}" alt="" style="width:40px;height:30px;border-radius:8px;object-fit:cover;background:#DCEAFB"><span style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.title }}</span></div>
+                <span>{{ c.enrolled }}</span><span style="font-weight:700">{{ c.revenue }}</span><span>★ {{ c.rating }}</span>
+                <div style="display:flex;align-items:center;gap:8px"><span style="flex:1;height:6px;border-radius:9px;background:#E3ECF8;overflow:hidden"><span style="display:block;width:{{ c.completion }}%;height:100%;background:#3FB984"></span></span><span style="font-size:12px;color:#626B7A">{{ c.completion }}%</span></div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <div style="flex:1 1 300px;background:#fff;border:1px solid #E4EAF2;border-radius:22px;overflow:hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:18px 20px"><div style="font-weight:800;font-size:17px">Recent enrollments</div><span onClick="{{ go.enrollments }}" style="font-size:13px;font-weight:700;color:#2F6FDB;cursor:pointer">View all</span></div>
+          <sc-for list="{{ recentEnrollments }}" as="e" hint-placeholder-count="5">
+            <div style="display:flex;align-items:center;gap:12px;padding:10px 20px;border-top:1px solid #EEF2F8">
+              <span style="width:34px;height:34px;border-radius:50%;background:{{ e.av }};display:grid;place-items:center;font-weight:800;font-size:13px">{{ e.ini }}</span>
+              <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px">{{ e.name }}</div><div style="font-size:12px;color:#626B7A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ e.course }}</div></div>
+              <div style="text-align:right"><span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:{{ e.pbg }};color:{{ e.pfg }}">{{ e.pay }}</span><div style="font-size:11px;color:#838B99;margin-top:3px">{{ e.when }}</div></div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ pg.courses }}" hint-placeholder-val="{{ false }}">
+    <div data-screen-label="Admin courses">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap"><div><h1 style="margin:0;font-size:30px;letter-spacing:-0.03em;font-weight:800">Courses</h1><div style="font-size:14px;color:#626B7A;margin-top:4px">48 courses · 42 published</div></div><button onClick="{{ goNewCourse }}" style="border:none;background:#2F6FDB;color:#fff;font-size:14px;font-weight:700;padding:11px 16px;border-radius:11px;cursor:pointer">+ New course</button></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center">
+        <div style="flex:1 1 240px;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #DDE5F0;border-radius:11px;padding:9px 12px"><span style="color:#838B99">⌕</span><input placeholder="Search courses…" style="border:none;outline:none;font-size:14px;flex:1;min-width:0;background:transparent"></div>
+        <select style="font-size:14px;padding:9px 12px;border-radius:11px;border:1px solid #DDE5F0;background:#fff"><option>All categories</option><option>Leadership</option><option>Business</option><option>Data &amp; Tech</option></select>
+        <select style="font-size:14px;padding:9px 12px;border-radius:11px;border:1px solid #DDE5F0;background:#fff"><option>All types</option><option>Free</option><option>Paid</option></select>
+        <div style="display:flex;gap:4px;background:#fff;border:1px solid #DDE5F0;border-radius:11px;padding:3px">
+          <sc-for list="{{ statusSeg }}" as="t" hint-placeholder-count="4"><button onClick="{{ t.pick }}" style="border:none;background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;padding:7px 12px;border-radius:8px;cursor:pointer;white-space:nowrap">{{ t.name }}</button></sc-for>
+        </div>
+      </div>
+      <div style="margin-top:14px;background:#fff;border:1px solid #E4EAF2;border-radius:20px;overflow:hidden;overflow-x:auto">
+        <div style="display:grid;grid-template-columns:minmax(260px,1fr) 120px 110px 70px 80px 70px 110px;gap:12px;padding:10px 18px;background:#F7F9FC;font-size:11px;font-weight:700;letter-spacing:.08em;color:#838B99;min-width:900px"><span>COURSE</span><span>PRICE</span><span>STATUS</span><span>FEATURED</span><span>ENROLLED</span><span>RATING</span><span></span></div>
+        <sc-for list="{{ courseRows }}" as="c" hint-placeholder-count="8">
+          <div style="display:grid;grid-template-columns:minmax(260px,1fr) 120px 110px 70px 80px 70px 110px;gap:12px;padding:10px 18px;border-top:1px solid #EEF2F8;align-items:center;font-size:14px;min-width:900px" style-hover="background:#FAFBFD">
+            <div style="display:flex;gap:12px;align-items:center;min-width:0"><img src="{{ c.img }}" alt="" style="width:52px;height:38px;border-radius:9px;object-fit:cover;background:#DCEAFB;flex:none"><div style="min-width:0"><div onClick="{{ goEditCourse }}" style="font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.title }}</div><div style="font-size:12px;color:#626B7A">{{ c.cat }} › {{ c.sub }} · {{ c.lessons }} lessons</div></div></div>
+            <div><span style="font-weight:700">{{ c.price }}</span> <span style="font-size:12px;color:#969DAA;text-decoration:line-through">{{ c.old }}</span></div>
+            <span><span style="font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:{{ c.sbg }};color:{{ c.sfg }}">{{ c.status }}</span></span>
+            <span onClick="{{ c.toggleFeat }}" style="font-size:18px;color:{{ c.featFg }};cursor:pointer">★</span>
+            <span>{{ c.enrolled }}</span><span>{{ c.rating }}</span>
+            <div style="display:flex;gap:4px;justify-content:flex-end"><span onClick="{{ goEditCourse }}" style="padding:6px 8px;border-radius:8px;border:1px solid #E2E9F3;font-size:12px;font-weight:700;cursor:pointer">Edit</span><span onClick="{{ go.builder }}" style="padding:6px 8px;border-radius:8px;border:1px solid #E2E9F3;font-size:12px;font-weight:700;cursor:pointer">Curriculum</span></div>
+          </div>
+        </sc-for>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-top:1px solid #EEF2F8;font-size:13px;color:#626B7A;min-width:900px"><span>Showing 1–8 of 48</span><div style="display:flex;gap:6px"><span style="padding:6px 12px;border:1px solid #E2E9F3;border-radius:8px">Previous</span><span style="padding:6px 12px;border:1px solid #E2E9F3;border-radius:8px;color:#161B26;font-weight:700">Next</span></div></div>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ pg.courseForm }}" hint-placeholder-val="{{ false }}">
+    <div data-screen-label="Admin course form">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+        <div><div style="display:flex;gap:10px;align-items:center"><h1 style="margin:0;font-size:30px;letter-spacing:-0.03em;font-weight:800">{{ formTitle }}</h1><span style="font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#DDF1E6;color:#1F7A4E">Published</span></div><div style="font-size:13px;color:#626B7A;margin-top:4px">Last saved 2 minutes ago</div></div>
+        <div style="display:flex;gap:8px"><button style="border:1.5px solid #DDE5F0;background:#fff;font-size:14px;font-weight:700;padding:10px 14px;border-radius:11px;cursor:pointer">Preview ↗</button><button style="border:1.5px solid #161B26;background:#fff;font-size:14px;font-weight:700;padding:10px 14px;border-radius:11px;cursor:pointer">Save draft</button><button style="border:none;background:#2F6FDB;color:#fff;font-size:14px;font-weight:700;padding:11px 16px;border-radius:11px;cursor:pointer">Save &amp; publish</button></div>
+      </div>
+      <div style="display:flex;gap:4px;border-bottom:1.5px solid #E2E9F3;margin-top:18px">
+        <span style="padding:11px 14px;font-size:14px;font-weight:700;border-bottom:2.5px solid #2F6FDB;margin-bottom:-1.5px">Details</span>
+        <span onClick="{{ go.builder }}" style="padding:11px 14px;font-size:14px;font-weight:600;color:#838B99;cursor:pointer">Curriculum</span>
+      </div>
+      <div style="display:flex;gap:18px;margin-top:18px;flex-wrap:wrap;align-items:flex-start">
+        <div style="flex:1 1 560px;min-width:0;display:flex;flex-direction:column;gap:14px">
+          <div style="background:#fff;border:1px solid #E4EAF2;border-radius:20px;padding:22px">
+            <div style="font-weight:800;font-size:17px">Basics</div>
+            <div style="display:flex;flex-direction:column;gap:14px;margin-top:14px">
+              <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700">Course title<input placeholder="Advanced Leadership" style="font-size:14px;padding:11px 13px;border:1.5px solid #DDE5F0;border-radius:11px;outline:none" style-focus="border-color:#2F6FDB;box-shadow:0 0 0 4px #DCEAFB"></label>
+              <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700">URL<div style="display:flex;border:1.5px solid #DDE5F0;border-radius:11px;overflow:hidden"><span style="background:#F3F7FC;padding:11px 12px;font-size:14px;color:#626B7A;font-weight:500;white-space:nowrap">altitudelearninglab.com/courses/</span><input placeholder="advanced-leadership" style="flex:1;min-width:0;font-size:14px;padding:11px 12px;border:none;outline:none"></div></label>
+              <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700">Short description<textarea placeholder="Lead teams through change with confidence and clarity." style="font-size:14px;padding:11px 13px;border:1.5px solid #DDE5F0;border-radius:11px;outline:none;min-height:64px;resize:vertical"></textarea><span style="font-size:12px;color:#838B99;font-weight:500">Shown on course cards · 52/160</span></label>
+              <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700">Full description<textarea placeholder="Great leaders aren't born — they're built…" style="font-size:14px;padding:11px 13px;border:1.5px solid #DDE5F0;border-radius:11px;outline:none;min-height:120px;resize:vertical"></textarea></label>
+            </div>
+          </div>
+          <div style="background:#fff;border:1px solid #E4EAF2;border-radius:20px;padding:22px">
+            <div style="font-weight:800;font-size:17px">Category &amp; level</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:14px">
+              <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700">Category<select style="font-size:14px;padding:11px 12px;border:1.5px solid #DDE5F0;border-radius:11px;background:#fff"><option>Leadership</option><option>Business</option><option>Data &amp; Tech</option></select></label>
+              <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700">Sub-category<select style="font-size:14px;padding:11px 12px;border:1.5px solid #DDE5F0;border-radius:11px;background:#fff"><option>Management</option><option>Communication</option><option>Strategy</option></select></label>
+              <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700">Duration<input placeholder="6 weeks" style="font-size:14px;padding:11px 13px;border:1.5px solid #DDE5F0;border-radius:11px;outline:none"></label>
+            </div>
+            <div style="font-size:13px;font-weight:700;margin-top:14px">Level</div>
+            <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+              <sc-for list="{{ levelSeg }}" as="t" hint-placeholder-count="3"><button onClick="{{ t.pick }}" style="border:1.5px solid {{ t.border }};background:{{ t.bg }};color:{{ t.fg }};font-size:14px;font-weight:700;padding:9px 16px;border-radius:10px;cursor:pointer">{{ t.name }}</button></sc-for>
+            </div>
+          </div>
+          <div style="background:#fff;border:1px solid #E4EAF2;border-radius:20px;padding:22px">
+            <div style="font-weight:800;font-size:17px">Pricing</div>
+            <div style="display:flex;gap:6px;margin-top:14px;background:#F3F7FC;border-radius:12px;padding:4px;width:max-content">
+              <sc-for list="{{ typeSeg }}" as="t" hint-placeholder-count="2"><button onClick="{{ t.pick }}" style="border:none;background:{{ t.bg }};color:{{ t.fg }};font-size:14px;font-weight:700;padding:8px 18px;border-radius:9px;cursor:pointer">{{ t.name }}</button></sc-for>
+            </div>
+            <sc-if value="{{ isPaid }}" hint-placeholder-val="{{ true }}">
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:14px">
+                <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700">Price<div style="display:flex;border:1.5px solid #DDE5F0;border-radius:11px;overflow:hidden"><span style="background:#F3F7FC;padding:11px 12px;font-size:14px;color:#626B7A">{{ cur }}</span><input placeholder="149.00" style="flex:1;min-width:0;font-size:14px;padding:11px 12px;border:none;outline:none"></div></label>
+                <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700">Compare-at price <span style="font-weight:500;color:#838B99;font-size:12px">Optional — shown crossed out</span><div style="display:flex;border:1.5px solid #DDE5F0;border-radius:11px;overflow:hidden"><span style="background:#F3F7FC;padding:11px 12px;font-size:14px;color:#626B7A">{{ cur }}</span><input placeholder="199.00" style="flex:1;min-width:0;font-size:14px;padding:11px 12px;border:none;outline:none"></div></label>
+              </div>
+              <div style="margin-top:12px;display:flex;align-items:center;gap:10px;background:#F3F7FC;border-radius:12px;padding:11px 14px;font-size:13px;color:#394152">Course page preview: <b style="font-size:16px;color:#161B26">{{ cur }}149</b> <span style="text-decoration:line-through;color:#969DAA">{{ cur }}199</span> <span style="background:#FFD98A;border-radius:6px;padding:2px 7px;font-size:11px;font-weight:800">25% OFF</span></div>
+            </sc-if>
+            <sc-if value="{{ isFree }}" hint-placeholder-val="{{ false }}"><div style="margin-top:12px;font-size:14px;color:#525B6B">Learners can enrol without payment.</div></sc-if>
+          </div>
+          <div style="background:#fff;border:1px solid #E4EAF2;border-radius:20px;padding:22px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><div style="font-weight:800;font-size:17px">Instructor</div><div style="font-size:13px;color:#626B7A;margin-top:2px">Optional. When off, the instructor section is hidden on the course page.</div></div>
+              <span onClick="{{ toggleInstr }}" style="width:46px;height:26px;border-radius:999px;background:{{ instr.track }};position:relative;cursor:pointer;flex:none"><span style="position:absolute;top:3px;left:{{ instr.knob }}px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s"></span></span></div>
+            <sc-if value="{{ instr.on }}" hint-placeholder-val="{{ true }}">
+              <div style="margin-top:14px;display:flex;align-items:center;gap:12px;border:1.5px solid #DDE5F0;border-radius:14px;padding:10px 12px"><img src="{{ img.p1 }}" alt="" style="width:42px;height:42px;border-radius:12px;object-fit:cover"><div style="flex:1"><div style="font-weight:700">Jane Smith</div><div style="font-size:12px;color:#626B7A">Leadership coach · 4 courses</div></div><span style="font-size:13px;font-weight:700;color:#2F6FDB;cursor:pointer">Change ▾</span></div>
+              <div onClick="{{ go.instructors }}" style="font-size:13px;font-weight:700;color:#2F6FDB;margin-top:10px;cursor:pointer">Manage instructor profiles →</div>
+            </sc-if>
+          </div>
+          <div style="background:#fff;border:1px solid #E4EAF2;border-radius:20px;padding:22px">
+            <div style="font-weight:800;font-size:17px">Course page content</div>
+            <div style="font-size:13px;color:#626B7A;margin-top:2px">Each list appears as its own section on the public course page.</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:14px">
+              <sc-for list="{{ contentSeg }}" as="t" hint-placeholder-count="6"><button onClick="{{ t.pick }}" style="border:1.5px solid {{ t.border }};background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;padding:7px 12px;border-radius:999px;cursor:pointer;white-space:nowrap">{{ t.name }}</button></sc-for>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
+              <sc-for list="{{ contentItems }}" as="it" hint-placeholder-count="3">
+                <div style="display:flex;align-items:center;gap:10px;border:1px solid #E2E9F3;border-radius:11px;padding:10px 12px;font-size:14px"><span style="color:#BFCDE0;cursor:grab">⋮⋮</span><span style="flex:1">{{ it }}</span><span style="color:#838B99;cursor:pointer">✕</span></div>
+              </sc-for>
+              <div style="border:1.5px dashed #BFCDE0;border-radius:11px;padding:10px 12px;font-size:14px;font-weight:700;color:#2F6FDB;cursor:pointer">+ Add item</div>
+            </div>
+          </div>
+        </div>
+        <div style="flex:0 1 330px;min-width:280px;display:flex;flex-direction:column;gap:14px;position:sticky;top:78px">
+          <div style="background:#fff;border:1px solid #E4EAF2;border-radius:20px;padding:20px">
+            <div style="font-weight:800;font-size:16px">Publishing</div>
+            <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;margin-top:12px">Status<select style="font-size:14px;padding:10px 12px;border:1.5px solid #DDE5F0;border-radius:11px;background:#fff"><option>Published</option><option>Draft</option><option>Unpublished</option></select></label>
+            <div style="display:flex;align-items:center;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid #EEF2F8"><div style="flex:1"><div style="font-weight:700;font-size:14px">Featured course</div><div style="font-size:12px;color:#626B7A">Shown in "Featured courses" on the home page</div></div><span onClick="{{ toggleFeatured }}" style="width:46px;height:26px;border-radius:999px;background:{{ feat.track }};position:relative;cursor:pointer;flex:none"><span style="position:absolute;top:3px;left:{{ feat.knob }}px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s"></span></span></div>
+          </div>
+          <div style="background:#fff;border:1px solid #E4EAF2;border-radius:20px;padding:20px">
+            <div style="font-weight:800;font-size:16px">Course image</div>
+            <img src="{{ img.s18 }}" alt="" style="width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:14px;margin-top:12px;display:block;background:#DCEAFB">
+            <div style="display:flex;gap:8px;margin-top:10px"><button style="flex:1;border:1.5px solid #161B26;background:#fff;font-size:13px;font-weight:700;padding:9px;border-radius:10px;cursor:pointer">Replace</button><button style="border:1.5px solid #DDE5F0;background:#fff;font-size:13px;font-weight:700;padding:9px 12px;border-radius:10px;cursor:pointer;color:#C23B3B">Remove</button></div>
+            <div style="font-size:12px;color:#838B99;margin-top:8px">Used on cards, the course page and the price card. 1600×1000 recommended.</div>
+          </div>
+          <div style="background:#EAF2FC;border-radius:20px;padding:18px 20px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div><div style="font-size:22px;font-weight:800">4</div><div style="font-size:12px;color:#394152">Modules</div></div>
+            <div><div style="font-size:22px;font-weight:800">12</div><div style="font-size:12px;color:#394152">Lessons</div></div>
+            <div><div style="font-size:22px;font-weight:800">3h 16m</div><div style="font-size:12px;color:#394152">Total duration</div></div>
+            <div><div style="font-size:22px;font-weight:800">4</div><div style="font-size:12px;color:#394152">Quizzes</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ pg.builder }}" hint-placeholder-val="{{ false }}">
+    <div data-screen-label="Admin course builder">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+        <div><h1 style="margin:0;font-size:30px;letter-spacing:-0.03em;font-weight:800">Advanced Leadership</h1><div style="font-size:13px;color:#626B7A;margin-top:4px">4 modules · 12 lessons · 3h 16m</div></div>
+        <div style="display:flex;gap:8px"><button style="border:1.5px solid #DDE5F0;background:#fff;font-size:14px;font-weight:700;padding:10px 14px;border-radius:11px;cursor:pointer">Preview as learner ↗</button><button style="border:none;background:#2F6FDB;color:#fff;font-size:14px;font-weight:700;padding:11px 16px;border-radius:11px;cursor:pointer">Save changes</button></div>
+      </div>
+      <div style="display:flex;gap:4px;border-bottom:1.5px solid #E2E9F3;margin-top:18px">
+        <span onClick="{{ goEditCourse }}" style="padding:11px 14px;font-size:14px;font-weight:600;color:#838B99;cursor:pointer">Details</span>
+        <span style="padding:11px 14px;font-size:14px;font-weight:700;border-bottom:2.5px solid #2F6FDB;margin-bottom:-1.5px">Curriculum</span>
+      </div>
+      <div style="display:flex;gap:18px;margin-top:18px;flex-wrap:wrap;align-items:flex-start">
+        <div style="flex:1 1 520px;min-width:0;display:flex;flex-direction:column;gap:12px">
+          <sc-for list="{{ bModules }}" as="m" hint-placeholder-count="4">
+            <div style="background:#fff;border:1px solid #E4EAF2;border-radius:20px;overflow:hidden">
+              <div style="display:flex;align-items:center;gap:12px;padding:14px 16px;background:#F7F9FC;border-bottom:1px solid #EEF2F8">
+                <span style="color:#BFCDE0;cursor:grab">⋮⋮</span>
+                <span style="width:30px;height:30px;border-radius:9px;background:#fff;border:1px solid #DDE5F0;display:grid;place-items:center;font-weight:800;font-size:12px">{{ m.n }}</span>
+                <div style="flex:1;min-width:0"><div style="font-weight:800;font-size:15px">{{ m.t }}</div><div style="font-size:12px;color:#626B7A">{{ m.meta }}</div></div>
+                <span style="font-size:13px;font-weight:700;color:#626B7A;cursor:pointer">Rename</span><span style="color:#838B99;cursor:pointer">⋯</span>
+              </div>
+              <sc-for list="{{ m.lessons }}" as="l" hint-placeholder-count="3">
+                <div onClick="{{ l.pick }}" style="display:flex;align-items:center;gap:12px;padding:11px 16px;border-bottom:1px solid #F1F4F9;cursor:pointer;background:{{ l.bg }};border-left:3px solid {{ l.edge }}">
+                  <span style="color:#BFCDE0;cursor:grab">⋮⋮</span>
+                  <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px">{{ l.t }}</div>
+                    <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px">
+                      <sc-for list="{{ l.tags }}" as="tg" hint-placeholder-count="2"><span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:{{ tg.bg }};color:{{ tg.fg }}">{{ tg.t }}</span></sc-for>
+                    </div>
+                  </div>
+                  <span style="font-size:13px;color:#626B7A;white-space:nowrap">{{ l.d }}</span>
+                </div>
+              </sc-for>
+              <div style="padding:10px 16px;font-size:13px;font-weight:700;color:#2F6FDB;cursor:pointer">+ Add lesson</div>
+            </div>
+          </sc-for>
+          <div style="border:1.5px dashed #BFCDE0;border-radius:20px;padding:16px;text-align:center;font-size:14px;font-weight:700;color:#2F6FDB;cursor:pointer;background:#fff">+ Add module</div>
+        </div>
+        <div style="flex:0 1 400px;min-width:300px;background:#fff;border:1px solid #E4EAF2;border-radius:20px;padding:20px;position:sticky;top:78px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:12px;font-weight:700;letter-spacing:.1em;color:#2F6FDB">EDIT LESSON</div><span style="font-size:13px;font-weight:700;color:#C23B3B;cursor:pointer">Delete</span></div>
+          <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
+            <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700">Title<input placeholder="{{ bLesson.t }}" style="font-size:14px;padding:10px 12px;border:1.5px solid #DDE5F0;border-radius:10px;outline:none"></label>
+            <div style="display:grid;grid-template-columns:1fr 110px;gap:10px">
+              <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700">Description<input placeholder="Brief lesson overview" style="font-size:14px;padding:10px 12px;border:1.5px solid #DDE5F0;border-radius:10px;outline:none"></label>
+              <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700">Duration<div style="display:flex;border:1.5px solid #DDE5F0;border-radius:10px;overflow:hidden"><input placeholder="{{ bLesson.min }}" style="width:100%;font-size:14px;padding:10px;border:none;outline:none"><span style="background:#F3F7FC;padding:10px 8px;font-size:12px;color:#626B7A">min</span></div></label>
+            </div>
+            <div><div style="font-size:13px;font-weight:700">Video</div><div style="display:flex;gap:4px;background:#F3F7FC;border-radius:10px;padding:3px;margin-top:6px;width:max-content"><span style="background:#fff;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700">Video URL</span><span style="padding:6px 12px;font-size:12px;font-weight:700;color:#626B7A">Embed code</span></div><input placeholder="https://vimeo.com/…" style="margin-top:8px;width:100%;font-size:14px;padding:10px 12px;border:1.5px solid #DDE5F0;border-radius:10px;outline:none"></div>
+            <div><div style="font-size:13px;font-weight:700">Resources</div>
+              <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
+                <div style="display:flex;align-items:center;gap:10px;border:1px solid #E2E9F3;border-radius:10px;padding:8px 10px;font-size:13px"><span style="background:#FFF1D6;color:#8A5A00;border-radius:6px;padding:2px 6px;font-size:10px;font-weight:800">PDF</span><span style="flex:1">Delegation planner worksheet</span><span style="color:#838B99">✕</span></div>
+                <div style="border:1.5px dashed #BFCDE0;border-radius:10px;padding:12px;text-align:center;font-size:13px;color:#626B7A">Drop files or <b style="color:#2F6FDB">browse</b> · max 50MB</div>
+              </div>
+            </div>
+            <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700">Interactive content URL<input placeholder="Optional · H5P or embed URL" style="font-size:14px;padding:10px 12px;border:1.5px solid #DDE5F0;border-radius:10px;outline:none"></label>
+            <div style="display:flex;align-items:center;gap:12px;background:#DDF1E6;border-radius:12px;padding:12px 14px"><div style="flex:1"><div style="font-weight:700;font-size:14px">{{ bLesson.quizLabel }}</div><div style="font-size:12px;color:#2F4A3B">{{ bLesson.quizSub }}</div></div><button onClick="{{ go.quiz }}" style="border:none;background:#161B26;color:#fff;font-size:13px;font-weight:700;padding:9px 12px;border-radius:9px;cursor:pointer">{{ bLesson.quizBtn }}</button></div>
+          </div>
+          <button style="margin-top:16px;width:100%;border:none;background:#2F6FDB;color:#fff;font-size:14px;font-weight:700;padding:12px;border-radius:11px;cursor:pointer">Save lesson</button>
+        </div>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ pg.quiz }}" hint-placeholder-val="{{ false }}">
+    <div data-screen-label="Admin quiz builder">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+        <div><div onClick="{{ go.builder }}" style="font-size:13px;font-weight:700;color:#626B7A;cursor:pointer">‹ Back to curriculum</div><h1 style="margin:6px 0 0;font-size:30px;letter-spacing:-0.03em;font-weight:800">Delegation check-in</h1><div style="font-size:13px;color:#626B7A;margin-top:4px">Quiz for Lesson 8 · Delegating with confidence</div></div>
+        <button style="border:none;background:#2F6FDB;color:#fff;font-size:14px;font-weight:700;padding:11px 16px;border-radius:11px;cursor:pointer">Save quiz</button>
+      </div>
+      <div style="margin-top:18px;background:#fff;border:1px solid #E4EAF2;border-radius:20px;padding:18px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px">
+        <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700">Quiz title<input placeholder="Delegation check-in" style="font-size:14px;padding:10px 12px;border:1.5px solid #DDE5F0;border-radius:10px;outline:none"></label>
+        <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700">Pass mark<div style="display:flex;border:1.5px solid #DDE5F0;border-radius:10px;overflow:hidden"><input placeholder="70" style="width:100%;font-size:14px;padding:10px 12px;border:none;outline:none"><span style="background:#F3F7FC;padding:10px;font-size:13px;color:#626B7A">%</span></div></label>
+        <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700">Time limit<div style="display:flex;border:1.5px solid #DDE5F0;border-radius:10px;overflow:hidden"><input placeholder="10" style="width:100%;font-size:14px;padding:10px 12px;border:none;outline:none"><span style="background:#F3F7FC;padding:10px;font-size:13px;color:#626B7A">min</span></div></label>
+      </div>
+      <div style="display:flex;gap:18px;margin-top:14px;flex-wrap:wrap;align-items:flex-start">
+        <div style="flex:0 1 340px;min-width:260px;background:#fff;border:1px solid #E4EAF2;border-radius:20px;overflow:hidden">
+          <div style="padding:14px 16px;font-weight:800;font-size:15px;border-bottom:1px solid #EEF2F8">Questions (5)</div>
+          <sc-for list="{{ qList }}" as="q" hint-placeholder-count="5">
+            <div onClick="{{ q.pick }}" style="display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid #F1F4F9;cursor:pointer;background:{{ q.bg }};border-left:3px solid {{ q.edge }}">
+              <span style="flex:none;width:26px;height:26px;border-radius:8px;background:#fff;border:1px solid #DDE5F0;display:grid;place-items:center;font-size:12px;font-weight:800">{{ q.n }}</span>
+              <div style="min-width:0"><div style="font-size:14px;font-weight:600;line-height:1.35">{{ q.text }}</div><div style="font-size:11px;font-weight:700;color:#626B7A;margin-top:4px">{{ q.type }}</div></div>
+            </div>
+          </sc-for>
+          <div style="padding:12px 16px;font-size:13px;font-weight:700;color:#2F6FDB;cursor:pointer">+ Add question</div>
+        </div>
+        <div style="flex:1 1 480px;min-width:0;background:#fff;border:1px solid #E4EAF2;border-radius:20px;padding:22px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div style="font-weight:800;font-size:17px">Question {{ qEdit.n }}</div>
+            <div style="display:flex;gap:4px;background:#F3F7FC;border-radius:10px;padding:3px"><span style="background:{{ qEdit.mcqBg }};border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700">Multiple choice</span><span style="background:{{ qEdit.shortBg }};border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700">Short answer</span></div></div>
+          <textarea placeholder="{{ qEdit.text }}" style="margin-top:14px;width:100%;font-size:15px;padding:12px 14px;border:1.5px solid #DDE5F0;border-radius:12px;outline:none;min-height:76px;resize:vertical"></textarea>
+          <sc-if value="{{ qEdit.isMcq }}" hint-placeholder-val="{{ true }}">
+            <div style="font-size:13px;font-weight:700;margin-top:16px">Answer options <span style="font-weight:500;color:#838B99">— click the circle to mark the correct answer</span></div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+              <sc-for list="{{ qEdit.options }}" as="o" hint-placeholder-count="4">
+                <div style="display:flex;align-items:center;gap:10px;border:1.5px solid {{ o.border }};background:{{ o.bg }};border-radius:12px;padding:10px 12px">
+                  <span onClick="{{ o.pick }}" style="flex:none;width:22px;height:22px;border-radius:50%;border:2px solid {{ o.ring }};background:{{ o.dot }};cursor:pointer;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:800">{{ o.check }}</span>
+                  <span style="flex:1;font-size:14px">{{ o.text }}</span><span style="color:#838B99;cursor:pointer">✕</span>
+                </div>
+              </sc-for>
+              <div style="border:1.5px dashed #BFCDE0;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:700;color:#2F6FDB;cursor:pointer">+ Add option</div>
+            </div>
+          </sc-if>
+          <sc-if value="{{ qEdit.isShort }}" hint-placeholder-val="{{ false }}">
+            <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;margin-top:16px">Expected answer<input placeholder="{{ qEdit.expected }}" style="font-size:14px;padding:10px 12px;border:1.5px solid #DDE5F0;border-radius:10px;outline:none"><span style="font-size:12px;color:#838B99;font-weight:500">Learner answers are compared against this when marking.</span></label>
+          </sc-if>
+          <div style="display:flex;justify-content:space-between;margin-top:20px;padding-top:16px;border-top:1px solid #EEF2F8"><span style="font-size:13px;font-weight:700;color:#C23B3B;cursor:pointer">Delete question</span><span style="font-size:13px;font-weight:700;color:#626B7A">Duplicate</span></div>
+        </div>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ pg.categories }}" hint-placeholder-val="{{ false }}">
+    <div data-screen-label="Admin categories">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap"><div><h1 style="margin:0;font-size:30px;letter-spacing:-0.03em;font-weight:800">Categories</h1><div style="font-size:14px;color:#626B7A;margin-top:4px">Drive the "Explore courses" menu and catalogue filters</div></div><button style="border:none;background:#2F6FDB;color:#fff;font-size:14px;font-weight:700;padding:11px 16px;border-radius:11px;cursor:pointer">+ New category</button></div>
+      <div style="display:flex;gap:18px;margin-top:18px;flex-wrap:wrap;align-items:flex-start">
+        <div style="flex:0 1 360px;min-width:280px;background:#fff;border:1px solid #E4EAF2;border-radius:20px;overflow:hidden">
+          <sc-for list="{{ cats }}" as="c" hint-placeholder-count="6">
+            <div onClick="{{ c.pick }}" style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #F1F4F9;cursor:pointer;background:{{ c.rowBg }};border-left:3px solid {{ c.edge }}">
+              <span style="color:#BFCDE0">⋮⋮</span><span style="width:30px;height:30px;border-radius:9px;background:{{ c.bg }}"></span>
+              <div style="flex:1"><div style="font-weight:700;font-size:14px">{{ c.name }}</div><div style="font-size:12px;color:#626B7A">{{ c.count }} courses · {{ c.subCount }} sub-categories</div></div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="flex:1 1 460px;min-width:0;background:#fff;border:1px solid #E4EAF2;border-radius:20px;padding:22px">
+          <div style="font-weight:800;font-size:17px">Edit category</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:14px">
+            <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700">Name<input placeholder="{{ cat.name }}" style="font-size:14px;padding:10px 12px;border:1.5px solid #DDE5F0;border-radius:10px;outline:none"></label>
+            <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700">Slug<input placeholder="{{ cat.slug }}" style="font-size:14px;padding:10px 12px;border:1.5px solid #DDE5F0;border-radius:10px;outline:none"></label>
+          </div>
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;margin-top:14px">Description <span style="font-weight:500;color:#838B99;font-size:12px">Shown in the Explore courses menu and category page</span><textarea placeholder="{{ cat.desc }}" style="font-size:14px;padding:10px 12px;border:1.5px solid #DDE5F0;border-radius:10px;outline:none;min-height:70px;resize:vertical"></textarea></label>
+          <div style="font-size:13px;font-weight:700;margin-top:14px">Card colour</div>
+          <div style="display:flex;gap:8px;margin-top:8px"><span style="width:34px;height:34px;border-radius:10px;background:#DCEAFB;box-shadow:0 0 0 2px #fff,0 0 0 4px #2F6FDB"></span><span style="width:34px;height:34px;border-radius:10px;background:#FFF1D6"></span><span style="width:34px;height:34px;border-radius:10px;background:#E9E4FB"></span><span style="width:34px;height:34px;border-radius:10px;background:#DDF1E6"></span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:20px"><div style="font-weight:800;font-size:15px">Sub-categories</div><span style="font-size:13px;font-weight:700;color:#2F6FDB;cursor:pointer">+ Add sub-category</span></div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+            <sc-for list="{{ cat.subs }}" as="s" hint-placeholder-count="3">
+              <div style="display:flex;align-items:center;gap:10px;border:1px solid #E2E9F3;border-radius:11px;padding:10px 12px;font-size:14px"><span style="color:#BFCDE0">⋮⋮</span><span style="flex:1;font-weight:600">{{ s.name }}</span><span style="font-size:12px;color:#626B7A">{{ s.count }} courses</span><span style="color:#838B99;cursor:pointer">✕</span></div>
+            </sc-for>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px;padding-top:16px;border-top:1px solid #EEF2F8"><button style="border:1.5px solid #DDE5F0;background:#fff;font-size:14px;font-weight:700;padding:10px 14px;border-radius:10px;cursor:pointer;color:#C23B3B">Delete</button><button style="border:none;background:#2F6FDB;color:#fff;font-size:14px;font-weight:700;padding:11px 16px;border-radius:10px;cursor:pointer">Save category</button></div>
+        </div>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ pg.instructors }}" hint-placeholder-val="{{ false }}">
+    <div data-screen-label="Admin instructors">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap"><div><h1 style="margin:0;font-size:30px;letter-spacing:-0.03em;font-weight:800">Instructors</h1><div style="font-size:14px;color:#626B7A;margin-top:4px">Optional per course — courses without one hide the instructor section</div></div><button style="border:none;background:#2F6FDB;color:#fff;font-size:14px;font-weight:700;padding:11px 16px;border-radius:11px;cursor:pointer">+ Add instructor</button></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:18px">
+        <sc-for list="{{ instructors }}" as="p" hint-placeholder-count="4">
+          <div style="background:#fff;border:1px solid #E4EAF2;border-radius:22px;padding:10px">
+            <div style="background:{{ p.bg }};border-radius:16px;height:150px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden"><img src="{{ p.img }}" alt="" style="width:120px;height:140px;object-fit:cover;border-radius:999px 999px 0 0"></div>
+            <div style="padding:14px 8px 6px"><div style="font-weight:800;font-size:16px">{{ p.name }}</div><div style="font-size:13px;color:#2F6FDB;font-weight:600;margin-top:2px">{{ p.title }}</div><div style="font-size:12px;color:#626B7A;margin-top:8px">{{ p.courses }} courses · ★ {{ p.rating }}</div>
+              <div style="display:flex;gap:6px;margin-top:12px"><button style="flex:1;border:1.5px solid #161B26;background:#fff;font-size:13px;font-weight:700;padding:8px;border-radius:9px;cursor:pointer">Edit profile</button><button style="border:1.5px solid #DDE5F0;background:#fff;font-size:13px;font-weight:700;padding:8px 10px;border-radius:9px;cursor:pointer">⋯</button></div></div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ pg.reviews }}" hint-placeholder-val="{{ false }}">
+    <div data-screen-label="Admin reviews">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap"><div><h1 style="margin:0;font-size:30px;letter-spacing:-0.03em;font-weight:800">Reviews</h1><div style="font-size:14px;color:#626B7A;margin-top:4px">Average rating 4.8 · 1,126 reviews</div></div>
+        <div style="display:flex;gap:4px;background:#fff;border:1px solid #DDE5F0;border-radius:11px;padding:3px"><sc-for list="{{ reviewSeg }}" as="t" hint-placeholder-count="4"><button onClick="{{ t.pick }}" style="border:none;background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;padding:7px 12px;border-radius:8px;cursor:pointer;white-space:nowrap">{{ t.name }}</button></sc-for></div></div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:18px">
+        <sc-for list="{{ reviews }}" as="r" hint-placeholder-count="4">
+          <div style="background:#fff;border:1px solid #E4EAF2;border-radius:18px;padding:16px 18px;display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">
+            <span style="width:40px;height:40px;border-radius:50%;background:{{ r.av }};display:grid;place-items:center;font-weight:800;font-size:14px;flex:none">{{ r.ini }}</span>
+            <div style="flex:1 1 340px;min-width:0"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:14px">{{ r.name }}</b><span style="color:#E8962E;letter-spacing:1px;font-size:13px">{{ r.stars }}</span><span style="font-size:12px;color:#838B99">{{ r.course }} · {{ r.date }}</span></div><p style="margin:6px 0 0;font-size:14px;line-height:1.55;color:#394152">{{ r.text }}</p></div>
+            <div style="display:flex;gap:6px;align-items:center"><span style="font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:{{ r.sbg }};color:{{ r.sfg }}">{{ r.status }}</span><button style="border:1.5px solid #DDE5F0;background:#fff;font-size:12px;font-weight:700;padding:7px 10px;border-radius:9px;cursor:pointer">{{ r.action }}</button></div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ pg.enrollments }}" hint-placeholder-val="{{ false }}">
+    <div data-screen-label="Admin enrollments">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap"><div><h1 style="margin:0;font-size:30px;letter-spacing:-0.03em;font-weight:800">Enrollments</h1><div style="font-size:14px;color:#626B7A;margin-top:4px">3,812 total · 68% average completion</div></div><button style="border:1.5px solid #161B26;background:#fff;font-size:14px;font-weight:700;padding:10px 14px;border-radius:11px;cursor:pointer">Export CSV</button></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
+        <div style="flex:1 1 260px;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #DDE5F0;border-radius:11px;padding:9px 12px"><span style="color:#838B99">⌕</span><input placeholder="Search by learner or course…" style="border:none;outline:none;font-size:14px;flex:1;min-width:0;background:transparent"></div>
+        <select style="font-size:14px;padding:9px 12px;border-radius:11px;border:1px solid #DDE5F0;background:#fff"><option>All courses</option></select>
+        <select style="font-size:14px;padding:9px 12px;border-radius:11px;border:1px solid #DDE5F0;background:#fff"><option>All payment statuses</option><option>Free</option><option>Pending</option><option>Paid</option><option>Failed</option><option>Refunded</option></select>
+      </div>
+      <div style="margin-top:14px;background:#fff;border:1px solid #E4EAF2;border-radius:20px;overflow:hidden;overflow-x:auto">
+        <div style="display:grid;grid-template-columns:minmax(200px,1.1fr) minmax(180px,1fr) 100px 150px 100px 100px;gap:12px;padding:10px 18px;background:#F7F9FC;font-size:11px;font-weight:700;letter-spacing:.08em;color:#838B99;min-width:920px"><span>LEARNER</span><span>COURSE</span><span>PAYMENT</span><span>PROGRESS</span><span>ENROLLED</span><span>COMPLETED</span></div>
+        <sc-for list="{{ enrollRows }}" as="e" hint-placeholder-count="8">
+          <div style="display:grid;grid-template-columns:minmax(200px,1.1fr) minmax(180px,1fr) 100px 150px 100px 100px;gap:12px;padding:10px 18px;border-top:1px solid #EEF2F8;align-items:center;font-size:14px;min-width:920px">
+            <div style="display:flex;gap:10px;align-items:center;min-width:0"><span style="width:32px;height:32px;border-radius:50%;background:{{ e.av }};display:grid;place-items:center;font-weight:800;font-size:12px;flex:none">{{ e.ini }}</span><div style="min-width:0"><div style="font-weight:700">{{ e.name }}</div><div style="font-size:12px;color:#626B7A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ e.email }}</div></div></div>
+            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ e.course }}</span>
+            <span><span style="font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:{{ e.pbg }};color:{{ e.pfg }}">{{ e.pay }}</span></span>
+            <div style="display:flex;align-items:center;gap:8px"><span style="flex:1;height:6px;border-radius:9px;background:#E3ECF8;overflow:hidden"><span style="display:block;width:{{ e.progress }}%;height:100%;background:{{ e.bar }}"></span></span><span style="font-size:12px;color:#626B7A;width:32px">{{ e.progress }}%</span></div>
+            <span style="color:#626B7A">{{ e.date }}</span><span style="color:#626B7A">{{ e.done }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ pg.users }}" hint-placeholder-val="{{ false }}">
+    <div data-screen-label="Admin users">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap"><div><h1 style="margin:0;font-size:30px;letter-spacing:-0.03em;font-weight:800">Users</h1><div style="font-size:14px;color:#626B7A;margin-top:4px">2,418 learners · 4 staff</div></div><button style="border:none;background:#2F6FDB;color:#fff;font-size:14px;font-weight:700;padding:11px 16px;border-radius:11px;cursor:pointer">+ Add staff user</button></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center">
+        <div style="display:flex;gap:4px;background:#fff;border:1px solid #DDE5F0;border-radius:11px;padding:3px"><sc-for list="{{ roleSeg }}" as="t" hint-placeholder-count="4"><button onClick="{{ t.pick }}" style="border:none;background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;padding:7px 12px;border-radius:8px;cursor:pointer;white-space:nowrap">{{ t.name }}</button></sc-for></div>
+        <div style="flex:1 1 240px;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #DDE5F0;border-radius:11px;padding:9px 12px"><span style="color:#838B99">⌕</span><input placeholder="Search by name or email…" style="border:none;outline:none;font-size:14px;flex:1;min-width:0;background:transparent"></div>
+        <select style="font-size:14px;padding:9px 12px;border-radius:11px;border:1px solid #DDE5F0;background:#fff"><option>All statuses</option><option>Active</option><option>Inactive</option></select>
+      </div>
+      <div style="margin-top:14px;background:#fff;border:1px solid #E4EAF2;border-radius:20px;overflow:hidden;overflow-x:auto">
+        <div style="display:grid;grid-template-columns:minmax(240px,1.2fr) 100px 100px 100px 90px 100px 60px;gap:12px;padding:10px 18px;background:#F7F9FC;font-size:11px;font-weight:700;letter-spacing:.08em;color:#838B99;min-width:900px"><span>USER</span><span>ROLE</span><span>SIGN-IN</span><span>STATUS</span><span>COURSES</span><span>JOINED</span><span></span></div>
+        <sc-for list="{{ userRows }}" as="u" hint-placeholder-count="8">
+          <div style="display:grid;grid-template-columns:minmax(240px,1.2fr) 100px 100px 100px 90px 100px 60px;gap:12px;padding:10px 18px;border-top:1px solid #EEF2F8;align-items:center;font-size:14px;min-width:900px">
+            <div style="display:flex;gap:10px;align-items:center;min-width:0"><span style="width:32px;height:32px;border-radius:50%;background:{{ u.av }};display:grid;place-items:center;font-weight:800;font-size:12px;flex:none">{{ u.ini }}</span><div style="min-width:0"><div style="font-weight:700">{{ u.name }}</div><div style="font-size:12px;color:#626B7A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ u.email }}</div></div></div>
+            <span><span style="font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:{{ u.rbg }};color:{{ u.rfg }}">{{ u.role }}</span></span>
+            <span style="color:#394152">{{ u.provider }}</span>
+            <span style="display:flex;align-items:center;gap:6px;color:#394152"><span style="width:8px;height:8px;border-radius:50%;background:{{ u.dot }}"></span>{{ u.status }}</span>
+            <span>{{ u.courses }}</span><span style="color:#626B7A">{{ u.joined }}</span><span style="color:#838B99;cursor:pointer;text-align:right">⋯</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ pg.certificates }}" hint-placeholder-val="{{ false }}">
+    <div data-screen-label="Admin certificates">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap"><div><h1 style="margin:0;font-size:30px;letter-spacing:-0.03em;font-weight:800">Certificates</h1><div style="font-size:14px;color:#626B7A;margin-top:4px">1,204 issued · 86 this month · issued automatically on course completion</div></div><div style="display:flex;gap:8px"><button style="border:1.5px solid #161B26;background:#fff;font-size:14px;font-weight:700;padding:10px 14px;border-radius:11px;cursor:pointer">Certificate template</button><button style="border:none;background:#2F6FDB;color:#fff;font-size:14px;font-weight:700;padding:11px 16px;border-radius:11px;cursor:pointer">Issue manually</button></div></div>
+      <div style="display:flex;gap:18px;margin-top:18px;flex-wrap:wrap;align-items:flex-start">
+        <div style="flex:1 1 560px;min-width:0;background:#fff;border:1px solid #E4EAF2;border-radius:20px;overflow:hidden;overflow-x:auto">
+          <div style="padding:12px 16px;border-bottom:1px solid #EEF2F8"><div style="display:flex;align-items:center;gap:8px;background:#F7F9FC;border:1px solid #E2E9F3;border-radius:10px;padding:8px 12px"><span style="color:#838B99">⌕</span><input placeholder="Search by certificate number, learner or course…" style="border:none;outline:none;font-size:14px;flex:1;min-width:0;background:transparent"></div></div>
+          <div style="display:grid;grid-template-columns:150px minmax(150px,1fr) minmax(160px,1fr) 100px;gap:12px;padding:10px 18px;background:#F7F9FC;font-size:11px;font-weight:700;letter-spacing:.08em;color:#838B99;min-width:640px"><span>NUMBER</span><span>LEARNER</span><span>COURSE</span><span>ISSUED</span></div>
+          <sc-for list="{{ certRows }}" as="c" hint-placeholder-count="7">
+            <div onClick="{{ c.pick }}" style="display:grid;grid-template-columns:150px minmax(150px,1fr) minmax(160px,1fr) 100px;gap:12px;padding:11px 18px;border-top:1px solid #EEF2F8;align-items:center;font-size:14px;cursor:pointer;background:{{ c.bg }};min-width:640px">
+              <span style="font-family:ui-monospace,monospace;font-size:12px;color:#394152">{{ c.number }}</span><span style="font-weight:700">{{ c.name }}</span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.course }}</span><span style="color:#626B7A">{{ c.date }}</span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="flex:0 1 360px;min-width:300px;background:#fff;border:1px solid #E4EAF2;border-radius:20px;padding:16px;position:sticky;top:78px">
+          <div style="background:#DDF1E6;border-radius:16px;padding:16px">
+            <div style="background:#fff;border-radius:10px;padding:18px;box-shadow:inset 0 0 0 5px #fff,inset 0 0 0 6px #DCEAFB">
+              <div style="display:flex;justify-content:space-between"><img src="assets/brand/altitude-horizontal.png" alt="Altitude Learning Lab" style="height:22px;width:auto;display:block;margin-left:-4px"><span style="font-size:9px;font-weight:700;color:#838B99">{{ certSel.number }}</span></div>
+              <div style="font-size:9px;font-weight:700;letter-spacing:.16em;color:#2F6FDB;margin-top:14px">CERTIFICATE OF COMPLETION</div>
+              <div style="font-size:20px;font-weight:800;margin-top:4px">{{ certSel.name }}</div>
+              <div style="font-size:11px;color:#626B7A;margin-top:4px">has successfully completed</div>
+              <div style="font-size:14px;font-weight:700">{{ certSel.course }}</div>
+              <div style="font-size:10px;color:#626B7A;margin-top:12px">Issued {{ certSel.date }}</div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
+            <button style="border:none;background:#2F6FDB;color:#fff;font-size:14px;font-weight:700;padding:11px;border-radius:10px;cursor:pointer">↓ Download PDF</button>
+            <button style="border:1.5px solid #161B26;background:#fff;font-size:14px;font-weight:700;padding:10px;border-radius:10px;cursor:pointer">Resend to learner</button>
+            <button style="border:1.5px solid #F2C9C9;background:#fff;color:#C23B3B;font-size:14px;font-weight:700;padding:10px;border-radius:10px;cursor:pointer">Revoke certificate</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ pg.finance }}" hint-placeholder-val="{{ false }}">
+    <div data-screen-label="Finance overview">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap"><div><h1 style="margin:0;font-size:30px;letter-spacing:-0.03em;font-weight:800">Finance overview</h1><div style="font-size:14px;color:#626B7A;margin-top:4px">Read-only for Finance users · payments via Stripe</div></div><div style="display:flex;gap:8px"><button style="border:1.5px solid #DDE5F0;background:#fff;font-size:14px;font-weight:700;padding:10px 14px;border-radius:11px;cursor:pointer">2026 ▾</button><button style="border:1.5px solid #161B26;background:#fff;font-size:14px;font-weight:700;padding:10px 14px;border-radius:11px;cursor:pointer">Export report</button></div></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:20px">
+        <sc-for list="{{ finKpis }}" as="k" hint-placeholder-count="4">
+          <div style="background:{{ k.bg }};border-radius:22px;padding:18px 20px"><div style="display:flex;justify-content:space-between"><span style="font-size:13px;font-weight:700;color:#394152">{{ k.l }}</span><span style="background:#fff;border-radius:999px;padding:3px 8px;font-size:12px;font-weight:700;color:{{ k.dfg }}">{{ k.d }}</span></div><div style="font-size:30px;font-weight:800;letter-spacing:-0.02em;margin-top:14px">{{ k.v }}</div></div>
+        </sc-for>
+      </div>
+      <div style="display:flex;gap:14px;margin-top:14px;flex-wrap:wrap">
+        <div style="flex:2 1 520px;background:#fff;border:1px solid #E4EAF2;border-radius:22px;padding:20px 22px">
+          <div style="font-weight:800;font-size:17px">Monthly revenue</div><div style="font-size:13px;color:#626B7A">Net of refunds</div>
+          <div style="height:220px;display:flex;align-items:flex-end;gap:12px;margin-top:18px;border-bottom:1px solid #EEF2F8">
+            <sc-for list="{{ months }}" as="m" hint-placeholder-count="9">
+              <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:6px"><span style="font-size:11px;font-weight:700;color:#394152">{{ m.label }}</span><div style="width:100%;height:{{ m.h }}%;background:{{ m.bg }};border-radius:8px 8px 3px 3px"></div></div>
+            </sc-for>
+          </div>
+          <div style="display:flex;gap:12px;margin-top:8px"><sc-for list="{{ months }}" as="m" hint-placeholder-count="9"><span style="flex:1;text-align:center;font-size:11px;color:#838B99">{{ m.m }}</span></sc-for></div>
+        </div>
+        <div style="flex:1 1 300px;background:#fff;border:1px solid #E4EAF2;border-radius:22px;padding:20px 22px">
+          <div style="font-weight:800;font-size:17px">Revenue by course</div><div style="font-size:13px;color:#626B7A">This year</div>
+          <div style="display:flex;flex-direction:column;gap:14px;margin-top:16px">
+            <sc-for list="{{ byCourse }}" as="c" hint-placeholder-count="5">
+              <div><div style="display:flex;justify-content:space-between;font-size:13px"><span style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.title }}</span><b>{{ c.v }}</b></div><div style="height:7px;border-radius:9px;background:#EEF3FA;margin-top:6px;overflow:hidden"><div style="width:{{ c.w }}%;height:100%;background:#2F6FDB;border-radius:9px"></div></div></div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ pg.transactions }}" hint-placeholder-val="{{ false }}">
+    <div data-screen-label="Finance transactions">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap"><div><h1 style="margin:0;font-size:30px;letter-spacing:-0.03em;font-weight:800">Transactions</h1><div style="font-size:14px;color:#626B7A;margin-top:4px">1,982 transactions this year</div></div><button style="border:1.5px solid #161B26;background:#fff;font-size:14px;font-weight:700;padding:10px 14px;border-radius:11px;cursor:pointer">Export CSV</button></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center">
+        <div style="display:flex;gap:4px;background:#fff;border:1px solid #DDE5F0;border-radius:11px;padding:3px"><sc-for list="{{ txSeg }}" as="t" hint-placeholder-count="5"><button onClick="{{ t.pick }}" style="border:none;background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;padding:7px 12px;border-radius:8px;cursor:pointer;white-space:nowrap">{{ t.name }}</button></sc-for></div>
+        <div style="flex:1 1 240px;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #DDE5F0;border-radius:11px;padding:9px 12px"><span style="color:#838B99">⌕</span><input placeholder="Search by learner, course or Stripe ID…" style="border:none;outline:none;font-size:14px;flex:1;min-width:0;background:transparent"></div>
+        <button style="border:1px solid #DDE5F0;background:#fff;font-size:14px;padding:9px 12px;border-radius:11px;cursor:pointer">1 Sep – 24 Sep ▾</button>
+      </div>
+      <div style="margin-top:14px;background:#fff;border:1px solid #E4EAF2;border-radius:20px;overflow:hidden;overflow-x:auto">
+        <div style="display:grid;grid-template-columns:110px 190px minmax(150px,1fr) minmax(170px,1fr) 100px 110px;gap:12px;padding:10px 18px;background:#F7F9FC;font-size:11px;font-weight:700;letter-spacing:.08em;color:#838B99;min-width:940px"><span>DATE</span><span>STRIPE ID</span><span>LEARNER</span><span>COURSE</span><span>AMOUNT</span><span>STATUS</span></div>
+        <sc-for list="{{ txRows }}" as="t" hint-placeholder-count="8">
+          <div style="display:grid;grid-template-columns:110px 190px minmax(150px,1fr) minmax(170px,1fr) 100px 110px;gap:12px;padding:11px 18px;border-top:1px solid #EEF2F8;align-items:center;font-size:14px;min-width:940px">
+            <span style="color:#626B7A">{{ t.date }}</span><span style="font-family:ui-monospace,monospace;font-size:12px;color:#394152">{{ t.id }}</span><span style="font-weight:700">{{ t.name }}</span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.course }}</span><span style="font-weight:700">{{ t.amount }}</span><span><span style="font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:{{ t.sbg }};color:{{ t.sfg }}">{{ t.status }}</span></span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    </sc-if>
+
+  </main>
+</div>
+
+<div style="position:fixed;left:calc(50% + 124px);bottom:18px;transform:translateX(-50%);z-index:100;display:flex;gap:4px;background:#161B26;border-radius:999px;padding:5px;box-shadow:0 12px 30px -10px rgba(0,0,0,.4);max-width:calc(100vw - 280px);overflow-x:auto">
+  <sc-for list="{{ switcher }}" as="p" hint-placeholder-count="8">
+    <button onClick="{{ p.go }}" style="border:none;font-size:12px;font-weight:700;padding:7px 11px;border-radius:999px;cursor:pointer;white-space:nowrap;background:{{ p.bg }};color:{{ p.fg }}">{{ p.name }}</button>
+  </sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dashboard&quot;,&quot;courses&quot;,&quot;courseForm&quot;,&quot;builder&quot;,&quot;quiz&quot;,&quot;categories&quot;,&quot;instructors&quot;,&quot;reviews&quot;,&quot;enrollments&quot;,&quot;users&quot;,&quot;certificates&quot;,&quot;finance&quot;,&quot;transactions&quot;],&quot;default&quot;:&quot;dashboard&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;role&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;admin&quot;,&quot;finance&quot;],&quot;default&quot;:&quot;admin&quot;,&quot;tsType&quot;:&quot;'admin'|'finance'&quot;}}">
+const U = (id, w = 400) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=75`;
+const IMG = {
+  p1: U('1573496359142-b8d87734a5a2'), p2: U('1560250097-0b93528c311a'), p4: U('1507003211169-0a1dd7228f2d'), p7: U('1544005313-94ddf0286df2'),
+  s5: U('1517245386807-bb43f82c33c4'), s8: U('1498050108023-c5249f4df085'), s9: U('1460925895917-afdab827c52f'), s11: U('1556761175-5973dc0f32e7'),
+  s12: U('1521737604893-d14cc237f11d'), s15: U('1561070791-2526d30994b5'), s16: U('1557804506-669a67965ba0'), s17: U('1519389950473-47ba0277781c'), s18: U('1542744173-8e7e53415bb0', 900)
+};
+const AV = ['#DCEAFB', '#FFF1D6', '#E9E4FB', '#DDF1E6', '#FDE2E2'];
+const PEOPLE = [['Sarah Mitchell', 'sarah.mitchell@email.com'], ['James Okafor', 'james.o@email.com'], ['Mei Lin', 'mei.lin@email.com'], ['Daniel Kovac', 'd.kovac@email.com'], ['Priya Nair', 'priya.nair@email.com'], ['Tom Hughes', 'tom.h@email.com'], ['Aisha Khan', 'aisha.k@email.com'], ['Lucas Ferreira', 'lucas.f@email.com']];
+const ini = n => n.split(' ').map(x => x[0]).join('');
+const COURSES = [
+  ['Advanced Leadership', 'Leadership', 'Management', IMG.s18, 149, 199, 'Published', true, 412, '4.9', 12],
+  ['Project Management Essentials', 'Business', 'Project Management', IMG.s5, 99, 139, 'Published', true, 388, '4.8', 10],
+  ['Data Analysis with Excel', 'Data & Tech', 'Data Analysis', IMG.s9, 89, 120, 'Published', false, 351, '4.7', 14],
+  ['Digital Marketing Fundamentals', 'Marketing', 'Digital Marketing', IMG.s16, 79, null, 'Published', false, 290, '4.8', 11],
+  ['UX Design Foundations', 'Design', 'UX Design', IMG.s15, 129, 179, 'Published', true, 244, '4.9', 16],
+  ['Python for Beginners', 'Data & Tech', 'Programming', IMG.s8, 0, null, 'Published', false, 612, '4.8', 20],
+  ['People & HR Management', 'Business', 'Human Resources', IMG.s12, 109, 149, 'Draft', false, 0, '—', 9],
+  ['Strategic Thinking for Managers', 'Leadership', 'Strategy', IMG.s17, 159, 209, 'Unpublished', false, 58, '4.8', 10]
+];
+const CATS = [
+  { name: 'Leadership', slug: 'leadership', bg: '#DCEAFB', count: 12, desc: 'Build the confidence to lead people, manage change and make better decisions.', subs: [['Management', 6], ['Communication', 4], ['Strategy', 2]] },
+  { name: 'Business', slug: 'business', bg: '#FFF1D6', count: 10, desc: 'Practical skills for running projects, teams and operations.', subs: [['Project Management', 4], ['Human Resources', 3], ['Operations', 3]] },
+  { name: 'Data & Tech', slug: 'data-tech', bg: '#E9E4FB', count: 9, desc: 'From spreadsheets to code — turn data into decisions.', subs: [['Data Analysis', 4], ['Programming', 3], ['Cyber Security', 2]] },
+  { name: 'Marketing', slug: 'marketing', bg: '#DDF1E6', count: 7, desc: 'Grow audiences and revenue with modern digital channels.', subs: [['Digital Marketing', 4], ['Social Media', 2], ['Content', 1]] },
+  { name: 'Design', slug: 'design', bg: '#FFF1D6', count: 5, desc: 'Design products and experiences people love to use.', subs: [['UX Design', 3], ['UI Design', 2]] },
+  { name: 'Personal Growth', slug: 'personal-growth', bg: '#DCEAFB', count: 5, desc: 'Develop the skills and confidence to thrive at work and beyond.', subs: [['Productivity', 2], ['Wellbeing', 2], ['Career Skills', 1]] }
+];
+const MODS = [
+  ['Foundations of modern leadership', [['What great leaders do differently', 12, 'v'], ['Finding your leadership style', 14, 'vr'], ['Building trust from day one', 16, 'vq']]],
+  ['Leading people through change', [['Why change fails', 15, 'vq'], ['Communicating a vision', 18, 'vi'], ['Handling resistance', 19, 'vrq']]],
+  ['Decisions, delegation and accountability', [['Making decisions under pressure', 17, 'v'], ['Delegating with confidence', 12, 'vrq'], ['Setting clear expectations', 15, 'v']]],
+  ['Difficult conversations and feedback', [['Preparing for tough talks', 14, 'vr'], ['Giving feedback that lands', 16, 'vi'], ['Coaching conversations', 18, 'vq']]]
+];
+const QS = [
+  { text: 'What is the main purpose of delegation?', options: ['To reduce your own workload only', 'To grow your team while freeing you for higher-value work', 'To avoid accountability', 'To test who performs best'], correct: 1 },
+  { text: 'Which task is usually best to delegate?', options: ['A recurring task someone else can learn', 'Confidential performance reviews', 'Setting team strategy', 'A crisis you personally own'], correct: 0 },
+  { text: 'When delegating, what should you agree on first?', options: ['The deadline only', 'The desired outcome and success criteria', 'Who to blame if it fails', 'The exact steps to follow'], correct: 1 },
+  { text: "In one sentence, what does 'accountability' mean when you delegate?", short: true, expected: 'You remain responsible for the outcome' },
+  { text: 'How often should you check in on delegated work?', options: ['Never — trust completely', 'Every hour', 'At agreed milestones', 'Only when it is late'], correct: 2 }
+];
+const PILL = {
+  Published: ['#DDF1E6', '#1F7A4E'], Draft: ['#EEF2F8', '#525B6B'], Unpublished: ['#FFF4DF', '#8A5A00'],
+  Paid: ['#DDF1E6', '#1F7A4E'], Free: ['#EAF2FC', '#2F6FDB'], Pending: ['#FFF4DF', '#8A5A00'], Failed: ['#FDECEC', '#C23B3B'], Refunded: ['#EEF2F8', '#525B6B'],
+  Completed: ['#DDF1E6', '#1F7A4E'], Hidden: ['#EEF2F8', '#525B6B'],
+  Learner: ['#EAF2FC', '#2F6FDB'], Admin: ['#161B26', '#fff'], Finance: ['#E9E4FB', '#4B3AA8']
+};
+const PAGES = [
+  ['dashboard', 'Dashboard', 'Overview'], ['courses', 'Courses', 'Content'], ['courseForm', 'Course form', 'Content'], ['builder', 'Curriculum', 'Content'], ['quiz', 'Quiz builder', 'Content'],
+  ['categories', 'Categories', 'Content'], ['instructors', 'Instructors', 'Content'], ['reviews', 'Reviews', 'Content'],
+  ['enrollments', 'Enrollments', 'Learners'], ['users', 'Users', 'Learners'], ['certificates', 'Certificates', 'Credentials'], ['finance', 'Finance', 'Finance'], ['transactions', 'Transactions', 'Finance']
+];
+
+class Component extends DCLogic {
+  state = { page: null, status: 'All', feat: {}, level: 'Intermediate', type: 'Paid', instr: true, featured: true, content: 'outcomes', lesson: 7, q: 0, correctMap: {}, cat: 0, rv: 'All', role: 'All', cert: 0, tx: 'All', newCourse: false };
+  componentDidMount() { try { const p = localStorage.getItem('nextAdminPage'); if (p) this.setState({ page: p }); } catch (e) {} }
+  go(p, extra = {}) { this.setState({ page: p, ...extra }); try { localStorage.setItem('nextAdminPage', p); } catch (e) {} window.scrollTo(0, 0); }
+
+  renderVals() {
+    const S = this.state;
+    const cur = '$';
+    const role = this.props.role ?? 'admin';
+    const finOnly = role === 'finance';
+    let page = S.page || this.props.startPage || (finOnly ? 'finance' : 'dashboard');
+    if (finOnly && !['finance', 'transactions'].includes(page)) page = 'finance';
+    const money = n => n === 0 ? 'Free' : `${cur}${n.toLocaleString()}`;
+    const pill = s => ({ bg: (PILL[s] || PILL.Draft)[0], fg: (PILL[s] || PILL.Draft)[1] });
+    const seg = (arr, curV, key, extra) => arr.map(n => ({ name: n, pick: () => this.setState({ [key]: n }), bg: curV === n ? '#EAF2FC' : 'transparent', fg: curV === n ? '#2F6FDB' : '#525B6B' }));
+    const goTo = {}; PAGES.forEach(([k]) => { goTo[k] = () => this.go(k); });
+
+    const navDef = finOnly ? [['Finance', [['finance', 'Overview', '$'], ['transactions', 'Transactions', '⇄']]]] : [
+      ['Overview', [['dashboard', 'Dashboard', '◧']]],
+      ['Content', [['courses', 'Courses', '▤'], ['categories', 'Categories', '#'], ['instructors', 'Instructors', '☺'], ['reviews', 'Reviews', '★', 5]]],
+      ['Learners', [['enrollments', 'Enrollments', '↗'], ['users', 'Users', '◎']]],
+      ['Credentials', [['certificates', 'Certificates', '✓']]],
+      ['Finance', [['finance', 'Finance', cur], ['transactions', 'Transactions', '⇄']]]
+    ];
+    const activeNav = ['courseForm', 'builder', 'quiz'].includes(page) ? 'courses' : page;
+    const nav = navDef.map(([label, items]) => ({ label: label.toUpperCase(), items: items.map(([k, name, g, count]) => {
+      const on = activeNav === k;
+      return { name, g, count, hasCount: !!count, go: goTo[k], bg: on ? '#fff' : 'transparent', fg: on ? '#161B26' : '#525B6B', iconBg: on ? '#DCEAFB' : '#E8EEF6', shadow: on ? '0 1px 2px rgba(20,35,70,.08),0 0 0 1px #E2E9F3' : 'none' };
+    }) }));
+    const pdef = PAGES.find(p => p[0] === page);
+    const pg = {}; PAGES.forEach(([k]) => { pg[k] = page === k; });
+
+    const courseRows = COURSES.filter(c => S.status === 'All' || c[6] === S.status).map((c, i) => {
+      const f = S.feat[i] ?? c[7];
+      return { title: c[0], cat: c[1], sub: c[2], img: c[3], price: money(c[4]), old: c[5] ? `${cur}${c[5]}` : '', status: c[6], sbg: pill(c[6]).bg, sfg: pill(c[6]).fg,
+        featFg: f ? '#F2A93B' : '#DDE5F0', toggleFeat: () => this.setState(s => ({ feat: { ...s.feat, [i]: !f } })), enrolled: c[8], rating: c[9], lessons: c[10] };
+    });
+
+    const contentLists = {
+      outcomes: ['Learning outcomes', ['Adapt your leadership style to different people and situations', 'Lead your team confidently through change', 'Delegate effectively and hold people accountable']],
+      highlights: ['Highlights', ['12 short video lessons', 'Real-world exercises after every module']],
+      who: ["Who it's for", ['New or aspiring team leaders and managers', 'Specialists stepping into their first people role']],
+      entry: ['Entry requirements', ['No prior experience needed', 'Basic computer skills and internet access']],
+      includes: ['Course includes', ['12 video lessons (3h 16m)', 'Downloadable workbooks', 'Certificate of completion']],
+      faqs: ['FAQs', ['How long do I have access? — Lifetime access', 'Is there a certificate? — Yes, on completion']]
+    };
+
+    let li = 0;
+    const tagDef = { v: ['Video', '#EAF2FC', '#2F6FDB'], r: ['Resources', '#FFF1D6', '#8A5A00'], i: ['Interactive', '#E9E4FB', '#4B3AA8'], q: ['Quiz', '#DDF1E6', '#1F7A4E'] };
+    const flat = [];
+    const bModules = MODS.map(([t, ls], mi) => ({ n: String(mi + 1).padStart(2, '0'), t, meta: `${ls.length} lessons · ${ls.reduce((a, b) => a + b[1], 0)} min`,
+      lessons: ls.map(([lt, d, tg]) => { const i = li++; const on = S.lesson === i; const o = { t: lt, d: `${d} min`, min: String(d), hasQuiz: tg.includes('q'),
+        tags: tg.split('').map(k => ({ t: tagDef[k][0], bg: tagDef[k][1], fg: tagDef[k][2] })), bg: on ? '#EAF2FC' : '#fff', edge: on ? '#2F6FDB' : 'transparent',
+        pick: () => this.setState({ lesson: i }) }; flat.push(o); return o; }) }));
+    const bl = flat[S.lesson];
+
+    const qe = QS[S.q];
+    const corr = S.correctMap[S.q] ?? qe.correct;
+    const cat = CATS[S.cat];
+    const reviewsAll = [
+      ['Sarah Mitchell', 5, 'Advanced Leadership', '22 Sep', 'The lessons are short enough to fit in my lunch break, and I used the frameworks with my team the same week.', 'Published'],
+      ['James Okafor', 4, 'Data Analysis with Excel', '21 Sep', 'Clear and practical. Would love a few more advanced exercises at the end.', 'Pending'],
+      ['Mei Lin', 5, 'UX Design Foundations', '20 Sep', 'I switched careers into UX six months after finishing. The portfolio project made the difference.', 'Published'],
+      ['Lucas Ferreira', 2, 'Python for Beginners', '19 Sep', 'Video in lesson 6 would not load for me on mobile.', 'Pending'],
+      ['Aisha Khan', 5, 'Project Management Essentials', '18 Sep', 'Excellent structure, templates are genuinely useful.', 'Hidden']
+    ];
+    const certRows = PEOPLE.slice(0, 7).map((p, i) => ({ number: `ALL-2026-00${4817 - i * 311}`, name: p[0], course: COURSES[i % 6][0], date: `${22 - i * 2} Sep 2026` }));
+    const txAll = PEOPLE.map((p, i) => { const c = COURSES[i % 6]; const st = ['Completed', 'Completed', 'Pending', 'Completed', 'Refunded', 'Completed', 'Failed', 'Completed'][i];
+      return { date: `${24 - i} Sep 2026`, id: `pi_3P${(9173 + i * 137).toString(36)}Xk${i}Lq`, name: p[0], course: c[0], amount: `${cur}${(c[4] || 49).toFixed(2)}`, status: st, sbg: pill(st).bg, sfg: pill(st).fg }; });
+
+    return {
+      img: IMG, cur, go: goTo,
+      goNewCourse: () => this.go('courseForm', { newCourse: true }), goEditCourse: () => this.go('courseForm', { newCourse: false }),
+      nav, pg, roleLabel: finOnly ? 'Finance' : 'Administrator',
+      crumb: `${pdef[2]} / ${pdef[1]}`,
+      switcher: PAGES.filter(p => !finOnly || ['finance', 'transactions'].includes(p[0])).map(([k, n]) => ({ name: n, go: goTo[k], bg: page === k ? '#fff' : 'transparent', fg: page === k ? '#161B26' : '#fff' })),
+      kpis: [
+        { l: `Revenue · Sep`, v: `${cur}12,480`, d: '+18%', dfg: '#1F7A4E', s: `vs ${cur}10,560 in Aug`, bg: '#DCEAFB' },
+        { l: 'New enrollments', v: '342', d: '+9%', dfg: '#1F7A4E', s: '118 paid · 224 free', bg: '#FFF1D6' },
+        { l: 'Active learners', v: '1,286', d: '+4%', dfg: '#1F7A4E', s: 'Learned in last 30 days', bg: '#E9E4FB' },
+        { l: 'Published courses', v: '42', d: '6 drafts', dfg: '#525B6B', s: 'of 48 total', bg: '#DDF1E6' }
+      ],
+      weeks: [[30, 34], [28, 40], [36, 38], [33, 44], [40, 42], [38, 48], [44, 46], [42, 52], [48, 50], [46, 56], [52, 54], [58, 60]].map(([p, f]) => ({ paid: p * 0.8, free: f * 0.7 })),
+      attention: [
+        { n: '6', t: 'Draft courses', d: 'Not visible to learners yet', bg: '#F3F7FC', go: () => this.go('courses', { status: 'Draft' }) },
+        { n: '5', t: 'Reviews to moderate', d: 'Awaiting approval', bg: '#FFF1D6', go: () => this.go('reviews', { rv: 'Pending' }) },
+        { n: '2', t: 'Failed payments', d: 'Learners may need help', bg: '#FDECEC', go: () => this.go('transactions', { tx: 'Failed' }) },
+        { n: '1', t: 'Course without image', d: 'People & HR Management', bg: '#F3F7FC', go: () => this.go('courseForm') }
+      ],
+      topCourses: COURSES.slice(0, 5).map((c, i) => ({ title: c[0], img: c[3], enrolled: c[8], revenue: money(c[4] * c[8] * 0.6 | 0), rating: c[9], completion: [72, 64, 58, 61, 70][i] })),
+      recentEnrollments: PEOPLE.slice(0, 5).map((p, i) => { const pay = ['Paid', 'Free', 'Paid', 'Pending', 'Paid'][i];
+        return { name: p[0], ini: ini(p[0]), av: AV[i % 5], course: COURSES[i][0], pay, pbg: pill(pay).bg, pfg: pill(pay).fg, when: ['2m ago', '18m ago', '1h ago', '3h ago', 'Yesterday'][i] }; }),
+      statusSeg: seg(['All', 'Published', 'Draft', 'Unpublished'], S.status, 'status'),
+      courseRows,
+      formTitle: S.newCourse ? 'New course' : 'Advanced Leadership',
+      levelSeg: ['Beginner', 'Intermediate', 'Advanced'].map(n => ({ name: n, pick: () => this.setState({ level: n }), bg: S.level === n ? '#EAF2FC' : '#fff', fg: S.level === n ? '#2F6FDB' : '#394152', border: S.level === n ? '#2F6FDB' : '#DDE5F0' })),
+      typeSeg: ['Free', 'Paid'].map(n => ({ name: n, pick: () => this.setState({ type: n }), bg: S.type === n ? '#fff' : 'transparent', fg: S.type === n ? '#161B26' : '#626B7A' })),
+      isPaid: S.type === 'Paid', isFree: S.type === 'Free',
+      instr: { on: S.instr, track: S.instr ? '#2F6FDB' : '#DDE5F0', knob: S.instr ? 23 : 3 }, toggleInstr: () => this.setState(s => ({ instr: !s.instr })),
+      feat: { track: S.featured ? '#2F6FDB' : '#DDE5F0', knob: S.featured ? 23 : 3 }, toggleFeatured: () => this.setState(s => ({ featured: !s.featured })),
+      contentSeg: Object.entries(contentLists).map(([k, [n, items]]) => ({ name: `${n} (${items.length})`, pick: () => this.setState({ content: k }), bg: S.content === k ? '#161B26' : '#fff', fg: S.content === k ? '#fff' : '#161B26', border: S.content === k ? '#161B26' : '#DDE5F0' })),
+      contentItems: contentLists[S.content][1],
+      bModules, bLesson: { ...bl, quizLabel: bl.hasQuiz ? 'Quiz attached · 5 questions' : 'No quiz on this lesson', quizSub: bl.hasQuiz ? 'Pass mark 70% · 10 min limit' : 'Learners must pass it to complete the lesson', quizBtn: bl.hasQuiz ? 'Edit quiz' : '+ Add quiz' },
+      qList: QS.map((q, i) => ({ n: i + 1, text: q.text, type: q.short ? 'SHORT ANSWER' : 'MULTIPLE CHOICE', bg: S.q === i ? '#EAF2FC' : '#fff', edge: S.q === i ? '#2F6FDB' : 'transparent', pick: () => this.setState({ q: i }) })),
+      qEdit: { n: S.q + 1, text: qe.text, isMcq: !qe.short, isShort: !!qe.short, expected: qe.expected || '', mcqBg: qe.short ? 'transparent' : '#fff', shortBg: qe.short ? '#fff' : 'transparent',
+        options: (qe.options || []).map((o, i) => { const ok = corr === i; return { text: o, border: ok ? '#3FB984' : '#DDE5F0', bg: ok ? '#F1FAF5' : '#fff', ring: ok ? '#3FB984' : '#BFCDE0', dot: ok ? '#3FB984' : '#fff', check: ok ? '✓' : '', pick: () => this.setState(s => ({ correctMap: { ...s.correctMap, [s.q]: i } })) }; }) },
+      cats: CATS.map((c, i) => ({ ...c, subCount: c.subs.length, rowBg: S.cat === i ? '#EAF2FC' : '#fff', edge: S.cat === i ? '#2F6FDB' : 'transparent', pick: () => this.setState({ cat: i }) })),
+      cat: { ...cat, subs: cat.subs.map(([name, count]) => ({ name, count })) },
+      instructors: [
+        { name: 'Jane Smith', title: 'Leadership coach', img: IMG.p1, bg: '#DCEAFB', courses: 4, rating: '4.9' },
+        { name: 'Marcus Reid', title: 'Project management lead', img: IMG.p2, bg: '#FFF1D6', courses: 3, rating: '4.8' },
+        { name: 'Lena Park', title: 'Senior UX designer', img: IMG.p7, bg: '#E9E4FB', courses: 2, rating: '4.9' },
+        { name: 'Daniel Osei', title: 'Software engineer', img: IMG.p4, bg: '#DDF1E6', courses: 2, rating: '4.8' }
+      ],
+      reviewSeg: seg(['All', 'Pending', 'Published', 'Hidden'], S.rv, 'rv'),
+      reviews: reviewsAll.filter(r => S.rv === 'All' || r[5] === S.rv).map((r, i) => ({ name: r[0], ini: ini(r[0]), av: AV[i % 5], stars: '★'.repeat(r[1]) + '☆'.repeat(5 - r[1]), course: r[2], date: r[3], text: r[4], status: r[5],
+        sbg: pill(r[5]).bg, sfg: pill(r[5]).fg, action: r[5] === 'Published' ? 'Hide' : r[5] === 'Pending' ? 'Approve' : 'Restore' })),
+      enrollRows: PEOPLE.map((p, i) => { const pay = ['Paid', 'Free', 'Paid', 'Pending', 'Paid', 'Refunded', 'Free', 'Paid'][i]; const pr = [58, 100, 30, 0, 82, 12, 100, 44][i];
+        return { name: p[0], email: p[1], ini: ini(p[0]), av: AV[i % 5], course: COURSES[i % 6][0], pay, pbg: pill(pay).bg, pfg: pill(pay).fg, progress: pr, bar: pr === 100 ? '#3FB984' : '#2F6FDB', date: `${20 - i} Sep 2026`, done: pr === 100 ? `${22 - i} Sep` : '—' }; }),
+      roleSeg: seg(['All', 'Learners', 'Admins', 'Finance'], S.role, 'role'),
+      userRows: [...PEOPLE.map((p, i) => ({ p, r: 'Learner', prov: i % 3 === 0 ? 'Google' : 'Email', st: i === 5 ? 'Inactive' : 'Active', c: (i % 4) + 1 })), { p: ['Avinash F.', 'avinash@altitudelearninglab.com'], r: 'Admin', prov: 'Email', st: 'Active', c: 0 }, { p: ['Rachel Green', 'finance@altitudelearninglab.com'], r: 'Finance', prov: 'Email', st: 'Active', c: 0 }]
+        .filter(u => S.role === 'All' || (S.role === 'Learners' && u.r === 'Learner') || (S.role === 'Admins' && u.r === 'Admin') || (S.role === 'Finance' && u.r === 'Finance'))
+        .map((u, i) => ({ name: u.p[0], email: u.p[1], ini: ini(u.p[0]), av: AV[i % 5], role: u.r, rbg: pill(u.r).bg, rfg: pill(u.r).fg, provider: u.prov, status: u.st, dot: u.st === 'Active' ? '#3FB984' : '#BFCDE0', courses: u.r === 'Learner' ? u.c : '—', joined: `${['Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug'][i % 6]} 2026` })),
+      certRows: certRows.map((c, i) => ({ ...c, bg: S.cert === i ? '#EAF2FC' : '#fff', pick: () => this.setState({ cert: i }) })),
+      certSel: certRows[S.cert],
+      finKpis: [
+        { l: 'Revenue · Sep', v: `${cur}12,480`, d: '+18%', dfg: '#1F7A4E', bg: '#DCEAFB' },
+        { l: 'Revenue · 2026', v: `${cur}94,210`, d: '+42% YoY', dfg: '#1F7A4E', bg: '#DDF1E6' },
+        { l: 'Transactions · Sep', v: '118', d: '+11%', dfg: '#1F7A4E', bg: '#FFF1D6' },
+        { l: 'Refunds · Sep', v: `${cur}298`, d: '2 refunds', dfg: '#525B6B', bg: '#E9E4FB' }
+      ],
+      months: [['Jan', 6.1], ['Feb', 7.4], ['Mar', 8.2], ['Apr', 9.0], ['May', 10.8], ['Jun', 11.2], ['Jul', 9.9], ['Aug', 10.6], ['Sep', 12.5]].map(([m, v], i, a) => ({ m, label: `${cur}${v}k`, h: v / 12.5 * 85, bg: i === a.length - 1 ? '#2F6FDB' : '#BFD7F7' })),
+      byCourse: COURSES.slice(0, 5).map((c, i) => ({ title: c[0], v: `${cur}${[21.4, 16.2, 11.8, 9.1, 8.4][i]}k`, w: [100, 76, 55, 43, 39][i] })),
+      txSeg: seg(['All', 'Completed', 'Pending', 'Failed', 'Refunded'], S.tx, 'tx'),
+      txRows: txAll.filter(t => S.tx === 'All' || t.status === S.tx)
+    };
+  }
+}
+</script>
+</body>
+</html>

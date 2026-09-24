@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fff;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26;-webkit-font-smoothing:antialiased}
+a{color:#2F6FDB;text-decoration:none}a:hover{color:#2458B5}
+*{box-sizing:border-box}
+input,textarea,select,button{font-family:inherit}
+@keyframes grow{from{width:0}}
+</style>
+</helmet>
+
+<div style="min-height:100vh;background:#fff">
+
+<sc-if value="{{ isAuth }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="Auth" style="min-height:100vh;display:flex;flex-wrap:wrap;background:#fff">
+  <div style="flex:1 1 480px;display:flex;flex-direction:column;padding:28px 32px">
+    <div style="display:flex;align-items:center;gap:9px">
+      <img src="assets/brand/altitude-horizontal.png" alt="Altitude Learning Lab" style="height:44px;width:auto;display:block">
+    </div>
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:40px 0">
+      <div style="width:100%;max-width:420px">
+
+        <sc-if value="{{ isLogin }}" hint-placeholder-val="{{ true }}">
+          <h1 style="margin:0;font-size:40px;letter-spacing:-0.035em;font-weight:800">Welcome back</h1>
+          <p style="margin:10px 0 0;font-size:16px;color:#525B6B">Sign in to pick up where you left off.</p>
+          <button style="margin-top:28px;width:100%;display:flex;align-items:center;justify-content:center;gap:10px;border:1.5px solid #DDE5F0;background:#fff;font-size:15px;font-weight:700;padding:13px;border-radius:12px;cursor:pointer;color:#161B26" style-hover="background:#F3F7FC"><span style="width:20px;height:20px;border-radius:50%;background:#EAF2FC;display:grid;place-items:center;font-weight:800;font-size:12px;color:#2F6FDB">G</span>Continue with Google</button>
+          <div style="display:flex;align-items:center;gap:12px;margin:22px 0;color:#838B99;font-size:13px"><span style="flex:1;height:1px;background:#E2E9F3"></span>or sign in with email<span style="flex:1;height:1px;background:#E2E9F3"></span></div>
+          <div style="display:flex;flex-direction:column;gap:16px">
+            <label style="display:flex;flex-direction:column;gap:7px;font-size:14px;font-weight:600">Email<input placeholder="you@example.com" style="font-size:15px;padding:13px 14px;border:1.5px solid #DDE5F0;border-radius:12px;outline:none;color:#161B26" style-focus="border-color:#2F6FDB;box-shadow:0 0 0 4px #DCEAFB"></label>
+            <label style="display:flex;flex-direction:column;gap:7px;font-size:14px;font-weight:600">Password<input type="password" placeholder="••••••••" style="font-size:15px;padding:13px 14px;border:1.5px solid #DDE5F0;border-radius:12px;outline:none;color:#161B26" style-focus="border-color:#2F6FDB;box-shadow:0 0 0 4px #DCEAFB"></label>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:14px">
+            <label style="display:flex;gap:8px;align-items:center;color:#394152"><input type="checkbox" style="accent-color:#2F6FDB;width:16px;height:16px">Remember me</label>
+            <span onClick="{{ goForgot }}" style="color:#2F6FDB;font-weight:600;cursor:pointer">Forgot password?</span>
+          </div>
+          <button onClick="{{ goDashboard }}" style="margin-top:22px;width:100%;border:none;background:#2F6FDB;color:#fff;font-size:16px;font-weight:700;padding:15px;border-radius:12px;cursor:pointer;box-shadow:0 8px 24px -8px rgba(47,111,219,.5)" style-hover="background:#2458B5">Sign in</button>
+          <p style="margin:22px 0 0;text-align:center;font-size:14px;color:#525B6B">New to Altitude Learning Lab? <span onClick="{{ goRegister }}" style="color:#2F6FDB;font-weight:700;cursor:pointer">Create an account</span></p>
+        </sc-if>
+
+        <sc-if value="{{ isRegister }}" hint-placeholder-val="{{ false }}">
+          <h1 style="margin:0;font-size:40px;letter-spacing:-0.035em;font-weight:800">Create your account</h1>
+          <p style="margin:10px 0 0;font-size:16px;color:#525B6B">Start learning in under a minute.</p>
+          <button style="margin-top:28px;width:100%;display:flex;align-items:center;justify-content:center;gap:10px;border:1.5px solid #DDE5F0;background:#fff;font-size:15px;font-weight:700;padding:13px;border-radius:12px;cursor:pointer;color:#161B26" style-hover="background:#F3F7FC"><span style="width:20px;height:20px;border-radius:50%;background:#EAF2FC;display:grid;place-items:center;font-weight:800;font-size:12px;color:#2F6FDB">G</span>Sign up with Google</button>
+          <div style="display:flex;align-items:center;gap:12px;margin:22px 0;color:#838B99;font-size:13px"><span style="flex:1;height:1px;background:#E2E9F3"></span>or use your email<span style="flex:1;height:1px;background:#E2E9F3"></span></div>
+          <div style="display:flex;flex-direction:column;gap:16px">
+            <label style="display:flex;flex-direction:column;gap:7px;font-size:14px;font-weight:600">Full name<input placeholder="John Smith" style="font-size:15px;padding:13px 14px;border:1.5px solid #DDE5F0;border-radius:12px;outline:none;color:#161B26" style-focus="border-color:#2F6FDB;box-shadow:0 0 0 4px #DCEAFB"></label>
+            <label style="display:flex;flex-direction:column;gap:7px;font-size:14px;font-weight:600">Email<input placeholder="you@example.com" style="font-size:15px;padding:13px 14px;border:1.5px solid #DDE5F0;border-radius:12px;outline:none;color:#161B26" style-focus="border-color:#2F6FDB;box-shadow:0 0 0 4px #DCEAFB"></label>
+            <label style="display:flex;flex-direction:column;gap:7px;font-size:14px;font-weight:600">Password<input type="password" placeholder="Min. 8 characters" style="font-size:15px;padding:13px 14px;border:1.5px solid #DDE5F0;border-radius:12px;outline:none;color:#161B26" style-focus="border-color:#2F6FDB;box-shadow:0 0 0 4px #DCEAFB"></label>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:10px"><span style="flex:1;height:5px;border-radius:9px;background:#3FB984"></span><span style="flex:1;height:5px;border-radius:9px;background:#3FB984"></span><span style="flex:1;height:5px;border-radius:9px;background:#3FB984"></span><span style="flex:1;height:5px;border-radius:9px;background:#E2E9F3"></span></div>
+          <div style="font-size:13px;color:#626B7A;margin-top:6px">Good — add a symbol to make it stronger</div>
+          <label style="display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:14px;color:#394152;line-height:1.5"><input type="checkbox" style="accent-color:#2F6FDB;width:16px;height:16px;margin-top:3px">I agree to the Terms of Service and Privacy Policy</label>
+          <button onClick="{{ goDashboard }}" style="margin-top:22px;width:100%;border:none;background:#2F6FDB;color:#fff;font-size:16px;font-weight:700;padding:15px;border-radius:12px;cursor:pointer" style-hover="background:#2458B5">Create account</button>
+          <p style="margin:22px 0 0;text-align:center;font-size:14px;color:#525B6B">Already have an account? <span onClick="{{ goLogin }}" style="color:#2F6FDB;font-weight:700;cursor:pointer">Sign in</span></p>
+        </sc-if>
+
+        <sc-if value="{{ isForgot }}" hint-placeholder-val="{{ false }}">
+          <span onClick="{{ goLogin }}" style="font-size:14px;font-weight:600;color:#525B6B;cursor:pointer">‹ Back to sign in</span>
+          <sc-if value="{{ forgotForm }}" hint-placeholder-val="{{ true }}">
+            <h1 style="margin:18px 0 0;font-size:40px;letter-spacing:-0.035em;font-weight:800">Forgot your password?</h1>
+            <p style="margin:10px 0 0;font-size:16px;color:#525B6B;line-height:1.55">Enter the email you signed up with and we'll send you a link to reset it.</p>
+            <label style="margin-top:28px;display:flex;flex-direction:column;gap:7px;font-size:14px;font-weight:600">Email<input placeholder="you@example.com" style="font-size:15px;padding:13px 14px;border:1.5px solid #DDE5F0;border-radius:12px;outline:none;color:#161B26" style-focus="border-color:#2F6FDB;box-shadow:0 0 0 4px #DCEAFB"></label>
+            <button onClick="{{ sendReset }}" style="margin-top:22px;width:100%;border:none;background:#2F6FDB;color:#fff;font-size:16px;font-weight:700;padding:15px;border-radius:12px;cursor:pointer" style-hover="background:#2458B5">Send reset link</button>
+          </sc-if>
+          <sc-if value="{{ forgotSent }}" hint-placeholder-val="{{ false }}">
+            <div style="margin-top:24px;background:#DDF1E6;border-radius:24px;padding:28px">
+              <span style="width:48px;height:48px;border-radius:14px;background:#fff;display:grid;place-items:center;font-size:20px;color:#1F7A4E;font-weight:800">✓</span>
+              <h1 style="margin:18px 0 0;font-size:30px;letter-spacing:-0.03em;font-weight:800">Check your inbox</h1>
+              <p style="margin:8px 0 0;font-size:15px;color:#2F4A3B;line-height:1.55">If an account exists for that email, we've sent a reset link. It expires in 1 hour.</p>
+            </div>
+            <button onClick="{{ goReset }}" style="margin-top:18px;width:100%;border:1.5px solid #161B26;background:#fff;color:#161B26;font-size:15px;font-weight:700;padding:13px;border-radius:12px;cursor:pointer">Open reset link (demo)</button>
+            <p style="margin:16px 0 0;text-align:center;font-size:14px;color:#525B6B">Didn't get it? <span style="color:#2F6FDB;font-weight:700;cursor:pointer">Resend email</span></p>
+          </sc-if>
+        </sc-if>
+
+        <sc-if value="{{ isReset }}" hint-placeholder-val="{{ false }}">
+          <h1 style="margin:0;font-size:40px;letter-spacing:-0.035em;font-weight:800">Choose a new password</h1>
+          <p style="margin:10px 0 0;font-size:16px;color:#525B6B">Make it something you haven't used before.</p>
+          <div style="display:flex;flex-direction:column;gap:16px;margin-top:28px">
+            <label style="display:flex;flex-direction:column;gap:7px;font-size:14px;font-weight:600">New password<input type="password" placeholder="Min. 8 characters" style="font-size:15px;padding:13px 14px;border:1.5px solid #DDE5F0;border-radius:12px;outline:none;color:#161B26" style-focus="border-color:#2F6FDB;box-shadow:0 0 0 4px #DCEAFB"></label>
+            <label style="display:flex;flex-direction:column;gap:7px;font-size:14px;font-weight:600">Confirm password<input type="password" placeholder="Repeat password" style="font-size:15px;padding:13px 14px;border:1.5px solid #DDE5F0;border-radius:12px;outline:none;color:#161B26" style-focus="border-color:#2F6FDB;box-shadow:0 0 0 4px #DCEAFB"></label>
+          </div>
+          <div style="margin-top:16px;background:#F3F7FC;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;font-size:14px;color:#394152">
+            <div style="display:flex;gap:8px"><span style="color:#1F7A4E;font-weight:800">✓</span>At least 8 characters</div>
+            <div style="display:flex;gap:8px"><span style="color:#1F7A4E;font-weight:800">✓</span>One number</div>
+            <div style="display:flex;gap:8px"><span style="color:#838B99;font-weight:800">○</span>Passwords match</div>
+          </div>
+          <button onClick="{{ goLogin }}" style="margin-top:22px;width:100%;border:none;background:#2F6FDB;color:#fff;font-size:16px;font-weight:700;padding:15px;border-radius:12px;cursor:pointer" style-hover="background:#2458B5">Update password</button>
+        </sc-if>
+
+      </div>
+    </div>
+    <div style="font-size:13px;color:#838B99">© 2026 Altitude Learning Lab · Privacy · Terms</div>
+  </div>
+  <div style="flex:1 1 480px;padding:16px;min-height:640px">
+    <div style="position:relative;height:100%;border-radius:32px;background:#DCEAFB;overflow:hidden;padding:14px">
+      <img src="{{ img.s1 }}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:22px;display:block;background:#C6DAF3">
+      <div style="position:absolute;inset:14px;border-radius:22px;background:linear-gradient(180deg,rgba(22,27,38,0) 45%,rgba(22,27,38,.7) 100%)"></div>
+      <div style="position:absolute;left:40px;right:40px;bottom:40px;color:#fff">
+        <div style="font-size:30px;line-height:1.2;font-weight:800;letter-spacing:-0.02em;text-wrap:balance">“The lessons fit into my lunch break — I used the frameworks with my team the same week.”</div>
+        <div style="display:flex;align-items:center;gap:12px;margin-top:18px"><img src="{{ img.p3 }}" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #fff"><div><div style="font-weight:700">Sarah M.</div><div style="font-size:13px;opacity:.85">Advanced Leadership</div></div></div>
+      </div>
+      <div style="position:absolute;top:36px;right:36px;background:#fff;border-radius:16px;padding:12px 16px;display:flex;gap:10px;align-items:center;box-shadow:0 16px 36px -16px rgba(0,0,0,.35)"><span style="color:#F2A93B;font-size:16px">★</span><div><div style="font-weight:800;font-size:15px">4.8/5</div><div style="font-size:12px;color:#626B7A">from 2,400+ learners</div></div></div>
+    </div>
+  </div>
+</main>
+</sc-if>
+
+<sc-if value="{{ hasMainHeader }}" hint-placeholder-val="{{ true }}">
+<header style="position:sticky;top:0;z-index:50;background:#F3F7FC;border-bottom:1px solid #E2E9F3">
+  <div style="max-width:1280px;margin:0 auto;padding:12px 28px;display:flex;align-items:center;gap:22px;flex-wrap:wrap;position:relative">
+    <div style="display:flex;align-items:center;gap:9px">
+      <img src="assets/brand/altitude-horizontal.png" alt="Altitude Learning Lab" style="height:44px;width:auto;display:block">
+    </div>
+    <span style="font-weight:600;font-size:15px;white-space:nowrap;cursor:pointer">Explore courses <span style="font-size:10px">▼</span></span>
+    <div style="flex:1 1 180px;min-width:0;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #E2E9F3;border-radius:12px;padding:9px 12px">
+      <span style="width:24px;height:24px;border-radius:50%;background:#161B26;color:#fff;display:grid;place-items:center;font-size:12px;flex:none">⌕</span>
+      <span style="color:#838B99;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Search courses, skills and certificates</span>
+    </div>
+    <nav style="display:flex;align-items:center;gap:16px;font-size:15px;font-weight:600;white-space:nowrap">
+      <span onClick="{{ goDashboard }}" style="cursor:pointer;padding:8px 12px;border-radius:10px;background:#fff;border:1px solid #DDE5F0">My learning</span>
+      <span style="width:38px;height:38px;border-radius:10px;border:1px solid #DDE5F0;display:grid;place-items:center;background:#fff;font-size:15px">🛒︎</span>
+      <button onClick="{{ toggleMenu }}" style="display:flex;align-items:center;gap:8px;border:none;background:transparent;cursor:pointer;padding:0"><img src="{{ me.avatar }}" alt="" style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #fff;box-shadow:0 0 0 1px #DDE5F0"><span style="font-size:10px;color:#626B7A">▼</span></button>
+    </nav>
+    <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute;right:28px;top:calc(100% + 6px);width:270px;background:#fff;border:1px solid #E2E9F3;border-radius:18px;box-shadow:0 30px 60px -24px rgba(20,35,70,.35);padding:8px;z-index:60">
+        <div style="display:flex;gap:12px;align-items:center;padding:12px"><img src="{{ me.avatar }}" alt="" style="width:42px;height:42px;border-radius:50%;object-fit:cover"><div style="min-width:0"><div style="font-weight:700;font-size:15px">{{ me.full }}</div><div style="font-size:13px;color:#626B7A;overflow:hidden;text-overflow:ellipsis">{{ me.email }}</div></div></div>
+        <div style="height:1px;background:#E8EDF5;margin:4px 8px"></div>
+        <sc-for list="{{ accountLinks }}" as="l" hint-placeholder-count="5">
+          <div onClick="{{ l.go }}" style="padding:11px 12px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer" style-hover="background:#F3F7FC">{{ l.label }}</div>
+        </sc-for>
+        <div style="height:1px;background:#E8EDF5;margin:4px 8px"></div>
+        <div onClick="{{ goLogin }}" style="padding:11px 12px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;color:#C23B3B" style-hover="background:#FDECEC">Sign out</div>
+      </div>
+    </sc-if>
+  </div>
+</header>
+</sc-if>
+
+<sc-if value="{{ hasFocusBar }}" hint-placeholder-val="{{ false }}">
+<header style="position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid #E2E9F3">
+  <div style="padding:10px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap">
+    <div style="display:flex;align-items:center;gap:9px">
+      <img src="assets/brand/altitude-horizontal.png" alt="Altitude Learning Lab" style="height:38px;width:auto;display:block">
+    </div>
+    <span style="width:1px;height:22px;background:#E2E9F3"></span>
+    <span onClick="{{ goDashboard }}" style="font-size:14px;font-weight:600;color:#525B6B;cursor:pointer;white-space:nowrap">‹ My dashboard</span>
+    <div style="flex:1 1 260px;display:flex;align-items:center;justify-content:center;gap:14px;min-width:0">
+      <span style="font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Advanced Leadership</span>
+      <span style="width:140px;height:6px;border-radius:9px;background:#E3ECF8;overflow:hidden;flex:none"><span style="display:block;width:58%;height:100%;background:#2F6FDB;border-radius:9px"></span></span>
+      <span style="font-size:13px;font-weight:700;color:#394152">58%</span>
+    </div>
+    <img src="{{ me.avatar }}" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover">
+  </div>
+</header>
+</sc-if>
+
+<sc-if value="{{ isDashboard }}" hint-placeholder-val="{{ true }}">
+<main data-screen-label="Learner dashboard">
+  <section style="background:linear-gradient(180deg,#FFFFFF 0%,#EAF2FC 100%)">
+    <div style="max-width:1240px;margin:0 auto;padding:40px 28px 44px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap">
+        <div>
+          <div style="font-size:14px;font-weight:600;color:#626B7A">Thursday, 24 September</div>
+          <h1 style="margin:6px 0 0;font-size:clamp(34px,4vw,48px);letter-spacing:-0.035em;font-weight:800">Welcome back, <span style="color:#2F6FDB">{{ me.name }}</span></h1>
+        </div>
+        <div style="background:#fff;border:1px solid #E2E9F3;border-radius:16px;padding:12px 16px;display:flex;align-items:center;gap:14px">
+          <span style="font-size:13px;color:#626B7A;font-weight:600">Overall progress</span>
+          <span style="width:120px;height:7px;border-radius:9px;background:#E3ECF8;overflow:hidden"><span style="display:block;width:54%;height:100%;background:#2F6FDB;border-radius:9px"></span></span>
+          <span style="font-weight:800">54%</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:28px">
+        <div style="flex:2 1 560px;background:#fff;border-radius:28px;padding:12px;display:flex;gap:20px;flex-wrap:wrap;box-shadow:0 24px 50px -34px rgba(20,35,70,.35)">
+          <div style="flex:1 1 260px;min-height:230px;position:relative;border-radius:20px;overflow:hidden;background:#DCEAFB">
+            <img src="{{ resume.img }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+            <div style="position:absolute;inset:0;background:rgba(22,27,38,.2);display:grid;place-items:center"><span onClick="{{ goPlayer }}" style="width:62px;height:62px;border-radius:50%;background:#fff;color:#2F6FDB;display:grid;place-items:center;font-size:20px;padding-left:4px;cursor:pointer;box-shadow:0 0 0 10px rgba(255,255,255,.3)">▶</span></div>
+          </div>
+          <div style="flex:1 1 260px;padding:14px 12px 14px 0;display:flex;flex-direction:column">
+            <div style="font-size:12px;font-weight:700;letter-spacing:.1em;color:#2F6FDB">PICK UP WHERE YOU LEFT OFF</div>
+            <h2 style="margin:8px 0 0;font-size:26px;letter-spacing:-0.02em;font-weight:800">{{ resume.title }}</h2>
+            <div style="font-size:15px;color:#525B6B;margin-top:6px">Lesson 8 of 12 · Delegating with confidence</div>
+            <div style="height:8px;border-radius:9px;background:#E3ECF8;margin-top:18px;overflow:hidden"><div style="width:58%;height:100%;background:#2F6FDB;border-radius:9px;animation:grow 1.4s ease-out"></div></div>
+            <div style="display:flex;justify-content:space-between;font-size:13px;color:#626B7A;margin-top:8px"><span>58% complete</span><span>~46 min left</span></div>
+            <div style="display:flex;gap:10px;margin-top:auto;padding-top:20px;flex-wrap:wrap">
+              <button onClick="{{ goPlayer }}" style="border:none;background:#2F6FDB;color:#fff;font-size:15px;font-weight:700;padding:13px 22px;border-radius:12px;cursor:pointer" style-hover="background:#2458B5">Resume lesson</button>
+              <button style="border:1.5px solid #161B26;background:#fff;font-size:15px;font-weight:700;padding:12px 20px;border-radius:12px;cursor:pointer">Course overview</button>
+            </div>
+          </div>
+        </div>
+        <div style="flex:1 1 300px;display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <sc-for list="{{ stats }}" as="s" hint-placeholder-count="4">
+            <div style="background:{{ s.bg }};border-radius:24px;padding:20px;display:flex;flex-direction:column;justify-content:space-between;gap:18px">
+              <span style="width:36px;height:36px;border-radius:11px;background:#fff;display:grid;place-items:center;font-weight:800;font-size:14px">{{ s.g }}</span>
+              <div><div style="font-size:32px;font-weight:800;letter-spacing:-0.02em;line-height:1">{{ s.v }}</div><div style="font-size:13px;color:#394152;margin-top:6px;font-weight:600">{{ s.l }}</div></div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="background:#fff">
+    <div style="max-width:1240px;margin:0 auto;padding:48px 28px 60px;display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start">
+      <div style="flex:1 1 600px;min-width:0">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap">
+          <h2 style="margin:0;font-size:28px;letter-spacing:-0.025em;font-weight:800">My courses</h2>
+          <div style="display:flex;gap:6px;background:#F3F7FC;border-radius:12px;padding:4px">
+            <sc-for list="{{ courseTabs }}" as="t" hint-placeholder-count="3">
+              <button onClick="{{ t.pick }}" style="border:none;background:{{ t.bg }};color:{{ t.fg }};font-size:14px;font-weight:700;padding:8px 14px;border-radius:9px;cursor:pointer;white-space:nowrap">{{ t.name }}</button>
+            </sc-for>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px;margin-top:22px">
+          <sc-for list="{{ myCourses }}" as="c" hint-placeholder-count="3">
+            <article style="background:#fff;border:1px solid #E4EAF2;border-radius:22px;padding:10px;display:flex;flex-direction:column">
+              <div style="position:relative;height:150px;border-radius:16px;overflow:hidden;background:{{ c.bg }}"><img src="{{ c.img }}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"><span style="position:absolute;top:10px;left:10px;background:{{ c.badgeBg }};color:{{ c.badgeFg }};border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700">{{ c.badge }}</span></div>
+              <div style="padding:14px 8px 6px;display:flex;flex-direction:column;flex:1">
+                <div style="font-size:12px;font-weight:700;letter-spacing:.08em;color:#2F6FDB;text-transform:uppercase">{{ c.cat }}</div>
+                <h3 style="margin:5px 0 0;font-size:17px;line-height:1.3;font-weight:700">{{ c.title }}</h3>
+                <div style="height:6px;border-radius:9px;background:#E3ECF8;margin-top:14px;overflow:hidden"><div style="width:{{ c.progress }}%;height:100%;background:{{ c.bar }};border-radius:9px"></div></div>
+                <div style="display:flex;justify-content:space-between;font-size:12px;color:#626B7A;margin-top:6px"><span>{{ c.progress }}% complete</span><span>{{ c.meta }}</span></div>
+                <button onClick="{{ c.go }}" style="margin-top:14px;border:1.5px solid {{ c.btnBorder }};background:{{ c.btnBg }};color:{{ c.btnFg }};font-size:14px;font-weight:700;padding:10px;border-radius:11px;cursor:pointer">{{ c.cta }}</button>
+              </div>
+            </article>
+          </sc-for>
+        </div>
+      </div>
+      <aside style="flex:0 1 340px;min-width:280px;display:flex;flex-direction:column;gap:16px">
+        <div style="border:1px solid #E4EAF2;border-radius:22px;overflow:hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:18px 20px 12px"><h3 style="margin:0;font-size:18px;font-weight:800">Recent quiz results</h3><span style="font-size:13px;color:#626B7A">4 attempts</span></div>
+          <sc-for list="{{ quizResults }}" as="q" hint-placeholder-count="4">
+            <div style="display:flex;align-items:center;gap:12px;padding:12px 20px;border-top:1px solid #EEF2F8">
+              <div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ q.title }}</div><div style="font-size:12px;color:#626B7A;margin-top:2px">{{ q.course }} · {{ q.date }}</div></div>
+              <div style="text-align:right"><div style="font-weight:800;font-size:16px;color:{{ q.fg }}">{{ q.score }}%</div><span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:{{ q.bg }};color:{{ q.fg }}">{{ q.label }}</span></div>
+            </div>
+          </sc-for>
+        </div>
+        <div onClick="{{ goCertificates }}" style="background:#FFF1D6;border-radius:22px;padding:20px;cursor:pointer;display:flex;gap:14px;align-items:center">
+          <div style="flex:1"><div style="font-size:12px;font-weight:700;letter-spacing:.1em;color:#8A5A00">CERTIFICATES</div><div style="font-weight:800;font-size:18px;margin-top:4px">You've earned 1 certificate</div><div style="font-size:13px;color:#5A4A22;margin-top:4px">Confident Communication</div></div>
+          <span style="width:40px;height:40px;border-radius:50%;background:#fff;display:grid;place-items:center">→</span>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section style="position:relative;background:#fff">
+    <div style="position:absolute;inset:0;background:#EAF2FC;clip-path:polygon(0 14%,100% 0,100% 100%,0 100%)"></div>
+    <div style="position:relative;max-width:1240px;margin:0 auto;padding:90px 28px 80px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+        <div><div style="font-size:13px;font-weight:700;letter-spacing:.1em;color:#2F6FDB">RECOMMENDED FOR YOU</div><h2 style="margin:8px 0 0;font-size:28px;letter-spacing:-0.025em;font-weight:800">Because you're learning Leadership</h2></div>
+        <span style="font-weight:700;font-size:15px;cursor:pointer">Browse all courses →</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;margin-top:24px">
+        <sc-for list="{{ recommended }}" as="c" hint-placeholder-count="3">
+          <article style="background:#fff;border-radius:22px;padding:10px;display:flex;gap:14px;align-items:center">
+            <img src="{{ c.img }}" alt="" style="width:96px;height:96px;border-radius:16px;object-fit:cover;flex:none;background:{{ c.bg }}">
+            <div style="min-width:0"><div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:#2F6FDB;text-transform:uppercase">{{ c.cat }}</div><div style="font-weight:700;font-size:16px;margin-top:3px;line-height:1.3">{{ c.title }}</div><div style="font-size:13px;color:#626B7A;margin-top:6px">★ {{ c.rating }} · <b style="color:#161B26">{{ c.price }}</b></div></div>
+          </article>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+</main>
+</sc-if>
+
+<sc-if value="{{ isPlayer }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="Lesson player" style="background:#F7F9FC;min-height:calc(100vh - 56px)">
+  <div style="max-width:1440px;margin:0 auto;padding:24px;display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start">
+    <div style="flex:1 1 640px;min-width:0">
+      <div style="position:relative;aspect-ratio:16/9;border-radius:24px;overflow:hidden;background:#161B26">
+        <img src="{{ img.s11 }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85">
+        <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(22,27,38,0) 55%,rgba(22,27,38,.75) 100%)"></div>
+        <div style="position:absolute;inset:0;display:grid;place-items:center"><span style="width:76px;height:76px;border-radius:50%;background:#fff;color:#2F6FDB;display:grid;place-items:center;font-size:24px;padding-left:5px;box-shadow:0 0 0 12px rgba(255,255,255,.25);cursor:pointer">▶</span></div>
+        <div style="position:absolute;left:20px;right:20px;bottom:16px;display:flex;align-items:center;gap:14px;color:#fff;font-size:13px;font-weight:600">
+          <span>▶</span><span>04:12</span><span style="flex:1;height:5px;border-radius:9px;background:rgba(255,255,255,.3);overflow:hidden"><span style="display:block;width:35%;height:100%;background:#fff"></span></span><span>12:00</span><span>⛶</span>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-top:22px">
+        <div>
+          <div style="font-size:12px;font-weight:700;letter-spacing:.1em;color:#2F6FDB">{{ lesson.eyebrow }}</div>
+          <h1 style="margin:6px 0 0;font-size:clamp(26px,3vw,34px);letter-spacing:-0.03em;font-weight:800">{{ lesson.t }}</h1>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <span style="background:#fff;border:1px solid #E2E9F3;border-radius:999px;padding:5px 11px;font-size:13px;color:#394152">⏱ {{ lesson.d }}</span>
+            <span style="background:#fff;border:1px solid #E2E9F3;border-radius:999px;padding:5px 11px;font-size:13px;color:#394152">Video</span>
+            <span style="background:#fff;border:1px solid #E2E9F3;border-radius:999px;padding:5px 11px;font-size:13px;color:#394152">2 resources</span>
+            <span style="background:#fff;border:1px solid #E2E9F3;border-radius:999px;padding:5px 11px;font-size:13px;color:#394152">Quiz</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button style="border:1.5px solid #DDE5F0;background:#fff;font-size:14px;font-weight:700;padding:10px 16px;border-radius:11px;cursor:pointer">‹ Previous</button>
+          <button style="border:none;background:#161B26;color:#fff;font-size:14px;font-weight:700;padding:11px 16px;border-radius:11px;cursor:pointer">Next ›</button>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:4px;border-bottom:1.5px solid #E2E9F3;margin-top:24px;overflow-x:auto">
+        <sc-for list="{{ ptabs }}" as="t" hint-placeholder-count="4">
+          <button onClick="{{ t.pick }}" style="border:none;background:transparent;font-size:15px;font-weight:600;padding:13px 16px;cursor:pointer;color:{{ t.fg }};border-bottom:2.5px solid {{ t.line }};margin-bottom:-1.5px;white-space:nowrap">{{ t.name }}</button>
+        </sc-for>
+      </div>
+
+      <div style="background:#fff;border:1px solid #E4EAF2;border-radius:0 0 22px 22px;border-top:none;padding:26px">
+        <sc-if value="{{ tabOverview }}" hint-placeholder-val="{{ true }}">
+          <p style="margin:0;font-size:16px;line-height:1.7;color:#394152">Delegation isn't about offloading work — it's about growing your team's capability while freeing your time for the work only you can do. In this lesson you'll learn a simple five-step approach to delegating with clarity, and how to agree outcomes without micromanaging.</p>
+          <h3 style="margin:24px 0 0;font-size:18px;font-weight:800">Key takeaways</h3>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+            <div style="display:flex;gap:10px;font-size:15px;color:#394152"><span style="flex:none;width:22px;height:22px;border-radius:50%;background:#DDF1E6;color:#1F7A4E;display:grid;place-items:center;font-size:12px;font-weight:800">✓</span>Choose the right task and the right person</div>
+            <div style="display:flex;gap:10px;font-size:15px;color:#394152"><span style="flex:none;width:22px;height:22px;border-radius:50%;background:#DDF1E6;color:#1F7A4E;display:grid;place-items:center;font-size:12px;font-weight:800">✓</span>Agree the outcome, not the method</div>
+            <div style="display:flex;gap:10px;font-size:15px;color:#394152"><span style="flex:none;width:22px;height:22px;border-radius:50%;background:#DDF1E6;color:#1F7A4E;display:grid;place-items:center;font-size:12px;font-weight:800">✓</span>Set check-in points up front</div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ tabResources }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <sc-for list="{{ resources }}" as="r" hint-placeholder-count="2">
+              <div style="display:flex;align-items:center;gap:14px;border:1px solid #E4EAF2;border-radius:16px;padding:14px 16px">
+                <span style="width:44px;height:44px;border-radius:12px;background:#FFF1D6;display:grid;place-items:center;font-size:11px;font-weight:800;color:#8A5A00">{{ r.ext }}</span>
+                <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15px">{{ r.name }}</div><div style="font-size:13px;color:#626B7A">{{ r.size }}</div></div>
+                <button style="border:1.5px solid #DDE5F0;background:#fff;font-size:14px;font-weight:700;padding:9px 14px;border-radius:10px;cursor:pointer">↓ Download</button>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{ tabInteractive }}" hint-placeholder-val="{{ false }}">
+          <div style="height:320px;border-radius:18px;border:1.5px dashed #BFCDE0;background:repeating-linear-gradient(135deg,#F3F7FC 0 12px,#EEF3FA 12px 24px);display:grid;place-items:center;text-align:center">
+            <div><div style="font-family:ui-monospace,monospace;font-size:13px;color:#626B7A">interactive content (H5P / embed) renders here</div><button style="margin-top:14px;border:none;background:#2F6FDB;color:#fff;font-size:14px;font-weight:700;padding:11px 18px;border-radius:11px;cursor:pointer">Launch activity</button></div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ tabQuiz }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:#EAF2FC;border-radius:18px;padding:22px">
+            <span style="width:56px;height:56px;border-radius:16px;background:#fff;display:grid;place-items:center;font-weight:800;font-size:18px;color:#2F6FDB">?</span>
+            <div style="flex:1 1 260px">
+              <div style="font-weight:800;font-size:19px">Delegation check-in</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+                <span style="background:#fff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600">5 questions</span>
+                <span style="background:#fff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600">Pass mark 70%</span>
+                <span style="background:#fff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600">10 min limit</span>
+                <span style="background:#FFF4DF;color:#8A5A00;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700">Not attempted</span>
+              </div>
+            </div>
+            <button onClick="{{ goQuiz }}" style="border:none;background:#2F6FDB;color:#fff;font-size:15px;font-weight:700;padding:13px 22px;border-radius:12px;cursor:pointer">Start quiz</button>
+          </div>
+        </sc-if>
+      </div>
+
+      <div style="margin-top:18px;background:#fff;border:1px solid #E4EAF2;border-radius:20px;padding:16px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <div style="flex:1 1 260px;display:flex;gap:10px;align-items:center"><span style="width:30px;height:30px;border-radius:50%;background:#FFF4DF;color:#8A5A00;display:grid;place-items:center;font-weight:800;font-size:13px">!</span><span style="font-size:14px;color:#394152">Pass the quiz to complete this lesson and unlock the next one.</span></div>
+        <button style="border:none;background:#E3ECF8;color:#838B99;font-size:14px;font-weight:700;padding:12px 18px;border-radius:11px;cursor:not-allowed">Mark as complete</button>
+      </div>
+    </div>
+
+    <aside style="flex:0 1 360px;min-width:300px;position:sticky;top:80px;background:#fff;border:1px solid #E4EAF2;border-radius:22px;overflow:hidden;max-height:calc(100vh - 104px);display:flex;flex-direction:column">
+      <div style="padding:18px 20px;border-bottom:1px solid #EEF2F8">
+        <div style="font-weight:800;font-size:17px">Course content</div>
+        <div style="font-size:13px;color:#626B7A;margin-top:2px">7 of 12 lessons completed</div>
+        <div style="height:6px;border-radius:9px;background:#E3ECF8;margin-top:12px;overflow:hidden"><div style="width:58%;height:100%;background:#2F6FDB;border-radius:9px"></div></div>
+      </div>
+      <div style="overflow-y:auto;flex:1">
+        <sc-for list="{{ modules }}" as="m" hint-placeholder-count="4">
+          <div style="border-bottom:1px solid #EEF2F8">
+            <div onClick="{{ m.toggle }}" style="display:flex;align-items:center;gap:12px;padding:14px 20px;cursor:pointer;background:{{ m.bg }}">
+              <div style="flex:1;min-width:0"><div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:#838B99">MODULE {{ m.n }}</div><div style="font-weight:700;font-size:14px;margin-top:2px">{{ m.t }}</div><div style="font-size:12px;color:#626B7A;margin-top:2px">{{ m.meta }}</div></div>
+              <span style="font-size:12px;color:#626B7A">{{ m.chev }}</span>
+            </div>
+            <sc-if value="{{ m.open }}" hint-placeholder-val="{{ false }}">
+              <div style="padding:4px 0 8px">
+                <sc-for list="{{ m.lessons }}" as="l" hint-placeholder-count="3">
+                  <div onClick="{{ l.pick }}" style="display:flex;align-items:center;gap:12px;padding:10px 20px;cursor:{{ l.cursor }};background:{{ l.rowBg }};border-left:3px solid {{ l.edge }};opacity:{{ l.op }}">
+                    <span style="flex:none;width:24px;height:24px;border-radius:50%;background:{{ l.iconBg }};color:{{ l.iconFg }};display:grid;place-items:center;font-size:11px;font-weight:800">{{ l.icon }}</span>
+                    <div style="flex:1;min-width:0;font-size:14px;font-weight:{{ l.weight }};line-height:1.35">{{ l.t }}</div>
+                    <span style="font-size:12px;color:#838B99;white-space:nowrap">{{ l.d }}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </aside>
+  </div>
+</main>
+</sc-if>
+
+<sc-if value="{{ isQuiz }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="Quiz" style="background:#F7F9FC;min-height:calc(100vh - 56px)">
+  <div style="max-width:1100px;margin:0 auto;padding:28px 24px 80px">
+    <sc-if value="{{ quizActive }}" hint-placeholder-val="{{ true }}">
+      <div style="background:#fff;border:1px solid #E4EAF2;border-radius:22px;padding:20px 24px;display:flex;align-items:center;gap:20px;flex-wrap:wrap">
+        <div style="flex:1 1 260px"><div style="font-size:12px;font-weight:700;letter-spacing:.1em;color:#2F6FDB">QUIZ · MODULE 03 · LESSON 8</div><h1 style="margin:4px 0 0;font-size:26px;letter-spacing:-0.025em;font-weight:800">Delegation check-in</h1></div>
+        <div style="flex:1 1 220px"><div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:#525B6B"><span>Question {{ qNum }} of 5</span><span>{{ answeredCount }} answered</span></div><div style="height:7px;border-radius:9px;background:#E3ECF8;margin-top:8px;overflow:hidden"><div style="width:{{ qPct }}%;height:100%;background:#2F6FDB;border-radius:9px;transition:width .3s"></div></div></div>
+        <span style="background:#FFF4DF;color:#8A5A00;border-radius:12px;padding:10px 14px;font-weight:800;font-size:15px;white-space:nowrap">⏱ 08:42 left</span>
+      </div>
+      <div style="display:flex;gap:20px;margin-top:20px;flex-wrap:wrap;align-items:flex-start">
+        <div style="flex:1 1 560px;min-width:0;background:#fff;border:1px solid #E4EAF2;border-radius:24px;padding:30px">
+          <div style="font-size:13px;font-weight:700;color:#626B7A">Question {{ qNum }} · {{ q.typeLabel }}</div>
+          <h2 style="margin:10px 0 0;font-size:24px;line-height:1.35;letter-spacing:-0.02em;font-weight:800;text-wrap:pretty">{{ q.text }}</h2>
+          <sc-if value="{{ q.isMcq }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;flex-direction:column;gap:10px;margin-top:24px">
+              <sc-for list="{{ q.options }}" as="o" hint-placeholder-count="4">
+                <button onClick="{{ o.pick }}" style="display:flex;align-items:center;gap:14px;text-align:left;border:1.5px solid {{ o.border }};background:{{ o.bg }};border-radius:16px;padding:14px 16px;cursor:pointer;font-size:16px;color:#161B26">
+                  <span style="flex:none;width:32px;height:32px;border-radius:10px;background:{{ o.letterBg }};color:{{ o.letterFg }};display:grid;place-items:center;font-weight:800;font-size:14px">{{ o.letter }}</span>{{ o.text }}
+                </button>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{ q.isShort }}" hint-placeholder-val="{{ false }}">
+            <textarea onChange="{{ typeShort }}" placeholder="Type your answer here..." style="margin-top:24px;width:100%;min-height:140px;font-size:16px;padding:16px;border:1.5px solid #DDE5F0;border-radius:16px;outline:none;resize:vertical;color:#161B26" style-focus="border-color:#2F6FDB;box-shadow:0 0 0 4px #DCEAFB"></textarea>
+            <div style="font-size:13px;color:#626B7A;margin-top:8px">Keep it to one or two sentences.</div>
+          </sc-if>
+          <div style="display:flex;justify-content:space-between;gap:10px;margin-top:28px;padding-top:20px;border-top:1px solid #EEF2F8">
+            <button onClick="{{ prevQ }}" style="border:1.5px solid #DDE5F0;background:#fff;font-size:15px;font-weight:700;padding:12px 18px;border-radius:12px;cursor:pointer;opacity:{{ prevOp }}">‹ Previous</button>
+            <sc-if value="{{ notLastQ }}" hint-placeholder-val="{{ true }}"><button onClick="{{ nextQ }}" style="border:none;background:#161B26;color:#fff;font-size:15px;font-weight:700;padding:13px 22px;border-radius:12px;cursor:pointer">Next question ›</button></sc-if>
+            <sc-if value="{{ isLastQ }}" hint-placeholder-val="{{ false }}"><button onClick="{{ submitQuiz }}" style="border:none;background:#2F6FDB;color:#fff;font-size:15px;font-weight:700;padding:13px 22px;border-radius:12px;cursor:pointer">Submit quiz</button></sc-if>
+          </div>
+        </div>
+        <aside style="flex:0 1 260px;min-width:240px;background:#fff;border:1px solid #E4EAF2;border-radius:24px;padding:22px">
+          <div style="font-weight:800;font-size:16px">Questions</div>
+          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:14px">
+            <sc-for list="{{ qNav }}" as="n" hint-placeholder-count="5">
+              <button onClick="{{ n.go }}" style="aspect-ratio:1;border-radius:11px;border:1.5px solid {{ n.border }};background:{{ n.bg }};color:{{ n.fg }};font-weight:800;font-size:14px;cursor:pointer">{{ n.n }}</button>
+            </sc-for>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px;font-size:13px;color:#525B6B">
+            <div style="display:flex;gap:8px;align-items:center"><span style="width:12px;height:12px;border-radius:4px;background:#161B26"></span>Current</div>
+            <div style="display:flex;gap:8px;align-items:center"><span style="width:12px;height:12px;border-radius:4px;background:#DCEAFB"></span>Answered</div>
+            <div style="display:flex;gap:8px;align-items:center"><span style="width:12px;height:12px;border-radius:4px;border:1.5px solid #DDE5F0"></span>Not answered</div>
+          </div>
+          <div style="margin-top:18px;background:#F3F7FC;border-radius:14px;padding:12px 14px;font-size:13px;color:#394152;line-height:1.5">Pass mark is <b>70%</b>. You can retake this quiz if needed.</div>
+          <button onClick="{{ submitQuiz }}" style="margin-top:14px;width:100%;border:1.5px solid #161B26;background:#fff;font-size:14px;font-weight:700;padding:11px;border-radius:11px;cursor:pointer">Submit quiz</button>
+        </aside>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ quizDone }}" hint-placeholder-val="{{ false }}">
+      <div style="background:{{ result.heroBg }};border-radius:28px;padding:32px;display:flex;gap:32px;align-items:center;flex-wrap:wrap">
+        <div style="flex:none;width:180px;height:180px;border-radius:50%;background:conic-gradient({{ result.ring }} {{ result.deg }}deg,#FFFFFF 0);display:grid;place-items:center">
+          <div style="width:140px;height:140px;border-radius:50%;background:{{ result.heroBg }};display:grid;place-items:center;text-align:center"><div><div style="font-size:42px;font-weight:800;letter-spacing:-0.03em;line-height:1">{{ result.score }}%</div><div style="font-size:13px;font-weight:600;color:#394152;margin-top:4px">your score</div></div></div>
+        </div>
+        <div style="flex:1 1 360px">
+          <span style="background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:800;color:{{ result.fg }}">{{ result.badge }}</span>
+          <h1 style="margin:14px 0 0;font-size:clamp(30px,3.6vw,42px);letter-spacing:-0.035em;font-weight:800">{{ result.title }}</h1>
+          <p style="margin:8px 0 0;font-size:16px;color:#394152;line-height:1.55">{{ result.sub }}</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
+            <span style="background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600">{{ result.correct }} of 5 correct</span>
+            <span style="background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600">Time taken 6:18</span>
+            <span style="background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600">Attempt 1</span>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px">
+            <sc-if value="{{ result.passed }}" hint-placeholder-val="{{ true }}"><button onClick="{{ goPlayer }}" style="border:none;background:#2F6FDB;color:#fff;font-size:15px;font-weight:700;padding:13px 22px;border-radius:12px;cursor:pointer">Continue to next lesson</button></sc-if>
+            <button onClick="{{ retake }}" style="border:1.5px solid #161B26;background:#fff;font-size:15px;font-weight:700;padding:12px 20px;border-radius:12px;cursor:pointer">Retake quiz</button>
+            <button onClick="{{ goPlayer }}" style="border:none;background:transparent;font-size:15px;font-weight:700;padding:12px 10px;cursor:pointer;color:#161B26">Back to lesson</button>
+          </div>
+        </div>
+      </div>
+      <h2 style="margin:36px 0 0;font-size:24px;letter-spacing:-0.02em;font-weight:800">Review your answers</h2>
+      <div style="display:flex;flex-direction:column;gap:12px;margin-top:16px">
+        <sc-for list="{{ review }}" as="r" hint-placeholder-count="5">
+          <div style="background:#fff;border:1px solid #E4EAF2;border-radius:20px;padding:20px 22px;display:flex;gap:16px;align-items:flex-start">
+            <span style="flex:none;width:34px;height:34px;border-radius:50%;background:{{ r.bg }};color:{{ r.fg }};display:grid;place-items:center;font-weight:800;font-size:14px">{{ r.icon }}</span>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:13px;font-weight:700;color:{{ r.fg }}">Question {{ r.n }} · {{ r.label }}</div>
+              <div style="font-weight:700;font-size:16px;margin-top:4px;line-height:1.4">{{ r.q }}</div>
+              <div style="font-size:14px;color:#394152;margin-top:8px">Your answer: <b>{{ r.yours }}</b></div>
+              <sc-if value="{{ r.showCorrect }}" hint-placeholder-val="{{ false }}"><div style="font-size:14px;color:#1F7A4E;margin-top:4px">Correct answer: <b>{{ r.correct }}</b></div></sc-if>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+  </div>
+</main>
+</sc-if>
+
+<sc-if value="{{ isCertificates }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="My certificates">
+  <section style="position:relative;background:#fff">
+    <div style="position:absolute;inset:0;background:linear-gradient(120deg,#DCEAFB 0%,#EFF5FD 55%,#FFF3DF 100%);clip-path:polygon(0 0,100% 0,100% 82%,0 100%)"></div>
+    <div style="position:relative;max-width:1240px;margin:0 auto;padding:44px 28px 80px;display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap">
+      <div><h1 style="margin:0;font-size:clamp(36px,4.4vw,56px);letter-spacing:-0.035em;font-weight:800">My certificates</h1><p style="margin:10px 0 0;font-size:17px;color:#394152;max-width:520px">Download, share, or add them to your LinkedIn profile.</p></div>
+      <div style="display:flex;gap:10px"><div style="background:#fff;border-radius:16px;padding:12px 18px"><div style="font-size:26px;font-weight:800">2</div><div style="font-size:13px;color:#626B7A">Earned</div></div><div style="background:#fff;border-radius:16px;padding:12px 18px"><div style="font-size:26px;font-weight:800">2</div><div style="font-size:13px;color:#626B7A">In progress</div></div></div>
+    </div>
+  </section>
+  <section style="max-width:1240px;margin:0 auto;padding:10px 28px 40px">
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:20px">
+      <sc-for list="{{ certs }}" as="c" hint-placeholder-count="2">
+        <article style="background:#fff;border:1px solid #E4EAF2;border-radius:26px;padding:12px">
+          <div style="background:{{ c.bg }};border-radius:20px;padding:18px">
+            <div style="background:#fff;border-radius:12px;padding:22px 24px;border:1px solid #E2E9F3;box-shadow:inset 0 0 0 6px #fff,inset 0 0 0 7px #DCEAFB">
+              <div style="display:flex;justify-content:space-between;align-items:center"><img src="assets/brand/altitude-horizontal.png" alt="Altitude Learning Lab" style="height:23px;width:auto;display:block;margin-left:-4px"><span style="font-size:10px;font-weight:700;letter-spacing:.12em;color:#838B99">{{ c.number }}</span></div>
+              <div style="font-size:10px;font-weight:700;letter-spacing:.16em;color:#2F6FDB;margin-top:18px">CERTIFICATE OF COMPLETION</div>
+              <div style="font-size:24px;font-weight:800;letter-spacing:-0.02em;margin-top:6px">{{ me.full }}</div>
+              <div style="font-size:12px;color:#626B7A;margin-top:6px">has successfully completed</div>
+              <div style="font-size:16px;font-weight:700;margin-top:2px">{{ c.title }}</div>
+              <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:18px;font-size:11px;color:#626B7A"><span>Issued {{ c.date }}</span><span style="width:40px;height:40px;border-radius:50%;background:#FFD98A;display:grid;place-items:center;font-weight:800;color:#161B26;font-size:14px">✓</span></div>
+            </div>
+          </div>
+          <div style="padding:16px 8px 6px">
+            <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><div style="font-weight:800;font-size:17px">{{ c.title }}</div><div style="font-size:13px;color:#626B7A;margin-top:3px">Issued {{ c.date }} · {{ c.number }}</div></div></div>
+            <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+              <button style="flex:1;border:none;background:#2F6FDB;color:#fff;font-size:14px;font-weight:700;padding:11px 14px;border-radius:11px;cursor:pointer;white-space:nowrap">↓ Download PDF</button>
+              <button style="flex:1;border:1.5px solid #161B26;background:#fff;font-size:14px;font-weight:700;padding:10px 14px;border-radius:11px;cursor:pointer;white-space:nowrap">Add to LinkedIn</button>
+              <button style="border:1.5px solid #DDE5F0;background:#fff;font-size:14px;font-weight:700;padding:10px 14px;border-radius:11px;cursor:pointer">Copy link</button>
+            </div>
+          </div>
+        </article>
+      </sc-for>
+    </div>
+  </section>
+  <section style="background:#F7F9FC">
+    <div style="max-width:1240px;margin:0 auto;padding:50px 28px 70px">
+      <h2 style="margin:0;font-size:26px;letter-spacing:-0.02em;font-weight:800">On your way</h2>
+      <p style="margin:6px 0 0;font-size:15px;color:#525B6B">Finish these courses to earn your next certificates.</p>
+      <div style="display:flex;flex-direction:column;gap:12px;margin-top:20px">
+        <sc-for list="{{ onTheWay }}" as="c" hint-placeholder-count="2">
+          <div style="background:#fff;border-radius:20px;padding:12px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+            <img src="{{ c.img }}" alt="" style="width:88px;height:64px;border-radius:12px;object-fit:cover;background:{{ c.bg }}">
+            <div style="flex:1 1 220px;min-width:0"><div style="font-weight:700;font-size:16px">{{ c.title }}</div><div style="display:flex;align-items:center;gap:10px;margin-top:8px"><span style="flex:1;max-width:260px;height:6px;border-radius:9px;background:#E3ECF8;overflow:hidden"><span style="display:block;width:{{ c.progress }}%;height:100%;background:#2F6FDB"></span></span><span style="font-size:13px;color:#626B7A">{{ c.meta }}</span></div></div>
+            <button onClick="{{ goPlayer }}" style="border:none;background:#161B26;color:#fff;font-size:14px;font-weight:700;padding:11px 18px;border-radius:11px;cursor:pointer">Continue</button>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+</main>
+</sc-if>
+
+<sc-if value="{{ isProfile }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="Profile & settings" style="background:#F7F9FC">
+  <section style="background:linear-gradient(180deg,#FFFFFF 0%,#EAF2FC 100%)">
+    <div style="max-width:1240px;margin:0 auto;padding:40px 28px 36px;display:flex;align-items:center;gap:20px;flex-wrap:wrap">
+      <img src="{{ me.avatar }}" alt="" style="width:88px;height:88px;border-radius:28px;object-fit:cover;border:4px solid #fff;box-shadow:0 16px 30px -18px rgba(20,35,70,.5)">
+      <div><h1 style="margin:0;font-size:34px;letter-spacing:-0.03em;font-weight:800">{{ me.full }}</h1><div style="font-size:15px;color:#525B6B;margin-top:4px">{{ me.email }} · Learner since March 2026</div></div>
+    </div>
+  </section>
+  <section style="max-width:1240px;margin:0 auto;padding:28px 28px 80px;display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start">
+    <nav style="flex:0 1 250px;min-width:220px;background:#fff;border:1px solid #E4EAF2;border-radius:20px;padding:8px;display:flex;flex-direction:column;gap:2px">
+      <sc-for list="{{ profileTabs }}" as="t" hint-placeholder-count="4">
+        <div onClick="{{ t.pick }}" style="padding:12px 14px;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;background:{{ t.bg }};color:{{ t.fg }}">{{ t.name }}</div>
+      </sc-for>
+    </nav>
+    <div style="flex:1 1 560px;min-width:0;background:#fff;border:1px solid #E4EAF2;border-radius:24px;padding:30px">
+      <sc-if value="{{ ptDetails }}" hint-placeholder-val="{{ true }}">
+        <h2 style="margin:0;font-size:22px;font-weight:800">Profile details</h2>
+        <div style="display:flex;align-items:center;gap:16px;margin-top:22px;flex-wrap:wrap"><img src="{{ me.avatar }}" alt="" style="width:72px;height:72px;border-radius:22px;object-fit:cover"><button style="border:1.5px solid #161B26;background:#fff;font-size:14px;font-weight:700;padding:10px 16px;border-radius:11px;cursor:pointer">Change photo</button><button style="border:none;background:transparent;font-size:14px;font-weight:700;color:#C23B3B;cursor:pointer">Remove</button><span style="font-size:13px;color:#838B99">JPG or PNG, max 2MB</span></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:24px">
+          <label style="display:flex;flex-direction:column;gap:7px;font-size:14px;font-weight:600">Full name<input placeholder="{{ me.full }}" style="font-size:15px;padding:12px 14px;border:1.5px solid #DDE5F0;border-radius:12px;outline:none" style-focus="border-color:#2F6FDB;box-shadow:0 0 0 4px #DCEAFB"></label>
+          <label style="display:flex;flex-direction:column;gap:7px;font-size:14px;font-weight:600">Email<input placeholder="{{ me.email }}" disabled="{{ googleUser }}" style="font-size:15px;padding:12px 14px;border:1.5px solid #DDE5F0;border-radius:12px;outline:none;background:{{ emailBg }}"></label>
+        </div>
+        <sc-if value="{{ googleUser }}" hint-placeholder-val="{{ false }}"><div style="margin-top:12px;display:flex;gap:10px;align-items:center;background:#F3F7FC;border-radius:12px;padding:12px 14px;font-size:14px;color:#394152"><span style="width:22px;height:22px;border-radius:50%;background:#fff;display:grid;place-items:center;font-weight:800;font-size:11px;color:#2F6FDB">G</span>You sign in with Google, so your email is managed by your Google account.</div></sc-if>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:28px;padding-top:20px;border-top:1px solid #EEF2F8"><button style="border:1.5px solid #DDE5F0;background:#fff;font-size:14px;font-weight:700;padding:11px 18px;border-radius:11px;cursor:pointer">Cancel</button><button style="border:none;background:#2F6FDB;color:#fff;font-size:14px;font-weight:700;padding:12px 20px;border-radius:11px;cursor:pointer">Save changes</button></div>
+      </sc-if>
+      <sc-if value="{{ ptSecurity }}" hint-placeholder-val="{{ false }}">
+        <h2 style="margin:0;font-size:22px;font-weight:800">Password &amp; security</h2>
+        <sc-if value="{{ notGoogle }}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex;flex-direction:column;gap:16px;margin-top:22px;max-width:440px">
+            <label style="display:flex;flex-direction:column;gap:7px;font-size:14px;font-weight:600">Current password<input type="password" placeholder="••••••••" style="font-size:15px;padding:12px 14px;border:1.5px solid #DDE5F0;border-radius:12px;outline:none"></label>
+            <label style="display:flex;flex-direction:column;gap:7px;font-size:14px;font-weight:600">New password<input type="password" placeholder="Min. 8 characters" style="font-size:15px;padding:12px 14px;border:1.5px solid #DDE5F0;border-radius:12px;outline:none"></label>
+            <label style="display:flex;flex-direction:column;gap:7px;font-size:14px;font-weight:600">Confirm new password<input type="password" placeholder="Repeat password" style="font-size:15px;padding:12px 14px;border:1.5px solid #DDE5F0;border-radius:12px;outline:none"></label>
+            <button style="align-self:flex-start;border:none;background:#2F6FDB;color:#fff;font-size:14px;font-weight:700;padding:12px 20px;border-radius:11px;cursor:pointer">Update password</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{ googleUser }}" hint-placeholder-val="{{ false }}"><p style="margin:14px 0 0;font-size:15px;color:#525B6B;line-height:1.6">You sign in with Google, so there's no password to manage here.</p></sc-if>
+        <h3 style="margin:32px 0 0;font-size:17px;font-weight:800">Connected accounts</h3>
+        <div style="margin-top:12px;display:flex;align-items:center;gap:14px;border:1px solid #E4EAF2;border-radius:16px;padding:14px 16px"><span style="width:38px;height:38px;border-radius:11px;background:#EAF2FC;display:grid;place-items:center;font-weight:800;color:#2F6FDB">G</span><div style="flex:1"><div style="font-weight:700">Google</div><div style="font-size:13px;color:#626B7A">{{ googleStatus }}</div></div><button style="border:1.5px solid #DDE5F0;background:#fff;font-size:14px;font-weight:700;padding:9px 14px;border-radius:10px;cursor:pointer">{{ googleBtn }}</button></div>
+      </sc-if>
+      <sc-if value="{{ ptNotifications }}" hint-placeholder-val="{{ false }}">
+        <h2 style="margin:0;font-size:22px;font-weight:800">Email notifications</h2>
+        <div style="display:flex;flex-direction:column;margin-top:16px">
+          <sc-for list="{{ notifs }}" as="n" hint-placeholder-count="4">
+            <div style="display:flex;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid #EEF2F8">
+              <div style="flex:1"><div style="font-weight:700;font-size:15px">{{ n.t }}</div><div style="font-size:13px;color:#626B7A;margin-top:2px">{{ n.d }}</div></div>
+              <span onClick="{{ n.toggle }}" style="width:46px;height:26px;border-radius:999px;background:{{ n.track }};position:relative;cursor:pointer;flex:none;transition:background .2s"><span style="position:absolute;top:3px;left:{{ n.knob }}px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s"></span></span>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{ ptPurchases }}" hint-placeholder-val="{{ false }}">
+        <h2 style="margin:0;font-size:22px;font-weight:800">Purchase history</h2>
+        <div style="margin-top:18px;border:1px solid #E4EAF2;border-radius:16px;overflow:hidden;overflow-x:auto">
+          <div style="display:grid;grid-template-columns:110px minmax(180px,1fr) 90px 100px 90px;gap:12px;padding:11px 16px;background:#F3F7FC;font-size:12px;font-weight:700;letter-spacing:.06em;color:#626B7A;min-width:620px"><span>DATE</span><span>COURSE</span><span>AMOUNT</span><span>STATUS</span><span></span></div>
+          <sc-for list="{{ purchases }}" as="p" hint-placeholder-count="3">
+            <div style="display:grid;grid-template-columns:110px minmax(180px,1fr) 90px 100px 90px;gap:12px;padding:14px 16px;border-top:1px solid #EEF2F8;font-size:14px;align-items:center;min-width:620px"><span style="color:#626B7A">{{ p.date }}</span><span style="font-weight:700">{{ p.course }}</span><span style="font-weight:700">{{ p.amount }}</span><span><span style="font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:{{ p.bg }};color:{{ p.fg }}">{{ p.status }}</span></span><span style="color:#2F6FDB;font-weight:700;cursor:pointer">Receipt</span></div>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>
+  </section>
+</main>
+</sc-if>
+
+<sc-if value="{{ hasFooter }}" hint-placeholder-val="{{ true }}">
+<footer style="background:#EEF3F9;border-top:1px solid #E2E9F3">
+  <div style="max-width:1240px;margin:0 auto;padding:24px 28px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;font-size:13px;color:#626B7A">
+    <img src="assets/brand/altitude-vertical.png" alt="Altitude Learning Lab" style="height:64px;width:auto;display:block">
+    <span>Help centre · Privacy · Terms</span>
+    <span>© 2026 Altitude Learning Lab</span>
+  </div>
+</footer>
+</sc-if>
+
+<div style="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:100;display:flex;gap:4px;background:#161B26;border-radius:999px;padding:5px;box-shadow:0 12px 30px -10px rgba(0,0,0,.4);max-width:calc(100vw - 24px);overflow-x:auto">
+  <sc-for list="{{ pages }}" as="p" hint-placeholder-count="6">
+    <button onClick="{{ p.go }}" style="border:none;font-size:13px;font-weight:700;padding:8px 14px;border-radius:999px;cursor:pointer;white-space:nowrap;background:{{ p.bg }};color:{{ p.fg }}">{{ p.name }}</button>
+  </sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;login&quot;,&quot;register&quot;,&quot;forgot&quot;,&quot;reset&quot;,&quot;dashboard&quot;,&quot;player&quot;,&quot;quiz&quot;,&quot;certificates&quot;,&quot;profile&quot;],&quot;default&quot;:&quot;dashboard&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;googleUser&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
+const U = (id, w = 900) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=75`;
+const IMG = {
+  p3: U('1494790108377-be9c29b29330', 300), s1: U('1522202176988-66273c2fd55f', 1200), s5: U('1517245386807-bb43f82c33c4'),
+  s9: U('1460925895917-afdab827c52f'), s11: U('1556761175-5973dc0f32e7', 1400), s15: U('1561070791-2526d30994b5'),
+  s16: U('1557804506-669a67965ba0'), s17: U('1519389950473-47ba0277781c'), s18: U('1542744173-8e7e53415bb0'), s8: U('1498050108023-c5249f4df085')
+};
+const AUTH = ['login', 'register', 'forgot', 'reset'];
+const QUESTIONS = [
+  { text: 'What is the main purpose of delegation?', options: ['To reduce your own workload only', 'To grow your team while freeing you for higher-value work', 'To avoid accountability', 'To test who performs best'], correct: 1 },
+  { text: 'Which task is usually best to delegate?', options: ['A recurring task someone else can learn', 'Confidential performance reviews', 'Setting team strategy', 'A crisis you personally own'], correct: 0 },
+  { text: 'When delegating, what should you agree on first?', options: ['The deadline only', 'The desired outcome and success criteria', 'Who to blame if it fails', 'The exact steps to follow'], correct: 1 },
+  { text: "In one sentence, what does 'accountability' mean when you delegate?", short: true, expected: 'You remain responsible for the outcome' },
+  { text: 'How often should you check in on delegated work?', options: ['Never — trust completely', 'Every hour', 'At agreed milestones', 'Only when it is late'], correct: 2 }
+];
+const MODS = [
+  ['Foundations of modern leadership', [['What great leaders do differently', 12], ['Finding your leadership style', 14], ['Building trust from day one', 16]]],
+  ['Leading people through change', [['Why change fails', 15], ['Communicating a vision', 18], ['Handling resistance', 19]]],
+  ['Decisions, delegation and accountability', [['Making decisions under pressure', 17], ['Delegating with confidence', 12], ['Setting clear expectations', 15]]],
+  ['Difficult conversations and feedback', [['Preparing for tough talks', 14], ['Giving feedback that lands', 16], ['Coaching conversations', 18]]]
+];
+
+class Component extends DCLogic {
+  state = { page: null, menu: false, sent: false, ctab: 'progress', ptab: 'overview', active: 7, openMods: { 2: true }, qi: 2, answers: { 0: 1, 1: 0 }, done: false, prof: 'details', notif: { 0: true, 1: true, 2: true, 3: false } };
+  componentDidMount() { try { const p = localStorage.getItem('nextLearnerPage'); if (p) this.setState({ page: p }); } catch (e) {} }
+  go(p) { this.setState({ page: p, menu: false, sent: false }); try { localStorage.setItem('nextLearnerPage', p); } catch (e) {} window.scrollTo(0, 0); }
+
+  renderVals() {
+    const cur = '$';
+    const google = this.props.googleUser ?? false;
+    const page = this.state.page || this.props.startPage || 'dashboard';
+    const S = this.state;
+    const isAuth = AUTH.includes(page);
+    const focus = page === 'player' || page === 'quiz';
+
+    const course = (title, cat, img, bg, progress, meta, done) => ({ title, cat, img, bg, progress, meta,
+      badge: done ? 'Completed' : progress === 0 ? 'Not started' : 'In progress',
+      badgeBg: done ? '#DDF1E6' : '#fff', badgeFg: done ? '#1F7A4E' : '#161B26',
+      bar: done ? '#3FB984' : '#2F6FDB', cta: done ? 'View certificate' : progress === 0 ? 'Start course' : 'Continue',
+      btnBg: done ? '#fff' : '#161B26', btnFg: done ? '#161B26' : '#fff', btnBorder: '#161B26',
+      go: () => this.go(done ? 'certificates' : 'player'), done });
+    const all = [
+      course('Advanced Leadership', 'Leadership', IMG.s18, '#DCEAFB', 58, 'Lesson 8 of 12', false),
+      course('Data Analysis with Excel', 'Data & Tech', IMG.s9, '#E9E4FB', 30, 'Lesson 5 of 14', false),
+      course('UX Design Foundations', 'Design', IMG.s15, '#DCEAFB', 0, '16 lessons', false),
+      course('Confident Communication', 'Leadership', IMG.s17, '#DDF1E6', 100, 'Completed 12 Aug', true)
+    ];
+    const tabDefs = [['progress', 'In progress', c => !c.done], ['completed', 'Completed', c => c.done], ['all', 'All', () => true]];
+    const tf = tabDefs.find(t => t[0] === S.ctab)[2];
+
+    let idx = 0;
+    const modules = MODS.map(([t, ls], mi) => {
+      const lessons = ls.map(([lt, d]) => {
+        const i = idx++;
+        const st = i < 7 ? 'done' : i === S.active ? 'active' : i === 7 ? 'active' : 'locked';
+        const status = i === S.active ? 'active' : i < 7 ? 'done' : i === 7 ? 'open' : 'locked';
+        const locked = status === 'locked';
+        return { t: lt, d: `${d} min`, i,
+          icon: status === 'done' ? '✓' : status === 'active' ? '▶' : locked ? '—' : '○',
+          iconBg: status === 'done' ? '#DDF1E6' : status === 'active' ? '#2F6FDB' : '#EEF2F8',
+          iconFg: status === 'done' ? '#1F7A4E' : status === 'active' ? '#fff' : '#838B99',
+          rowBg: status === 'active' ? '#EAF2FC' : 'transparent', edge: status === 'active' ? '#2F6FDB' : 'transparent',
+          weight: status === 'active' ? 700 : 500, op: locked ? 0.55 : 1, cursor: locked ? 'not-allowed' : 'pointer',
+          pick: () => { if (!locked) this.setState({ active: i }); } };
+      });
+      const doneN = lessons.filter(l => l.i < 7).length;
+      const open = !!S.openMods[mi];
+      return { n: String(mi + 1).padStart(2, '0'), t, open, chev: open ? '▲' : '▼', bg: open ? '#F7F9FC' : '#fff',
+        meta: `${doneN}/${ls.length} lessons · ${ls.reduce((a, b) => a + b[1], 0)} min`, lessons,
+        toggle: () => this.setState(s => ({ openMods: { ...s.openMods, [mi]: !s.openMods[mi] } })) };
+    });
+    const flat = modules.flatMap((m, mi) => m.lessons.map((l, li) => ({ ...l, eyebrow: `MODULE ${m.n} · LESSON ${l.i + 1}` })));
+    const lesson = flat[S.active];
+
+    const q = QUESTIONS[S.qi];
+    const letters = ['A', 'B', 'C', 'D'];
+    const answered = Object.keys(S.answers).filter(k => S.answers[k] !== undefined && S.answers[k] !== '').length;
+    let correct = 0;
+    const review = QUESTIONS.map((qq, i) => {
+      const a = S.answers[i];
+      const ok = qq.short ? (typeof a === 'string' && a.trim().length > 3) : a === qq.correct;
+      if (ok) correct++;
+      return { n: i + 1, q: qq.text, ok, label: ok ? 'Correct' : 'Incorrect', icon: ok ? '✓' : '✕',
+        bg: ok ? '#DDF1E6' : '#FDECEC', fg: ok ? '#1F7A4E' : '#C23B3B',
+        yours: a === undefined || a === '' ? 'No answer' : qq.short ? a : qq.options[a],
+        correct: qq.short ? qq.expected : qq.options[qq.correct], showCorrect: !ok };
+    });
+    const score = Math.round(correct / QUESTIONS.length * 100);
+    const passed = score >= 70;
+
+    const tabBtn = (arr, cur2, key) => arr.map(([k, n]) => ({ name: n, pick: () => this.setState({ [key]: k }),
+      fg: cur2 === k ? '#161B26' : '#838B99', line: cur2 === k ? '#2F6FDB' : 'transparent' }));
+    const seg = (arr, cur2, key) => arr.map(([k, n]) => ({ name: n, pick: () => this.setState({ [key]: k }),
+      bg: cur2 === k ? '#EAF2FC' : 'transparent', fg: cur2 === k ? '#2F6FDB' : '#394152' }));
+    const statusPill = s => s === 'Paid' ? { bg: '#DDF1E6', fg: '#1F7A4E' } : s === 'Free' ? { bg: '#EAF2FC', fg: '#2F6FDB' } : { bg: '#FFF4DF', fg: '#8A5A00' };
+
+    return {
+      img: IMG,
+      me: { name: 'Sarah', full: 'Sarah Mitchell', email: 'sarah.mitchell@email.com', avatar: IMG.p3 },
+      isAuth, hasMainHeader: !isAuth && !focus, hasFocusBar: focus, hasFooter: !isAuth && !focus,
+      isLogin: page === 'login', isRegister: page === 'register', isForgot: page === 'forgot', isReset: page === 'reset',
+      forgotForm: !S.sent, forgotSent: S.sent, sendReset: () => this.setState({ sent: true }),
+      isDashboard: page === 'dashboard', isPlayer: page === 'player', isQuiz: page === 'quiz', isCertificates: page === 'certificates', isProfile: page === 'profile',
+      goLogin: () => this.go('login'), goRegister: () => this.go('register'), goForgot: () => this.go('forgot'), goReset: () => this.go('reset'),
+      goDashboard: () => this.go('dashboard'), goPlayer: () => this.go('player'), goQuiz: () => { this.setState({ done: false }); this.go('quiz'); },
+      goCertificates: () => this.go('certificates'),
+      menuOpen: S.menu, toggleMenu: () => this.setState(s => ({ menu: !s.menu })),
+      accountLinks: [['My dashboard', 'dashboard'], ['My certificates', 'certificates'], ['Profile & settings', 'profile'], ['Purchase history', 'purchases']].map(([label, k]) => ({ label,
+        go: () => { if (k === 'purchases') { this.setState({ prof: 'purchases' }); this.go('profile'); } else this.go(k); } })),
+      pages: [['login', 'Sign in'], ['dashboard', 'Dashboard'], ['player', 'Lesson player'], ['quiz', 'Quiz'], ['certificates', 'Certificates'], ['profile', 'Profile']].map(([k, n]) => {
+        const on = page === k || (k === 'login' && isAuth);
+        return { name: n, go: () => { if (k === 'quiz') this.setState({ done: false }); this.go(k); }, bg: on ? '#fff' : 'transparent', fg: on ? '#161B26' : '#fff' };
+      }),
+      resume: all[0],
+      stats: [
+        { v: '4', l: 'Enrolled courses', g: '▤', bg: '#DCEAFB' }, { v: '1', l: 'Completed', g: '✓', bg: '#DDF1E6' },
+        { v: '86%', l: 'Quiz pass rate', g: '%', bg: '#E9E4FB' }, { v: '1', l: 'Certificates', g: '★', bg: '#FFF1D6' }
+      ],
+      courseTabs: tabDefs.map(([k, n, f]) => ({ name: `${n} ${all.filter(f).length}`, pick: () => this.setState({ ctab: k }),
+        bg: S.ctab === k ? '#fff' : 'transparent', fg: S.ctab === k ? '#161B26' : '#626B7A' })),
+      myCourses: all.filter(tf),
+      quizResults: [
+        { title: 'Communicating a vision', course: 'Leadership', date: '21 Sep', score: 90, passed: true },
+        { title: 'Handling resistance', course: 'Leadership', date: '19 Sep', score: 60, passed: false },
+        { title: 'Pivot tables basics', course: 'Excel', date: '15 Sep', score: 80, passed: true },
+        { title: 'Why change fails', course: 'Leadership', date: '12 Sep', score: 100, passed: true }
+      ].map(r => ({ ...r, label: r.passed ? 'Pass' : 'Fail', bg: r.passed ? '#DDF1E6' : '#FDECEC', fg: r.passed ? '#1F7A4E' : '#C23B3B' })),
+      recommended: [
+        { title: 'Strategic Thinking for Managers', cat: 'Leadership', img: IMG.s17, bg: '#FFF1D6', rating: '4.8', price: `${cur}159` },
+        { title: 'Project Management Essentials', cat: 'Business', img: IMG.s5, bg: '#FFF1D6', rating: '4.8', price: `${cur}99` },
+        { title: 'Digital Marketing Fundamentals', cat: 'Marketing', img: IMG.s16, bg: '#DDF1E6', rating: '4.8', price: `${cur}79` }
+      ],
+      lesson, modules,
+      ptabs: tabBtn([['overview', 'Overview'], ['resources', 'Resources (2)'], ['interactive', 'Interactive'], ['quiz', 'Quiz']], S.ptab, 'ptab'),
+      tabOverview: S.ptab === 'overview', tabResources: S.ptab === 'resources', tabInteractive: S.ptab === 'interactive', tabQuiz: S.ptab === 'quiz',
+      resources: [{ name: 'Delegation planner worksheet', ext: 'PDF', size: '240 KB' }, { name: 'RACI matrix template', ext: 'XLSX', size: '58 KB' }],
+      quizActive: !S.done, quizDone: S.done, qNum: S.qi + 1, qPct: (S.qi + 1) * 20, answeredCount: answered,
+      q: { text: q.text, isMcq: !q.short, isShort: !!q.short, typeLabel: q.short ? 'Short answer' : 'Multiple choice',
+        options: (q.options || []).map((o, i) => { const on = S.answers[S.qi] === i; return { text: o, letter: letters[i],
+          border: on ? '#2F6FDB' : '#DDE5F0', bg: on ? '#EAF2FC' : '#fff', letterBg: on ? '#2F6FDB' : '#F3F7FC', letterFg: on ? '#fff' : '#394152',
+          pick: () => this.setState(s => ({ answers: { ...s.answers, [s.qi]: i } })) }; }) },
+      typeShort: e => { const v = e.target.value; this.setState(s => ({ answers: { ...s.answers, [s.qi]: v } })); },
+      prevQ: () => this.setState(s => ({ qi: Math.max(0, s.qi - 1) })), nextQ: () => this.setState(s => ({ qi: Math.min(4, s.qi + 1) })),
+      prevOp: S.qi === 0 ? 0.4 : 1, notLastQ: S.qi < 4, isLastQ: S.qi === 4,
+      submitQuiz: () => { this.setState({ done: true }); window.scrollTo(0, 0); },
+      retake: () => this.setState({ done: false, qi: 0, answers: {} }),
+      qNav: QUESTIONS.map((_, i) => { const on = i === S.qi; const a = S.answers[i] !== undefined && S.answers[i] !== '';
+        return { n: i + 1, go: () => this.setState({ qi: i }), bg: on ? '#161B26' : a ? '#DCEAFB' : '#fff', fg: on ? '#fff' : '#161B26', border: on ? '#161B26' : a ? '#DCEAFB' : '#DDE5F0' }; }),
+      result: { score, deg: Math.round(score * 3.6), correct, passed,
+        heroBg: passed ? '#DDF1E6' : '#FDECEC', ring: passed ? '#3FB984' : '#E06666', fg: passed ? '#1F7A4E' : '#C23B3B',
+        badge: passed ? 'PASSED' : 'NOT PASSED', title: passed ? 'Nice work — you passed!' : 'Not quite there yet',
+        sub: passed ? 'You scored above the 70% pass mark. This lesson is now complete and the next one is unlocked.' : 'The pass mark is 70%. Review the answers below, revisit the lesson, and try again.' },
+      review,
+      certs: [
+        { title: 'Confident Communication', date: '12 Aug 2026', number: 'ALL-2026-004817', bg: '#DDF1E6' },
+        { title: 'Time Management Essentials', date: '03 Jun 2026', number: 'ALL-2026-002291', bg: '#FFF1D6' }
+      ],
+      onTheWay: [
+        { title: 'Advanced Leadership', img: IMG.s18, bg: '#DCEAFB', progress: 58, meta: '5 lessons to go' },
+        { title: 'Data Analysis with Excel', img: IMG.s9, bg: '#E9E4FB', progress: 30, meta: '9 lessons to go' }
+      ],
+      profileTabs: seg([['details', 'Profile details'], ['security', 'Password & security'], ['notifications', 'Notifications'], ['purchases', 'Purchase history']], S.prof, 'prof'),
+      ptDetails: S.prof === 'details', ptSecurity: S.prof === 'security', ptNotifications: S.prof === 'notifications', ptPurchases: S.prof === 'purchases',
+      googleUser: google, notGoogle: !google, emailBg: google ? '#F3F7FC' : '#fff',
+      googleStatus: google ? 'Connected · sarah.mitchell@gmail.com' : 'Not connected', googleBtn: google ? 'Disconnect' : 'Connect',
+      notifs: [['Course updates', 'New lessons or changes to courses you are enrolled in'], ['Quiz results', 'A summary each time you complete a quiz'], ['Certificates', 'When a new certificate is ready to download'], ['New courses & offers', 'Occasional emails about new courses']].map(([t, d], i) => {
+        const on = !!S.notif[i]; return { t, d, track: on ? '#2F6FDB' : '#DDE5F0', knob: on ? 23 : 3, toggle: () => this.setState(s => ({ notif: { ...s.notif, [i]: !s.notif[i] } })) }; }),
+      purchases: [
+        { date: '02 Sep 2026', course: 'Advanced Leadership', amount: `${cur}149.00`, status: 'Paid' },
+        { date: '18 Aug 2026', course: 'Data Analysis with Excel', amount: `${cur}89.00`, status: 'Paid' },
+        { date: '01 Jul 2026', course: 'Confident Communication', amount: `${cur}0.00`, status: 'Free' }
+      ].map(p => ({ ...p, ...statusPill(p.status) }))
+    };
+  }
+}
+</script>
+</body>
+</html>
