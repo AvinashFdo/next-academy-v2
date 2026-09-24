@@ -137,12 +137,12 @@ export default function EnrollButton({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           {/* Backdrop */}
           <div
-            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
             onClick={() => setShowGuestModal(false)}
           />
 
-          {/* Modal */}
-          <div className="relative bg-white rounded-2xl shadow-2xl p-8 max-w-sm w-full z-10">
+          {/* Modal card - relative so it sits above backdrop */}
+          <div className="relative bg-white rounded-2xl shadow-2xl p-8 max-w-sm w-full">
             <button
               onClick={() => setShowGuestModal(false)}
               className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 transition-colors"

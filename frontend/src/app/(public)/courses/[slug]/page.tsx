@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { User, Users, Clock, BookOpen, CheckCircle } from 'lucide-react';
+import { BookOpen, CheckCircle } from 'lucide-react';
 import { getImageUrl } from '@/lib/utils';
 import type { Course } from '@/types';
 import EnrollButton from '@/components/course/EnrollButton';
@@ -79,7 +79,7 @@ export default async function CourseDetailPage(
         </div>
 
         {/* Main hero content */}
-        <div className="max-w-7xl mx-auto px-6 py-10">
+        <div className="max-w-7xl mx-auto px-6 pt-10 pb-8">
           <div className="max-w-3xl">
             {/* Category + Level badges */}
             <div className="flex items-center gap-3 mb-4">
@@ -98,45 +98,25 @@ export default async function CourseDetailPage(
             </h1>
 
             {/* Short description */}
-            <p className="text-slate-300 text-base leading-relaxed mb-6">
+            <p className="text-slate-300 text-base leading-relaxed">
               {course.shortDescription}
             </p>
-
-            {/* Stats row */}
-            <div className="flex flex-wrap items-center gap-6 text-sm text-slate-400">
-              <div className="flex items-center gap-2">
-                <User className="h-4 w-4" />
-                <span>{course.instructor}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4" />
-                <span>{course.duration}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <BookOpen className="h-4 w-4" />
-                <span>{course.lessons?.length || 0} lessons</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Users className="h-4 w-4" />
-                <span>{course._count?.enrollments || 0} enrolled</span>
-              </div>
-            </div>
           </div>
         </div>
       </div>
 
-      {/* Main content: tabs left, sidebar right */}
+      {/* Tab bar + content + sidebar in a flex layout */}
       <div className="max-w-7xl mx-auto px-6">
         <div className="flex flex-col lg:flex-row gap-8 items-start">
 
-          {/* Left: tabs (takes remaining space) */}
-          <div className="flex-1 min-w-0 w-full">
+          {/* Left: CourseDetailTabs (takes remaining space) */}
+          <div className="flex-1 min-w-0 -mx-6 lg:mx-0">
             <CourseDetailTabs course={course} />
           </div>
 
           {/* Right: sticky sidebar */}
-          <div className="w-full lg:w-96 shrink-0 py-10">
-            <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm overflow-hidden lg:sticky lg:top-20">
+          <div className="w-full lg:w-96 shrink-0 mt-0 lg:-mt-32 lg:sticky lg:top-28">
+            <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm overflow-hidden">
 
               {/* Thumbnail */}
               {thumbnailUrl ? (
@@ -194,8 +174,9 @@ export default async function CourseDetailPage(
                     {(course.courseIncludes.length > 0
                       ? course.courseIncludes
                       : [
-                          `${course.lessons?.length || 0} lessons`,
-                          course.duration,
+                          `${course.lessons?.length || 0} lesson${(course.lessons?.length || 0) !== 1 ? 's' : ''}`,
+                          `${course.duration} of content`,
+                          `Taught by ${course.instructor}`,
                           `${LEVEL_LABELS[course.level]} level`,
                           'Certificate of completion',
                         ]

@@ -53,29 +53,33 @@ export default function CourseDetailTabs({
   ].filter((tab) => tab.hasContent);
 
   return (
-    <div>
-      {/* Sticky tab bar — top-16 matches the fixed Navbar's h-16 so it
-          tucks in flush below it rather than under it. */}
-      <div className="sticky top-16 z-30 bg-white border-b border-[#E2E8F0] shadow-sm">
-        <div className="flex overflow-x-auto scrollbar-hide">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-5 py-4 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
-                activeTab === tab.id
-                  ? 'border-[#2563EB] text-[#2563EB]'
-                  : 'border-transparent text-slate-500 hover:text-[#0D0F1F] hover:border-slate-300'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+    <>
+      {/* Sticky tab bar — blends with hero bottom. top-16 matches the
+          fixed Navbar's h-16 so it tucks in flush below it rather than
+          under it. */}
+      <div className="sticky top-16 z-30 bg-[#0D0F1F]">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="flex overflow-x-auto scrollbar-hide">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`px-5 py-4 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
+                  activeTab === tab.id
+                    ? 'border-[#2563EB] text-white'
+                    : 'border-transparent text-slate-400 hover:text-white hover:border-slate-600'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* Tab content */}
-      <div className="py-10">
+      {/* White content area starts here */}
+      <div className="bg-white">
+      <div className="max-w-7xl mx-auto px-6 py-10">
         <div className="max-w-3xl">
 
           {/* HIGHLIGHTS TAB */}
@@ -248,6 +252,7 @@ export default function CourseDetailTabs({
 
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }
