@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { X, Plus, Upload, Loader2 } from 'lucide-react';
-import { getImageUrl } from '@/lib/utils';
+import { X, Plus, Upload, Loader2, ExternalLink, ArrowUp, ArrowDown } from 'lucide-react';
+import { getImageUrl, slugify, formatPrice, cn } from '@/lib/utils';
+import { apiGet } from '@/lib/api';
 import { courseSchema, CourseFormData } from '@/lib/validations';
 import {
   Form, FormField, FormItem, FormLabel, FormControl, FormMessage,
@@ -14,23 +16,90 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
+import StatusPill from '@/components/common/StatusPill';
+import Chip from '@/components/common/Chip';
+import Toggle from '@/components/common/Toggle';
 
-interface CourseFormProps {
-  defaultValues?: Partial<CourseFormData>;
-  existingThumbnail?: string;
-  onSubmit: (data: CourseFormData, thumbnail?: File) => Promise<void>;
-  isSubmitting: boolean;
-  submitLabel: string;
-  onCancel: () => void;
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+interface CategoryOption {
+  id: string;
+  name: string;
+  children: { id: string; name: string }[];
 }
 
+interface InstructorOption {
+  id: string;
+  name: string;
+  title: string | null;
+  photo: string | null;
+  _count: { courses: number };
+}
+
+interface CourseFormProps {
+  mode: 'create' | 'edit';
+  courseId?: string;
+  courseSlug?: string;
+  updatedAt?: string;
+  defaultValues?: Partial<CourseFormData>;
+  existingThumbnail?: string;
+  summary?: { modules: number; lessons: number; minutes: number; quizzes: number };
+  onSubmit: (data: CourseFormData, thumbnail?: File) => Promise<void>;
+  isSubmitting: boolean;
+}
+
+const LEVELS = [
+  { value: 'BEGINNER', label: 'Beginner' },
+  { value: 'INTERMEDIATE', label: 'Intermediate' },
+  { value: 'ADVANCED', label: 'Advanced' },
+] as const;
+
+const CONTENT_TABS = [
+  { key: 'learningOutcomes', label: 'Learning outcomes', placeholder: 'What will learners be able to do?', add: 'Add outcome' },
+  { key: 'highlights', label: 'Highlights', placeholder: 'e.g. Industry-recognised certificate', add: 'Add highlight' },
+  { key: 'whoIsItFor', label: "Who it's for", placeholder: 'e.g. People already working in a management role', add: 'Add audience' },
+  { key: 'entryRequirements', label: 'Entry requirements', placeholder: 'e.g. No prior experience required', add: 'Add requirement' },
+  { key: 'courseIncludes', label: 'Course includes', placeholder: 'e.g. Certificate of completion', add: 'Add item' },
+  { key: 'faqs', label: 'FAQs', placeholder: '', add: 'Add FAQ' },
+] as const;
+
+type ContentTabKey = typeof CONTENT_TABS[number]['key'];
+type StringListKey = Exclude<ContentTabKey, 'faqs'>;
+
+// ─── Small helpers ──────────────────────────────────────────────────────────
+
+function formatRelativeTime(iso: string): string {
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const minutes = Math.round(diffMs / 60000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} minute${minutes !== 1 ? 's' : ''} ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} hour${hours !== 1 ? 's' : ''} ago`;
+  const days = Math.round(hours / 24);
+  return `${days} day${days !== 1 ? 's' : ''} ago`;
+}
+
+function formatMinutes(total: number): string {
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (h === 0) return `${m}m`;
+  if (m === 0) return `${h}h`;
+  return `${h}h ${m}m`;
+}
+
+// ─── Component ────────────────────────────────────────────────────────────────
+
 export default function CourseForm({
+  mode,
+  courseId,
+  courseSlug,
+  updatedAt,
   defaultValues,
   existingThumbnail,
+  summary,
   onSubmit,
   isSubmitting,
-  submitLabel,
-  onCancel,
 }: CourseFormProps) {
   const form = useForm<CourseFormData>({
     resolver: zodResolver(courseSchema),
@@ -38,12 +107,15 @@ export default function CourseForm({
       title: defaultValues?.title || '',
       shortDescription: defaultValues?.shortDescription || '',
       description: defaultValues?.description || '',
-      category: defaultValues?.category || '',
+      categoryId: defaultValues?.categoryId || '',
+      subCategoryId: defaultValues?.subCategoryId ?? null,
       type: defaultValues?.type || 'FREE',
       level: defaultValues?.level || 'BEGINNER',
-      price: defaultValues?.price || 0,
+      price: defaultValues?.price ?? undefined,
+      compareAtPrice: defaultValues?.compareAtPrice ?? null,
       duration: defaultValues?.duration || '',
-      instructor: defaultValues?.instructor || '',
+      instructorId: defaultValues?.instructorId ?? null,
+      isFeatured: defaultValues?.isFeatured ?? false,
       status: defaultValues?.status || 'DRAFT',
       learningOutcomes: defaultValues?.learningOutcomes || [],
       highlights: defaultValues?.highlights || [],
@@ -54,16 +126,45 @@ export default function CourseForm({
     },
   });
 
-  const { setValue } = form;
+  const { setValue, control } = form;
 
-  const watchType = useWatch({ control: form.control, name: 'type' });
-  const watchShortDesc = useWatch({ control: form.control, name: 'shortDescription' }) ?? '';
-  const outcomes = useWatch({ control: form.control, name: 'learningOutcomes' }) ?? [];
-  const watchedHighlights = useWatch({ control: form.control, name: 'highlights' });
-  const watchedWhoIsItFor = useWatch({ control: form.control, name: 'whoIsItFor' });
-  const watchedEntryRequirements = useWatch({ control: form.control, name: 'entryRequirements' });
-  const watchedCourseIncludes = useWatch({ control: form.control, name: 'courseIncludes' });
-  const watchedFaqs = useWatch({ control: form.control, name: 'faqs' });
+  const watchTitle = useWatch({ control, name: 'title' }) ?? '';
+  const watchType = useWatch({ control, name: 'type' });
+  const watchLevel = useWatch({ control, name: 'level' });
+  const watchStatus = useWatch({ control, name: 'status' });
+  const watchShortDesc = useWatch({ control, name: 'shortDescription' }) ?? '';
+  const watchCategoryId = useWatch({ control, name: 'categoryId' });
+  const watchInstructorId = useWatch({ control, name: 'instructorId' });
+  const watchIsFeatured = useWatch({ control, name: 'isFeatured' }) ?? false;
+  const watchPrice = useWatch({ control, name: 'price' }) ?? 0;
+  const watchCompareAtPrice = useWatch({ control, name: 'compareAtPrice' });
+  const listValues = {
+    learningOutcomes: useWatch({ control, name: 'learningOutcomes' }) ?? [],
+    highlights: useWatch({ control, name: 'highlights' }) ?? [],
+    whoIsItFor: useWatch({ control, name: 'whoIsItFor' }) ?? [],
+    entryRequirements: useWatch({ control, name: 'entryRequirements' }) ?? [],
+    courseIncludes: useWatch({ control, name: 'courseIncludes' }) ?? [],
+  };
+  const watchedFaqs = useWatch({ control, name: 'faqs' }) ?? [];
+
+  const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [instructors, setInstructors] = useState<InstructorOption[]>([]);
+  const [activeContentTab, setActiveContentTab] = useState<ContentTabKey>('learningOutcomes');
+  const [instructorOn, setInstructorOn] = useState(!!defaultValues?.instructorId);
+
+  useEffect(() => {
+    apiGet<{ categories: (CategoryOption & { parentId: string | null })[] }>('/api/categories')
+      .then((res) => setCategories(res.data.categories.filter((c) => !c.parentId)))
+      .catch(() => setCategories([]));
+    apiGet<{ instructors: InstructorOption[] }>('/api/instructors')
+      .then((res) => setInstructors(res.data.instructors))
+      .catch(() => setInstructors([]));
+  }, []);
+
+  const subCategories = useMemo(
+    () => categories.find((c) => c.id === watchCategoryId)?.children ?? [],
+    [categories, watchCategoryId],
+  );
 
   const [thumbnailFile, setThumbnailFile] = useState<File | undefined>();
   const [previewUrl, setPreviewUrl] = useState<string | undefined>(
@@ -87,595 +188,604 @@ export default function CourseForm({
     setPreviewUrl(URL.createObjectURL(file));
   };
 
-  const handleSubmit = form.handleSubmit(async (data) => {
-    const finalData: CourseFormData = {
-      ...data,
-      price: data.type === 'FREE' ? 0 : (data.price ?? 0),
+  const removeThumbnail = () => {
+    if (thumbnailFile && previewUrl) URL.revokeObjectURL(previewUrl);
+    setThumbnailFile(undefined);
+    setPreviewUrl(undefined);
+  };
+
+  const submitAs = (status: CourseFormData['status']) => {
+    setValue('status', status);
+    form.handleSubmit(async (data) => {
+      const finalData: CourseFormData = {
+        ...data,
+        status,
+        price: data.type === 'FREE' ? 0 : (data.price ?? 0),
+        compareAtPrice: data.type === 'FREE' ? null : (data.compareAtPrice ?? null),
+        instructorId: instructorOn ? (data.instructorId ?? null) : null,
+      };
+      await onSubmit(finalData, thumbnailFile);
+    })();
+  };
+
+  const discountPercent =
+    watchType === 'PAID' && watchCompareAtPrice && watchCompareAtPrice > watchPrice
+      ? Math.round(((watchCompareAtPrice - watchPrice) / watchCompareAtPrice) * 100)
+      : null;
+
+  // ─── Generic string-list editor (Learning outcomes / Highlights / …) ──────
+
+  const StringListEditor = ({ listKey }: { listKey: StringListKey }) => {
+    const items = listValues[listKey];
+    const tab = CONTENT_TABS.find((t) => t.key === listKey)!;
+
+    const update = (index: number, value: string) => {
+      const next = [...items];
+      next[index] = value;
+      setValue(listKey, next);
     };
-    await onSubmit(finalData, thumbnailFile);
-  });
+    const remove = (index: number) => setValue(listKey, items.filter((_, i) => i !== index));
+    const move = (index: number, dir: -1 | 1) => {
+      const target = index + dir;
+      if (target < 0 || target >= items.length) return;
+      const next = [...items];
+      [next[index], next[target]] = [next[target], next[index]];
+      setValue(listKey, next);
+    };
 
-  const addOutcome = () => {
-    form.setValue('learningOutcomes', [...outcomes, '']);
-  };
-
-  const removeOutcome = (index: number) => {
-    form.setValue('learningOutcomes', outcomes.filter((_, i) => i !== index));
-  };
-
-  const updateOutcome = (index: number, value: string) => {
-    const updated = [...outcomes];
-    updated[index] = value;
-    form.setValue('learningOutcomes', updated);
+    return (
+      <div>
+        <div className="space-y-2">
+          {items.map((item, index) => (
+            <div key={index} className="flex items-center gap-2 rounded-xl border border-border px-3 py-1">
+              <div className="flex flex-col shrink-0">
+                <button type="button" onClick={() => move(index, -1)} disabled={index === 0} className="text-faint hover:text-ink disabled:opacity-30 transition-colors">
+                  <ArrowUp className="h-3 w-3" />
+                </button>
+                <button type="button" onClick={() => move(index, 1)} disabled={index === items.length - 1} className="text-faint hover:text-ink disabled:opacity-30 transition-colors">
+                  <ArrowDown className="h-3 w-3" />
+                </button>
+              </div>
+              <input
+                type="text"
+                value={item}
+                onChange={(e) => update(index, e.target.value)}
+                placeholder={tab.placeholder}
+                className="flex-1 min-w-0 py-1.5 text-sm outline-none bg-transparent"
+              />
+              <button type="button" onClick={() => remove(index)} className="shrink-0 text-faint hover:text-danger transition-colors">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => setValue(listKey, [...items, ''])}
+          className="mt-2.5 rounded-xl border-[1.5px] border-dashed border-border-strong px-3 py-2.5 text-sm font-bold text-accent hover:bg-off transition-colors w-full text-left"
+        >
+          + {tab.add}
+        </button>
+      </div>
+    );
   };
 
   return (
     <Form {...form}>
-      <form onSubmit={handleSubmit} className="grid lg:grid-cols-[1fr_300px] gap-x-8 gap-y-6">
-
-        {/* ── Left column ── */}
-        <div className="space-y-5">
-
-          {/* Title */}
-          <FormField
-            control={form.control}
-            name="title"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Title</FormLabel>
-                <FormControl>
-                  <Input placeholder="e.g. Introduction to TypeScript" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
+      <div>
+        {/* ── Header ── */}
+        <div className="flex items-end justify-between gap-4 flex-wrap">
+          <div>
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-[30px] font-extrabold tracking-[-0.03em] text-ink">
+                {mode === 'create' ? 'Create course' : (watchTitle || 'Edit course')}
+              </h1>
+              <StatusPill status={watchStatus} />
+            </div>
+            {mode === 'edit' && updatedAt && (
+              <p className="text-sm text-subtle mt-1">Last saved {formatRelativeTime(updatedAt)}</p>
             )}
-          />
-
-          {/* Short description */}
-          <FormField
-            control={form.control}
-            name="shortDescription"
-            render={({ field }) => (
-              <FormItem>
-                <div className="flex items-center justify-between">
-                  <FormLabel>Short description</FormLabel>
-                  <span className={`text-xs tabular-nums ${watchShortDesc.length > 160 ? 'text-red-500' : 'text-slate-400'}`}>
-                    {watchShortDesc.length} / 160
-                  </span>
-                </div>
-                <FormControl>
-                  <Textarea
-                    placeholder="A brief summary shown in course cards..."
-                    maxLength={160}
-                    className="resize-none min-h-[80px]"
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
+          </div>
+          <div className="flex items-center gap-2">
+            {mode === 'edit' && courseSlug && (
+              <a
+                href={`/courses/${courseSlug}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl border-[1.5px] border-border-strong bg-white px-3.5 h-10 text-sm font-bold text-ink hover:bg-off transition-colors"
+              >
+                Preview <ExternalLink className="h-3.5 w-3.5" />
+              </a>
             )}
-          />
-
-          {/* Description */}
-          <FormField
-            control={form.control}
-            name="description"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Description</FormLabel>
-                <FormControl>
-                  <Textarea
-                    placeholder="Full course description visible on the course detail page..."
-                    className="resize-none min-h-32"
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          {/* Category */}
-          <FormField
-            control={form.control}
-            name="category"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Category</FormLabel>
-                <FormControl>
-                  <Input placeholder="e.g. Technology, Business, Design" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          {/* Learning outcomes */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium leading-none">Learning outcomes</label>
-            <div className="space-y-2">
-              {outcomes.map((outcome, index) => (
-                <div key={index} className="flex gap-2">
-                  <Input
-                    value={outcome}
-                    onChange={(e) => updateOutcome(index, e.target.value)}
-                    placeholder={`What will learners be able to do?`}
-                    className="flex-1"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => removeOutcome(index)}
-                    className="p-2 rounded-md text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors shrink-0"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-            <button
+            <Button
               type="button"
-              onClick={addOutcome}
-              className="inline-flex items-center gap-1.5 text-sm text-brand-blue hover:text-brand-blue-vivid font-medium transition-colors"
+              variant="outline"
+              disabled={isSubmitting}
+              onClick={() => submitAs('DRAFT')}
             >
-              <Plus className="h-3.5 w-3.5" />
-              Add outcome
-            </button>
-          </div>
-
-          {/* Course Highlights */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">
-              Course Highlights
-            </label>
-            <p className="text-xs text-slate-400 mb-3">
-              Key selling points shown at the top of the course page
-            </p>
-            <div className="space-y-2">
-              {(watchedHighlights || []).map((item: string, index: number) => (
-                <div key={index} className="flex gap-2">
-                  <input
-                    type="text"
-                    value={item}
-                    onChange={(e) => {
-                      const updated = [...(watchedHighlights || [])];
-                      updated[index] = e.target.value;
-                      setValue('highlights', updated);
-                    }}
-                    placeholder="e.g. Industry-recognised certificate"
-                    className="flex-1 rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB] outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const updated = (watchedHighlights || [])
-                        .filter((_: string, i: number) => i !== index);
-                      setValue('highlights', updated);
-                    }}
-                    className="text-slate-400 hover:text-red-500 transition-colors p-2"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-            <button
+              {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+              Save draft
+            </Button>
+            <Button
               type="button"
-              onClick={() =>
-                setValue('highlights', [...(watchedHighlights || []), ''])
-              }
-              className="mt-2 text-sm text-[#2563EB] hover:text-[#1D4ED8] font-medium transition-colors"
+              variant="primary"
+              disabled={isSubmitting}
+              onClick={() => submitAs('PUBLISHED')}
             >
-              + Add highlight
-            </button>
-          </div>
-
-          {/* Who Is This Course For */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">
-              Who Is This Course For
-            </label>
-            <p className="text-xs text-slate-400 mb-3">
-              Describe the target audience for this course
-            </p>
-            <div className="space-y-2">
-              {(watchedWhoIsItFor || []).map((item: string, index: number) => (
-                <div key={index} className="flex gap-2">
-                  <input
-                    type="text"
-                    value={item}
-                    onChange={(e) => {
-                      const updated = [...(watchedWhoIsItFor || [])];
-                      updated[index] = e.target.value;
-                      setValue('whoIsItFor', updated);
-                    }}
-                    placeholder="e.g. People already working in a management role"
-                    className="flex-1 rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB] outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const updated = (watchedWhoIsItFor || [])
-                        .filter((_: string, i: number) => i !== index);
-                      setValue('whoIsItFor', updated);
-                    }}
-                    className="text-slate-400 hover:text-red-500 transition-colors p-2"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={() =>
-                setValue('whoIsItFor', [...(watchedWhoIsItFor || []), ''])
-              }
-              className="mt-2 text-sm text-[#2563EB] hover:text-[#1D4ED8] font-medium transition-colors"
-            >
-              + Add audience
-            </button>
-          </div>
-
-          {/* Entry Requirements */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">
-              Entry Requirements
-            </label>
-            <p className="text-xs text-slate-400 mb-3">
-              Prerequisites and requirements to enroll
-            </p>
-            <div className="space-y-2">
-              {(watchedEntryRequirements || []).map((item: string, index: number) => (
-                <div key={index} className="flex gap-2">
-                  <input
-                    type="text"
-                    value={item}
-                    onChange={(e) => {
-                      const updated = [...(watchedEntryRequirements || [])];
-                      updated[index] = e.target.value;
-                      setValue('entryRequirements', updated);
-                    }}
-                    placeholder="e.g. No prior experience required"
-                    className="flex-1 rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB] outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const updated = (watchedEntryRequirements || [])
-                        .filter((_: string, i: number) => i !== index);
-                      setValue('entryRequirements', updated);
-                    }}
-                    className="text-slate-400 hover:text-red-500 transition-colors p-2"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={() =>
-                setValue('entryRequirements', [...(watchedEntryRequirements || []), ''])
-              }
-              className="mt-2 text-sm text-[#2563EB] hover:text-[#1D4ED8] font-medium transition-colors"
-            >
-              + Add requirement
-            </button>
-          </div>
-
-          {/* Course Includes */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">
-              Course Includes
-            </label>
-            <p className="text-xs text-slate-400 mb-3">
-              What learners get with this course (shown in the enrollment sidebar)
-            </p>
-            <div className="space-y-2">
-              {(watchedCourseIncludes || []).map((item: string, index: number) => (
-                <div key={index} className="flex gap-2">
-                  <input
-                    type="text"
-                    value={item}
-                    onChange={(e) => {
-                      const updated = [...(watchedCourseIncludes || [])];
-                      updated[index] = e.target.value;
-                      setValue('courseIncludes', updated);
-                    }}
-                    placeholder="e.g. Certificate of completion"
-                    className="flex-1 rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB] outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const updated = (watchedCourseIncludes || [])
-                        .filter((_: string, i: number) => i !== index);
-                      setValue('courseIncludes', updated);
-                    }}
-                    className="text-slate-400 hover:text-red-500 transition-colors p-2"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={() =>
-                setValue('courseIncludes', [...(watchedCourseIncludes || []), ''])
-              }
-              className="mt-2 text-sm text-[#2563EB] hover:text-[#1D4ED8] font-medium transition-colors"
-            >
-              + Add item
-            </button>
-          </div>
-
-          {/* FAQs */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">
-              Frequently Asked Questions
-            </label>
-            <p className="text-xs text-slate-400 mb-3">
-              Common questions learners ask about this course
-            </p>
-            <div className="space-y-4">
-              {(watchedFaqs || []).map(
-                (faq: { question: string; answer: string }, index: number) => (
-                  <div key={index} className="border border-[#E2E8F0] rounded-xl p-4 bg-slate-50">
-                    <div className="flex items-start justify-between mb-3">
-                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                        FAQ {index + 1}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const updated = (watchedFaqs || [])
-                            .filter(
-                              (_: { question: string; answer: string }, i: number) => i !== index
-                            );
-                          setValue('faqs', updated);
-                        }}
-                        className="text-slate-400 hover:text-red-500 transition-colors"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
-                    <div className="space-y-2">
-                      <input
-                        type="text"
-                        value={faq.question}
-                        onChange={(e) => {
-                          const updated = [...(watchedFaqs || [])];
-                          updated[index] = {
-                            ...updated[index],
-                            question: e.target.value,
-                          };
-                          setValue('faqs', updated);
-                        }}
-                        placeholder="Question"
-                        className="w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB] outline-none bg-white"
-                      />
-                      <textarea
-                        value={faq.answer}
-                        onChange={(e) => {
-                          const updated = [...(watchedFaqs || [])];
-                          updated[index] = {
-                            ...updated[index],
-                            answer: e.target.value,
-                          };
-                          setValue('faqs', updated);
-                        }}
-                        placeholder="Answer"
-                        rows={3}
-                        className="w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB] outline-none bg-white resize-none"
-                      />
-                    </div>
-                  </div>
-                )
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={() =>
-                setValue('faqs', [
-                  ...(watchedFaqs || []),
-                  { question: '', answer: '' },
-                ])
-              }
-              className="mt-3 text-sm text-[#2563EB] hover:text-[#1D4ED8] font-medium transition-colors"
-            >
-              + Add FAQ
-            </button>
+              {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+              Save &amp; publish
+            </Button>
           </div>
         </div>
 
-        {/* ── Right column (sidebar) ── */}
-        <div className="space-y-5">
-
-          {/* Course type */}
-          <FormField
-            control={form.control}
-            name="type"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Course type</FormLabel>
-                <Select value={field.value} onValueChange={(v) => v && field.onChange(v)}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="FREE">Free</SelectItem>
-                    <SelectItem value="PAID">Paid</SelectItem>
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          {/* Price — PAID only */}
-          {watchType === 'PAID' && (
-            <FormField
-              control={form.control}
-              name="price"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Price (USD)</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      placeholder="0.00"
-                      value={field.value ?? ''}
-                      onChange={(e) => {
-                        const n = e.target.valueAsNumber;
-                        field.onChange(isNaN(n) ? 0 : n);
-                      }}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+        {/* ── Tabs ── */}
+        <div className="flex gap-1 border-b-[1.5px] border-border mt-4">
+          <span className="px-3.5 py-2.5 text-sm font-bold border-b-[2.5px] border-accent -mb-px text-ink">
+            Details
+          </span>
+          {mode === 'edit' && courseId ? (
+            <Link href={`/admin/courses/${courseId}/builder`} className="px-3.5 py-2.5 text-sm font-semibold text-faint hover:text-ink transition-colors">
+              Curriculum
+            </Link>
+          ) : (
+            <span className="px-3.5 py-2.5 text-sm font-semibold text-faint/50 cursor-not-allowed" title="Save the course first">
+              Curriculum
+            </span>
           )}
+        </div>
 
-          {/* Level */}
-          <FormField
-            control={form.control}
-            name="level"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Level</FormLabel>
-                <Select value={field.value} onValueChange={(v) => v && field.onChange(v)}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="BEGINNER">Beginner</SelectItem>
-                    <SelectItem value="INTERMEDIATE">Intermediate</SelectItem>
-                    <SelectItem value="ADVANCED">Advanced</SelectItem>
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+        {/* ── Body ── */}
+        <div className="grid lg:grid-cols-[1fr_320px] gap-4 mt-4 items-start">
 
-          {/* Duration */}
-          <FormField
-            control={form.control}
-            name="duration"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Duration</FormLabel>
-                <FormControl>
-                  <Input placeholder="e.g. 4 hours or 6 weeks" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          {/* ── Left column ── */}
+          <div className="flex flex-col gap-3.5 min-w-0">
 
-          {/* Instructor */}
-          <FormField
-            control={form.control}
-            name="instructor"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Instructor</FormLabel>
-                <FormControl>
-                  <Input placeholder="e.g. Jane Smith" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          {/* Status */}
-          <FormField
-            control={form.control}
-            name="status"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Status</FormLabel>
-                <Select value={field.value} onValueChange={(v) => v && field.onChange(v)}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="DRAFT">Draft</SelectItem>
-                    <SelectItem value="PUBLISHED">Published</SelectItem>
-                    <SelectItem value="UNPUBLISHED">Unpublished</SelectItem>
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          {/* Thumbnail */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium leading-none">Thumbnail</label>
-            <div
-              role="button"
-              tabIndex={0}
-              onClick={() => fileInputRef.current?.click()}
-              onKeyDown={(e) => e.key === 'Enter' && fileInputRef.current?.click()}
-              className="cursor-pointer rounded-lg border-2 border-dashed border-[#E2E8F0] hover:border-brand-blue hover:bg-blue-50/30 transition-colors overflow-hidden"
-            >
-              {previewUrl ? (
-                // Intentionally a plain <img>, not next/image: previewUrl is a
-                // local blob: object URL from URL.createObjectURL() (the
-                // file the admin just picked, before it's uploaded) — Next's
-                // image optimizer can't fetch/optimize a blob: URL, so
-                // next/image isn't applicable here.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={previewUrl}
-                  alt="Course thumbnail preview"
-                  className="w-full h-40 object-cover"
+            {/* Basics */}
+            <div className="bg-white border border-border rounded-2xl p-5">
+              <h2 className="text-[17px] font-extrabold text-ink">Basics</h2>
+              <div className="flex flex-col gap-3.5 mt-3.5">
+                <FormField
+                  control={control}
+                  name="title"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Course title</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Advanced Leadership" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
-              ) : (
-                <div className="flex flex-col items-center justify-center gap-2 py-8 text-slate-400">
-                  <Upload className="h-5 w-5" />
-                  <span className="text-xs">Click to upload image</span>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[13px] font-bold text-ink">URL</label>
+                  <div className="flex rounded-xl border-[1.5px] border-border-strong overflow-hidden">
+                    <span className="bg-header px-3 py-2.5 text-sm text-subtle whitespace-nowrap">
+                      altitudelearninglab.com/courses/
+                    </span>
+                    {/* TODO(data): custom slug editing isn't supported by the
+                        API yet — the backend always derives the slug from
+                        the title. Shown read-only so admins can see what the
+                        public URL will be. */}
+                    <input
+                      readOnly
+                      value={slugify(watchTitle) || 'your-course-title'}
+                      className="flex-1 min-w-0 px-3 py-2.5 text-sm bg-off text-subtle outline-none"
+                    />
+                  </div>
                 </div>
+
+                <FormField
+                  control={control}
+                  name="shortDescription"
+                  render={({ field }) => (
+                    <FormItem>
+                      <div className="flex items-center justify-between">
+                        <FormLabel>Short description</FormLabel>
+                        <span className={cn('text-xs tabular-nums', watchShortDesc.length > 160 ? 'text-danger' : 'text-faint')}>
+                          Shown on course cards · {watchShortDesc.length}/160
+                        </span>
+                      </div>
+                      <FormControl>
+                        <Textarea placeholder="Lead teams through change with confidence and clarity." maxLength={160} className="resize-none min-h-16" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={control}
+                  name="description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Full description</FormLabel>
+                      <FormControl>
+                        <Textarea placeholder="Great leaders aren't born — they're built…" className="resize-none min-h-32" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </div>
+
+            {/* Category & level */}
+            <div className="bg-white border border-border rounded-2xl p-5">
+              <h2 className="text-[17px] font-extrabold text-ink">Category &amp; level</h2>
+              <div className="grid sm:grid-cols-3 gap-3.5 mt-3.5">
+                <FormField
+                  control={control}
+                  name="categoryId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Category</FormLabel>
+                      <Select
+                        value={field.value}
+                        onValueChange={(v) => { field.onChange(v ?? ''); setValue('subCategoryId', null); }}
+                        items={[{ value: '', label: 'Select a category' }, ...categories.map((c) => ({ value: c.id, label: c.name }))]}
+                      >
+                        <SelectTrigger className="w-full bg-white">
+                          <SelectValue placeholder="Select a category" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {categories.map((c) => (
+                            <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={control}
+                  name="subCategoryId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Sub-category</FormLabel>
+                      <Select
+                        value={field.value ?? ''}
+                        onValueChange={(v) => field.onChange(v || null)}
+                        disabled={subCategories.length === 0}
+                        items={[{ value: '', label: 'None' }, ...subCategories.map((s) => ({ value: s.id, label: s.name }))]}
+                      >
+                        <SelectTrigger className="w-full bg-white">
+                          <SelectValue placeholder={subCategories.length === 0 ? 'No sub-categories' : 'None'} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="">None</SelectItem>
+                          {subCategories.map((s) => (
+                            <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={control}
+                  name="duration"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Duration</FormLabel>
+                      <FormControl>
+                        <Input placeholder="6 weeks" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <p className="text-[13px] font-bold text-ink mt-3.5">Level</p>
+              <div className="flex gap-1.5 mt-1.5 flex-wrap">
+                {LEVELS.map((lvl) => (
+                  <button
+                    key={lvl.value}
+                    type="button"
+                    onClick={() => setValue('level', lvl.value)}
+                    className={cn(
+                      'rounded-xl border-[1.5px] px-4 py-2 text-sm font-bold transition-colors',
+                      watchLevel === lvl.value
+                        ? 'bg-ink text-white border-ink'
+                        : 'bg-white text-ink border-border-strong hover:bg-off',
+                    )}
+                  >
+                    {lvl.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Pricing */}
+            <div className="bg-white border border-border rounded-2xl p-5">
+              <h2 className="text-[17px] font-extrabold text-ink">Pricing</h2>
+              <div className="inline-flex gap-1.5 mt-3.5 bg-off rounded-xl p-1 w-max">
+                {(['FREE', 'PAID'] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setValue('type', t)}
+                    className={cn(
+                      'rounded-lg px-4.5 py-2 text-sm font-bold transition-colors',
+                      watchType === t ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink',
+                    )}
+                  >
+                    {t === 'FREE' ? 'Free' : 'Paid'}
+                  </button>
+                ))}
+              </div>
+
+              {watchType === 'PAID' ? (
+                <>
+                  <div className="grid sm:grid-cols-2 gap-3.5 mt-3.5">
+                    <FormField
+                      control={control}
+                      name="price"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Price</FormLabel>
+                          <div className="flex rounded-xl border-[1.5px] border-border-strong overflow-hidden focus-within:border-accent">
+                            <span className="bg-header px-3 py-2.5 text-sm text-subtle">USD</span>
+                            <input
+                              type="number" min="0" step="0.01" placeholder="0.00"
+                              value={field.value ?? ''}
+                              onChange={(e) => { const raw = e.target.value; field.onChange(raw === '' ? undefined : (isNaN(e.target.valueAsNumber) ? undefined : e.target.valueAsNumber)); }}
+                              className="flex-1 min-w-0 px-3 py-2.5 text-sm outline-none"
+                            />
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={control}
+                      name="compareAtPrice"
+                      render={({ field }) => (
+                        <FormItem>
+                          <div className="flex items-baseline gap-1.5">
+                            <FormLabel>Compare-at price</FormLabel>
+                            <span className="text-xs text-faint font-medium">Optional — shown crossed out</span>
+                          </div>
+                          <div className="flex rounded-xl border-[1.5px] border-border-strong overflow-hidden focus-within:border-accent">
+                            <span className="bg-header px-3 py-2.5 text-sm text-subtle">USD</span>
+                            <input
+                              type="number" min="0" step="0.01" placeholder="199.00"
+                              value={field.value ?? ''}
+                              onChange={(e) => { const raw = e.target.value; field.onChange(raw === '' ? null : (isNaN(e.target.valueAsNumber) ? null : e.target.valueAsNumber)); }}
+                              className="flex-1 min-w-0 px-3 py-2.5 text-sm outline-none"
+                            />
+                          </div>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  <div className="mt-3 flex items-center gap-2.5 flex-wrap bg-off rounded-xl px-3.5 py-2.5 text-sm text-body">
+                    Course page preview:
+                    <b className="text-base text-ink">{formatPrice(watchPrice)}</b>
+                    {discountPercent != null && (
+                      <>
+                        <span className="text-faint line-through">{formatPrice(watchCompareAtPrice!)}</span>
+                        <span className="bg-sun rounded px-1.5 py-0.5 text-[11px] font-extrabold">{discountPercent}% OFF</span>
+                      </>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <p className="mt-3 text-sm text-muted">Learners can enrol without payment.</p>
               )}
             </div>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={handleFileChange}
-            />
-            {thumbnailFile && (
-              <p className="text-xs text-slate-400 truncate">{thumbnailFile.name}</p>
-            )}
+
+            {/* Instructor */}
+            <div className="bg-white border border-border rounded-2xl p-5">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-[17px] font-extrabold text-ink">Instructor</h2>
+                  <p className="text-[13px] text-subtle mt-0.5">Optional. When off, the instructor section is hidden on the course page.</p>
+                </div>
+                <Toggle
+                  checked={instructorOn}
+                  onChange={(checked) => {
+                    setInstructorOn(checked);
+                    if (!checked) setValue('instructorId', null);
+                  }}
+                />
+              </div>
+              {instructorOn && (
+                <>
+                  <div className="mt-3.5">
+                    <Select
+                      value={watchInstructorId ?? ''}
+                      onValueChange={(v) => setValue('instructorId', v || null)}
+                      items={[{ value: '', label: 'Select an instructor' }, ...instructors.map((i) => ({ value: i.id, label: i.name }))]}
+                    >
+                      <SelectTrigger className="w-full bg-white">
+                        <SelectValue placeholder="Select an instructor" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {instructors.map((i) => (
+                          <SelectItem key={i.id} value={i.id}>{i.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <Link href="/admin/instructors" className="inline-block mt-2.5 text-sm font-bold text-accent hover:text-accent-hover transition-colors">
+                    Manage instructor profiles →
+                  </Link>
+                </>
+              )}
+            </div>
+
+            {/* Course page content */}
+            <div className="bg-white border border-border rounded-2xl p-5">
+              <h2 className="text-[17px] font-extrabold text-ink">Course page content</h2>
+              <p className="text-[13px] text-subtle mt-0.5">Each list appears as its own section on the public course page.</p>
+              <div className="flex gap-1.5 flex-wrap mt-3.5">
+                {CONTENT_TABS.map((tab) => (
+                  <Chip
+                    key={tab.key}
+                    label={tab.label}
+                    active={activeContentTab === tab.key}
+                    onClick={() => setActiveContentTab(tab.key)}
+                  />
+                ))}
+              </div>
+              <div className="mt-3.5">
+                {activeContentTab === 'faqs' ? (
+                  <div>
+                    <div className="flex flex-col gap-3">
+                      {watchedFaqs.map((faq, index) => (
+                        <div key={index} className="border border-border rounded-xl p-3.5 bg-off">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-xs font-bold text-subtle uppercase tracking-wide">FAQ {index + 1}</span>
+                            <button type="button" onClick={() => setValue('faqs', watchedFaqs.filter((_, i) => i !== index))} className="text-faint hover:text-danger transition-colors">
+                              <X className="h-4 w-4" />
+                            </button>
+                          </div>
+                          <div className="flex flex-col gap-2">
+                            <input
+                              type="text"
+                              value={faq.question}
+                              onChange={(e) => {
+                                const next = [...watchedFaqs];
+                                next[index] = { ...next[index], question: e.target.value };
+                                setValue('faqs', next);
+                              }}
+                              placeholder="Question"
+                              className="w-full rounded-lg border border-border px-3 py-2 text-sm outline-none bg-white focus:border-accent"
+                            />
+                            <textarea
+                              value={faq.answer}
+                              onChange={(e) => {
+                                const next = [...watchedFaqs];
+                                next[index] = { ...next[index], answer: e.target.value };
+                                setValue('faqs', next);
+                              }}
+                              placeholder="Answer"
+                              rows={3}
+                              className="w-full rounded-lg border border-border px-3 py-2 text-sm outline-none bg-white resize-none focus:border-accent"
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setValue('faqs', [...watchedFaqs, { question: '', answer: '' }])}
+                      className="mt-2.5 rounded-xl border-[1.5px] border-dashed border-border-strong px-3 py-2.5 text-sm font-bold text-accent hover:bg-off transition-colors w-full text-left"
+                    >
+                      + Add FAQ
+                    </button>
+                  </div>
+                ) : (
+                  <StringListEditor listKey={activeContentTab} />
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* ── Right column (sticky sidebar) ── */}
+          <div className="flex flex-col gap-3.5 lg:sticky lg:top-[90px]">
+
+            {/* Publishing */}
+            <div className="bg-white border border-border rounded-2xl p-5">
+              <h2 className="text-base font-extrabold text-ink">Publishing</h2>
+              <FormField
+                control={control}
+                name="status"
+                render={({ field }) => (
+                  <FormItem className="mt-3">
+                    <FormLabel>Status</FormLabel>
+                    <Select
+                      value={field.value}
+                      onValueChange={(v) => v && field.onChange(v)}
+                      items={[
+                        { value: 'PUBLISHED', label: 'Published' },
+                        { value: 'DRAFT', label: 'Draft' },
+                        { value: 'UNPUBLISHED', label: 'Unpublished' },
+                      ]}
+                    >
+                      <SelectTrigger className="w-full bg-white">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="PUBLISHED">Published</SelectItem>
+                        <SelectItem value="DRAFT">Draft</SelectItem>
+                        <SelectItem value="UNPUBLISHED">Unpublished</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+                )}
+              />
+              <div className="flex items-center gap-3 mt-3.5 pt-3.5 border-t border-[#EEF2F8]">
+                <div className="flex-1">
+                  <p className="text-sm font-bold text-ink">Featured course</p>
+                  <p className="text-xs text-subtle mt-0.5">Shown in &quot;Featured courses&quot; on the home page</p>
+                </div>
+                <Toggle checked={watchIsFeatured} onChange={(v) => setValue('isFeatured', v)} />
+              </div>
+            </div>
+
+            {/* Course image */}
+            <div className="bg-white border border-border rounded-2xl p-5">
+              <h2 className="text-base font-extrabold text-ink">Course image</h2>
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => fileInputRef.current?.click()}
+                onKeyDown={(e) => e.key === 'Enter' && fileInputRef.current?.click()}
+                className="mt-3 cursor-pointer rounded-2xl border border-border bg-off overflow-hidden aspect-[16/10]"
+              >
+                {previewUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={previewUrl} alt="Course thumbnail preview" className="w-full h-full object-cover" />
+                ) : (
+                  <div className="flex flex-col items-center justify-center gap-2 h-full text-faint">
+                    <Upload className="h-5 w-5" />
+                    <span className="text-xs font-semibold">Click to upload image</span>
+                  </div>
+                )}
+              </div>
+              <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
+              <div className="flex gap-2 mt-2.5">
+                <button type="button" onClick={() => fileInputRef.current?.click()} className="flex-1 rounded-xl border-[1.5px] border-ink bg-white text-sm font-bold py-2 hover:bg-off transition-colors">
+                  Replace
+                </button>
+                {previewUrl && (
+                  <button type="button" onClick={removeThumbnail} className="rounded-xl border-[1.5px] border-border-strong bg-white text-sm font-bold px-3 py-2 text-danger hover:bg-danger-bg transition-colors">
+                    Remove
+                  </button>
+                )}
+              </div>
+              <p className="text-xs text-faint mt-2">Used on cards, the course page and the price card. 1600×1000 recommended.</p>
+            </div>
+
+            {/* Summary tiles */}
+            <div className="bg-tint rounded-2xl p-4 grid grid-cols-2 gap-3">
+              <div>
+                <div className="text-[22px] font-extrabold text-ink">{summary?.modules ?? 0}</div>
+                <div className="text-xs text-body">Modules</div>
+              </div>
+              <div>
+                <div className="text-[22px] font-extrabold text-ink">{summary?.lessons ?? 0}</div>
+                <div className="text-xs text-body">Lessons</div>
+              </div>
+              <div>
+                <div className="text-[22px] font-extrabold text-ink">{formatMinutes(summary?.minutes ?? 0)}</div>
+                <div className="text-xs text-body">Total duration</div>
+              </div>
+              <div>
+                <div className="text-[22px] font-extrabold text-ink">{summary?.quizzes ?? 0}</div>
+                <div className="text-xs text-body">Quizzes</div>
+              </div>
+            </div>
           </div>
         </div>
-
-        {/* ── Actions (full width) ── */}
-        <div className="lg:col-span-2 flex items-center justify-end gap-3 pt-5 border-t border-[#E2E8F0]">
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={isSubmitting}
-            className="px-4 py-2.5 text-sm font-semibold text-slate-700 border border-[#E2E8F0] rounded-lg hover:bg-slate-50 disabled:opacity-50 transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-brand-blue rounded-lg hover:bg-brand-blue-vivid disabled:opacity-50 transition-colors"
-          >
-            {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-            {submitLabel}
-          </button>
-        </div>
-      </form>
+      </div>
     </Form>
   );
 }

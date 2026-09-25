@@ -34,12 +34,16 @@ export const courseSchema = z.object({
     .min(10, 'Short description must be at least 10 characters')
     .max(160, 'Short description must be under 160 characters'),
   description: z.string().min(20, 'Description must be at least 20 characters'),
-  category: z.string().min(1, 'Category is required'),
+  categoryId: z.string().min(1, 'Category is required'),
+  subCategoryId: z.string().nullable().optional(),
   type: z.enum(['FREE', 'PAID']),
   level: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED']),
   price: z.number().min(0).optional(),
+  compareAtPrice: z.number().min(0).nullable().optional(),
   duration: z.string().min(1, 'Duration is required'),
-  instructor: z.string().min(2, 'Instructor name is required'),
+  // null = instructor toggled off (hidden on the course page)
+  instructorId: z.string().nullable().optional(),
+  isFeatured: z.boolean().optional(),
   status: z.enum(['DRAFT', 'PUBLISHED', 'UNPUBLISHED']),
   learningOutcomes: z.array(z.string()).optional(),
   highlights: z.array(z.string()).optional(),

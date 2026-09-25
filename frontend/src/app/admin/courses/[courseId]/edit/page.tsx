@@ -1,9 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter, useParams } from 'next/navigation';
-import Link from 'next/link';
-import { ArrowLeft, Layers } from 'lucide-react';
+import { useParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { CourseFormData } from '@/lib/validations';
 import CourseForm from '@/components/admin/CourseForm';
@@ -12,29 +10,41 @@ import LoadingSpinner from '@/components/common/LoadingSpinner';
 import { apiGet } from '@/lib/api';
 import api from '@/lib/api';
 
+interface LessonDetail {
+  id: string;
+  durationMinutes: number | null;
+  quiz: { id: string } | null;
+}
+
 interface CourseDetail {
   id: string;
+  slug: string;
   title: string;
   shortDescription: string;
   description: string;
-  category: string;
+  categoryId: string;
+  subCategoryId: string | null;
+  instructorId: string | null;
   type: 'FREE' | 'PAID';
   level: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
   price: number;
+  compareAtPrice: number | null;
   duration: string;
-  instructor: string;
+  isFeatured: boolean;
   thumbnail: string | null;
   status: 'DRAFT' | 'PUBLISHED' | 'UNPUBLISHED';
+  updatedAt: string;
   learningOutcomes: string[];
   highlights: string[];
   whoIsItFor: string[];
   entryRequirements: string[];
   courseIncludes: string[];
   faqs: { question: string; answer: string }[];
+  modules: { id: string }[];
+  lessons: LessonDetail[];
 }
 
 export default function EditCoursePage() {
-  const router = useRouter();
   const params = useParams();
   const courseId = String(params.courseId);
 
@@ -77,10 +87,10 @@ export default function EditCoursePage() {
       });
 
       toast.success('Course updated successfully');
-      router.push('/admin/courses');
+      setFetchKey((k) => k + 1);
     } catch (err: unknown) {
       const msg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+        (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
       toast.error(msg ?? 'Failed to update course', { duration: 6000 });
     } finally {
       setIsSubmitting(false);
@@ -89,7 +99,7 @@ export default function EditCoursePage() {
 
   if (isLoading) {
     return (
-      <div className="p-6 lg:p-8 flex items-center justify-center min-h-64">
+      <div className="flex items-center justify-center min-h-64">
         <LoadingSpinner />
       </div>
     );
@@ -97,66 +107,52 @@ export default function EditCoursePage() {
 
   if (error || !course) {
     return (
-      <div className="p-6 lg:p-8">
-        <ErrorMessage
-          message={error ?? 'Course not found'}
-          onRetry={() => setFetchKey((k) => k + 1)}
-        />
-      </div>
+      <ErrorMessage
+        message={error ?? 'Course not found'}
+        onRetry={() => setFetchKey((k) => k + 1)}
+      />
     );
   }
 
-  return (
-    <div className="p-6 lg:p-8 max-w-5xl">
-      <div className="flex items-center justify-between gap-4 mb-8">
-        <div className="flex items-center gap-3 min-w-0">
-          <Link
-            href="/admin/courses"
-            className="p-1.5 rounded-md text-slate-400 hover:text-brand-navy hover:bg-slate-100 transition-colors shrink-0"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-          <div className="min-w-0">
-            <h1 className="text-2xl font-bold tracking-tight text-brand-navy">Edit course</h1>
-            <p className="text-sm text-slate-400 mt-0.5 truncate">{course.title}</p>
-          </div>
-        </div>
-        <Link
-          href={`/admin/courses/${courseId}/builder`}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-700 border border-[#E2E8F0] px-4 py-2.5 rounded-lg hover:bg-slate-50 transition-colors shrink-0"
-        >
-          <Layers className="h-4 w-4" />
-          Go to builder
-        </Link>
-      </div>
+  const totalMinutes = course.lessons.reduce((sum, l) => sum + (l.durationMinutes ?? 0), 0);
+  const quizzes = course.lessons.filter((l) => l.quiz).length;
 
-      <div className="bg-white rounded-xl border border-[#E2E8F0] p-6 lg:p-8">
-        <CourseForm
-          defaultValues={{
-            title: course.title,
-            shortDescription: course.shortDescription,
-            description: course.description,
-            category: course.category,
-            type: course.type,
-            level: course.level,
-            price: course.price,
-            duration: course.duration,
-            instructor: course.instructor,
-            status: course.status,
-            learningOutcomes: course.learningOutcomes,
-            highlights: course.highlights,
-            whoIsItFor: course.whoIsItFor,
-            entryRequirements: course.entryRequirements,
-            courseIncludes: course.courseIncludes,
-            faqs: course.faqs,
-          }}
-          existingThumbnail={course.thumbnail ?? undefined}
-          onSubmit={handleSubmit}
-          isSubmitting={isSubmitting}
-          submitLabel="Save changes"
-          onCancel={() => router.push('/admin/courses')}
-        />
-      </div>
-    </div>
+  return (
+    <CourseForm
+      mode="edit"
+      courseId={course.id}
+      courseSlug={course.slug}
+      updatedAt={course.updatedAt}
+      defaultValues={{
+        title: course.title,
+        shortDescription: course.shortDescription,
+        description: course.description,
+        categoryId: course.categoryId,
+        subCategoryId: course.subCategoryId,
+        instructorId: course.instructorId,
+        type: course.type,
+        level: course.level,
+        price: course.price,
+        compareAtPrice: course.compareAtPrice,
+        duration: course.duration,
+        isFeatured: course.isFeatured,
+        status: course.status,
+        learningOutcomes: course.learningOutcomes,
+        highlights: course.highlights,
+        whoIsItFor: course.whoIsItFor,
+        entryRequirements: course.entryRequirements,
+        courseIncludes: course.courseIncludes,
+        faqs: course.faqs,
+      }}
+      existingThumbnail={course.thumbnail ?? undefined}
+      summary={{
+        modules: course.modules.length,
+        lessons: course.lessons.length,
+        minutes: totalMinutes,
+        quizzes,
+      }}
+      onSubmit={handleSubmit}
+      isSubmitting={isSubmitting}
+    />
   );
 }
