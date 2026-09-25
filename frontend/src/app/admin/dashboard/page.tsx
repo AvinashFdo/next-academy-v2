@@ -86,14 +86,14 @@ export default function AdminDashboardPage() {
 
   if (error) {
     return (
-      <div className="p-6 lg:p-8">
+      <div>
         <ErrorMessage message={error} onRetry={() => setFetchKey((k) => k + 1)} />
       </div>
     );
   }
 
   return (
-    <div className="p-6 lg:p-8 max-w-6xl">
+    <div className="max-w-6xl">
       {/* Page header */}
       <div className="flex items-start justify-between mb-8 gap-4">
         <div>

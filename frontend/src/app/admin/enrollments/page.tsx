@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Loader2, Plus, Search, Trash2, Users } from 'lucide-react';
+import { Loader2, Plus, Search, Trash2, Users, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiGet, apiPost, apiDelete } from '@/lib/api';
 import EmptyState from '@/components/common/EmptyState';
@@ -212,10 +212,17 @@ export default function AdminEnrollmentsPage() {
   const to = Math.min(page * LIMIT, total);
   const hasFilters = !!(debouncedSearch || paymentStatusFilter);
 
+  const clearFilters = () => {
+    setSearch('');
+    setDebouncedSearch('');
+    setPaymentStatusFilter('');
+    setPage(1);
+  };
+
   // ─── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <div className="p-6 lg:p-8 max-w-6xl">
+    <div className="max-w-6xl">
       {/* Header */}
       <div className="flex items-start justify-between mb-6 gap-4">
         <div>
@@ -245,14 +252,22 @@ export default function AdminEnrollmentsPage() {
           />
         </div>
         <Select
-          value={paymentStatusFilter || undefined}
-          onValueChange={(v) => { setPaymentStatusFilter(!v || v === '__all' ? '' : v); setPage(1); }}
+          value={paymentStatusFilter}
+          onValueChange={(v) => { setPaymentStatusFilter(v ?? ''); setPage(1); }}
+          items={[
+            { value: '', label: 'All statuses' },
+            { value: 'FREE', label: 'Free' },
+            { value: 'PENDING', label: 'Pending' },
+            { value: 'PAID', label: 'Paid' },
+            { value: 'FAILED', label: 'Failed' },
+            { value: 'REFUNDED', label: 'Refunded' },
+          ]}
         >
           <SelectTrigger className="h-9 min-w-40">
             <SelectValue placeholder="All statuses" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="__all">All statuses</SelectItem>
+            <SelectItem value="">All statuses</SelectItem>
             <SelectItem value="FREE">Free</SelectItem>
             <SelectItem value="PENDING">Pending</SelectItem>
             <SelectItem value="PAID">Paid</SelectItem>
@@ -260,6 +275,15 @@ export default function AdminEnrollmentsPage() {
             <SelectItem value="REFUNDED">Refunded</SelectItem>
           </SelectContent>
         </Select>
+        {hasFilters && (
+          <button
+            onClick={clearFilters}
+            className="inline-flex items-center gap-1.5 text-sm text-slate-500 border border-slate-200 rounded-lg px-3 py-2 hover:border-slate-300 hover:text-slate-700 transition-colors"
+          >
+            <X className="h-3.5 w-3.5" />
+            Clear filters
+          </button>
+        )}
       </div>
 
       {/* Content */}

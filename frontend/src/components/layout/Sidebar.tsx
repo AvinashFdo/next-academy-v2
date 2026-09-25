@@ -1,25 +1,40 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
   BookOpen,
-  Users,
+  Tag,
+  GraduationCap,
+  Star,
+  ClipboardList,
   UserCog,
   Award,
+  Wallet,
+  ArrowLeftRight,
   Menu,
   LogOut,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
+import { apiGet } from '@/lib/api';
 import type { StoredUser } from '@/lib/auth';
+import Logo from '@/components/common/Logo';
+import Avatar from '@/components/common/Avatar';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 
 type LucideComponent = React.ComponentType<{ className?: string }>;
 
-const NAV_SECTIONS: { label: string; items: { label: string; href: string; icon: LucideComponent }[] }[] = [
+interface NavItem {
+  label: string;
+  href: string;
+  icon: LucideComponent;
+  countKey?: 'pendingReviews';
+}
+
+const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
   {
     label: 'Overview',
     items: [{ label: 'Dashboard', href: '/admin/dashboard', icon: LayoutDashboard }],
@@ -28,51 +43,88 @@ const NAV_SECTIONS: { label: string; items: { label: string; href: string; icon:
     label: 'Content',
     items: [
       { label: 'Courses', href: '/admin/courses', icon: BookOpen },
-      { label: 'Enrollments', href: '/admin/enrollments', icon: Users },
+      { label: 'Categories', href: '/admin/categories', icon: Tag },
+      { label: 'Instructors', href: '/admin/instructors', icon: GraduationCap },
+      { label: 'Reviews', href: '/admin/reviews', icon: Star, countKey: 'pendingReviews' },
     ],
   },
   {
-    label: 'People',
-    items: [{ label: 'Users', href: '/admin/users', icon: UserCog }],
+    label: 'Learners',
+    items: [
+      { label: 'Enrollments', href: '/admin/enrollments', icon: ClipboardList },
+      { label: 'Users', href: '/admin/users', icon: UserCog },
+    ],
   },
   {
     label: 'Credentials',
     items: [{ label: 'Certificates', href: '/admin/certificates', icon: Award }],
   },
+  {
+    label: 'Finance',
+    items: [
+      { label: 'Finance', href: '/finance/dashboard', icon: Wallet },
+      { label: 'Transactions', href: '/finance/transactions', icon: ArrowLeftRight },
+    ],
+  },
 ];
+
+function useNavCounts() {
+  const [pendingReviews, setPendingReviews] = useState<number | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    apiGet<{ reviews: unknown[] }>('/api/reviews/admin?status=PENDING')
+      .then((res) => { if (active) setPendingReviews(res.data.reviews.length); })
+      .catch(() => { if (active) setPendingReviews(null); });
+    return () => { active = false; };
+  }, []);
+
+  return { pendingReviews };
+}
 
 function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
+  const { pendingReviews } = useNavCounts();
+  const counts = { pendingReviews };
 
   return (
-    <nav className="flex-1 overflow-y-auto py-4 px-2 space-y-6">
+    <nav className="flex-1 overflow-y-auto py-1.5 px-3 flex flex-col gap-4">
       {NAV_SECTIONS.map((section) => (
         <div key={section.label}>
-          <p className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-slate-600">
+          <p className="px-2.5 pb-1.5 text-[11px] font-bold uppercase tracking-[.1em] text-faint">
             {section.label}
           </p>
-          <div className="space-y-0.5">
-            {section.items.map(({ label, href, icon: Icon }) => {
+          <div className="flex flex-col gap-0.5">
+            {section.items.map(({ label, href, icon: Icon, countKey }) => {
               const active = pathname === href || pathname.startsWith(href + '/');
+              const count = countKey ? counts[countKey] : null;
               return (
-                <div key={href} className="relative">
-                  {active && (
-                    <div className="absolute left-0 top-2 bottom-2 w-[2px] bg-brand-blue rounded-full" />
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={onNavigate}
+                  className={cn(
+                    'flex items-center gap-2.5 px-2.5 py-2.5 rounded-xl text-sm font-semibold transition-colors',
+                    active
+                      ? 'bg-white text-ink ring-1 ring-border shadow-sm'
+                      : 'text-subtle hover:bg-white/60 hover:text-ink',
                   )}
-                  <Link
-                    href={href}
-                    onClick={onNavigate}
+                >
+                  <span
                     className={cn(
-                      'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150',
-                      active
-                        ? 'bg-brand-blue/10 text-brand-blue'
-                        : 'text-slate-400 hover:text-white hover:bg-white/5',
+                      'flex size-[26px] shrink-0 items-center justify-center rounded-lg',
+                      active ? 'bg-tint text-accent' : 'bg-transparent text-faint',
                     )}
                   >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    {label}
-                  </Link>
-                </div>
+                    <Icon className="h-3.5 w-3.5" />
+                  </span>
+                  {label}
+                  {!!count && (
+                    <span className="ml-auto rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold text-white">
+                      {count}
+                    </span>
+                  )}
+                </Link>
               );
             })}
           </div>
@@ -83,23 +135,21 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 function SidebarFooter({ user, onLogout }: { user: StoredUser; onLogout: () => void }) {
+  const roleLabel = user.role === 'ADMIN' ? 'Administrator' : user.role === 'FINANCE' ? 'Finance' : 'Learner';
+
   return (
-    <div className="px-4 py-4 border-t border-white/10 shrink-0">
-      <div className="flex items-center gap-3 mb-3">
-        <div className="w-8 h-8 rounded-full bg-brand-blue flex items-center justify-center text-white text-sm font-bold shrink-0">
-          {user.name.charAt(0).toUpperCase()}
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-white truncate leading-tight">{user.name}</p>
-          <p className="text-xs text-slate-500 leading-tight">Administrator</p>
-        </div>
+    <div className="m-3 flex items-center gap-2.5 rounded-2xl border border-border bg-white p-3 shrink-0">
+      <Avatar name={user.name} profileImage={user.profileImage} size="sm" />
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-bold text-ink truncate leading-tight">{user.name}</p>
+        <p className="text-xs text-subtle leading-tight">{roleLabel}</p>
       </div>
       <button
         onClick={onLogout}
-        className="flex items-center gap-2 text-xs text-slate-500 hover:text-slate-300 transition-colors duration-150"
+        aria-label="Sign out"
+        className="shrink-0 text-subtle hover:text-ink transition-colors"
       >
-        <LogOut className="h-3.5 w-3.5" />
-        Sign out
+        <LogOut className="h-4 w-4" />
       </button>
     </div>
   );
@@ -115,14 +165,10 @@ function SidebarInner({
   onLogout: () => void;
 }) {
   return (
-    <div className="flex flex-col h-full bg-brand-navy">
-      <div className="px-4 py-5 shrink-0">
-        <Link href="/admin/dashboard" className="flex items-center select-none" onClick={onNavigate}>
-          <span className="text-lg font-bold tracking-tight text-white">NEXT</span>
-          <span className="ml-1.5 text-lg font-semibold tracking-tight text-brand-blue">Academy</span>
-        </Link>
+    <div className="flex flex-col h-full bg-header">
+      <div className="px-5 pt-5 pb-4 shrink-0">
+        <Logo variant="horizontal" href="/admin/dashboard" onClick={onNavigate} />
       </div>
-      <div className="h-px bg-white/10 mx-4 shrink-0" />
       <SidebarNav onNavigate={onNavigate} />
       {user && <SidebarFooter user={user} onLogout={onLogout} />}
     </div>
@@ -136,20 +182,20 @@ export default function Sidebar() {
   return (
     <>
       {/* Fixed desktop sidebar */}
-      <aside className="hidden lg:flex flex-col fixed left-0 top-0 h-screen w-60 bg-brand-navy z-30 overflow-hidden">
+      <aside className="hidden lg:flex flex-col fixed left-0 top-0 h-screen w-[248px] border-r border-border z-30 overflow-hidden">
         <SidebarInner user={user} onLogout={logout} />
       </aside>
 
       {/* Mobile top bar */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 z-40 h-14 bg-white border-b border-slate-100 flex items-center gap-3 px-4">
+      <div className="lg:hidden fixed top-0 left-0 right-0 z-40 h-14 bg-white border-b border-border flex items-center gap-3 px-4">
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
           <SheetTrigger
-            className="p-1.5 -ml-1.5 text-slate-600 hover:text-brand-navy rounded-md transition-colors"
+            className="p-1.5 -ml-1.5 text-subtle hover:text-ink rounded-md transition-colors"
             aria-label="Open navigation"
           >
             <Menu className="h-5 w-5" />
           </SheetTrigger>
-          <SheetContent side="left" showCloseButton={false} className="w-60 p-0 bg-brand-navy border-r-0">
+          <SheetContent side="left" showCloseButton={false} className="w-[248px] p-0 border-r-0">
             <SidebarInner
               user={user}
               onNavigate={() => setMobileOpen(false)}
@@ -157,10 +203,7 @@ export default function Sidebar() {
             />
           </SheetContent>
         </Sheet>
-        <Link href="/admin/dashboard" className="flex items-center select-none">
-          <span className="text-base font-bold tracking-tight text-brand-navy">NEXT</span>
-          <span className="ml-1.5 text-base font-semibold tracking-tight text-brand-blue">Academy</span>
-        </Link>
+        <Logo variant="horizontal" href="/admin/dashboard" className="h-8" />
       </div>
     </>
   );

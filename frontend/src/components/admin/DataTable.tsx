@@ -17,6 +17,8 @@ interface DataTableProps<T> {
   emptyState?: ReactNode;
   isLoading?: boolean;
   onRowClick?: (row: T) => void;
+  /** Minimum row width in px before the table scrolls horizontally instead of squashing columns. */
+  minWidth?: number;
 }
 
 export default function DataTable<T>({
@@ -26,8 +28,15 @@ export default function DataTable<T>({
   emptyState,
   isLoading,
   onRowClick,
+  minWidth = 720,
 }: DataTableProps<T>) {
-  const gridTemplate = columns.map((c) => c.widthClassName ? undefined : '1fr').join(' ');
+  // Flexible (no widthClassName) columns get a real minimum track size —
+  // 'minmax(0,1fr)' lets a grid track shrink to 0 and squash its content
+  // when the row is narrower than its natural content width, instead of
+  // scrolling. `rowStyle` additionally pins the row to `minWidth` so the
+  // whole table overflows (and scrolls) rather than compressing.
+  const gridTemplate = columns.map((c) => c.widthClassName ? 'auto' : 'minmax(160px,1fr)').join(' ');
+  const rowStyle = { gridTemplateColumns: gridTemplate, minWidth };
 
   return (
     <div className="rounded-2xl border border-border bg-white overflow-hidden">
@@ -35,8 +44,8 @@ export default function DataTable<T>({
         <div className="min-w-full">
           {/* Header row */}
           <div
-            className="grid bg-off text-[11px] font-semibold uppercase tracking-[.08em] text-faint"
-            style={{ gridTemplateColumns: columns.map((c) => c.widthClassName ? 'auto' : 'minmax(0,1fr)').join(' ') || gridTemplate }}
+            className="grid gap-x-3 bg-off text-[11px] font-semibold uppercase tracking-[.08em] text-faint"
+            style={rowStyle}
           >
             {columns.map((col) => (
               <div
@@ -58,8 +67,8 @@ export default function DataTable<T>({
             Array.from({ length: 5 }).map((_, i) => (
               <div
                 key={i}
-                className="grid border-t border-[#EEF2F8]"
-                style={{ gridTemplateColumns: columns.map((c) => c.widthClassName ? 'auto' : 'minmax(0,1fr)').join(' ') || gridTemplate }}
+                className="grid gap-x-3 border-t border-[#EEF2F8]"
+                style={rowStyle}
               >
                 {columns.map((col) => (
                   <div key={col.key} className={cn('px-4 py-3.5', col.widthClassName)}>
@@ -78,10 +87,10 @@ export default function DataTable<T>({
                 key={rowKey(row)}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
                 className={cn(
-                  'grid border-t border-[#EEF2F8] text-sm text-body transition-colors',
+                  'grid gap-x-3 border-t border-[#EEF2F8] text-sm text-body transition-colors',
                   onRowClick && 'cursor-pointer hover:bg-[#FAFBFD]',
                 )}
-                style={{ gridTemplateColumns: columns.map((c) => c.widthClassName ? 'auto' : 'minmax(0,1fr)').join(' ') || gridTemplate }}
+                style={rowStyle}
               >
                 {columns.map((col) => (
                   <div

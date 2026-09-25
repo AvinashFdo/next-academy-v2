@@ -548,7 +548,10 @@ export const getAdminStats = async () => {
   }));
 
   return {
-    totalCourses, publishedCourses, totalEnrollments, totalLearners, recentCourses,
+    totalCourses, publishedCourses, totalEnrollments, totalLearners,
+    // Flatten category back to a string — matches the shape the admin
+    // dashboard page (pre-Phase-2) expects.
+    recentCourses: recentCourses.map((c) => ({ ...c, category: c.category?.name ?? '' })),
     revenueThisMonth: revenueThisMonthAgg._sum.amount ?? 0,
     revenueLastMonth: revenueLastMonthAgg._sum.amount ?? 0,
     newEnrollments: { paid: newEnrollmentsPaid, free: newEnrollmentsFree },

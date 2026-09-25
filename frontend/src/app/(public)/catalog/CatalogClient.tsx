@@ -204,6 +204,7 @@ export default function CatalogClient({
           <Select
             value={category}
             onValueChange={(v) => { setCategory(v ?? ''); setPage(1); }}
+            items={[{ value: '', label: 'All categories' }, ...categories.map((cat) => ({ value: cat, label: cat }))]}
           >
             <SelectTrigger className="h-9 min-w-36 bg-white border-[#E2E8F0] text-[#0D0F1F] text-sm">
               <SelectValue placeholder="All categories" />
@@ -220,6 +221,12 @@ export default function CatalogClient({
           <Select
             value={level}
             onValueChange={(v) => { setLevel(v ?? ''); setPage(1); }}
+            items={[
+              { value: '', label: 'All levels' },
+              { value: 'BEGINNER', label: 'Beginner' },
+              { value: 'INTERMEDIATE', label: 'Intermediate' },
+              { value: 'ADVANCED', label: 'Advanced' },
+            ]}
           >
             <SelectTrigger className="h-9 min-w-32 bg-white border-[#E2E8F0] text-[#0D0F1F] text-sm">
               <SelectValue placeholder="All levels" />
@@ -236,6 +243,11 @@ export default function CatalogClient({
           <Select
             value={type}
             onValueChange={(v) => { setType(v ?? ''); setPage(1); }}
+            items={[
+              { value: '', label: 'All types' },
+              { value: 'FREE', label: 'Free' },
+              { value: 'PAID', label: 'Paid' },
+            ]}
           >
             <SelectTrigger className="h-9 min-w-28 bg-white border-[#E2E8F0] text-[#0D0F1F] text-sm">
               <SelectValue placeholder="All types" />
@@ -251,6 +263,10 @@ export default function CatalogClient({
           <Select
             value={sort}
             onValueChange={(v) => setSort(v as SortOption)}
+            items={[
+              { value: 'newest', label: 'Newest' },
+              { value: 'popular', label: 'Most popular' },
+            ]}
           >
             <SelectTrigger className="h-9 min-w-36 bg-white border-[#E2E8F0] text-[#0D0F1F] text-sm">
               <SelectValue />

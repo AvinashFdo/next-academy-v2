@@ -7,6 +7,7 @@ interface LogoProps {
   tone?: 'color' | 'white';
   href?: string;
   className?: string;
+  onClick?: () => void;
 }
 
 const DIMENSIONS: Record<NonNullable<LogoProps['variant']>, { width: number; height: number; className: string }> = {
@@ -14,12 +15,12 @@ const DIMENSIONS: Record<NonNullable<LogoProps['variant']>, { width: number; hei
   vertical: { width: 160, height: 160, className: 'h-[120px] w-auto' },
 };
 
-export default function Logo({ variant = 'horizontal', tone = 'color', href = '/', className }: LogoProps) {
+export default function Logo({ variant = 'horizontal', tone = 'color', href = '/', className, onClick }: LogoProps) {
   const file = `/brand/altitude-${variant}${tone === 'white' ? '-white' : ''}.png`;
   const { width, height, className: sizeClass } = DIMENSIONS[variant];
 
   return (
-    <Link href={href} className={cn('inline-flex items-center select-none', className)}>
+    <Link href={href} onClick={onClick} className={cn('inline-flex items-center select-none', className)}>
       <Image
         src={file}
         alt="Altitude Learning Lab"

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Eye, EyeOff, Loader2, Pencil, Plus, Search, Users } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Pencil, Plus, Search, Users, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiGet, apiPost, apiPut, apiPatch } from '@/lib/api';
 import EmptyState from '@/components/common/EmptyState';
@@ -245,10 +245,18 @@ export default function AdminUsersPage() {
   const to = Math.min(page * LIMIT, total);
   const hasFilters = !!(debouncedSearch || roleFilter || statusFilter);
 
+  const clearFilters = () => {
+    setSearch('');
+    setDebouncedSearch('');
+    setRoleFilter('');
+    setStatusFilter('');
+    setPage(1);
+  };
+
   // ─── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <div className="p-6 lg:p-8 max-w-6xl">
+    <div className="max-w-6xl">
       {/* Header */}
       <div className="flex items-start justify-between mb-6 gap-4">
         <div>
@@ -278,32 +286,52 @@ export default function AdminUsersPage() {
           />
         </div>
         <Select
-          value={roleFilter || undefined}
-          onValueChange={(v) => { setRoleFilter(!v || v === '__all' ? '' : v); setPage(1); }}
+          value={roleFilter}
+          onValueChange={(v) => { setRoleFilter(v ?? ''); setPage(1); }}
+          items={[
+            { value: '', label: 'All roles' },
+            { value: 'LEARNER', label: 'Learner' },
+            { value: 'ADMIN', label: 'Admin' },
+            { value: 'FINANCE', label: 'Finance' },
+          ]}
         >
           <SelectTrigger className="h-9 min-w-32">
             <SelectValue placeholder="All roles" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="__all">All roles</SelectItem>
+            <SelectItem value="">All roles</SelectItem>
             <SelectItem value="LEARNER">Learner</SelectItem>
             <SelectItem value="ADMIN">Admin</SelectItem>
             <SelectItem value="FINANCE">Finance</SelectItem>
           </SelectContent>
         </Select>
         <Select
-          value={statusFilter || undefined}
-          onValueChange={(v) => { setStatusFilter(!v || v === '__all' ? '' : v); setPage(1); }}
+          value={statusFilter}
+          onValueChange={(v) => { setStatusFilter(v ?? ''); setPage(1); }}
+          items={[
+            { value: '', label: 'All statuses' },
+            { value: 'ACTIVE', label: 'Active' },
+            { value: 'INACTIVE', label: 'Inactive' },
+          ]}
         >
           <SelectTrigger className="h-9 min-w-32">
             <SelectValue placeholder="All statuses" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="__all">All statuses</SelectItem>
+            <SelectItem value="">All statuses</SelectItem>
             <SelectItem value="ACTIVE">Active</SelectItem>
             <SelectItem value="INACTIVE">Inactive</SelectItem>
           </SelectContent>
         </Select>
+        {hasFilters && (
+          <button
+            onClick={clearFilters}
+            className="inline-flex items-center gap-1.5 text-sm text-slate-500 border border-slate-200 rounded-lg px-3 py-2 hover:border-slate-300 hover:text-slate-700 transition-colors"
+          >
+            <X className="h-3.5 w-3.5" />
+            Clear filters
+          </button>
+        )}
       </div>
 
       {/* Content */}
