@@ -88,6 +88,129 @@ function formatMinutes(total: number): string {
   return `${h}h ${m}m`;
 }
 
+// ─── Generic string-list editor (Learning outcomes / Highlights / …) ──────
+// Defined at module scope (not inside CourseForm) so its component identity
+// stays stable across renders — otherwise React remounts it on every
+// keystroke and the input loses focus.
+
+function StringListEditor({
+  items,
+  placeholder,
+  addLabel,
+  onChange,
+}: {
+  items: string[];
+  placeholder: string;
+  addLabel: string;
+  onChange: (next: string[]) => void;
+}) {
+  const update = (index: number, value: string) => {
+    const next = [...items];
+    next[index] = value;
+    onChange(next);
+  };
+  const remove = (index: number) => onChange(items.filter((_, i) => i !== index));
+  const move = (index: number, dir: -1 | 1) => {
+    const target = index + dir;
+    if (target < 0 || target >= items.length) return;
+    const next = [...items];
+    [next[index], next[target]] = [next[target], next[index]];
+    onChange(next);
+  };
+
+  return (
+    <div>
+      <div className="space-y-2">
+        {items.map((item, index) => (
+          <div key={index} className="flex items-center gap-2 rounded-xl border border-border px-3 py-1">
+            <div className="flex flex-col shrink-0">
+              <button type="button" onClick={() => move(index, -1)} disabled={index === 0} className="text-faint hover:text-ink disabled:opacity-30 transition-colors">
+                <ArrowUp className="h-3 w-3" />
+              </button>
+              <button type="button" onClick={() => move(index, 1)} disabled={index === items.length - 1} className="text-faint hover:text-ink disabled:opacity-30 transition-colors">
+                <ArrowDown className="h-3 w-3" />
+              </button>
+            </div>
+            <input
+              type="text"
+              value={item}
+              onChange={(e) => update(index, e.target.value)}
+              placeholder={placeholder}
+              className="flex-1 min-w-0 py-1.5 text-sm outline-none bg-transparent"
+            />
+            <button type="button" onClick={() => remove(index)} className="shrink-0 text-faint hover:text-danger transition-colors">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        ))}
+      </div>
+      <button
+        type="button"
+        onClick={() => onChange([...items, ''])}
+        className="mt-2.5 rounded-xl border-[1.5px] border-dashed border-border-strong px-3 py-2.5 text-sm font-bold text-accent hover:bg-off transition-colors w-full text-left"
+      >
+        + {addLabel}
+      </button>
+    </div>
+  );
+}
+
+function FaqListEditor({
+  faqs,
+  onChange,
+}: {
+  faqs: { question: string; answer: string }[];
+  onChange: (next: { question: string; answer: string }[]) => void;
+}) {
+  return (
+    <div>
+      <div className="flex flex-col gap-3">
+        {faqs.map((faq, index) => (
+          <div key={index} className="border border-border rounded-xl p-3.5 bg-off">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold text-subtle uppercase tracking-wide">FAQ {index + 1}</span>
+              <button type="button" onClick={() => onChange(faqs.filter((_, i) => i !== index))} className="text-faint hover:text-danger transition-colors">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex flex-col gap-2">
+              <input
+                type="text"
+                value={faq.question}
+                onChange={(e) => {
+                  const next = [...faqs];
+                  next[index] = { ...next[index], question: e.target.value };
+                  onChange(next);
+                }}
+                placeholder="Question"
+                className="w-full rounded-lg border border-border px-3 py-2 text-sm outline-none bg-white focus:border-accent"
+              />
+              <textarea
+                value={faq.answer}
+                onChange={(e) => {
+                  const next = [...faqs];
+                  next[index] = { ...next[index], answer: e.target.value };
+                  onChange(next);
+                }}
+                placeholder="Answer"
+                rows={3}
+                className="w-full rounded-lg border border-border px-3 py-2 text-sm outline-none bg-white resize-none focus:border-accent"
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+      <button
+        type="button"
+        onClick={() => onChange([...faqs, { question: '', answer: '' }])}
+        className="mt-2.5 rounded-xl border-[1.5px] border-dashed border-border-strong px-3 py-2.5 text-sm font-bold text-accent hover:bg-off transition-colors w-full text-left"
+      >
+        + Add FAQ
+      </button>
+    </div>
+  );
+}
+
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function CourseForm({
@@ -213,62 +336,7 @@ export default function CourseForm({
       ? Math.round(((watchCompareAtPrice - watchPrice) / watchCompareAtPrice) * 100)
       : null;
 
-  // ─── Generic string-list editor (Learning outcomes / Highlights / …) ──────
-
-  const StringListEditor = ({ listKey }: { listKey: StringListKey }) => {
-    const items = listValues[listKey];
-    const tab = CONTENT_TABS.find((t) => t.key === listKey)!;
-
-    const update = (index: number, value: string) => {
-      const next = [...items];
-      next[index] = value;
-      setValue(listKey, next);
-    };
-    const remove = (index: number) => setValue(listKey, items.filter((_, i) => i !== index));
-    const move = (index: number, dir: -1 | 1) => {
-      const target = index + dir;
-      if (target < 0 || target >= items.length) return;
-      const next = [...items];
-      [next[index], next[target]] = [next[target], next[index]];
-      setValue(listKey, next);
-    };
-
-    return (
-      <div>
-        <div className="space-y-2">
-          {items.map((item, index) => (
-            <div key={index} className="flex items-center gap-2 rounded-xl border border-border px-3 py-1">
-              <div className="flex flex-col shrink-0">
-                <button type="button" onClick={() => move(index, -1)} disabled={index === 0} className="text-faint hover:text-ink disabled:opacity-30 transition-colors">
-                  <ArrowUp className="h-3 w-3" />
-                </button>
-                <button type="button" onClick={() => move(index, 1)} disabled={index === items.length - 1} className="text-faint hover:text-ink disabled:opacity-30 transition-colors">
-                  <ArrowDown className="h-3 w-3" />
-                </button>
-              </div>
-              <input
-                type="text"
-                value={item}
-                onChange={(e) => update(index, e.target.value)}
-                placeholder={tab.placeholder}
-                className="flex-1 min-w-0 py-1.5 text-sm outline-none bg-transparent"
-              />
-              <button type="button" onClick={() => remove(index)} className="shrink-0 text-faint hover:text-danger transition-colors">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-          ))}
-        </div>
-        <button
-          type="button"
-          onClick={() => setValue(listKey, [...items, ''])}
-          className="mt-2.5 rounded-xl border-[1.5px] border-dashed border-border-strong px-3 py-2.5 text-sm font-bold text-accent hover:bg-off transition-colors w-full text-left"
-        >
-          + {tab.add}
-        </button>
-      </div>
-    );
-  };
+  const activeTab = CONTENT_TABS.find((t) => t.key === activeContentTab)!;
 
   return (
     <Form {...form}>
@@ -636,53 +704,14 @@ export default function CourseForm({
               </div>
               <div className="mt-3.5">
                 {activeContentTab === 'faqs' ? (
-                  <div>
-                    <div className="flex flex-col gap-3">
-                      {watchedFaqs.map((faq, index) => (
-                        <div key={index} className="border border-border rounded-xl p-3.5 bg-off">
-                          <div className="flex items-center justify-between mb-2">
-                            <span className="text-xs font-bold text-subtle uppercase tracking-wide">FAQ {index + 1}</span>
-                            <button type="button" onClick={() => setValue('faqs', watchedFaqs.filter((_, i) => i !== index))} className="text-faint hover:text-danger transition-colors">
-                              <X className="h-4 w-4" />
-                            </button>
-                          </div>
-                          <div className="flex flex-col gap-2">
-                            <input
-                              type="text"
-                              value={faq.question}
-                              onChange={(e) => {
-                                const next = [...watchedFaqs];
-                                next[index] = { ...next[index], question: e.target.value };
-                                setValue('faqs', next);
-                              }}
-                              placeholder="Question"
-                              className="w-full rounded-lg border border-border px-3 py-2 text-sm outline-none bg-white focus:border-accent"
-                            />
-                            <textarea
-                              value={faq.answer}
-                              onChange={(e) => {
-                                const next = [...watchedFaqs];
-                                next[index] = { ...next[index], answer: e.target.value };
-                                setValue('faqs', next);
-                              }}
-                              placeholder="Answer"
-                              rows={3}
-                              className="w-full rounded-lg border border-border px-3 py-2 text-sm outline-none bg-white resize-none focus:border-accent"
-                            />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setValue('faqs', [...watchedFaqs, { question: '', answer: '' }])}
-                      className="mt-2.5 rounded-xl border-[1.5px] border-dashed border-border-strong px-3 py-2.5 text-sm font-bold text-accent hover:bg-off transition-colors w-full text-left"
-                    >
-                      + Add FAQ
-                    </button>
-                  </div>
+                  <FaqListEditor faqs={watchedFaqs} onChange={(next) => setValue('faqs', next)} />
                 ) : (
-                  <StringListEditor listKey={activeContentTab} />
+                  <StringListEditor
+                    items={listValues[activeContentTab]}
+                    placeholder={activeTab.placeholder}
+                    addLabel={activeTab.add}
+                    onChange={(next) => setValue(activeContentTab, next)}
+                  />
                 )}
               </div>
             </div>
