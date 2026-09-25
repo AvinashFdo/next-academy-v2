@@ -1,38 +1,54 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { toast } from 'sonner';
 import {
-  ArrowLeft,
-  Check,
-  ChevronDown,
-  ChevronUp,
-  FileCode,
-  FileQuestion,
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type CollisionDetection,
+  type DragEndEvent,
+  type DragStartEvent,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import {
+  ExternalLink,
+  GripVertical,
   Loader2,
-  BookOpen,
-  Paperclip,
-  Pencil,
-  Plus,
+  MoreVertical,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { toast } from 'sonner';
 import { apiGet, apiPost, apiPut, apiPatch, apiDelete } from '@/lib/api';
 import api from '@/lib/api';
+import { cn } from '@/lib/utils';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
 import ErrorMessage from '@/components/common/ErrorMessage';
-import EmptyState from '@/components/common/EmptyState';
 import ConfirmModal from '@/components/common/ConfirmModal';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import SegmentedControl from '@/components/common/SegmentedControl';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-interface Resource {
+interface ResourceItem {
   id: string;
   name: string;
   fileUrl: string;
@@ -40,15 +56,23 @@ interface Resource {
   fileSize: number;
 }
 
-interface Quiz {
+interface RawQuiz {
   id: string;
   title: string;
   passMark: number;
   timeLimitMinutes: number | null;
-  _count: { questions: number };
+  questions?: unknown[];
 }
 
-interface Lesson {
+interface QuizSummary {
+  id: string;
+  title: string;
+  passMark: number;
+  timeLimitMinutes: number | null;
+  questionsCount: number;
+}
+
+interface RawLesson {
   id: string;
   title: string;
   description: string | null;
@@ -56,17 +80,70 @@ interface Lesson {
   embedCode: string | null;
   interactiveUrl: string | null;
   order: number;
-  resources: Resource[];
-  quiz: Quiz | null;
+  moduleId: string;
+  durationMinutes: number | null;
+  resources: ResourceItem[];
+  quiz: RawQuiz | null;
 }
 
-interface Course {
+interface LessonItem extends Omit<RawLesson, 'quiz'> {
+  quiz: QuizSummary | null;
+}
+
+interface RawModule {
   id: string;
   title: string;
+  order: number;
+  lessons?: RawLesson[];
+}
+
+interface ModuleItem {
+  id: string;
+  title: string;
+  order: number;
+  lessons: LessonItem[];
+}
+
+interface CourseAdminDetail {
+  id: string;
+  title: string;
+  slug: string;
+  status: 'DRAFT' | 'PUBLISHED' | 'UNPUBLISHED';
+  modules: (RawModule & { lessons: RawLesson[] })[];
+}
+
+interface CourseHeader {
+  id: string;
+  title: string;
+  slug: string;
   status: 'DRAFT' | 'PUBLISHED' | 'UNPUBLISHED';
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function normalizeQuiz(quiz: RawQuiz | null): QuizSummary | null {
+  if (!quiz) return null;
+  return {
+    id: quiz.id,
+    title: quiz.title,
+    passMark: quiz.passMark,
+    timeLimitMinutes: quiz.timeLimitMinutes,
+    questionsCount: quiz.questions?.length ?? 0,
+  };
+}
+
+function normalizeLesson(lesson: RawLesson): LessonItem {
+  return { ...lesson, quiz: normalizeQuiz(lesson.quiz) };
+}
+
+function formatMinutes(total: number): string {
+  if (!total) return '0m';
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (h === 0) return `${m}m`;
+  if (m === 0) return `${h}h`;
+  return `${h}h ${m}m`;
+}
 
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -74,451 +151,477 @@ function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-const STATUS_STYLE: Record<string, string> = {
-  DRAFT:       'bg-slate-100 text-slate-600',
-  PUBLISHED:   'bg-green-50 text-green-700',
-  UNPUBLISHED: 'bg-amber-50 text-amber-700',
-};
-
-const STATUS_LABEL: Record<string, string> = {
-  DRAFT: 'Draft',
-  PUBLISHED: 'Published',
-  UNPUBLISHED: 'Unpublished',
-};
-
-// ─── LessonCard ───────────────────────────────────────────────────────────────
-
-interface LessonCardProps {
-  lesson: Lesson;
-  courseId: string;
-  index: number;
-  isFirst: boolean;
-  isLast: boolean;
-  onMoveUp: () => void;
-  onMoveDown: () => void;
-  onDeleteLesson: () => void;
-  onDeleteResource: (id: string, name: string) => void;
-  onUploadResource: (lessonId: string, file: File) => Promise<void>;
-  uploadingResourceId: string | null;
-  onUploadInteractive: (lessonId: string, file: File) => Promise<void>;
-  uploadingInteractiveId: string | null;
-  onDeleteInteractive: () => void;
-  onRefetch: () => void;
+function resourceTypeLabel(fileType: string): string {
+  if (fileType === 'application/pdf') return 'PDF';
+  if (fileType.includes('word')) return 'DOC';
+  if (fileType.includes('sheet') || fileType.includes('excel')) return 'XLS';
+  if (fileType.includes('presentation') || fileType.includes('powerpoint')) return 'PPT';
+  if (fileType.startsWith('video/')) return 'VIDEO';
+  if (fileType.startsWith('audio/')) return 'AUDIO';
+  if (fileType === 'text/csv') return 'CSV';
+  if (fileType === 'text/plain') return 'TXT';
+  if (fileType === 'application/zip') return 'ZIP';
+  return 'FILE';
 }
 
-function LessonCard({
+const EMPTY_MODULE_PREFIX = 'module-empty-';
+
+// ─── LessonRow (sortable) ──────────────────────────────────────────────────────
+// Defined at module scope — never inline-defined inside a render function —
+// so its component identity stays stable across re-renders (see the
+// CourseForm.tsx focus-loss fix: an inline component definition gets a new
+// identity every render and React remounts it, dropping focus/drag state).
+
+interface LessonRowProps {
+  lesson: LessonItem;
+  selected: boolean;
+  onSelect: () => void;
+}
+
+function LessonRow({ lesson, selected, onSelect }: LessonRowProps) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: lesson.id,
+    data: { type: 'lesson', moduleId: lesson.moduleId },
+  });
+  const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.4 : 1 };
+
+  const tags: { label: string; className: string }[] = [];
+  if (lesson.videoUrl || lesson.embedCode) tags.push({ label: 'Video', className: 'bg-tint text-accent' });
+  if (lesson.resources.length > 0) tags.push({ label: 'Resources', className: 'bg-butter text-[#8A5A00]' });
+  if (lesson.interactiveUrl) tags.push({ label: 'Interactive', className: 'bg-lavender text-[#4B3AA8]' });
+  if (lesson.quiz) tags.push({ label: 'Quiz', className: 'bg-mint text-success-text' });
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      onClick={onSelect}
+      className={cn(
+        'flex items-center gap-3 px-4 py-2.5 border-b border-[#F1F4F9] last:border-b-0 cursor-pointer border-l-[3px] transition-colors',
+        selected ? 'bg-tint border-l-accent' : 'bg-white border-l-transparent hover:bg-off',
+      )}
+    >
+      <button
+        type="button"
+        {...attributes}
+        {...listeners}
+        onClick={(e) => e.stopPropagation()}
+        className="shrink-0 text-border-strong hover:text-faint cursor-grab active:cursor-grabbing touch-none"
+        aria-label="Drag to reorder lesson"
+      >
+        <GripVertical className="h-4 w-4" />
+      </button>
+      <div className="flex-1 min-w-0">
+        <div className="font-bold text-sm truncate">{lesson.title}</div>
+        {tags.length > 0 && (
+          <div className="flex gap-1.5 flex-wrap mt-1">
+            {tags.map((t) => (
+              <span key={t.label} className={cn('text-[11px] font-bold px-2 py-0.5 rounded-full', t.className)}>
+                {t.label}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+      <span className="shrink-0 text-[13px] text-muted whitespace-nowrap">
+        {lesson.durationMinutes ? `${lesson.durationMinutes}m` : '—'}
+      </span>
+    </div>
+  );
+}
+
+// ─── ModuleCard (sortable) ──────────────────────────────────────────────────────
+
+interface ModuleCardProps {
+  module: ModuleItem;
+  index: number;
+  selectedLessonId: string | null;
+  onSelectLesson: (lessonId: string) => void;
+  onRename: (moduleId: string, title: string) => void;
+  onDelete: (module: ModuleItem) => void;
+  onAddLesson: (moduleId: string) => void;
+  addingLessonModuleId: string | null;
+}
+
+function ModuleCard({
+  module: mod,
+  index,
+  selectedLessonId,
+  onSelectLesson,
+  onRename,
+  onDelete,
+  onAddLesson,
+  addingLessonModuleId,
+}: ModuleCardProps) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: mod.id,
+    data: { type: 'module' },
+  });
+  const { setNodeRef: setDroppableRef } = useDroppable({
+    id: `${EMPTY_MODULE_PREFIX}${mod.id}`,
+    data: { type: 'module-dropzone' },
+  });
+  const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 };
+
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [renameValue, setRenameValue] = useState(mod.title);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setRenameValue(mod.title);
+  }, [mod.title]);
+
+  const totalMinutes = mod.lessons.reduce((s, l) => s + (l.durationMinutes ?? 0), 0);
+  const meta = `${mod.lessons.length} lesson${mod.lessons.length === 1 ? '' : 's'} · ${formatMinutes(totalMinutes)}`;
+
+  const submitRename = () => {
+    const trimmed = renameValue.trim();
+    setIsRenaming(false);
+    if (!trimmed || trimmed === mod.title) {
+      setRenameValue(mod.title);
+      return;
+    }
+    onRename(mod.id, trimmed);
+  };
+
+  return (
+    <div ref={setNodeRef} style={style} className="bg-white border border-border rounded-[20px] overflow-hidden">
+      <div className="flex items-center gap-3 px-4 py-3.5 bg-off border-b border-[#EEF2F8]">
+        <button
+          type="button"
+          {...attributes}
+          {...listeners}
+          className="shrink-0 text-border-strong hover:text-faint cursor-grab active:cursor-grabbing touch-none"
+          aria-label="Drag to reorder module"
+        >
+          <GripVertical className="h-4 w-4" />
+        </button>
+        <span className="shrink-0 w-[30px] h-[30px] rounded-[9px] bg-white border border-border-strong grid place-items-center font-extrabold text-xs">
+          {index + 1}
+        </span>
+        <div className="flex-1 min-w-0">
+          {isRenaming ? (
+            <input
+              autoFocus
+              value={renameValue}
+              onChange={(e) => setRenameValue(e.target.value)}
+              onBlur={submitRename}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                if (e.key === 'Escape') { setRenameValue(mod.title); setIsRenaming(false); }
+              }}
+              className="w-full font-extrabold text-[15px] outline-none border-b-[1.5px] border-accent bg-transparent"
+            />
+          ) : (
+            <div className="font-extrabold text-[15px] truncate">{mod.title}</div>
+          )}
+          <div className="text-xs text-muted">{meta}</div>
+        </div>
+        {!isRenaming && (
+          <button
+            type="button"
+            onClick={() => setIsRenaming(true)}
+            className="shrink-0 text-sm font-bold text-muted hover:text-ink transition-colors"
+          >
+            Rename
+          </button>
+        )}
+        <DropdownMenu>
+          <DropdownMenuTrigger className="shrink-0 text-faint hover:text-ink transition-colors p-1">
+            <MoreVertical className="h-4 w-4" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem variant="destructive" onClick={() => onDelete(mod)}>
+              <Trash2 /> Delete module
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      <div ref={setDroppableRef}>
+        <SortableContext items={mod.lessons.map((l) => l.id)} strategy={verticalListSortingStrategy}>
+          {mod.lessons.length === 0 ? (
+            <div className="px-4 py-6 text-sm text-faint text-center">No lessons yet</div>
+          ) : (
+            mod.lessons.map((lesson) => (
+              <LessonRow
+                key={lesson.id}
+                lesson={lesson}
+                selected={selectedLessonId === lesson.id}
+                onSelect={() => onSelectLesson(lesson.id)}
+              />
+            ))
+          )}
+        </SortableContext>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => onAddLesson(mod.id)}
+        disabled={addingLessonModuleId === mod.id}
+        className="w-full text-left px-4 py-2.5 text-[13px] font-bold text-accent hover:bg-off transition-colors disabled:opacity-50"
+      >
+        {addingLessonModuleId === mod.id ? 'Adding…' : '+ Add lesson'}
+      </button>
+    </div>
+  );
+}
+
+// ─── LessonEditorPanel ──────────────────────────────────────────────────────────
+
+interface LessonEditFields {
+  title: string;
+  description: string;
+  durationMinutes: string;
+  videoMode: 'url' | 'embed';
+  videoUrl: string;
+  embedCode: string;
+}
+
+interface LessonEditorPanelProps {
+  lesson: LessonItem | null;
+  courseId: string;
+  isSaving: boolean;
+  onSave: (lessonId: string, fields: LessonEditFields) => void;
+  onDelete: (lesson: LessonItem) => void;
+  onResourceUpload: (lessonId: string, file: File) => void;
+  onResourceDelete: (lessonId: string, resource: ResourceItem) => void;
+  uploadingResourceLessonId: string | null;
+  onInteractiveUpload: (lessonId: string, file: File) => void;
+  onInteractiveDelete: (lesson: LessonItem) => void;
+  uploadingInteractiveLessonId: string | null;
+}
+
+function LessonEditorPanel({
   lesson,
   courseId,
-  index,
-  isFirst,
-  isLast,
-  onMoveUp,
-  onMoveDown,
-  onDeleteLesson,
-  onDeleteResource,
-  onUploadResource,
-  uploadingResourceId,
-  onUploadInteractive,
-  uploadingInteractiveId,
-  onDeleteInteractive,
-  onRefetch,
-}: LessonCardProps) {
+  isSaving,
+  onSave,
+  onDelete,
+  onResourceUpload,
+  onResourceDelete,
+  uploadingResourceLessonId,
+  onInteractiveUpload,
+  onInteractiveDelete,
+  uploadingInteractiveLessonId,
+}: LessonEditorPanelProps) {
   const resourceFileRef = useRef<HTMLInputElement>(null);
   const interactiveFileRef = useRef<HTMLInputElement>(null);
 
-  // Expand / collapse
-  const [isOpen, setIsOpen] = useState(false);
-
-  // Edit form state - seeded from lesson, re-synced on lesson data change
-  const [editForm, setEditForm] = useState({
-    title: lesson.title,
-    description: lesson.description ?? '',
-    videoUrl: lesson.videoUrl ?? '',
-    embedCode: lesson.embedCode ?? '',
+  const [fields, setFields] = useState<LessonEditFields>({
+    title: '', description: '', durationMinutes: '', videoMode: 'url', videoUrl: '', embedCode: '',
   });
-  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setEditForm({
-      title: lesson.title,
-      description: lesson.description ?? '',
-      videoUrl: lesson.videoUrl ?? '',
-      embedCode: lesson.embedCode ?? '',
+    setFields({
+      title: lesson?.title ?? '',
+      description: lesson?.description ?? '',
+      durationMinutes: lesson?.durationMinutes != null ? String(lesson.durationMinutes) : '',
+      videoMode: lesson?.embedCode && !lesson?.videoUrl ? 'embed' : 'url',
+      videoUrl: lesson?.videoUrl ?? '',
+      embedCode: lesson?.embedCode ?? '',
     });
-  }, [lesson.id, lesson.title, lesson.description, lesson.videoUrl, lesson.embedCode]);
+  }, [lesson?.id]);
 
-  const isDirty =
-    editForm.title !== lesson.title ||
-    editForm.description !== (lesson.description ?? '') ||
-    editForm.videoUrl !== (lesson.videoUrl ?? '') ||
-    editForm.embedCode !== (lesson.embedCode ?? '');
+  if (!lesson) {
+    return (
+      <div className="bg-white border border-border rounded-[20px] p-6 text-center text-sm text-muted lg:sticky lg:top-[78px]">
+        Select a lesson to edit its content, or add a new one.
+      </div>
+    );
+  }
 
-  const handleSave = async () => {
-    if (!editForm.title.trim()) { toast.error('Title is required', { duration: 6000 }); return; }
-    setIsSaving(true);
-    try {
-      await apiPut(`/api/lessons/${lesson.id}`, {
-        title: editForm.title.trim(),
-        description: editForm.description.trim() || undefined,
-        videoUrl: editForm.videoUrl.trim() || undefined,
-        embedCode: editForm.embedCode.trim() || undefined,
-      });
-      toast.success('Lesson updated');
-      onRefetch();
-    } catch {
-      toast.error('Failed to update lesson', { duration: 6000 });
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  // Badge visibility
-  const hasVideo = !!(lesson.videoUrl || lesson.embedCode);
-  const hasInteractive = !!lesson.interactiveUrl;
-  const hasQuiz = !!lesson.quiz;
-  const hasResources = lesson.resources.length > 0;
-  const hasAnyBadge = hasVideo || hasInteractive || hasQuiz || hasResources;
+  const uploadingResource = uploadingResourceLessonId === lesson.id;
+  const uploadingInteractive = uploadingInteractiveLessonId === lesson.id;
 
   return (
-    <div className="bg-white rounded-xl border border-[#E2E8F0] overflow-hidden">
-
-      {/* ── Collapsed header ─────────────────────────────────────────────────── */}
-      <div className="p-4 flex items-start gap-3">
-
-        {/* Up / down reorder buttons */}
-        <div className="flex flex-col gap-0.5 shrink-0" onClick={(e) => e.stopPropagation()}>
-          <button
-            onClick={(e) => { e.stopPropagation(); onMoveUp(); }}
-            disabled={isFirst}
-            className="p-0.5 rounded text-slate-300 hover:text-slate-500 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-            title="Move up"
-          >
-            <ChevronUp className="h-3.5 w-3.5" />
-          </button>
-          <button
-            onClick={(e) => { e.stopPropagation(); onMoveDown(); }}
-            disabled={isLast}
-            className="p-0.5 rounded text-slate-300 hover:text-slate-500 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-            title="Move down"
-          >
-            <ChevronDown className="h-3.5 w-3.5" />
-          </button>
-        </div>
-
-        {/* Clickable body */}
-        <div
-          className="flex-1 min-w-0 cursor-pointer select-none"
-          onClick={() => setIsOpen((o) => !o)}
+    <div className="bg-white border border-border rounded-[20px] p-5 lg:sticky lg:top-[78px]">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-bold tracking-[.1em] text-accent">EDIT LESSON</span>
+        <button
+          type="button"
+          onClick={() => onDelete(lesson)}
+          className="text-[13px] font-bold text-danger hover:underline"
         >
-          <p className="text-xs text-slate-400 font-medium mb-0.5">
-            Lesson {index + 1}
-          </p>
-          <h3 className="text-sm font-semibold text-brand-navy leading-snug">
-            {lesson.title}
-          </h3>
-          {lesson.description && (
-            <p className="text-xs text-slate-400 mt-0.5 truncate">
-              {lesson.description}
-            </p>
-          )}
-          {hasAnyBadge && (
-            <div className="flex flex-wrap gap-1.5 mt-2">
-              {hasVideo && (
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">
-                  Video
-                </span>
-              )}
-              {hasInteractive && (
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700">
-                  HTML
-                </span>
-              )}
-              {hasQuiz && (
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-green-50 text-green-700">
-                  Quiz ({lesson.quiz!.passMark}% pass)
-                </span>
-              )}
-              {hasResources && (
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                  {lesson.resources.length}{' '}
-                  {lesson.resources.length === 1 ? 'resource' : 'resources'}
-                </span>
-              )}
+          Delete
+        </button>
+      </div>
+
+      <div className="flex flex-col gap-3 mt-3">
+        <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
+          Title
+          <input
+            value={fields.title}
+            onChange={(e) => setFields((f) => ({ ...f, title: e.target.value }))}
+            className="text-sm px-3 py-2.5 border-[1.5px] border-border-strong rounded-[10px] outline-none focus:border-accent"
+          />
+        </label>
+
+        <div className="grid grid-cols-[1fr_110px] gap-2.5">
+          <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
+            Description
+            <input
+              value={fields.description}
+              onChange={(e) => setFields((f) => ({ ...f, description: e.target.value }))}
+              placeholder="Brief lesson overview"
+              className="text-sm px-3 py-2.5 border-[1.5px] border-border-strong rounded-[10px] outline-none focus:border-accent"
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
+            Duration
+            <div className="flex border-[1.5px] border-border-strong rounded-[10px] overflow-hidden focus-within:border-accent">
+              <input
+                type="number" min="0" step="1"
+                value={fields.durationMinutes}
+                onChange={(e) => setFields((f) => ({ ...f, durationMinutes: e.target.value }))}
+                className="w-full min-w-0 text-sm px-2.5 py-2.5 outline-none"
+              />
+              <span className="bg-header px-2 py-2.5 text-xs text-subtle">min</span>
             </div>
+          </label>
+        </div>
+
+        <div>
+          <p className="text-[13px] font-bold text-ink">Video</p>
+          <SegmentedControl
+            className="mt-1.5 w-max"
+            options={[{ value: 'url', label: 'Video URL' }, { value: 'embed', label: 'Embed code' }]}
+            value={fields.videoMode}
+            onChange={(v) => setFields((f) => ({ ...f, videoMode: v }))}
+          />
+          {fields.videoMode === 'url' ? (
+            <input
+              value={fields.videoUrl}
+              onChange={(e) => setFields((f) => ({ ...f, videoUrl: e.target.value }))}
+              placeholder="https://vimeo.com/…"
+              className="mt-2 w-full text-sm px-3 py-2.5 border-[1.5px] border-border-strong rounded-[10px] outline-none focus:border-accent"
+            />
+          ) : (
+            <textarea
+              value={fields.embedCode}
+              onChange={(e) => setFields((f) => ({ ...f, embedCode: e.target.value }))}
+              placeholder="Paste iframe embed code here"
+              rows={3}
+              className="mt-2 w-full text-sm px-3 py-2.5 border-[1.5px] border-border-strong rounded-[10px] outline-none focus:border-accent resize-none font-mono text-xs"
+            />
           )}
         </div>
 
-        {/* Right actions */}
-        <div className="flex items-center gap-0.5 shrink-0 mt-0.5">
-          <button
-            onClick={() => setIsOpen((o) => !o)}
-            className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 transition-colors"
-            aria-label={isOpen ? 'Collapse lesson' : 'Expand lesson'}
-          >
-            <ChevronDown
-              className={`h-4 w-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+        <div>
+          <p className="text-[13px] font-bold text-ink">Resources</p>
+          <div className="flex flex-col gap-1.5 mt-1.5">
+            {lesson.resources.map((r) => (
+              <div key={r.id} className="flex items-center gap-2.5 border border-border rounded-[10px] px-2.5 py-2 text-[13px]">
+                <span className="bg-butter text-[#8A5A00] rounded-md px-1.5 py-0.5 text-[10px] font-extrabold">
+                  {resourceTypeLabel(r.fileType)}
+                </span>
+                <span className="flex-1 min-w-0 truncate">{r.name}</span>
+                <span className="text-faint text-xs shrink-0">{formatFileSize(r.fileSize)}</span>
+                <button type="button" onClick={() => onResourceDelete(lesson.id, r)} className="shrink-0 text-faint hover:text-danger transition-colors">
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={() => resourceFileRef.current?.click()}
+              disabled={uploadingResource}
+              className="border-[1.5px] border-dashed border-border-strong rounded-[10px] p-3 text-center text-[13px] text-muted hover:bg-off transition-colors disabled:opacity-60"
+            >
+              {uploadingResource ? (
+                <span className="inline-flex items-center gap-1.5"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Uploading…</span>
+              ) : (
+                <>Drop files or <b className="text-accent">browse</b> · max 200MB</>
+              )}
+            </button>
+            <input
+              ref={resourceFileRef}
+              type="file"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) onResourceUpload(lesson.id, file);
+                e.target.value = '';
+              }}
             />
-          </button>
-          <button
-            onClick={(e) => { e.stopPropagation(); onDeleteLesson(); }}
-            className="p-1.5 rounded-md text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"
-            title="Delete lesson"
+          </div>
+        </div>
+
+        <div>
+          <p className="text-[13px] font-bold text-ink">Interactive content</p>
+          {lesson.interactiveUrl ? (
+            <div className="flex items-center gap-2.5 mt-1.5">
+              <span className="flex-1 text-[13px] font-medium text-success-text">Interactive content uploaded</span>
+              <button
+                type="button"
+                onClick={() => interactiveFileRef.current?.click()}
+                disabled={uploadingInteractive}
+                className="text-[13px] font-bold px-2.5 py-1 rounded-lg border border-border-strong text-muted hover:bg-off transition-colors disabled:opacity-60"
+              >
+                {uploadingInteractive ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Replace'}
+              </button>
+              <button
+                type="button"
+                onClick={() => onInteractiveDelete(lesson)}
+                className="text-[13px] font-bold px-2.5 py-1 rounded-lg text-danger hover:bg-danger-bg transition-colors"
+              >
+                Remove
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => interactiveFileRef.current?.click()}
+              disabled={uploadingInteractive}
+              className="mt-1.5 inline-flex items-center gap-1.5 text-[13px] font-bold px-3 py-2.5 rounded-[10px] border-[1.5px] border-dashed border-border-strong text-muted hover:bg-off transition-colors disabled:opacity-60 w-full justify-center"
+            >
+              {uploadingInteractive ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+              Upload HTML file · max 50MB
+            </button>
+          )}
+          <input
+            ref={interactiveFileRef}
+            type="file"
+            accept=".html"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) onInteractiveUpload(lesson.id, file);
+              e.target.value = '';
+            }}
+          />
+        </div>
+
+        <div className="flex items-center gap-3 bg-mint rounded-xl px-3.5 py-3">
+          <div className="flex-1 min-w-0">
+            <div className="font-bold text-sm">{lesson.quiz ? lesson.quiz.title : 'No quiz yet'}</div>
+            <div className="text-xs text-[#2F4A3B]">
+              {lesson.quiz
+                ? `${lesson.quiz.questionsCount} question${lesson.quiz.questionsCount === 1 ? '' : 's'} · ${lesson.quiz.passMark}% pass`
+                : 'Add a quiz to test understanding'}
+            </div>
+          </div>
+          <Button
+            render={<Link href={`/admin/courses/${courseId}/quiz/${lesson.id}`} />}
+            nativeButton={false}
+            variant="dark"
+            size="sm"
           >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
+            {lesson.quiz ? 'Edit quiz' : '+ Add quiz'}
+          </Button>
         </div>
       </div>
 
-      {/* ── Expanded body ─────────────────────────────────────────────────────── */}
-      <AnimatePresence initial={false}>
-        {isOpen && (
-          <motion.div
-            key="body"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2, ease: 'easeInOut' }}
-            className="overflow-hidden"
-          >
-            <div className="px-4 pb-5">
-
-              {/* ── Section 1: Lesson details ─────────────────────────────── */}
-              <div className="pt-4 border-t border-slate-100">
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">
-                  Lesson details
-                </p>
-                <div className="space-y-3">
-                  <div>
-                    <label className="text-xs font-semibold text-slate-400 block mb-1">
-                      Title
-                    </label>
-                    <Input
-                      value={editForm.title}
-                      onChange={(e) => setEditForm((f) => ({ ...f, title: e.target.value }))}
-                      className="h-9"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-slate-400 block mb-1">
-                      Description
-                    </label>
-                    <Textarea
-                      value={editForm.description}
-                      onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))}
-                      placeholder="Brief lesson overview"
-                      className="resize-none min-h-[60px]"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-slate-400 block mb-1">
-                      Video URL (optional)
-                    </label>
-                    <Input
-                      value={editForm.videoUrl}
-                      onChange={(e) => setEditForm((f) => ({ ...f, videoUrl: e.target.value }))}
-                      placeholder="https://..."
-                      className="h-9"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-slate-400 block mb-1">
-                      Embed code (optional)
-                    </label>
-                    <Textarea
-                      value={editForm.embedCode}
-                      onChange={(e) => setEditForm((f) => ({ ...f, embedCode: e.target.value }))}
-                      placeholder="Paste iframe embed code here"
-                      className="resize-none min-h-[60px] font-mono text-xs"
-                    />
-                  </div>
-                  <div className="flex justify-end pt-1">
-                    <button
-                      type="button"
-                      onClick={handleSave}
-                      disabled={!isDirty || isSaving}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-blue text-white text-xs font-semibold hover:bg-brand-blue-vivid transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                    >
-                      {isSaving ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                      ) : (
-                        <Check className="h-3 w-3" />
-                      )}
-                      Save
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* ── Section 2: Resources ──────────────────────────────────── */}
-              <div className="mt-4 pt-4 border-t border-slate-100">
-                <div className="flex items-center gap-1.5 mb-3">
-                  <Paperclip className="h-3.5 w-3.5 text-slate-400" />
-                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                    Resources
-                  </span>
-                </div>
-
-                {lesson.resources.length === 0 ? (
-                  <p className="text-xs text-slate-400 mb-3">No resources added yet</p>
-                ) : (
-                  <div className="space-y-1.5 mb-3">
-                    {lesson.resources.map((r) => (
-                      <div
-                        key={r.id}
-                        className="flex items-center gap-2 py-1.5 px-2.5 rounded-lg bg-slate-50"
-                      >
-                        <Paperclip className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                        <span className="text-xs font-medium text-slate-700 flex-1 truncate">
-                          {r.name}
-                        </span>
-                        <span className="text-xs text-slate-400 shrink-0">
-                          {formatFileSize(r.fileSize)}
-                        </span>
-                        <button
-                          onClick={() => onDeleteResource(r.id, r.name)}
-                          className="p-0.5 text-slate-400 hover:text-red-500 transition-colors"
-                          title="Delete resource"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                <button
-                  onClick={() => resourceFileRef.current?.click()}
-                  disabled={uploadingResourceId === lesson.id}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-50"
-                >
-                  {uploadingResourceId === lesson.id ? (
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                  ) : (
-                    <Plus className="h-3 w-3" />
-                  )}
-                  Upload resource
-                </button>
-                <input
-                  ref={resourceFileRef}
-                  type="file"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) onUploadResource(lesson.id, file);
-                    e.target.value = '';
-                  }}
-                />
-              </div>
-
-              {/* ── Section 3: Interactive content ─────────────────────────── */}
-              <div className="mt-4 pt-4 border-t border-slate-100">
-                <div className="flex items-center gap-1.5 mb-3">
-                  <FileCode className="h-3.5 w-3.5 text-slate-400" />
-                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                    Interactive content
-                  </span>
-                </div>
-
-                {lesson.interactiveUrl ? (
-                  <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-1.5 flex-1 min-w-0">
-                      <Check className="h-3.5 w-3.5 text-green-600 shrink-0" />
-                      <span className="text-xs font-medium text-green-700">
-                        Interactive content uploaded
-                      </span>
-                    </div>
-                    <button
-                      onClick={() => interactiveFileRef.current?.click()}
-                      disabled={uploadingInteractiveId === lesson.id}
-                      className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-[#E2E8F0] text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-50"
-                    >
-                      {uploadingInteractiveId === lesson.id ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                      ) : (
-                        'Replace'
-                      )}
-                    </button>
-                    <button
-                      onClick={onDeleteInteractive}
-                      className="text-xs font-semibold px-2.5 py-1 rounded-lg text-red-600 hover:bg-red-50 transition-colors"
-                    >
-                      Remove
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => interactiveFileRef.current?.click()}
-                    disabled={uploadingInteractiveId === lesson.id}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-50"
-                  >
-                    {uploadingInteractiveId === lesson.id ? (
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                    ) : (
-                      <Upload className="h-3 w-3" />
-                    )}
-                    Upload HTML file
-                  </button>
-                )}
-
-                <input
-                  ref={interactiveFileRef}
-                  type="file"
-                  accept=".html"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) onUploadInteractive(lesson.id, file);
-                    e.target.value = '';
-                  }}
-                />
-              </div>
-
-              {/* ── Section 4: Quiz ───────────────────────────────────────── */}
-              <div className="mt-4 pt-4 border-t border-slate-100">
-                <div className="flex items-center gap-1.5 mb-3">
-                  <FileQuestion className="h-3.5 w-3.5 text-slate-400" />
-                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                    Quiz
-                  </span>
-                </div>
-
-                {lesson.quiz ? (
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-brand-navy truncate">
-                        {lesson.quiz.title}
-                      </p>
-                      <p className="text-xs text-slate-400 mt-0.5">
-                        {lesson.quiz._count.questions}{' '}
-                        {lesson.quiz._count.questions === 1 ? 'question' : 'questions'} ·{' '}
-                        {lesson.quiz.passMark}% pass mark
-                      </p>
-                    </div>
-                    <Link
-                      href={`/admin/courses/${courseId}/quiz/${lesson.id}`}
-                      className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-slate-600 hover:bg-slate-50 transition-colors shrink-0"
-                    >
-                      Manage quiz
-                    </Link>
-                  </div>
-                ) : (
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="text-xs text-slate-400">No quiz for this lesson</p>
-                    <Link
-                      href={`/admin/courses/${courseId}/quiz/${lesson.id}`}
-                      className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-slate-600 hover:bg-slate-50 transition-colors shrink-0"
-                    >
-                      Create quiz
-                    </Link>
-                  </div>
-                )}
-              </div>
-
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <Button
+        type="button"
+        variant="primary"
+        className="w-full mt-4"
+        disabled={isSaving}
+        onClick={() => onSave(lesson.id, fields)}
+      >
+        {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
+        Save lesson
+      </Button>
     </div>
   );
 }
@@ -529,41 +632,57 @@ export default function CourseBuilderPage() {
   const params = useParams();
   const courseId = String(params.courseId);
 
-  // Core data
-  const [course, setCourse] = useState<Course | null>(null);
-  const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [course, setCourse] = useState<CourseHeader | null>(null);
+  const [modules, setModules] = useState<ModuleItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [fetchKey, setFetchKey] = useState(0);
 
-  const refetch = useCallback(() => setFetchKey((k) => k + 1), []);
+  const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
+  const [isDirtyOrder, setIsDirtyOrder] = useState(false);
+  const [isSavingOrder, setIsSavingOrder] = useState(false);
+  const [isSavingLesson, setIsSavingLesson] = useState(false);
 
-  // Add lesson form
-  const [addTitle, setAddTitle] = useState('');
-  const [addDescription, setAddDescription] = useState('');
-  const [isAddingLesson, setIsAddingLesson] = useState(false);
+  const [addingLessonModuleId, setAddingLessonModuleId] = useState<string | null>(null);
+  const [isAddingModule, setIsAddingModule] = useState(false);
 
-  // Delete lesson modal
-  const [deleteLessonTarget, setDeleteLessonTarget] = useState<Lesson | null>(null);
+  const [deleteModuleTarget, setDeleteModuleTarget] = useState<ModuleItem | null>(null);
+  const [isDeletingModule, setIsDeletingModule] = useState(false);
+
+  const [deleteLessonTarget, setDeleteLessonTarget] = useState<LessonItem | null>(null);
   const [isDeletingLesson, setIsDeletingLesson] = useState(false);
 
-  // Delete resource modal
-  const [deleteResourceTarget, setDeleteResourceTarget] = useState<{ id: string; name: string } | null>(null);
+  const [uploadingResourceLessonId, setUploadingResourceLessonId] = useState<string | null>(null);
+  const [deleteResourceTarget, setDeleteResourceTarget] = useState<{ lessonId: string; resource: ResourceItem } | null>(null);
   const [isDeletingResource, setIsDeletingResource] = useState(false);
 
-  // Interactive content
-  const [uploadingInteractiveId, setUploadingInteractiveId] = useState<string | null>(null);
-  const [interactiveDeleteTarget, setInteractiveDeleteTarget] = useState<Lesson | null>(null);
+  const [uploadingInteractiveLessonId, setUploadingInteractiveLessonId] = useState<string | null>(null);
+  const [deleteInteractiveTarget, setDeleteInteractiveTarget] = useState<LessonItem | null>(null);
   const [isDeletingInteractive, setIsDeletingInteractive] = useState(false);
 
-  // Resource upload
-  const [uploadingResourceId, setUploadingResourceId] = useState<string | null>(null);
+  const [activeDrag, setActiveDrag] = useState<{ type: 'module' | 'lesson'; id: string } | null>(null);
 
-  // Publish
-  const [publishModalOpen, setPublishModalOpen] = useState(false);
-  const [isPublishing, setIsPublishing] = useState(false);
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
 
-  // Fetch course + lessons
+  // Modules and lessons share one DndContext (lessons need to drop onto
+  // modules other than their own), so plain closestCenter would resolve a
+  // dragged module against nearby lesson rows instead of other modules —
+  // restrict collision candidates to same-type droppables when dragging a
+  // module.
+  const collisionDetection: CollisionDetection = (args) => {
+    if (args.active.data.current?.type === 'module') {
+      const moduleContainers = args.droppableContainers.filter(
+        (c) => c.data.current?.type === 'module',
+      );
+      return closestCenter({ ...args, droppableContainers: moduleContainers });
+    }
+    return closestCenter(args);
+  };
+
+  // ── Fetch ──────────────────────────────────────────────────────────────────
   useEffect(() => {
     let active = true;
 
@@ -571,69 +690,238 @@ export default function CourseBuilderPage() {
       setIsLoading(true);
       setError(null);
       try {
-        const [courseRes, lessonsRes] = await Promise.all([
-          apiGet<{ course: Course }>(`/api/courses/admin/${courseId}`),
-          apiGet<{ lessons: Lesson[] }>(`/api/lessons/course/${courseId}`),
-        ]);
+        const res = await apiGet<{ course: CourseAdminDetail }>(`/api/courses/admin/${courseId}`);
         if (!active) return;
-        setCourse(courseRes.data.course);
-        setLessons(lessonsRes.data.lessons);
+        const data = res.data.course;
+        setCourse({ id: data.id, title: data.title, slug: data.slug, status: data.status });
+        const mapped: ModuleItem[] = data.modules.map((m) => ({
+          id: m.id,
+          title: m.title,
+          order: m.order,
+          lessons: m.lessons.map(normalizeLesson),
+        }));
+        setModules(mapped);
+        setIsDirtyOrder(false);
+
+        const allLessonIds = new Set(mapped.flatMap((m) => m.lessons.map((l) => l.id)));
+        setSelectedLessonId((prev) => {
+          if (prev && allLessonIds.has(prev)) return prev;
+          return mapped.find((m) => m.lessons.length > 0)?.lessons[0]?.id ?? null;
+        });
       } catch {
-        if (active) setError('Failed to load builder. Please try again.');
+        if (active) setError('Failed to load curriculum builder.');
       } finally {
         if (active) setIsLoading(false);
       }
     };
 
     load();
-
     return () => { active = false; };
   }, [courseId, fetchKey]);
 
-  // ── Add lesson ─────────────────────────────────────────────────────────────
-  const handleAddLesson = async () => {
-    if (!addTitle.trim()) { toast.error('Lesson title is required', { duration: 6000 }); return; }
-    setIsAddingLesson(true);
-    try {
-      await apiPost(`/api/lessons/course/${courseId}`, {
-        title: addTitle.trim(),
-        description: addDescription.trim() || undefined,
+  const selectedLesson = useMemo(() => {
+    for (const m of modules) {
+      const found = m.lessons.find((l) => l.id === selectedLessonId);
+      if (found) return found;
+    }
+    return null;
+  }, [modules, selectedLessonId]);
+
+  const totalLessons = modules.reduce((s, m) => s + m.lessons.length, 0);
+  const totalMinutes = modules.reduce((s, m) => s + m.lessons.reduce((s2, l) => s2 + (l.durationMinutes ?? 0), 0), 0);
+
+  // ── Drag & drop ────────────────────────────────────────────────────────────
+  const handleDragStart = (event: DragStartEvent) => {
+    const type = event.active.data.current?.type as 'module' | 'lesson' | undefined;
+    if (type) setActiveDrag({ type, id: String(event.active.id) });
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    setActiveDrag(null);
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const activeType = active.data.current?.type;
+
+    if (activeType === 'module') {
+      if (over.data.current?.type !== 'module') return;
+      setModules((prev) => {
+        const oldIndex = prev.findIndex((m) => m.id === active.id);
+        const newIndex = prev.findIndex((m) => m.id === over.id);
+        if (oldIndex === -1 || newIndex === -1) return prev;
+        return arrayMove(prev, oldIndex, newIndex);
       });
-      toast.success('Lesson added');
-      setAddTitle('');
-      setAddDescription('');
-      refetch();
+      setIsDirtyOrder(true);
+      return;
+    }
+
+    if (activeType === 'lesson') {
+      const activeLessonId = String(active.id);
+      const overId = String(over.id);
+
+      setModules((prev) => {
+        const sourceModule = prev.find((m) => m.lessons.some((l) => l.id === activeLessonId));
+        if (!sourceModule) return prev;
+
+        const overModule =
+          prev.find((m) => m.lessons.some((l) => l.id === overId)) ??
+          prev.find((m) => `${EMPTY_MODULE_PREFIX}${m.id}` === overId);
+        if (!overModule) return prev;
+
+        if (sourceModule.id === overModule.id) {
+          // Same-array move — compute both indices against the ORIGINAL
+          // array (arrayMove), not remove-then-search: searching for the
+          // target index in an array that already had the dragged item
+          // removed shifts everything after it down by one, which silently
+          // cancels a "move down by one" drag.
+          const activeIndex = sourceModule.lessons.findIndex((l) => l.id === activeLessonId);
+          const overIndex = sourceModule.lessons.findIndex((l) => l.id === overId);
+          if (activeIndex === -1 || overIndex === -1) return prev;
+          const reordered = arrayMove(sourceModule.lessons, activeIndex, overIndex);
+          return prev.map((m) => (m.id === sourceModule.id ? { ...m, lessons: reordered } : m));
+        }
+
+        const sourceLessons = [...sourceModule.lessons];
+        const activeIndex = sourceLessons.findIndex((l) => l.id === activeLessonId);
+        const [moved] = sourceLessons.splice(activeIndex, 1);
+
+        const destLessons = [...overModule.lessons];
+        const overIndex = destLessons.findIndex((l) => l.id === overId);
+        const insertAt = overIndex === -1 ? destLessons.length : overIndex;
+        destLessons.splice(insertAt, 0, { ...moved, moduleId: overModule.id });
+
+        return prev.map((m) => {
+          if (m.id === sourceModule.id) return { ...m, lessons: sourceLessons };
+          if (m.id === overModule.id) return { ...m, lessons: destLessons };
+          return m;
+        });
+      });
+      setIsDirtyOrder(true);
+    }
+  };
+
+  const handleSaveOrder = async () => {
+    setIsSavingOrder(true);
+    try {
+      await apiPatch(`/api/courses/${courseId}/curriculum/reorder`, {
+        modules: modules.map((m, mi) => ({
+          id: m.id,
+          order: mi + 1,
+          lessons: m.lessons.map((l, li) => ({ id: l.id, order: li + 1 })),
+        })),
+      });
+      setIsDirtyOrder(false);
+      toast.success('Curriculum saved');
+    } catch {
+      toast.error('Failed to save curriculum order', { duration: 6000 });
+    } finally {
+      setIsSavingOrder(false);
+    }
+  };
+
+  // ── Modules ────────────────────────────────────────────────────────────────
+  const handleAddModule = async () => {
+    setIsAddingModule(true);
+    try {
+      const res = await apiPost<{ module: RawModule }>(`/api/courses/${courseId}/modules`, { title: 'New module' });
+      setModules((prev) => [...prev, { id: res.data.module.id, title: res.data.module.title, order: res.data.module.order, lessons: [] }]);
+    } catch {
+      toast.error('Failed to add module', { duration: 6000 });
+    } finally {
+      setIsAddingModule(false);
+    }
+  };
+
+  const handleRenameModule = async (moduleId: string, title: string) => {
+    setModules((prev) => prev.map((m) => (m.id === moduleId ? { ...m, title } : m)));
+    try {
+      await apiPatch(`/api/modules/${moduleId}`, { title });
+    } catch {
+      toast.error('Failed to rename module', { duration: 6000 });
+    }
+  };
+
+  const handleDeleteModule = async () => {
+    if (!deleteModuleTarget) return;
+    const hasLessons = deleteModuleTarget.lessons.length > 0;
+    setIsDeletingModule(true);
+    try {
+      await apiDelete(`/api/modules/${deleteModuleTarget.id}${hasLessons ? '?cascade=true' : ''}`);
+      toast.success('Module deleted');
+      setDeleteModuleTarget(null);
+      if (hasLessons) {
+        // Lessons were moved server-side into another module — resync from source of truth.
+        if (deleteModuleTarget.lessons.some((l) => l.id === selectedLessonId)) setSelectedLessonId(null);
+        setFetchKey((k) => k + 1);
+      } else {
+        setModules((prev) => prev.filter((m) => m.id !== deleteModuleTarget.id));
+      }
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
+      toast.error(msg ?? 'Failed to delete module', { duration: 6000 });
+    } finally {
+      setIsDeletingModule(false);
+    }
+  };
+
+  // ── Lessons ────────────────────────────────────────────────────────────────
+  const handleAddLesson = async (moduleId: string) => {
+    setAddingLessonModuleId(moduleId);
+    try {
+      const res = await apiPost<{ lesson: RawLesson }>(`/api/lessons/course/${courseId}`, {
+        title: 'New lesson',
+        moduleId,
+      });
+      const lesson = normalizeLesson(res.data.lesson);
+      setModules((prev) => prev.map((m) => (m.id === moduleId ? { ...m, lessons: [...m.lessons, lesson] } : m)));
+      setSelectedLessonId(lesson.id);
     } catch {
       toast.error('Failed to add lesson', { duration: 6000 });
     } finally {
-      setIsAddingLesson(false);
+      setAddingLessonModuleId(null);
     }
   };
 
-  // ── Reorder lessons ────────────────────────────────────────────────────────
-  const handleReorder = async (index: number, direction: 'up' | 'down') => {
-    const otherIndex = direction === 'up' ? index - 1 : index + 1;
-    const updated = lessons.map((l) => ({ id: l.id, order: l.order }));
-    const tmp = updated[index].order;
-    updated[index].order = updated[otherIndex].order;
-    updated[otherIndex].order = tmp;
+  const handleSaveLesson = async (lessonId: string, fields: LessonEditFields) => {
+    if (!fields.title.trim()) { toast.error('Lesson title is required', { duration: 6000 }); return; }
+    setIsSavingLesson(true);
     try {
-      await apiPatch(`/api/lessons/course/${courseId}/reorder`, { lessonOrders: updated });
-      refetch();
+      const payload = {
+        title: fields.title.trim(),
+        description: fields.description.trim(),
+        videoUrl: fields.videoMode === 'url' ? fields.videoUrl.trim() : '',
+        embedCode: fields.videoMode === 'embed' ? fields.embedCode.trim() : '',
+        durationMinutes: fields.durationMinutes.trim() ? Number(fields.durationMinutes) : undefined,
+      };
+      await apiPut(`/api/lessons/${lessonId}`, payload);
+      setModules((prev) => prev.map((m) => ({
+        ...m,
+        lessons: m.lessons.map((l) => (l.id === lessonId ? {
+          ...l,
+          title: payload.title,
+          description: payload.description || null,
+          videoUrl: payload.videoUrl || null,
+          embedCode: payload.embedCode || null,
+          durationMinutes: payload.durationMinutes ?? l.durationMinutes,
+        } : l)),
+      })));
+      toast.success('Lesson saved');
     } catch {
-      toast.error('Failed to reorder lessons', { duration: 6000 });
+      toast.error('Failed to save lesson', { duration: 6000 });
+    } finally {
+      setIsSavingLesson(false);
     }
   };
 
-  // ── Delete lesson ──────────────────────────────────────────────────────────
   const handleDeleteLesson = async () => {
     if (!deleteLessonTarget) return;
     setIsDeletingLesson(true);
     try {
       await apiDelete(`/api/lessons/${deleteLessonTarget.id}`);
+      setModules((prev) => prev.map((m) => ({ ...m, lessons: m.lessons.filter((l) => l.id !== deleteLessonTarget.id) })));
+      if (selectedLessonId === deleteLessonTarget.id) setSelectedLessonId(null);
       toast.success('Lesson deleted');
       setDeleteLessonTarget(null);
-      refetch();
     } catch {
       toast.error('Failed to delete lesson', { duration: 6000 });
     } finally {
@@ -641,33 +929,40 @@ export default function CourseBuilderPage() {
     }
   };
 
-  // ── Resource upload ────────────────────────────────────────────────────────
+  // ── Resources ──────────────────────────────────────────────────────────────
   const handleResourceUpload = async (lessonId: string, file: File) => {
-    setUploadingResourceId(lessonId);
+    setUploadingResourceLessonId(lessonId);
     try {
       const fd = new FormData();
       fd.append('resource', file);
-      await api.post(`/api/resources/lesson/${lessonId}`, fd, {
+      const res = await api.post<{ resource: ResourceItem }>(`/api/resources/lesson/${lessonId}`, fd, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
+      setModules((prev) => prev.map((m) => ({
+        ...m,
+        lessons: m.lessons.map((l) => (l.id === lessonId ? { ...l, resources: [...l.resources, res.data.resource] } : l)),
+      })));
       toast.success('Resource uploaded');
-      refetch();
     } catch {
       toast.error('Failed to upload resource', { duration: 6000 });
     } finally {
-      setUploadingResourceId(null);
+      setUploadingResourceLessonId(null);
     }
   };
 
-  // ── Delete resource ────────────────────────────────────────────────────────
   const handleDeleteResource = async () => {
     if (!deleteResourceTarget) return;
     setIsDeletingResource(true);
     try {
-      await apiDelete(`/api/resources/${deleteResourceTarget.id}`);
+      await apiDelete(`/api/resources/${deleteResourceTarget.resource.id}`);
+      setModules((prev) => prev.map((m) => ({
+        ...m,
+        lessons: m.lessons.map((l) => (l.id === deleteResourceTarget.lessonId
+          ? { ...l, resources: l.resources.filter((r) => r.id !== deleteResourceTarget.resource.id) }
+          : l)),
+      })));
       toast.success('Resource deleted');
       setDeleteResourceTarget(null);
-      refetch();
     } catch {
       toast.error('Failed to delete resource', { duration: 6000 });
     } finally {
@@ -675,33 +970,38 @@ export default function CourseBuilderPage() {
     }
   };
 
-  // ── Interactive content upload ────────────────────────────────────────────
+  // ── Interactive content ────────────────────────────────────────────────────
   const handleInteractiveUpload = async (lessonId: string, file: File) => {
-    setUploadingInteractiveId(lessonId);
+    setUploadingInteractiveLessonId(lessonId);
     try {
       const fd = new FormData();
       fd.append('interactive', file);
-      await api.post(`/api/lessons/${lessonId}/interactive`, fd, {
+      const res = await api.post<{ lesson: { interactiveUrl: string | null } }>(`/api/lessons/${lessonId}/interactive`, fd, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
+      setModules((prev) => prev.map((m) => ({
+        ...m,
+        lessons: m.lessons.map((l) => (l.id === lessonId ? { ...l, interactiveUrl: res.data.lesson.interactiveUrl } : l)),
+      })));
       toast.success('Interactive content uploaded');
-      refetch();
     } catch {
       toast.error('Failed to upload interactive content', { duration: 6000 });
     } finally {
-      setUploadingInteractiveId(null);
+      setUploadingInteractiveLessonId(null);
     }
   };
 
-  // ── Delete interactive content ────────────────────────────────────────────
   const handleDeleteInteractive = async () => {
-    if (!interactiveDeleteTarget) return;
+    if (!deleteInteractiveTarget) return;
     setIsDeletingInteractive(true);
     try {
-      await apiDelete(`/api/lessons/${interactiveDeleteTarget.id}/interactive`);
+      await apiDelete(`/api/lessons/${deleteInteractiveTarget.id}/interactive`);
+      setModules((prev) => prev.map((m) => ({
+        ...m,
+        lessons: m.lessons.map((l) => (l.id === deleteInteractiveTarget.id ? { ...l, interactiveUrl: null } : l)),
+      })));
       toast.success('Interactive content removed');
-      setInteractiveDeleteTarget(null);
-      refetch();
+      setDeleteInteractiveTarget(null);
     } catch {
       toast.error('Failed to remove interactive content', { duration: 6000 });
     } finally {
@@ -709,181 +1009,146 @@ export default function CourseBuilderPage() {
     }
   };
 
-  // ── Publish / Unpublish ────────────────────────────────────────────────────
-  const handlePublishToggle = async () => {
-    if (!course) return;
-    const newStatus = course.status === 'PUBLISHED' ? 'UNPUBLISHED' : 'PUBLISHED';
-    setIsPublishing(true);
-    try {
-      const res = await apiPatch<{ message: string; course: Course }>(
-        `/api/courses/${courseId}/status`,
-        { status: newStatus }
-      );
-      setCourse(res.data.course);
-      toast.success(newStatus === 'PUBLISHED' ? 'Course published' : 'Course unpublished');
-      setPublishModalOpen(false);
-    } catch {
-      toast.error('Failed to update course status', { duration: 6000 });
-    } finally {
-      setIsPublishing(false);
-    }
-  };
-
-  // ── Loading / Error ────────────────────────────────────────────────────────
+  // ── Loading / error ────────────────────────────────────────────────────────
   if (isLoading) {
     return (
-      <div className="p-6 lg:p-8 flex items-center justify-center min-h-64">
+      <div className="flex items-center justify-center min-h-64">
         <LoadingSpinner />
       </div>
     );
   }
 
   if (error || !course) {
-    return (
-      <div className="p-6 lg:p-8">
-        <ErrorMessage message={error ?? 'Course not found'} onRetry={refetch} />
-      </div>
-    );
+    return <ErrorMessage message={error ?? 'Course not found'} onRetry={() => setFetchKey((k) => k + 1)} />;
   }
 
-  const isPublished = course.status === 'PUBLISHED';
+  const dragGhostModule = activeDrag?.type === 'module' ? modules.find((m) => m.id === activeDrag.id) : undefined;
+  const dragGhostLesson = activeDrag?.type === 'lesson'
+    ? modules.flatMap((m) => m.lessons).find((l) => l.id === activeDrag.id)
+    : undefined;
 
   return (
-    <div className="p-6 lg:p-8 max-w-6xl">
-
-      {/* ── Header ─────────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-start justify-between gap-4 mb-8">
-        <div className="flex items-center gap-3 min-w-0">
-          <Link
-            href="/admin/courses"
-            className="p-1.5 rounded-md text-slate-400 hover:text-brand-navy hover:bg-slate-100 transition-colors shrink-0"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-          <div className="min-w-0">
-            <h1 className="text-xl font-bold text-brand-navy truncate">
-              {course.title} - Builder
-            </h1>
-            <p className="text-sm text-slate-400 mt-0.5">Manage lessons and content</p>
-          </div>
+    <div>
+      {/* ── Header ── */}
+      <div className="flex items-end justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-[30px] font-extrabold tracking-[-0.03em] text-ink">{course.title}</h1>
+          <p className="text-sm text-subtle mt-1">
+            {modules.length} module{modules.length === 1 ? '' : 's'} · {totalLessons} lesson{totalLessons === 1 ? '' : 's'} · {formatMinutes(totalMinutes)}
+          </p>
         </div>
-
-        <div className="flex items-center gap-2 flex-wrap shrink-0">
-          <Link
-            href={`/admin/courses/${courseId}/edit`}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-slate-700 border border-[#E2E8F0] px-3 py-2 rounded-lg hover:bg-slate-50 transition-colors"
+        <div className="flex items-center gap-2">
+          <a
+            href={`/courses/${course.slug}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-xl border-[1.5px] border-border-strong bg-white px-3.5 h-10 text-sm font-bold text-ink hover:bg-off transition-colors"
           >
-            <Pencil className="h-3.5 w-3.5" />
-            Edit course
-          </Link>
-
-          <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${STATUS_STYLE[course.status]}`}>
-            {STATUS_LABEL[course.status]}
-          </span>
-
-          <button
-            onClick={() => setPublishModalOpen(true)}
-            className={`text-sm font-semibold px-3 py-2 rounded-lg transition-colors ${
-              isPublished
-                ? 'bg-amber-50 text-amber-700 hover:bg-amber-100'
-                : 'bg-green-50 text-green-700 hover:bg-green-100'
-            }`}
-          >
-            {isPublished ? 'Unpublish' : 'Publish'}
-          </button>
+            Preview as learner <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+          <Button type="button" variant="primary" disabled={!isDirtyOrder || isSavingOrder} onClick={handleSaveOrder}>
+            {isSavingOrder && <Loader2 className="h-4 w-4 animate-spin" />}
+            Save changes
+          </Button>
         </div>
       </div>
 
-      {/* ── Body ───────────────────────────────────────────────────── */}
-      <div className="grid lg:grid-cols-[1fr_300px] gap-6 items-start">
+      {/* ── Tabs ── */}
+      <div className="flex gap-1 border-b-[1.5px] border-border mt-4">
+        <Link href={`/admin/courses/${courseId}/edit`} className="px-3.5 py-2.5 text-sm font-semibold text-faint hover:text-ink transition-colors">
+          Details
+        </Link>
+        <span className="px-3.5 py-2.5 text-sm font-bold border-b-[2.5px] border-accent -mb-px text-ink">
+          Curriculum
+        </span>
+      </div>
 
-        {/* Lesson list */}
-        <div className="space-y-3">
-          {lessons.length === 0 ? (
-            <div className="bg-white rounded-xl border border-[#E2E8F0]">
-              <EmptyState
-                icon={BookOpen}
-                title="No lessons yet"
-                description="Add your first lesson using the form on the right"
-              />
-            </div>
-          ) : (
-            lessons.map((lesson, idx) => (
-              <LessonCard
-                key={lesson.id}
-                lesson={lesson}
-                courseId={courseId}
-                index={idx}
-                isFirst={idx === 0}
-                isLast={idx === lessons.length - 1}
-                onMoveUp={() => handleReorder(idx, 'up')}
-                onMoveDown={() => handleReorder(idx, 'down')}
-                onDeleteLesson={() => setDeleteLessonTarget(lesson)}
-                onDeleteResource={(id, name) => setDeleteResourceTarget({ id, name })}
-                onUploadResource={handleResourceUpload}
-                uploadingResourceId={uploadingResourceId}
-                onUploadInteractive={handleInteractiveUpload}
-                uploadingInteractiveId={uploadingInteractiveId}
-                onDeleteInteractive={() => setInteractiveDeleteTarget(lesson)}
-                onRefetch={refetch}
-              />
-            ))
-          )}
-        </div>
+      {/* ── Body ── */}
+      <DndContext sensors={sensors} collisionDetection={collisionDetection} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+        <div className="grid lg:grid-cols-[1fr_400px] gap-4 mt-4 items-start">
+          <div className="min-w-0 flex flex-col gap-3">
+            <SortableContext items={modules.map((m) => m.id)} strategy={verticalListSortingStrategy}>
+              {modules.map((mod, index) => (
+                <ModuleCard
+                  key={mod.id}
+                  module={mod}
+                  index={index}
+                  selectedLessonId={selectedLessonId}
+                  onSelectLesson={setSelectedLessonId}
+                  onRename={handleRenameModule}
+                  onDelete={setDeleteModuleTarget}
+                  onAddLesson={handleAddLesson}
+                  addingLessonModuleId={addingLessonModuleId}
+                />
+              ))}
+            </SortableContext>
 
-        {/* Add lesson form */}
-        <div className="bg-white rounded-xl border border-[#E2E8F0] p-5">
-          <h2 className="text-sm font-bold text-brand-navy mb-4">Add lesson</h2>
-          <div className="space-y-3">
-            <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide block mb-1">
-                Title <span className="text-red-500">*</span>
-              </label>
-              <Input
-                value={addTitle}
-                onChange={(e) => setAddTitle(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleAddLesson()}
-                placeholder="Lesson title"
-                className="h-9"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide block mb-1">
-                Description
-              </label>
-              <Textarea
-                value={addDescription}
-                onChange={(e) => setAddDescription(e.target.value)}
-                placeholder="Brief lesson overview"
-                className="resize-none min-h-[64px]"
-              />
-            </div>
+            {modules.length === 0 && (
+              <p className="text-sm text-muted">Add your first module to start building the curriculum.</p>
+            )}
+
             <button
-              onClick={handleAddLesson}
-              disabled={isAddingLesson}
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 text-sm font-semibold text-white bg-brand-blue rounded-lg hover:bg-brand-blue-vivid disabled:opacity-50 transition-colors"
+              type="button"
+              onClick={handleAddModule}
+              disabled={isAddingModule}
+              className="border-[1.5px] border-dashed border-border-strong rounded-[20px] p-4 text-center text-sm font-bold text-accent hover:bg-off transition-colors bg-white disabled:opacity-60"
             >
-              {isAddingLesson ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Plus className="h-4 w-4" />
-              )}
-              Add lesson
+              {isAddingModule ? 'Adding…' : '+ Add module'}
             </button>
           </div>
-        </div>
-      </div>
 
-      {/* ── Modals ─────────────────────────────────────────────────── */}
+          <LessonEditorPanel
+            lesson={selectedLesson}
+            courseId={courseId}
+            isSaving={isSavingLesson}
+            onSave={handleSaveLesson}
+            onDelete={setDeleteLessonTarget}
+            onResourceUpload={handleResourceUpload}
+            onResourceDelete={(lessonId, resource) => setDeleteResourceTarget({ lessonId, resource })}
+            uploadingResourceLessonId={uploadingResourceLessonId}
+            onInteractiveUpload={handleInteractiveUpload}
+            onInteractiveDelete={setDeleteInteractiveTarget}
+            uploadingInteractiveLessonId={uploadingInteractiveLessonId}
+          />
+        </div>
+
+        <DragOverlay>
+          {dragGhostModule && (
+            <div className="bg-white border border-border rounded-[20px] px-4 py-3.5 shadow-[0_30px_60px_-30px_rgba(20,35,70,.4)] font-extrabold text-[15px]">
+              {dragGhostModule.title}
+            </div>
+          )}
+          {dragGhostLesson && (
+            <div className="bg-white border border-border rounded-xl px-4 py-2.5 shadow-[0_30px_60px_-30px_rgba(20,35,70,.4)] font-bold text-sm">
+              {dragGhostLesson.title}
+            </div>
+          )}
+        </DragOverlay>
+      </DndContext>
+
+      {/* ── Modals ── */}
+      <ConfirmModal
+        open={!!deleteModuleTarget}
+        onOpenChange={(open) => { if (!open) setDeleteModuleTarget(null); }}
+        title="Delete module"
+        description={
+          deleteModuleTarget && deleteModuleTarget.lessons.length > 0
+            ? `"${deleteModuleTarget.title}" has ${deleteModuleTarget.lessons.length} lesson${deleteModuleTarget.lessons.length === 1 ? '' : 's'} — they'll be moved into another module.`
+            : deleteModuleTarget
+              ? `"${deleteModuleTarget.title}" will be permanently deleted.`
+              : undefined
+        }
+        confirmLabel="Delete"
+        onConfirm={handleDeleteModule}
+        isLoading={isDeletingModule}
+        variant="danger"
+      />
+
       <ConfirmModal
         open={!!deleteLessonTarget}
         onOpenChange={(open) => { if (!open) setDeleteLessonTarget(null); }}
         title="Delete lesson"
-        description={
-          deleteLessonTarget
-            ? `"${deleteLessonTarget.title}" and all its content will be permanently deleted.`
-            : undefined
-        }
+        description={deleteLessonTarget ? `"${deleteLessonTarget.title}" and all its content will be permanently deleted.` : undefined}
         confirmLabel="Delete"
         onConfirm={handleDeleteLesson}
         isLoading={isDeletingLesson}
@@ -894,11 +1159,7 @@ export default function CourseBuilderPage() {
         open={!!deleteResourceTarget}
         onOpenChange={(open) => { if (!open) setDeleteResourceTarget(null); }}
         title="Delete resource"
-        description={
-          deleteResourceTarget
-            ? `"${deleteResourceTarget.name}" will be permanently deleted.`
-            : undefined
-        }
+        description={deleteResourceTarget ? `"${deleteResourceTarget.resource.name}" will be permanently deleted.` : undefined}
         confirmLabel="Delete"
         onConfirm={handleDeleteResource}
         isLoading={isDeletingResource}
@@ -906,29 +1167,14 @@ export default function CourseBuilderPage() {
       />
 
       <ConfirmModal
-        open={!!interactiveDeleteTarget}
-        onOpenChange={(open) => { if (!open) setInteractiveDeleteTarget(null); }}
+        open={!!deleteInteractiveTarget}
+        onOpenChange={(open) => { if (!open) setDeleteInteractiveTarget(null); }}
         title="Remove interactive content"
         description="The HTML file will be permanently removed from this lesson."
         confirmLabel="Remove"
         onConfirm={handleDeleteInteractive}
         isLoading={isDeletingInteractive}
         variant="danger"
-      />
-
-      <ConfirmModal
-        open={publishModalOpen}
-        onOpenChange={setPublishModalOpen}
-        title={isPublished ? 'Unpublish course' : 'Publish course'}
-        description={
-          isPublished
-            ? 'This course will be hidden from the public catalog. Enrolled learners can still access it.'
-            : 'This course will be visible to all learners on the public catalog.'
-        }
-        confirmLabel={isPublished ? 'Unpublish' : 'Publish'}
-        onConfirm={handlePublishToggle}
-        isLoading={isPublishing}
-        variant={isPublished ? 'danger' : 'default'}
       />
     </div>
   );
