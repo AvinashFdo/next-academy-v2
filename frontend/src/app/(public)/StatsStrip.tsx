@@ -13,7 +13,7 @@ const STATS = [
 export default function StatsStrip() {
   return (
     <section className="bg-[#0D0F1F]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 xl:px-10 py-12">
         <div className="grid grid-cols-2 lg:grid-cols-4">
           {STATS.map((stat, i) => (
             <motion.div

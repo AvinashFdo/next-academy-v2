@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import Logo from '@/components/common/Logo';
 import Avatar from '@/components/common/Avatar';
+import MegaMenu, { MegaMenuAccordion } from '@/components/layout/MegaMenu';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -35,7 +36,7 @@ function SearchInput({
   className?: string;
 }) {
   return (
-    <form onSubmit={onSubmit} className={cn('flex', className)}>
+    <form onSubmit={onSubmit} className={cn('flex w-full', className)}>
       <div className="flex items-center w-full bg-white border border-border rounded-xl px-3 py-2.5 gap-2.5 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20 transition-all duration-150">
         <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-ink text-white">
           <Search className="h-3 w-3" />
@@ -148,19 +149,13 @@ export default function Navbar() {
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-header border-b border-border">
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-7 h-16 flex items-center gap-4">
+      <div className="w-full px-4 sm:px-7 xl:px-10 h-16 flex items-center gap-4">
 
         {/* ── Wordmark ── */}
         <Logo variant="horizontal" className="shrink-0" />
 
-        {/* ── Explore courses (mega menu arrives in a later phase) ── */}
-        <button
-          type="button"
-          className="hidden md:flex items-center gap-1.5 shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-[15px] font-semibold text-ink hover:bg-white/60 transition-colors"
-        >
-          Explore courses
-          <ChevronDown className="h-3.5 w-3.5" />
-        </button>
+        {/* ── Explore courses mega menu ── */}
+        <MegaMenu />
 
         {/* ── Desktop search ── */}
         <div className="hidden md:flex flex-1 min-w-0">
@@ -269,13 +264,7 @@ export default function Navbar() {
 
                   {/* Sheet nav */}
                   <nav className="flex flex-col">
-                    <Link
-                      href="/catalog"
-                      className="py-2.5 text-sm font-semibold text-ink hover:text-accent transition-colors"
-                      onClick={() => setMobileOpen(false)}
-                    >
-                      Explore courses
-                    </Link>
+                    <MegaMenuAccordion onNavigate={() => setMobileOpen(false)} />
                   </nav>
 
                   <div className="border-t border-border" />

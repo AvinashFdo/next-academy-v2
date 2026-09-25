@@ -11,7 +11,7 @@ export default function FeaturedCourses({ courses }: FeaturedCoursesProps) {
 
   return (
     <section className="bg-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-20">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 xl:px-10 py-20">
 
         {/* Section header */}
         <div className="mb-12">

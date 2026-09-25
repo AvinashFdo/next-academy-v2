@@ -184,7 +184,7 @@ export default function CatalogClient({
   // ─── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-10">
+    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 xl:px-10 pb-10">
 
       {/* Filter card — overlaps the navy header band */}
       <div className="bg-white rounded-2xl shadow-lg border border-[#E2E8F0] px-6 py-4 -mt-8 relative z-10">

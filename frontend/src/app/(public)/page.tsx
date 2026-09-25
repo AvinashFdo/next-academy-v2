@@ -33,7 +33,7 @@ export default async function HomePage() {
           backgroundSize: '28px 28px',
         }}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 w-full py-20 lg:py-28">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 xl:px-10 w-full py-20 lg:py-28">
           <div className="grid lg:grid-cols-2 gap-12 lg:gap-20 items-center">
 
             {/* Left: editorial text column */}

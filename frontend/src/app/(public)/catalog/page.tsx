@@ -72,7 +72,7 @@ export default async function CatalogPage({
 
       {/* Navy header band */}
       <section className="bg-[#0D0F1F]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 xl:px-10 py-16">
           <p className="text-xs font-semibold text-[#2563EB] uppercase tracking-widest mb-3">
             Course catalog
           </p>
