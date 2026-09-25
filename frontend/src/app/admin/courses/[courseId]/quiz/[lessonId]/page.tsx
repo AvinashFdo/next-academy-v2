@@ -3,149 +3,279 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import {
-  ArrowLeft,
-  ChevronUp,
-  ChevronDown,
-  Pencil,
-  Trash2,
-  X,
-  Check,
-  Loader2,
-  FileQuestion,
-  Plus,
-} from 'lucide-react';
 import { toast } from 'sonner';
+import { Check, ChevronLeft, ChevronDown, ChevronUp, FileQuestion, Loader2, X } from 'lucide-react';
 import { apiGet, apiPost, apiPut, apiPatch, apiDelete } from '@/lib/api';
+import { cn } from '@/lib/utils';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
 import ErrorMessage from '@/components/common/ErrorMessage';
-import EmptyState from '@/components/common/EmptyState';
 import ConfirmModal from '@/components/common/ConfirmModal';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import SegmentedControl from '@/components/common/SegmentedControl';
+import { Button } from '@/components/ui/button';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-interface Option {
+interface OptionItem {
   id: string;
   text: string;
   isCorrect: boolean;
   order: number;
 }
 
-interface Question {
+interface QuestionItem {
   id: string;
   text: string;
   type: 'MCQ' | 'SHORT_ANSWER';
   order: number;
   expectedAnswer: string | null;
-  options: Option[];
+  options: OptionItem[];
 }
 
-interface Quiz {
+interface QuizDetail {
   id: string;
   title: string;
   passMark: number;
   timeLimitMinutes: number | null;
-  questions: Question[];
+  questions: QuestionItem[];
 }
 
-interface Lesson {
+interface LessonHeader {
   id: string;
   title: string;
 }
 
-interface EditOption {
+interface EditorOption {
   id?: string;
   text: string;
   isCorrect: boolean;
 }
 
-// ─── SettingsField ─────────────────────────────────────────────────────────────
-
-interface SettingsFieldProps {
-  label: string;
-  value: string;
-  isEditing: boolean;
-  editValue: string;
-  isSaving: boolean;
-  onEdit: () => void;
-  onCancel: () => void;
-  onSave: () => void;
-  onEditValueChange: (v: string) => void;
-  inputType?: string;
-  placeholder?: string;
+function extractError(err: unknown, fallback: string): string {
+  return (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? fallback;
 }
 
-function SettingsField({
-  label,
-  value,
-  isEditing,
-  editValue,
-  isSaving,
-  onEdit,
-  onCancel,
-  onSave,
-  onEditValueChange,
-  inputType = 'text',
-  placeholder,
-}: SettingsFieldProps) {
+// ─── QuestionListItem ───────────────────────────────────────────────────────────
+// Module-scope, not defined inside the page render — an inline component
+// definition gets a new identity on every render and React would remount
+// it (see the CourseForm.tsx focus-loss fix from Stop 3).
+
+interface QuestionListItemProps {
+  question: QuestionItem;
+  index: number;
+  selected: boolean;
+  isFirst: boolean;
+  isLast: boolean;
+  isMoving: boolean;
+  onSelect: () => void;
+  onMove: (direction: 'up' | 'down') => void;
+}
+
+function QuestionListItem({ question, index, selected, isFirst, isLast, isMoving, onSelect, onMove }: QuestionListItemProps) {
   return (
-    <div className="flex items-center gap-3 py-2.5 border-b border-[#F8FAFC] last:border-0">
-      <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide w-32 shrink-0">
-        {label}
+    <div
+      onClick={onSelect}
+      className={cn(
+        'flex items-center gap-3 px-4 py-3 border-b border-[#F1F4F9] last:border-b-0 cursor-pointer border-l-[3px] transition-colors',
+        selected ? 'bg-tint border-l-accent' : 'bg-white border-l-transparent hover:bg-off',
+      )}
+    >
+      <div className="flex flex-col shrink-0" onClick={(e) => e.stopPropagation()}>
+        <button
+          type="button"
+          onClick={() => onMove('up')}
+          disabled={isFirst || isMoving}
+          className="text-faint hover:text-ink disabled:opacity-30 transition-colors"
+        >
+          <ChevronUp className="h-3 w-3" />
+        </button>
+        <button
+          type="button"
+          onClick={() => onMove('down')}
+          disabled={isLast || isMoving}
+          className="text-faint hover:text-ink disabled:opacity-30 transition-colors"
+        >
+          <ChevronDown className="h-3 w-3" />
+        </button>
+      </div>
+      <span className="shrink-0 w-[26px] h-[26px] rounded-lg bg-white border border-border-strong grid place-items-center text-xs font-extrabold">
+        {index + 1}
       </span>
-      {isEditing ? (
+      <div className="min-w-0">
+        <div className="text-sm font-semibold leading-snug">{question.text}</div>
+        <div className="text-[11px] font-bold text-muted mt-1">
+          {question.type === 'MCQ' ? 'Multiple choice' : 'Short answer'}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── QuestionEditorPanel ────────────────────────────────────────────────────────
+
+interface QuestionEditorPanelProps {
+  question: QuestionItem | null;
+  questionNumber: number | null;
+  isSaving: boolean;
+  onCreate: (payload: { text: string; type: 'MCQ' | 'SHORT_ANSWER'; options?: { text: string; isCorrect: boolean }[]; expectedAnswer?: string }) => void;
+  onUpdate: (questionId: string, text: string, type: 'MCQ' | 'SHORT_ANSWER', options: EditorOption[], originalOptionIds: string[], expectedAnswer: string) => void;
+  onDelete: (question: QuestionItem) => void;
+  onDuplicate: (question: QuestionItem) => void;
+  isDuplicating: boolean;
+}
+
+function QuestionEditorPanel({
+  question, questionNumber, isSaving, onCreate, onUpdate, onDelete, onDuplicate, isDuplicating,
+}: QuestionEditorPanelProps) {
+  const [type, setType] = useState<'MCQ' | 'SHORT_ANSWER'>('MCQ');
+  const [text, setText] = useState('');
+  const [options, setOptions] = useState<EditorOption[]>([{ text: '', isCorrect: false }, { text: '', isCorrect: false }]);
+  const [expectedAnswer, setExpectedAnswer] = useState('');
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setType(question?.type ?? 'MCQ');
+    setText(question?.text ?? '');
+    setExpectedAnswer(question?.expectedAnswer ?? '');
+    setOptions(
+      question
+        ? question.options.map((o) => ({ id: o.id, text: o.text, isCorrect: o.isCorrect }))
+        : [{ text: '', isCorrect: false }, { text: '', isCorrect: false }],
+    );
+  }, [question?.id]);
+
+  const handleSave = () => {
+    if (!text.trim()) { toast.error('Question text is required', { duration: 6000 }); return; }
+    if (type === 'MCQ') {
+      const filled = options.filter((o) => o.text.trim());
+      if (filled.length < 2) { toast.error('Multiple choice questions need at least 2 options', { duration: 6000 }); return; }
+      if (!filled.some((o) => o.isCorrect)) { toast.error('Mark at least one option as correct', { duration: 6000 }); return; }
+    } else if (!expectedAnswer.trim()) {
+      toast.error('Expected answer is required', { duration: 6000 });
+      return;
+    }
+
+    if (!question) {
+      onCreate({
+        text: text.trim(),
+        type,
+        options: type === 'MCQ' ? options.filter((o) => o.text.trim()).map((o) => ({ text: o.text.trim(), isCorrect: o.isCorrect })) : undefined,
+        expectedAnswer: type === 'SHORT_ANSWER' ? expectedAnswer.trim() : undefined,
+      });
+    } else {
+      onUpdate(question.id, text.trim(), type, options, question.options.map((o) => o.id), expectedAnswer.trim());
+    }
+  };
+
+  const toggleCorrect = (index: number) => {
+    setOptions((prev) => prev.map((o, i) => (i === index ? { ...o, isCorrect: !o.isCorrect } : o)));
+  };
+
+  return (
+    <div className="flex-1 min-w-0 bg-white border border-border rounded-[20px] p-[22px]">
+      <div className="flex items-center justify-between gap-2.5 flex-wrap">
+        <div className="font-extrabold text-[17px]">{question ? `Question ${questionNumber}` : 'New question'}</div>
+        <SegmentedControl
+          options={[{ value: 'MCQ', label: 'Multiple choice' }, { value: 'SHORT_ANSWER', label: 'Short answer' }]}
+          value={type}
+          onChange={setType}
+          className={question ? 'opacity-60 pointer-events-none' : undefined}
+        />
+      </div>
+
+      <textarea
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder="Enter your question…"
+        rows={3}
+        className="mt-3.5 w-full text-[15px] px-3.5 py-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent resize-y min-h-[76px]"
+      />
+
+      {type === 'MCQ' ? (
         <>
-          <Input
-            type={inputType}
-            value={editValue}
-            onChange={(e) => onEditValueChange(e.target.value)}
-            placeholder={placeholder}
-            className="h-7 text-sm flex-1"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') onSave();
-              if (e.key === 'Escape') onCancel();
-            }}
-            autoFocus
-          />
-          <button
-            onClick={onSave}
-            disabled={isSaving}
-            className="p-1.5 text-green-600 hover:bg-green-50 rounded-md transition-colors disabled:opacity-50 shrink-0"
-            title="Save"
-          >
-            {isSaving ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Check className="h-3.5 w-3.5" />
-            )}
-          </button>
-          <button
-            onClick={onCancel}
-            className="p-1.5 text-slate-400 hover:bg-slate-100 rounded-md transition-colors shrink-0"
-            title="Cancel"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
+          <div className="text-[13px] font-bold mt-4">
+            Answer options <span className="font-medium text-faint">— click the circle to mark the correct answer</span>
+          </div>
+          <div className="flex flex-col gap-2 mt-2">
+            {options.map((opt, i) => (
+              <div
+                key={i}
+                className={cn(
+                  'flex items-center gap-2.5 rounded-xl px-3 py-2.5 border-[1.5px]',
+                  opt.isCorrect ? 'border-success bg-mint' : 'border-border-strong bg-white',
+                )}
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleCorrect(i)}
+                  className={cn(
+                    'shrink-0 w-[22px] h-[22px] rounded-full border-2 grid place-items-center text-white text-[11px] font-extrabold transition-colors',
+                    opt.isCorrect ? 'border-success bg-success' : 'border-border-strong bg-white',
+                  )}
+                  aria-label={opt.isCorrect ? 'Correct answer' : 'Mark as correct answer'}
+                >
+                  {opt.isCorrect && <Check className="h-3 w-3" />}
+                </button>
+                <input
+                  value={opt.text}
+                  onChange={(e) => setOptions((prev) => prev.map((o, oi) => (oi === i ? { ...o, text: e.target.value } : o)))}
+                  placeholder={`Option ${i + 1}`}
+                  className="flex-1 min-w-0 text-sm bg-transparent outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setOptions((prev) => prev.filter((_, oi) => oi !== i))}
+                  className="shrink-0 text-faint hover:text-danger transition-colors"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={() => setOptions((prev) => [...prev, { text: '', isCorrect: false }])}
+              className="border-[1.5px] border-dashed border-border-strong rounded-xl px-3 py-2.5 text-[13px] font-bold text-accent hover:bg-off transition-colors text-left"
+            >
+              + Add option
+            </button>
+          </div>
         </>
       ) : (
-        <>
-          <span className="text-sm text-brand-navy flex-1">{value}</span>
-          <button
-            onClick={onEdit}
-            className="p-1.5 text-slate-300 hover:text-brand-blue hover:bg-brand-blue-light rounded-md transition-colors shrink-0"
-            title="Edit"
-          >
-            <Pencil className="h-3.5 w-3.5" />
+        <label className="flex flex-col gap-1.5 text-[13px] font-bold mt-4">
+          Expected answer
+          <input
+            value={expectedAnswer}
+            onChange={(e) => setExpectedAnswer(e.target.value)}
+            className="text-sm px-3 py-2.5 border-[1.5px] border-border-strong rounded-[10px] outline-none focus:border-accent font-normal"
+          />
+          <span className="text-xs text-faint font-medium">Learner answers are compared against this when marking.</span>
+        </label>
+      )}
+
+      <Button type="button" variant="primary" className="w-full mt-5" disabled={isSaving} onClick={handleSave}>
+        {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
+        {question ? 'Save changes' : 'Add question'}
+      </Button>
+
+      {question && (
+        <div className="flex items-center justify-between mt-3 pt-4 border-t border-[#EEF2F8]">
+          <button type="button" onClick={() => onDelete(question)} className="text-[13px] font-bold text-danger hover:underline">
+            Delete question
           </button>
-        </>
+          <button
+            type="button"
+            onClick={() => onDuplicate(question)}
+            disabled={isDuplicating}
+            className="text-[13px] font-bold text-muted hover:text-ink transition-colors disabled:opacity-50"
+          >
+            {isDuplicating ? 'Duplicating…' : 'Duplicate'}
+          </button>
+        </div>
       )}
     </div>
   );
 }
 
-// ─── Main component ───────────────────────────────────────────────────────────
+// ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function AdminQuizBuilderPage() {
   const params = useParams();
@@ -153,78 +283,34 @@ export default function AdminQuizBuilderPage() {
   const courseId = String(params.courseId);
   const lessonId = String(params.lessonId);
 
-  // Page data
-  const [lesson, setLesson] = useState<Lesson | null>(null);
-  const [quiz, setQuiz] = useState<Quiz | null>(null);
+  const [lesson, setLesson] = useState<LessonHeader | null>(null);
+  const [quiz, setQuiz] = useState<QuizDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [fetchKey, setFetchKey] = useState(0);
 
-  // Create quiz form (no-quiz state)
+  // Create-quiz form (no-quiz state)
   const [createTitle, setCreateTitle] = useState('');
   const [createPassMark, setCreatePassMark] = useState(70);
   const [createTimeLimit, setCreateTimeLimit] = useState('');
-  const [isCreating, setIsCreating] = useState(false);
+  const [isCreatingQuiz, setIsCreatingQuiz] = useState(false);
 
-  // Quiz settings inline edit
-  const [editingField, setEditingField] = useState<
-    'title' | 'passMark' | 'timeLimitMinutes' | null
-  >(null);
-  const [editValue, setEditValue] = useState('');
+  // Quiz settings
+  const [settingsTitle, setSettingsTitle] = useState('');
+  const [settingsPassMark, setSettingsPassMark] = useState('');
+  const [settingsTimeLimit, setSettingsTimeLimit] = useState('');
   const [isSavingSettings, setIsSavingSettings] = useState(false);
+
+  const [selectedQuestionId, setSelectedQuestionId] = useState<string | null>(null);
+  const [isSavingQuestion, setIsSavingQuestion] = useState(false);
+  const [movingQuestionId, setMovingQuestionId] = useState<string | null>(null);
+  const [isDuplicating, setIsDuplicating] = useState(false);
+  const [deleteQuestionTarget, setDeleteQuestionTarget] = useState<QuestionItem | null>(null);
+  const [isDeletingQuestion, setIsDeletingQuestion] = useState(false);
   const [deleteQuizOpen, setDeleteQuizOpen] = useState(false);
   const [isDeletingQuiz, setIsDeletingQuiz] = useState(false);
 
-  // Question inline edit
-  const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null);
-  const [editQText, setEditQText] = useState('');
-  const [editQExpected, setEditQExpected] = useState('');
-  const [editQOptions, setEditQOptions] = useState<EditOption[]>([]);
-  const [deletedOptionIds, setDeletedOptionIds] = useState<string[]>([]);
-  const [isSavingQuestion, setIsSavingQuestion] = useState(false);
-
-  // Delete question
-  const [deleteQuestionTarget, setDeleteQuestionTarget] = useState<{
-    id: string;
-    text: string;
-  } | null>(null);
-  const [isDeletingQuestion, setIsDeletingQuestion] = useState(false);
-
-  // Option inline edit (view mode)
-  const [editingOptionId, setEditingOptionId] = useState<string | null>(null);
-  const [editOptionText, setEditOptionText] = useState('');
-  const [editOptionCorrect, setEditOptionCorrect] = useState(false);
-  const [isSavingOption, setIsSavingOption] = useState(false);
-
-  // Delete option
-  const [deleteOptionTarget, setDeleteOptionTarget] = useState<{
-    id: string;
-    text: string;
-  } | null>(null);
-  const [isDeletingOption, setIsDeletingOption] = useState(false);
-
-  // Add option in view mode
-  const [addingOptionToQuestionId, setAddingOptionToQuestionId] = useState<string | null>(null);
-  const [newOptionText, setNewOptionText] = useState('');
-  const [newOptionCorrect, setNewOptionCorrect] = useState(false);
-  const [isAddingOption, setIsAddingOption] = useState(false);
-
-  // Move question
-  const [movingQuestionId, setMovingQuestionId] = useState<string | null>(null);
-
-  // Add question form
-  const [addType, setAddType] = useState<'MCQ' | 'SHORT_ANSWER'>('MCQ');
-  const [addText, setAddText] = useState('');
-  const [addOptions, setAddOptions] = useState([
-    { text: '', isCorrect: false },
-    { text: '', isCorrect: false },
-  ]);
-  const [addExpectedAnswer, setAddExpectedAnswer] = useState('');
-  const [addError, setAddError] = useState<string | null>(null);
-  const [isAddingQuestion, setIsAddingQuestion] = useState(false);
-
-  // ─── Fetch ──────────────────────────────────────────────────────────────────
-
+  // ── Fetch ──────────────────────────────────────────────────────────────────
   useEffect(() => {
     let active = true;
 
@@ -232,18 +318,29 @@ export default function AdminQuizBuilderPage() {
       setIsLoading(true);
       setError(null);
       try {
-        const fetchLesson = apiGet<{ lesson: Lesson }>(`/api/lessons/${lessonId}`);
-        const fetchQuiz = apiGet<{ quiz: Quiz }>(
-          `/api/quizzes/lesson/${lessonId}/admin`
-        ).catch((err: { response?: { status?: number } }) => {
-          if (err.response?.status === 404) return null;
-          throw err;
-        });
+        const fetchLesson = apiGet<{ lesson: LessonHeader }>(`/api/lessons/${lessonId}`);
+        const fetchQuiz = apiGet<{ quiz: QuizDetail }>(`/api/quizzes/lesson/${lessonId}/admin`).catch(
+          (err: { response?: { status?: number } }) => {
+            if (err.response?.status === 404) return null;
+            throw err;
+          },
+        );
 
         const [lessonRes, quizRes] = await Promise.all([fetchLesson, fetchQuiz]);
         if (!active) return;
         setLesson(lessonRes.data.lesson);
-        setQuiz(quizRes ? quizRes.data.quiz : null);
+        const loadedQuiz = quizRes ? quizRes.data.quiz : null;
+        setQuiz(loadedQuiz);
+
+        if (loadedQuiz) {
+          setSettingsTitle(loadedQuiz.title);
+          setSettingsPassMark(String(loadedQuiz.passMark));
+          setSettingsTimeLimit(loadedQuiz.timeLimitMinutes != null ? String(loadedQuiz.timeLimitMinutes) : '');
+          setSelectedQuestionId((prev) => {
+            if (prev && loadedQuiz.questions.some((q) => q.id === prev)) return prev;
+            return loadedQuiz.questions[0]?.id ?? null;
+          });
+        }
       } catch {
         if (active) setError('Failed to load quiz builder. Please try again.');
       } finally {
@@ -252,18 +349,17 @@ export default function AdminQuizBuilderPage() {
     };
 
     load();
-
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, [lessonId, fetchKey]);
 
-  // ─── Create quiz ─────────────────────────────────────────────────────────────
+  const selectedQuestion = quiz?.questions.find((q) => q.id === selectedQuestionId) ?? null;
+  const selectedIndex = selectedQuestion ? quiz!.questions.findIndex((q) => q.id === selectedQuestion.id) : -1;
 
+  // ── Create quiz ───────────────────────────────────────────────────────────
   const handleCreateQuiz = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!createTitle.trim()) return;
-    setIsCreating(true);
+    setIsCreatingQuiz(true);
     try {
       await apiPost(`/api/quizzes/lesson/${lessonId}`, {
         title: createTitle.trim(),
@@ -271,45 +367,29 @@ export default function AdminQuizBuilderPage() {
         timeLimitMinutes: createTimeLimit ? Number(createTimeLimit) : null,
       });
       toast.success('Quiz created');
-      setCreateTitle('');
-      setCreatePassMark(70);
-      setCreateTimeLimit('');
       setFetchKey((k) => k + 1);
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to create quiz', { duration: 6000 });
+      toast.error(extractError(err, 'Failed to create quiz'), { duration: 6000 });
     } finally {
-      setIsCreating(false);
+      setIsCreatingQuiz(false);
     }
   };
 
-  // ─── Quiz settings ───────────────────────────────────────────────────────────
-
-  const startEditField = (field: 'title' | 'passMark' | 'timeLimitMinutes') => {
+  // ── Quiz settings ─────────────────────────────────────────────────────────
+  const handleSaveSettings = async () => {
     if (!quiz) return;
-    setEditingField(field);
-    if (field === 'title') setEditValue(quiz.title);
-    else if (field === 'passMark') setEditValue(String(quiz.passMark));
-    else
-      setEditValue(
-        quiz.timeLimitMinutes != null ? String(quiz.timeLimitMinutes) : ''
-      );
-  };
-
-  const handleSaveField = async () => {
-    if (!quiz || !editingField) return;
+    if (!settingsTitle.trim()) { toast.error('Quiz title is required', { duration: 6000 }); return; }
     setIsSavingSettings(true);
     try {
-      const payload: Record<string, unknown> = {};
-      if (editingField === 'title') payload.title = editValue.trim();
-      else if (editingField === 'passMark') payload.passMark = Number(editValue);
-      else payload.timeLimitMinutes = editValue ? Number(editValue) : null;
-
-      await apiPut(`/api/quizzes/${quiz.id}`, payload);
-      toast.success('Quiz updated');
-      setEditingField(null);
+      await apiPut(`/api/quizzes/${quiz.id}`, {
+        title: settingsTitle.trim(),
+        passMark: settingsPassMark.trim() ? Number(settingsPassMark) : 70,
+        timeLimitMinutes: settingsTimeLimit.trim() ? Number(settingsTimeLimit) : null,
+      });
+      toast.success('Quiz saved');
       setFetchKey((k) => k + 1);
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to update quiz', { duration: 6000 });
+      toast.error(extractError(err, 'Failed to save quiz'), { duration: 6000 });
     } finally {
       setIsSavingSettings(false);
     }
@@ -323,82 +403,67 @@ export default function AdminQuizBuilderPage() {
       toast.success('Quiz deleted');
       router.push(`/admin/courses/${courseId}/builder`);
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to delete quiz', { duration: 6000 });
+      toast.error(extractError(err, 'Failed to delete quiz'), { duration: 6000 });
       setIsDeletingQuiz(false);
       setDeleteQuizOpen(false);
     }
   };
 
-  // ─── Move question ───────────────────────────────────────────────────────────
-
+  // ── Move question ─────────────────────────────────────────────────────────
   const handleMoveQuestion = async (questionId: string, direction: 'up' | 'down') => {
     setMovingQuestionId(questionId);
     try {
       await apiPatch(`/api/quizzes/questions/${questionId}/move`, { direction });
       setFetchKey((k) => k + 1);
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to move question', { duration: 6000 });
+      toast.error(extractError(err, 'Failed to move question'), { duration: 6000 });
     } finally {
       setMovingQuestionId(null);
     }
   };
 
-  // ─── Question inline edit ────────────────────────────────────────────────────
-
-  const startEditQuestion = (q: Question) => {
-    setEditingQuestionId(q.id);
-    setEditQText(q.text);
-    setEditQExpected(q.expectedAnswer ?? '');
-    setEditQOptions(
-      q.options.map((o) => ({ id: o.id, text: o.text, isCorrect: o.isCorrect }))
-    );
-    setDeletedOptionIds([]);
-    // close any option edit/add panels
-    setEditingOptionId(null);
-    setAddingOptionToQuestionId(null);
-  };
-
-  const handleSaveQuestion = async () => {
-    if (!editingQuestionId || !quiz) return;
-    const question = quiz.questions.find((q) => q.id === editingQuestionId);
-    if (!question) return;
+  // ── Create / update question ──────────────────────────────────────────────
+  const handleCreateQuestion = async (payload: { text: string; type: 'MCQ' | 'SHORT_ANSWER'; options?: { text: string; isCorrect: boolean }[]; expectedAnswer?: string }) => {
+    if (!quiz) return;
     setIsSavingQuestion(true);
     try {
-      if (question.type === 'SHORT_ANSWER') {
-        await apiPut(`/api/quizzes/questions/${editingQuestionId}`, {
-          text: editQText,
-          expectedAnswer: editQExpected,
-        });
+      const res = await apiPost<{ question: QuestionItem }>(`/api/quizzes/${quiz.id}/questions`, payload);
+      toast.success('Question added');
+      setSelectedQuestionId(res.data.question.id);
+      setFetchKey((k) => k + 1);
+    } catch (err: unknown) {
+      toast.error(extractError(err, 'Failed to add question'), { duration: 6000 });
+    } finally {
+      setIsSavingQuestion(false);
+    }
+  };
+
+  const handleUpdateQuestion = async (
+    questionId: string,
+    text: string,
+    type: 'MCQ' | 'SHORT_ANSWER',
+    options: EditorOption[],
+    originalOptionIds: string[],
+    expectedAnswer: string,
+  ) => {
+    setIsSavingQuestion(true);
+    try {
+      if (type === 'SHORT_ANSWER') {
+        await apiPut(`/api/quizzes/questions/${questionId}`, { text, expectedAnswer });
       } else {
-        await apiPut(`/api/quizzes/questions/${editingQuestionId}`, {
-          text: editQText,
-        });
-        // Delete removed options first
+        await apiPut(`/api/quizzes/questions/${questionId}`, { text });
+        const removedIds = originalOptionIds.filter((id) => !options.some((o) => o.id === id));
+        await Promise.all(removedIds.map((id) => apiDelete(`/api/quizzes/options/${id}`)));
         await Promise.all(
-          deletedOptionIds.map((id) => apiDelete(`/api/quizzes/options/${id}`))
-        );
-        // Update existing options and create new ones
-        await Promise.all(
-          editQOptions.map((opt) => {
-            const optId = opt.id;
-            if (optId) {
-              return apiPut(`/api/quizzes/options/${optId}`, {
-                text: opt.text,
-                isCorrect: opt.isCorrect,
-              });
-            }
-            return apiPost(
-              `/api/quizzes/questions/${editingQuestionId}/options`,
-              { text: opt.text, isCorrect: opt.isCorrect }
-            );
-          })
+          options.map((o) => (o.id
+            ? apiPut(`/api/quizzes/options/${o.id}`, { text: o.text.trim(), isCorrect: o.isCorrect })
+            : apiPost(`/api/quizzes/questions/${questionId}/options`, { text: o.text.trim(), isCorrect: o.isCorrect }))),
         );
       }
       toast.success('Question updated');
-      setEditingQuestionId(null);
       setFetchKey((k) => k + 1);
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to update question', { duration: 6000 });
+      toast.error(extractError(err, 'Failed to update question'), { duration: 6000 });
     } finally {
       setIsSavingQuestion(false);
     }
@@ -411,846 +476,235 @@ export default function AdminQuizBuilderPage() {
       await apiDelete(`/api/quizzes/questions/${deleteQuestionTarget.id}`);
       toast.success('Question deleted');
       setDeleteQuestionTarget(null);
+      if (selectedQuestionId === deleteQuestionTarget.id) setSelectedQuestionId(null);
       setFetchKey((k) => k + 1);
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to delete question', { duration: 6000 });
+      toast.error(extractError(err, 'Failed to delete question'), { duration: 6000 });
     } finally {
       setIsDeletingQuestion(false);
     }
   };
 
-  // ─── Option inline edit (view mode) ─────────────────────────────────────────
-
-  const startEditOption = (opt: Option) => {
-    setEditingOptionId(opt.id);
-    setEditOptionText(opt.text);
-    setEditOptionCorrect(opt.isCorrect);
-    setAddingOptionToQuestionId(null);
-  };
-
-  const handleSaveOption = async () => {
-    if (!editingOptionId) return;
-    setIsSavingOption(true);
-    try {
-      await apiPut(`/api/quizzes/options/${editingOptionId}`, {
-        text: editOptionText,
-        isCorrect: editOptionCorrect,
-      });
-      toast.success('Option updated');
-      setEditingOptionId(null);
-      setFetchKey((k) => k + 1);
-    } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to update option', { duration: 6000 });
-    } finally {
-      setIsSavingOption(false);
-    }
-  };
-
-  const handleDeleteOption = async () => {
-    if (!deleteOptionTarget) return;
-    setIsDeletingOption(true);
-    try {
-      await apiDelete(`/api/quizzes/options/${deleteOptionTarget.id}`);
-      toast.success('Option deleted');
-      setDeleteOptionTarget(null);
-      setFetchKey((k) => k + 1);
-    } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to delete option', { duration: 6000 });
-    } finally {
-      setIsDeletingOption(false);
-    }
-  };
-
-  // ─── Add option in view mode ─────────────────────────────────────────────────
-
-  const handleAddOption = async (questionId: string) => {
-    if (!newOptionText.trim()) return;
-    setIsAddingOption(true);
-    try {
-      await apiPost(`/api/quizzes/questions/${questionId}/options`, {
-        text: newOptionText.trim(),
-        isCorrect: newOptionCorrect,
-      });
-      toast.success('Option added');
-      setAddingOptionToQuestionId(null);
-      setNewOptionText('');
-      setNewOptionCorrect(false);
-      setFetchKey((k) => k + 1);
-    } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to add option', { duration: 6000 });
-    } finally {
-      setIsAddingOption(false);
-    }
-  };
-
-  // ─── Add question ────────────────────────────────────────────────────────────
-
-  const resetAddForm = () => {
-    setAddText('');
-    setAddOptions([
-      { text: '', isCorrect: false },
-      { text: '', isCorrect: false },
-    ]);
-    setAddExpectedAnswer('');
-    setAddError(null);
-  };
-
-  const handleAddQuestion = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleDuplicateQuestion = async (question: QuestionItem) => {
     if (!quiz) return;
-    setAddError(null);
-
-    if (!addText.trim()) {
-      setAddError('Question text is required.');
-      return;
-    }
-
-    if (addType === 'MCQ') {
-      const filled = addOptions.filter((o) => o.text.trim());
-      if (filled.length < 2) {
-        setAddError('MCQ questions require at least 2 options with text.');
-        return;
-      }
-      if (!addOptions.some((o) => o.isCorrect && o.text.trim())) {
-        setAddError('At least one option must be marked as correct.');
-        return;
-      }
-    }
-
-    if (addType === 'SHORT_ANSWER' && !addExpectedAnswer.trim()) {
-      setAddError('Expected answer is required for short answer questions.');
-      return;
-    }
-
-    setIsAddingQuestion(true);
+    setIsDuplicating(true);
     try {
-      const payload: Record<string, unknown> = {
-        text: addText.trim(),
-        type: addType,
-      };
-      if (addType === 'MCQ') {
-        payload.options = addOptions
-          .filter((o) => o.text.trim())
-          .map((o) => ({ text: o.text.trim(), isCorrect: o.isCorrect }));
+      const payload: Record<string, unknown> = { text: question.text, type: question.type };
+      if (question.type === 'MCQ') {
+        payload.options = question.options.map((o) => ({ text: o.text, isCorrect: o.isCorrect }));
       } else {
-        payload.expectedAnswer = addExpectedAnswer.trim();
+        payload.expectedAnswer = question.expectedAnswer;
       }
-
-      await apiPost(`/api/quizzes/${quiz.id}/questions`, payload);
-      toast.success('Question added');
-      resetAddForm();
+      const res = await apiPost<{ question: QuestionItem }>(`/api/quizzes/${quiz.id}/questions`, payload);
+      toast.success('Question duplicated');
+      setSelectedQuestionId(res.data.question.id);
       setFetchKey((k) => k + 1);
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to add question', { duration: 6000 });
+      toast.error(extractError(err, 'Failed to duplicate question'), { duration: 6000 });
     } finally {
-      setIsAddingQuestion(false);
+      setIsDuplicating(false);
     }
   };
 
-  // ─── Render ──────────────────────────────────────────────────────────────────
-
+  // ── Loading / error ────────────────────────────────────────────────────────
   if (isLoading) {
     return (
-      <div className="p-6 lg:p-8">
+      <div className="flex items-center justify-center min-h-64">
         <LoadingSpinner />
       </div>
     );
   }
 
   if (error) {
-    return (
-      <div className="p-6 lg:p-8">
-        <ErrorMessage message={error} onRetry={() => setFetchKey((k) => k + 1)} />
-      </div>
-    );
+    return <ErrorMessage message={error} onRetry={() => setFetchKey((k) => k + 1)} />;
   }
 
   return (
-    <div className="p-6 lg:p-8 max-w-3xl">
-      {/* Header */}
-      <div className="mb-8">
-        <Link
-          href={`/admin/courses/${courseId}/builder`}
-          className="inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-brand-navy transition-colors mb-4"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to builder
-        </Link>
-        <h1 className="text-2xl font-bold text-brand-navy tracking-tight">Quiz Builder</h1>
-        {lesson && (
-          <p className="mt-1 text-sm text-slate-400">{lesson.title}</p>
+    <div>
+      {/* ── Header ── */}
+      <div className="flex items-end justify-between gap-4 flex-wrap">
+        <div>
+          <Link
+            href={`/admin/courses/${courseId}/builder`}
+            className="inline-flex items-center gap-1 text-[13px] font-bold text-subtle hover:text-ink transition-colors"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" /> Back to curriculum
+          </Link>
+          <h1 className="text-[30px] font-extrabold tracking-[-0.03em] text-ink mt-1.5">
+            {quiz ? quiz.title : lesson?.title ?? 'Quiz'}
+          </h1>
+          {lesson && quiz && <p className="text-sm text-subtle mt-1">Quiz for {lesson.title}</p>}
+        </div>
+        {quiz && (
+          <Button type="button" variant="primary" disabled={isSavingSettings} onClick={handleSaveSettings}>
+            {isSavingSettings && <Loader2 className="h-4 w-4 animate-spin" />}
+            Save quiz
+          </Button>
         )}
       </div>
 
-      {/* ── No quiz state ── */}
+      {/* ── No quiz yet ── */}
       {!quiz && (
-        <div className="bg-white rounded-xl border border-[#E2E8F0]">
-          <EmptyState
-            icon={FileQuestion}
-            title="No quiz yet"
-            description="Create a quiz for this lesson to test learner understanding."
-          />
-          <div className="px-6 pb-6 border-t border-[#F1F5F9]">
-            <p className="text-sm font-semibold text-brand-navy mt-5 mb-4">Create quiz</p>
-            <form onSubmit={handleCreateQuiz} className="space-y-4">
-              <div>
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide block mb-1">
-                  Title
-                </label>
-                <Input
-                  value={createTitle}
-                  onChange={(e) => setCreateTitle(e.target.value)}
-                  placeholder="e.g. Module 1 Quiz"
-                  required
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide block mb-1">
-                    Pass mark (%)
-                  </label>
-                  <Input
-                    type="number"
-                    min={0}
-                    max={100}
+        <div className="bg-white border border-border rounded-[20px] p-8 mt-4 text-center">
+          <FileQuestion className="h-9 w-9 text-border-strong mx-auto" />
+          <p className="font-extrabold text-[17px] mt-3">No quiz yet</p>
+          <p className="text-sm text-muted mt-1">Create a quiz for this lesson to test learner understanding.</p>
+          <form onSubmit={handleCreateQuiz} className="mt-6 max-w-sm mx-auto text-left flex flex-col gap-3.5">
+            <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
+              Title
+              <input
+                value={createTitle}
+                onChange={(e) => setCreateTitle(e.target.value)}
+                placeholder="e.g. Module 1 quiz"
+                className="text-sm px-3 py-2.5 border-[1.5px] border-border-strong rounded-[10px] outline-none focus:border-accent"
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-2.5">
+              <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
+                Pass mark
+                <div className="flex border-[1.5px] border-border-strong rounded-[10px] overflow-hidden focus-within:border-accent">
+                  <input
+                    type="number" min={0} max={100}
                     value={createPassMark}
-                    onChange={(e) =>
-                      setCreatePassMark(
-                        isNaN(e.target.valueAsNumber) ? 70 : e.target.valueAsNumber
-                      )
-                    }
+                    onChange={(e) => setCreatePassMark(isNaN(e.target.valueAsNumber) ? 70 : e.target.valueAsNumber)}
+                    className="w-full min-w-0 text-sm px-3 py-2.5 outline-none"
                   />
+                  <span className="bg-header px-2.5 py-2.5 text-xs text-subtle">%</span>
                 </div>
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide block mb-1">
-                    Time limit (minutes, optional)
-                  </label>
-                  <Input
-                    type="number"
-                    min={1}
+              </label>
+              <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
+                Time limit
+                <div className="flex border-[1.5px] border-border-strong rounded-[10px] overflow-hidden focus-within:border-accent">
+                  <input
+                    type="number" min={1}
                     value={createTimeLimit}
                     onChange={(e) => setCreateTimeLimit(e.target.value)}
                     placeholder="No limit"
+                    className="w-full min-w-0 text-sm px-3 py-2.5 outline-none"
                   />
+                  <span className="bg-header px-2.5 py-2.5 text-xs text-subtle">min</span>
                 </div>
-              </div>
-              <button
-                type="submit"
-                disabled={isCreating || !createTitle.trim()}
-                className="inline-flex items-center gap-2 bg-brand-blue text-white text-sm font-semibold px-4 py-2.5 rounded-lg hover:bg-brand-blue-vivid transition-colors disabled:opacity-50"
-              >
-                {isCreating && <Loader2 className="h-4 w-4 animate-spin" />}
-                Create quiz
-              </button>
-            </form>
-          </div>
+              </label>
+            </div>
+            <Button type="submit" variant="primary" disabled={isCreatingQuiz || !createTitle.trim()} className="mt-1">
+              {isCreatingQuiz && <Loader2 className="h-4 w-4 animate-spin" />}
+              Create quiz
+            </Button>
+          </form>
         </div>
       )}
 
       {/* ── Quiz exists ── */}
       {quiz && (
-        <div className="space-y-6">
-          {/* Quiz settings card */}
-          <div className="bg-white rounded-xl border border-[#E2E8F0] p-6">
-            <div className="flex items-start justify-between mb-2">
-              <h2 className="text-sm font-semibold text-brand-navy">Quiz settings</h2>
+        <>
+          <div className="mt-4 bg-white border border-border rounded-[20px] p-[18px_20px]">
+            <div className="flex justify-end -mt-1 -mb-1">
               <button
+                type="button"
                 onClick={() => setDeleteQuizOpen(true)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-danger border border-danger/30 px-3 py-1.5 rounded-lg hover:bg-danger-light transition-colors"
+                className="text-[13px] font-bold text-danger hover:underline"
               >
-                <Trash2 className="h-3.5 w-3.5" />
                 Delete quiz
               </button>
             </div>
-
-            <SettingsField
-              label="Title"
-              value={quiz.title}
-              isEditing={editingField === 'title'}
-              editValue={editValue}
-              isSaving={isSavingSettings}
-              onEdit={() => startEditField('title')}
-              onCancel={() => setEditingField(null)}
-              onSave={handleSaveField}
-              onEditValueChange={setEditValue}
-              inputType="text"
-            />
-            <SettingsField
-              label="Pass mark"
-              value={`${quiz.passMark}%`}
-              isEditing={editingField === 'passMark'}
-              editValue={editValue}
-              isSaving={isSavingSettings}
-              onEdit={() => startEditField('passMark')}
-              onCancel={() => setEditingField(null)}
-              onSave={handleSaveField}
-              onEditValueChange={setEditValue}
-              inputType="number"
-            />
-            <SettingsField
-              label="Time limit"
-              value={
-                quiz.timeLimitMinutes != null
-                  ? `${quiz.timeLimitMinutes} min`
-                  : 'No limit'
-              }
-              isEditing={editingField === 'timeLimitMinutes'}
-              editValue={editValue}
-              isSaving={isSavingSettings}
-              onEdit={() => startEditField('timeLimitMinutes')}
-              onCancel={() => setEditingField(null)}
-              onSave={handleSaveField}
-              onEditValueChange={setEditValue}
-              inputType="number"
-              placeholder="Enter minutes, or leave blank for no limit"
-            />
-          </div>
-
-          {/* Questions list */}
-          <div className="space-y-3">
-            <h2 className="text-sm font-semibold text-brand-navy">
-              Questions
-              <span className="ml-2 text-xs font-normal text-slate-400">
-                ({quiz.questions.length})
-              </span>
-            </h2>
-
-            {quiz.questions.length === 0 && (
-              <div className="bg-white rounded-xl border border-[#E2E8F0] px-6 py-12 text-center">
-                <FileQuestion className="h-8 w-8 text-slate-200 mx-auto mb-3" />
-                <p className="text-sm font-medium text-slate-400">No questions yet</p>
-                <p className="text-xs text-slate-300 mt-1">
-                  Add your first question using the form below.
-                </p>
+            <div className="grid gap-3.5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
+            <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
+              Quiz title
+              <input
+                value={settingsTitle}
+                onChange={(e) => setSettingsTitle(e.target.value)}
+                className="text-sm px-3 py-2.5 border-[1.5px] border-border-strong rounded-[10px] outline-none focus:border-accent"
+              />
+            </label>
+            <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
+              Pass mark
+              <div className="flex border-[1.5px] border-border-strong rounded-[10px] overflow-hidden focus-within:border-accent">
+                <input
+                  type="number" min={0} max={100}
+                  value={settingsPassMark}
+                  onChange={(e) => setSettingsPassMark(e.target.value)}
+                  className="w-full min-w-0 text-sm px-3 py-2.5 outline-none"
+                />
+                <span className="bg-header px-2.5 py-2.5 text-xs text-subtle">%</span>
               </div>
-            )}
-
-            {quiz.questions.map((q, idx) => {
-              const isEditing = editingQuestionId === q.id;
-              const isFirst = idx === 0;
-              const isLast = idx === quiz.questions.length - 1;
-              const isMoving = movingQuestionId === q.id;
-
-              return (
-                <div
-                  key={q.id}
-                  className="bg-white rounded-xl border border-[#E2E8F0] overflow-hidden"
-                >
-                  {/* Question row */}
-                  <div className="flex items-start gap-3 p-4">
-                    {/* Move buttons + number */}
-                    <div className="flex flex-col items-center gap-0.5 shrink-0 mt-0.5">
-                      <button
-                        onClick={() => handleMoveQuestion(q.id, 'up')}
-                        disabled={isFirst || isMoving}
-                        className="p-0.5 text-slate-300 hover:text-slate-500 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                        title="Move up"
-                      >
-                        <ChevronUp className="h-4 w-4" />
-                      </button>
-                      <span className="text-xs font-bold text-slate-400 leading-none select-none">
-                        {idx + 1}
-                      </span>
-                      <button
-                        onClick={() => handleMoveQuestion(q.id, 'down')}
-                        disabled={isLast || isMoving}
-                        className="p-0.5 text-slate-300 hover:text-slate-500 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                        title="Move down"
-                      >
-                        <ChevronDown className="h-4 w-4" />
-                      </button>
-                    </div>
-
-                    {/* Content */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1.5">
-                        <span
-                          className={`text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full ${
-                            q.type === 'MCQ'
-                              ? 'bg-blue-50 text-blue-600'
-                              : 'bg-purple-50 text-purple-600'
-                          }`}
-                        >
-                          {q.type === 'MCQ' ? 'Multiple choice' : 'Short answer'}
-                        </span>
-                      </div>
-                      {isEditing ? (
-                        <Textarea
-                          value={editQText}
-                          onChange={(e) => setEditQText(e.target.value)}
-                          className="text-sm resize-none"
-                          rows={2}
-                        />
-                      ) : (
-                        <p className="text-sm font-medium text-brand-navy">{q.text}</p>
-                      )}
-                    </div>
-
-                    {/* Actions */}
-                    <div className="flex items-center gap-1 shrink-0">
-                      {isEditing ? (
-                        <>
-                          <button
-                            onClick={handleSaveQuestion}
-                            disabled={isSavingQuestion}
-                            className="p-1.5 text-green-600 hover:bg-green-50 rounded-md transition-colors disabled:opacity-50"
-                            title="Save"
-                          >
-                            {isSavingQuestion ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            ) : (
-                              <Check className="h-3.5 w-3.5" />
-                            )}
-                          </button>
-                          <button
-                            onClick={() => setEditingQuestionId(null)}
-                            disabled={isSavingQuestion}
-                            className="p-1.5 text-slate-400 hover:bg-slate-100 rounded-md transition-colors"
-                            title="Cancel"
-                          >
-                            <X className="h-3.5 w-3.5" />
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <button
-                            onClick={() => startEditQuestion(q)}
-                            className="p-1.5 text-slate-400 hover:text-brand-blue hover:bg-brand-blue-light rounded-md transition-colors"
-                            title="Edit question"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            onClick={() =>
-                              setDeleteQuestionTarget({ id: q.id, text: q.text })
-                            }
-                            className="p-1.5 text-slate-400 hover:text-danger hover:bg-danger-light rounded-md transition-colors"
-                            title="Delete question"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* MCQ options */}
-                  {q.type === 'MCQ' && (
-                    <div className="border-t border-[#F8FAFC] px-4 pb-4 pt-3 space-y-2 ml-7">
-                      {isEditing ? (
-                        // Edit mode: all options editable
-                        <div className="space-y-2">
-                          {editQOptions.map((opt, oi) => (
-                            <div key={oi} className="flex items-center gap-2">
-                              <Input
-                                value={opt.text}
-                                onChange={(e) => {
-                                  const updated = [...editQOptions];
-                                  updated[oi] = { ...updated[oi], text: e.target.value };
-                                  setEditQOptions(updated);
-                                }}
-                                placeholder={`Option ${oi + 1}`}
-                                className="h-7 text-xs flex-1"
-                              />
-                              <label className="flex items-center gap-1 text-xs text-slate-500 shrink-0 cursor-pointer">
-                                <input
-                                  type="checkbox"
-                                  checked={opt.isCorrect}
-                                  onChange={(e) => {
-                                    const updated = [...editQOptions];
-                                    updated[oi] = {
-                                      ...updated[oi],
-                                      isCorrect: e.target.checked,
-                                    };
-                                    setEditQOptions(updated);
-                                  }}
-                                  className="h-3 w-3"
-                                />
-                                Correct
-                              </label>
-                              <button
-                                onClick={() => {
-                                  const removed = editQOptions[oi];
-                                  const optId = removed.id;
-                                  if (optId) {
-                                    setDeletedOptionIds((prev) => [...prev, optId]);
-                                  }
-                                  setEditQOptions((prev) =>
-                                    prev.filter((_, i) => i !== oi)
-                                  );
-                                }}
-                                className="p-1 text-slate-300 hover:text-danger transition-colors"
-                                title="Remove option"
-                              >
-                                <X className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
-                          ))}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setEditQOptions((prev) => [
-                                ...prev,
-                                { text: '', isCorrect: false },
-                              ])
-                            }
-                            className="flex items-center gap-1.5 text-xs text-brand-blue hover:text-brand-blue-vivid font-medium transition-colors"
-                          >
-                            <Plus className="h-3 w-3" />
-                            Add option
-                          </button>
-                        </div>
-                      ) : (
-                        // View mode: options with individual edit/delete
-                        <>
-                          {q.options.map((opt) => (
-                            <div key={opt.id} className="flex items-center gap-2">
-                              <span
-                                className={`h-4 w-4 rounded-full border-2 shrink-0 flex items-center justify-center ${
-                                  opt.isCorrect
-                                    ? 'border-success bg-success'
-                                    : 'border-slate-200'
-                                }`}
-                              >
-                                {opt.isCorrect && (
-                                  <Check className="h-2.5 w-2.5 text-white" />
-                                )}
-                              </span>
-
-                              {editingOptionId === opt.id ? (
-                                <>
-                                  <Input
-                                    value={editOptionText}
-                                    onChange={(e) => setEditOptionText(e.target.value)}
-                                    className="h-7 text-xs flex-1"
-                                    autoFocus
-                                  />
-                                  <label className="flex items-center gap-1 text-xs text-slate-500 shrink-0 cursor-pointer">
-                                    <input
-                                      type="checkbox"
-                                      checked={editOptionCorrect}
-                                      onChange={(e) =>
-                                        setEditOptionCorrect(e.target.checked)
-                                      }
-                                      className="h-3 w-3"
-                                    />
-                                    Correct
-                                  </label>
-                                  <button
-                                    onClick={handleSaveOption}
-                                    disabled={isSavingOption}
-                                    className="p-1 text-green-600 hover:bg-green-50 rounded transition-colors disabled:opacity-50"
-                                  >
-                                    {isSavingOption ? (
-                                      <Loader2 className="h-3 w-3 animate-spin" />
-                                    ) : (
-                                      <Check className="h-3 w-3" />
-                                    )}
-                                  </button>
-                                  <button
-                                    onClick={() => setEditingOptionId(null)}
-                                    className="p-1 text-slate-400 hover:bg-slate-100 rounded transition-colors"
-                                  >
-                                    <X className="h-3 w-3" />
-                                  </button>
-                                </>
-                              ) : (
-                                <>
-                                  <span className="text-sm text-slate-700 flex-1">
-                                    {opt.text}
-                                  </span>
-                                  <button
-                                    onClick={() => startEditOption(opt)}
-                                    className="p-1 text-slate-300 hover:text-brand-blue transition-colors"
-                                    title="Edit option"
-                                  >
-                                    <Pencil className="h-3 w-3" />
-                                  </button>
-                                  <button
-                                    onClick={() =>
-                                      setDeleteOptionTarget({
-                                        id: opt.id,
-                                        text: opt.text,
-                                      })
-                                    }
-                                    className="p-1 text-slate-300 hover:text-danger transition-colors"
-                                    title="Delete option"
-                                  >
-                                    <Trash2 className="h-3 w-3" />
-                                  </button>
-                                </>
-                              )}
-                            </div>
-                          ))}
-
-                          {/* Add option inline */}
-                          {addingOptionToQuestionId === q.id ? (
-                            <div className="flex items-center gap-2 mt-1">
-                              <span className="h-4 w-4 rounded-full border-2 border-slate-200 shrink-0" />
-                              <Input
-                                value={newOptionText}
-                                onChange={(e) => setNewOptionText(e.target.value)}
-                                placeholder="Option text"
-                                className="h-7 text-xs flex-1"
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') handleAddOption(q.id);
-                                }}
-                                autoFocus
-                              />
-                              <label className="flex items-center gap-1 text-xs text-slate-500 shrink-0 cursor-pointer">
-                                <input
-                                  type="checkbox"
-                                  checked={newOptionCorrect}
-                                  onChange={(e) => setNewOptionCorrect(e.target.checked)}
-                                  className="h-3 w-3"
-                                />
-                                Correct
-                              </label>
-                              <button
-                                onClick={() => handleAddOption(q.id)}
-                                disabled={isAddingOption || !newOptionText.trim()}
-                                className="p-1 text-green-600 hover:bg-green-50 rounded transition-colors disabled:opacity-50"
-                              >
-                                {isAddingOption ? (
-                                  <Loader2 className="h-3 w-3 animate-spin" />
-                                ) : (
-                                  <Check className="h-3 w-3" />
-                                )}
-                              </button>
-                              <button
-                                onClick={() => {
-                                  setAddingOptionToQuestionId(null);
-                                  setNewOptionText('');
-                                  setNewOptionCorrect(false);
-                                }}
-                                className="p-1 text-slate-400 hover:bg-slate-100 rounded transition-colors"
-                              >
-                                <X className="h-3 w-3" />
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              onClick={() => {
-                                setAddingOptionToQuestionId(q.id);
-                                setNewOptionText('');
-                                setNewOptionCorrect(false);
-                                setEditingOptionId(null);
-                              }}
-                              className="flex items-center gap-1.5 text-xs text-brand-blue hover:text-brand-blue-vivid font-medium mt-1 transition-colors"
-                            >
-                              <Plus className="h-3 w-3" />
-                              Add option
-                            </button>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Short answer */}
-                  {q.type === 'SHORT_ANSWER' && (
-                    <div className="border-t border-[#F8FAFC] px-4 pb-4 pt-3 ml-7">
-                      {isEditing ? (
-                        <div>
-                          <label className="text-xs font-medium text-slate-500 block mb-1">
-                            Expected answer
-                          </label>
-                          <Input
-                            value={editQExpected}
-                            onChange={(e) => setEditQExpected(e.target.value)}
-                            className="text-sm"
-                          />
-                        </div>
-                      ) : (
-                        <>
-                          <span className="text-xs text-slate-400 font-medium">
-                            Expected answer:
-                          </span>
-                          <code className="block mt-1 text-sm bg-[#F8FAFC] text-slate-700 px-3 py-2 rounded-lg font-mono border border-[#E2E8F0]">
-                            {q.expectedAnswer ?? (
-                              <span className="text-slate-300 italic">none</span>
-                            )}
-                          </code>
-                        </>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+            </label>
+            <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
+              Time limit
+              <div className="flex border-[1.5px] border-border-strong rounded-[10px] overflow-hidden focus-within:border-accent">
+                <input
+                  type="number" min={1}
+                  value={settingsTimeLimit}
+                  onChange={(e) => setSettingsTimeLimit(e.target.value)}
+                  placeholder="No limit"
+                  className="w-full min-w-0 text-sm px-3 py-2.5 outline-none"
+                />
+                <span className="bg-header px-2.5 py-2.5 text-xs text-subtle">min</span>
+              </div>
+            </label>
+            </div>
           </div>
 
-          {/* Add question form */}
-          <div className="bg-white rounded-xl border border-[#E2E8F0] p-6">
-            <h2 className="text-sm font-semibold text-brand-navy mb-4">Add question</h2>
-
-            {/* Type toggle */}
-            <div className="flex gap-1 bg-[#F8FAFC] p-1 rounded-lg mb-5 w-fit">
-              {(['MCQ', 'SHORT_ANSWER'] as const).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => {
-                    setAddType(t);
-                    setAddError(null);
-                  }}
-                  className={`text-xs font-semibold px-4 py-1.5 rounded-md transition-colors ${
-                    addType === t
-                      ? 'bg-white text-brand-navy shadow-sm'
-                      : 'text-slate-400 hover:text-slate-600'
-                  }`}
-                >
-                  {t === 'MCQ' ? 'Multiple choice' : 'Short answer'}
-                </button>
+          <div className="flex gap-[18px] mt-3.5 flex-wrap items-start">
+            <div className="flex-[0_1_340px] min-w-[260px] bg-white border border-border rounded-[20px] overflow-hidden">
+              <div className="px-4 py-3.5 font-extrabold text-[15px] border-b border-[#EEF2F8]">
+                Questions ({quiz.questions.length})
+              </div>
+              {quiz.questions.map((q, idx) => (
+                <QuestionListItem
+                  key={q.id}
+                  question={q}
+                  index={idx}
+                  selected={selectedQuestionId === q.id}
+                  isFirst={idx === 0}
+                  isLast={idx === quiz.questions.length - 1}
+                  isMoving={movingQuestionId === q.id}
+                  onSelect={() => setSelectedQuestionId(q.id)}
+                  onMove={(direction) => handleMoveQuestion(q.id, direction)}
+                />
               ))}
+              <button
+                type="button"
+                onClick={() => setSelectedQuestionId(null)}
+                className="w-full text-left px-4 py-3 text-[13px] font-bold text-accent hover:bg-off transition-colors"
+              >
+                + Add question
+              </button>
             </div>
 
-            <form onSubmit={handleAddQuestion} className="space-y-4">
-              <div>
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide block mb-1">
-                  Question text
-                </label>
-                <Textarea
-                  value={addText}
-                  onChange={(e) => setAddText(e.target.value)}
-                  placeholder="Enter your question..."
-                  rows={2}
-                  className="resize-none"
-                />
-              </div>
-
-              {addType === 'MCQ' && (
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide block mb-2">
-                    Options
-                  </label>
-                  <div className="space-y-2">
-                    {addOptions.map((opt, oi) => (
-                      <div key={oi} className="flex items-center gap-2">
-                        <Input
-                          value={opt.text}
-                          onChange={(e) => {
-                            const updated = [...addOptions];
-                            updated[oi] = { ...updated[oi], text: e.target.value };
-                            setAddOptions(updated);
-                          }}
-                          placeholder={`Option ${oi + 1}`}
-                          className="h-8 text-sm flex-1"
-                        />
-                        <label className="flex items-center gap-1.5 text-xs text-slate-500 shrink-0 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={opt.isCorrect}
-                            onChange={(e) => {
-                              const updated = [...addOptions];
-                              updated[oi] = {
-                                ...updated[oi],
-                                isCorrect: e.target.checked,
-                              };
-                              setAddOptions(updated);
-                            }}
-                            className="h-3.5 w-3.5"
-                          />
-                          Correct
-                        </label>
-                        {addOptions.length > 2 && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setAddOptions((prev) => prev.filter((_, i) => i !== oi))
-                            }
-                            className="p-1 text-slate-300 hover:text-danger transition-colors"
-                          >
-                            <X className="h-4 w-4" />
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setAddOptions((prev) => [...prev, { text: '', isCorrect: false }])
-                      }
-                      className="flex items-center gap-1.5 text-xs text-brand-blue hover:text-brand-blue-vivid font-medium transition-colors mt-1"
-                    >
-                      <Plus className="h-3 w-3" />
-                      Add option
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {addType === 'SHORT_ANSWER' && (
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide block mb-1">
-                    Expected answer
-                  </label>
-                  <Input
-                    value={addExpectedAnswer}
-                    onChange={(e) => setAddExpectedAnswer(e.target.value)}
-                    placeholder="e.g. photosynthesis"
-                  />
-                  <p className="text-xs text-slate-400 mt-1">
-                    Answers are matched case-insensitively.
-                  </p>
-                </div>
-              )}
-
-              {addError && (
-                <p className="text-xs text-danger bg-danger-light px-3 py-2 rounded-lg">
-                  {addError}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                disabled={isAddingQuestion}
-                className="inline-flex items-center gap-2 bg-brand-blue text-white text-sm font-semibold px-4 py-2.5 rounded-lg hover:bg-brand-blue-vivid transition-colors disabled:opacity-50"
-              >
-                {isAddingQuestion && <Loader2 className="h-4 w-4 animate-spin" />}
-                Add question
-              </button>
-            </form>
+            <QuestionEditorPanel
+              question={selectedQuestion}
+              questionNumber={selectedIndex >= 0 ? selectedIndex + 1 : null}
+              isSaving={isSavingQuestion}
+              onCreate={handleCreateQuestion}
+              onUpdate={handleUpdateQuestion}
+              onDelete={setDeleteQuestionTarget}
+              onDuplicate={handleDuplicateQuestion}
+              isDuplicating={isDuplicating}
+            />
           </div>
-        </div>
+        </>
       )}
 
-      {/* Confirm modals */}
       <ConfirmModal
         open={deleteQuizOpen}
         onOpenChange={setDeleteQuizOpen}
         title="Delete quiz"
         description="This will permanently delete the quiz and all its questions. This cannot be undone."
         confirmLabel="Delete quiz"
-        variant="danger"
         onConfirm={handleDeleteQuiz}
         isLoading={isDeletingQuiz}
+        variant="danger"
       />
 
       <ConfirmModal
         open={!!deleteQuestionTarget}
-        onOpenChange={(open) => {
-          if (!open) setDeleteQuestionTarget(null);
-        }}
+        onOpenChange={(open) => { if (!open) setDeleteQuestionTarget(null); }}
         title="Delete question"
-        description={`Delete this question? This cannot be undone.`}
+        description="This question and its options will be permanently deleted."
         confirmLabel="Delete"
-        variant="danger"
         onConfirm={handleDeleteQuestion}
         isLoading={isDeletingQuestion}
-      />
-
-      <ConfirmModal
-        open={!!deleteOptionTarget}
-        onOpenChange={(open) => {
-          if (!open) setDeleteOptionTarget(null);
-        }}
-        title="Delete option"
-        description={`Delete option "${deleteOptionTarget?.text}"? This cannot be undone.`}
-        confirmLabel="Delete"
         variant="danger"
-        onConfirm={handleDeleteOption}
-        isLoading={isDeletingOption}
       />
     </div>
   );
