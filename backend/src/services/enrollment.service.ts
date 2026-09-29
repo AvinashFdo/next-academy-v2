@@ -273,36 +273,67 @@ export const getLearnerDashboardStats = async (userId: string) => {
     ? Math.round((passedAttempts / allAttempts) * 100)
     : 0;
 
-  // "Pick up where you left off" — most recently accessed in-progress enrollment
-  const resumeEnrollment = enrollments
-    .filter((e) => e.lastLessonId && e.progress < 100)
-    .sort((a, b) => (b.lastAccessedAt?.getTime() ?? 0) - (a.lastAccessedAt?.getTime() ?? 0))[0];
+  // "Pick up where you left off" — computed from progress/enrolledAt directly,
+  // NOT from lastLessonId. lastLessonId is only set once the learner opens
+  // the lesson player and triggers the /view endpoint (trackLessonView), so
+  // an enrollment whose progress came from somewhere else (seeding, direct
+  // completion) would have progress > 0 but no lastLessonId and silently
+  // never surface as a resume candidate.
+  // Priority: most recently updated in-progress enrollment (0 < progress <
+  // 100); fall back to the most recently enrolled not-yet-started course.
+  // `order` is only unique WITHIN a module (each module's lessons restart at
+  // 1) — sort by the module's own order first, then lesson order, so this
+  // flat list matches actual course sequence.
+  const resumeCourseSelect = {
+    id: true,
+    title: true,
+    slug: true,
+    thumbnail: true,
+    lessons: {
+      select: { id: true, title: true, order: true },
+      orderBy: [{ module: { order: 'asc' as const } }, { order: 'asc' as const }],
+    },
+  };
+
+  const resumeEnrollment =
+    (await prisma.enrollment.findFirst({
+      where: { userId, progress: { gt: 0, lt: 100 } },
+      orderBy: { updatedAt: 'desc' },
+      include: { course: { select: resumeCourseSelect } },
+    })) ??
+    (await prisma.enrollment.findFirst({
+      where: { userId, progress: 0 },
+      orderBy: { enrolledAt: 'desc' },
+      include: { course: { select: resumeCourseSelect } },
+    }));
 
   let resume = null;
-  if (resumeEnrollment?.lastLessonId) {
-    const lesson = await prisma.lesson.findUnique({
-      where: { id: resumeEnrollment.lastLessonId },
-      select: { title: true, order: true },
+  if (resumeEnrollment) {
+    const completedProgress = await prisma.lessonProgress.findMany({
+      where: { userId, courseId: resumeEnrollment.courseId, completed: true },
+      select: { lessonId: true },
     });
+    const completedIds = new Set(completedProgress.map((p) => p.lessonId));
+    const resumeLesson =
+      resumeEnrollment.course.lessons.find((l) => !completedIds.has(l.id)) ??
+      resumeEnrollment.course.lessons[0] ??
+      null;
 
-    if (lesson) {
-      const [totalLessons, lessonsBeforeIt] = await Promise.all([
-        prisma.lesson.count({ where: { courseId: resumeEnrollment.courseId } }),
-        prisma.lesson.count({
-          where: { courseId: resumeEnrollment.courseId, order: { lt: lesson.order } },
-        }),
-      ]);
+    if (resumeLesson) {
+      const totalLessons = resumeEnrollment.course.lessons.length;
+      const lessonNumber = resumeEnrollment.course.lessons.findIndex((l) => l.id === resumeLesson.id) + 1;
       const avgMinutes = 8; // rough estimate absent real per-lesson durations
       resume = {
         courseId: resumeEnrollment.courseId,
         courseTitle: resumeEnrollment.course.title,
+        courseSlug: resumeEnrollment.course.slug,
         thumbnail: resumeEnrollment.course.thumbnail,
-        lessonId: resumeEnrollment.lastLessonId,
-        lessonTitle: lesson.title,
-        lessonNumber: lessonsBeforeIt + 1,
+        lessonId: resumeLesson.id,
+        lessonTitle: resumeLesson.title,
+        lessonNumber,
         totalLessons,
         progress: resumeEnrollment.progress,
-        minutesLeft: Math.max(0, (totalLessons - (lessonsBeforeIt + 1)) * avgMinutes),
+        minutesLeft: Math.max(0, (totalLessons - lessonNumber) * avgMinutes),
       };
     }
   }
@@ -320,7 +351,7 @@ export const getLearnerDashboardStats = async (userId: string) => {
           id: { notIn: enrolledCourseIds },
         },
         select: {
-          id: true, title: true, slug: true, thumbnail: true, price: true, type: true,
+          id: true, title: true, slug: true, thumbnail: true, price: true, type: true, ratingAvg: true,
           category: { select: { name: true } },
         },
         take: 3,
@@ -331,7 +362,7 @@ export const getLearnerDashboardStats = async (userId: string) => {
     const featured = await prisma.course.findMany({
       where: { status: 'PUBLISHED', isFeatured: true, id: { notIn: [...enrolledCourseIds, ...recommended.map((c) => c.id)] } },
       select: {
-        id: true, title: true, slug: true, thumbnail: true, price: true, type: true,
+        id: true, title: true, slug: true, thumbnail: true, price: true, type: true, ratingAvg: true,
         category: { select: { name: true } },
       },
       take: 3 - recommended.length,

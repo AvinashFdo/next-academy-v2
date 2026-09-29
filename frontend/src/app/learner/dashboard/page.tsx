@@ -1,39 +1,39 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import {
-  BookOpen, CheckCircle, Target, Award,
-} from 'lucide-react';
+import { BookOpen, CheckCircle2, Target, Award, Play, ArrowRight } from 'lucide-react';
 import RequireAuth from '@/components/auth/RequireAuth';
-import StatCard from '@/components/common/StatCard';
-import EmptyState from '@/components/common/EmptyState';
 import ErrorMessage from '@/components/common/ErrorMessage';
-import LearnerNav from '@/components/learner/LearnerNav';
+import Navbar from '@/components/layout/Navbar';
 import { useAuth } from '@/hooks/useAuth';
 import { apiGet } from '@/lib/api';
-import { getImageUrl } from '@/lib/utils';
+import { getImageUrl, formatPrice } from '@/lib/utils';
 
-// ─── Types ────────────────────────────────────────────────────────────────────
+// ─── Types — shaped to match enrollment.service.ts's getLearnerDashboardStats() ──
 
 interface EnrolledCourse {
   id: string;
   title: string;
   slug: string;
   thumbnail: string | null;
-  category: string;
   duration: string | null;
-  instructor: string | null;
+  category: string;
+  instructor: string;
+  _count: { lessons: number };
 }
 
-interface Enrollment {
+interface EnrollmentWithCounts {
   id: string;
   courseId: string;
   progress: number;
+  completedAt: string | null;
   enrolledAt: string;
   course: EnrolledCourse;
+  lessonNumber: number;
+  totalLessons: number;
 }
 
 interface QuizAttempt {
@@ -47,30 +47,56 @@ interface QuizAttempt {
   };
 }
 
+interface Resume {
+  courseId: string;
+  courseTitle: string;
+  courseSlug: string;
+  thumbnail: string | null;
+  lessonId: string;
+  lessonTitle: string;
+  lessonNumber: number;
+  totalLessons: number;
+  progress: number;
+  minutesLeft: number;
+}
+
+interface RecommendedCourse {
+  id: string;
+  title: string;
+  slug: string;
+  thumbnail: string | null;
+  price: number;
+  type: 'FREE' | 'PAID';
+  ratingAvg: number;
+  category: { name: string } | null;
+}
+
 interface DashboardStats {
   totalEnrolled: number;
   completedCourses: number;
   averageProgress: number;
   quizPassRate: number;
   certificateCount: number;
-  enrollments: Enrollment[];
+  enrollments: EnrollmentWithCounts[];
   recentQuizAttempts: QuizAttempt[];
+  resume: Resume | null;
+  recommended: RecommendedCourse[];
 }
+
+type CourseTab = 'in-progress' | 'completed' | 'all';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function formatDate(iso: string | null): string {
   if (!iso) return '';
-  return new Date(iso).toLocaleDateString('en-US', {
-    month: 'short', day: 'numeric', year: 'numeric',
-  });
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
 function todayLabel(): string {
-  return new Date().toLocaleDateString('en-US', {
-    weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
-  });
+  return new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 }
+
+const STAT_TINTS = ['bg-tint-strong', 'bg-mint', 'bg-lavender', 'bg-butter'];
 
 // ─── Inner page (rendered inside RequireAuth) ─────────────────────────────────
 
@@ -81,6 +107,7 @@ function DashboardContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [fetchKey, setFetchKey] = useState(0);
+  const [courseTab, setCourseTab] = useState<CourseTab>('in-progress');
 
   useEffect(() => {
     let active = true;
@@ -106,260 +133,396 @@ function DashboardContent() {
     return () => { active = false; };
   }, [fetchKey]);
 
+  const inProgressCount = stats?.enrollments.filter((e) => e.progress < 100).length ?? 0;
+  const completedCount = stats?.completedCourses ?? 0;
+  const allCount = stats?.totalEnrolled ?? 0;
+
+  const visibleCourses = useMemo(() => {
+    if (!stats) return [];
+    if (courseTab === 'in-progress') return stats.enrollments.filter((e) => e.progress < 100);
+    if (courseTab === 'completed') return stats.enrollments.filter((e) => e.progress >= 100);
+    return stats.enrollments;
+  }, [stats, courseTab]);
+
+  const latestCertificate = useMemo(() => {
+    if (!stats) return null;
+    return stats.enrollments
+      .filter((e) => e.progress >= 100)
+      .sort((a, b) => new Date(b.completedAt ?? b.enrolledAt).getTime() - new Date(a.completedAt ?? a.enrolledAt).getTime())[0] ?? null;
+  }, [stats]);
+
+  // Most common category among enrollments, for the "Because you're
+  // learning {category}" heading — falls back to a generic heading when
+  // there's no enrollment history yet (recommended then lists featured courses).
+  const topCategory = useMemo(() => {
+    if (!stats || stats.enrollments.length === 0) return null;
+    const counts = new Map<string, number>();
+    for (const e of stats.enrollments) {
+      if (!e.course.category) continue;
+      counts.set(e.course.category, (counts.get(e.course.category) ?? 0) + 1);
+    }
+    let best: string | null = null;
+    let bestCount = 0;
+    for (const [name, count] of counts) {
+      if (count > bestCount) { best = name; bestCount = count; }
+    }
+    return best;
+  }, [stats]);
+
   if (error) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC]">
-        <LearnerNav backLabel="Home" backHref="/" />
-        <div className="flex items-center justify-center min-h-[calc(100vh-3.5rem)]">
-          <div className="text-center">
-            <ErrorMessage
-              message={error}
-              onRetry={() => setFetchKey((k) => k + 1)}
-            />
-          </div>
+      <>
+        <Navbar />
+        <div className="pt-16 flex items-center justify-center min-h-[calc(100vh-4rem)]">
+          <ErrorMessage message={error} onRetry={() => setFetchKey((k) => k + 1)} />
         </div>
-      </div>
+      </>
     );
   }
 
+  const hasEnrollments = !isLoading && (stats?.totalEnrolled ?? 0) > 0;
+
   return (
-    <div className="min-h-screen bg-white">
+    <>
+      <Navbar />
+      <div className="pt-16 bg-white">
 
-      <LearnerNav backLabel="Home" backHref="/" />
-
-      {/* Navy header band - greeting + progress pill */}
-      {/* This part scrolls normally */}
-      <div className="bg-[#0D0F1F]">
-        <div className="max-w-7xl mx-auto px-6 py-10 flex items-center
-          justify-between">
-          <div>
-            <p className="text-blue-400 text-xs font-semibold tracking-widest mb-1 uppercase">
-              Learner Dashboard
-            </p>
-            <h1 className="text-white text-3xl font-bold tracking-tight">
-              Welcome back, {user?.name ?? 'there'}!
-            </h1>
-            <p className="text-slate-400 text-sm mt-1">{todayLabel()}</p>
-          </div>
-          {stats && stats.totalEnrolled > 0 && (
-            <div className="hidden md:flex items-center gap-3 bg-white/10 rounded-full px-5 py-2.5 shrink-0">
-              <span className="text-slate-400 text-xs">Overall progress</span>
-              <div className="w-24 h-1.5 rounded-full bg-white/20 overflow-hidden">
-                <div
-                  className={`h-full rounded-full transition-all ${
-                    stats.averageProgress >= 100 ? 'bg-green-400' : 'bg-white'
-                  }`}
-                  style={{ width: `${stats.averageProgress}%` }}
-                />
+        {/* Hero band — white to tint gradient */}
+        <section style={{ background: 'linear-gradient(180deg, #FFFFFF 0%, #EAF2FC 100%)' }}>
+          <div className="max-w-[1240px] mx-auto px-7 pt-10 pb-11">
+            <div className="flex justify-between items-end gap-5 flex-wrap">
+              <div>
+                <div className="text-sm font-semibold text-subtle">{todayLabel()}</div>
+                <h1 className="mt-1.5 text-[clamp(34px,4vw,48px)] leading-[1.05] tracking-[-0.035em] font-extrabold">
+                  Welcome back, <span className="text-accent">{user?.name?.split(' ')[0] ?? 'there'}</span>
+                </h1>
               </div>
-              <span className="text-white text-sm font-semibold">
-                {stats.averageProgress}%
-              </span>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* ── KPI cards — overlapping navy band ── */}
-      <div className="max-w-7xl mx-auto px-6 pt-8">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard
-            label="Enrolled Courses"
-            value={stats?.totalEnrolled ?? 0}
-            icon={BookOpen}
-            tint="tint"
-            isLoading={isLoading}
-          />
-          <StatCard
-            label="Completed Courses"
-            value={stats?.completedCourses ?? 0}
-            icon={CheckCircle}
-            tint="mint"
-            isLoading={isLoading}
-          />
-          <StatCard
-            label="Quiz Pass Rate"
-            value={isLoading ? 0 : `${stats?.quizPassRate ?? 0}%`}
-            icon={Target}
-            tint="lavender"
-            isLoading={isLoading}
-          />
-          <StatCard
-            label="Certificates"
-            value={stats?.certificateCount ?? 0}
-            icon={Award}
-            tint="butter"
-            isLoading={isLoading}
-          />
-        </div>
-      </div>
-
-      {/* ── Main content ── */}
-      <div className="max-w-7xl mx-auto px-6 pt-8 pb-12">
-
-        <div className="grid lg:grid-cols-[1fr_340px] gap-6">
-
-          {/* ── Left: Continue learning ── */}
-          <div>
-            <h2 className="text-lg font-semibold text-[#0D0F1F] mb-4">
-              Continue learning
-            </h2>
-
-            {isLoading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {[1, 2, 3].map((i) => (
-                  <div key={i} className="bg-[#0D0F1F] rounded-2xl overflow-hidden animate-pulse">
-                    <div className="aspect-video bg-white/10" />
-                    <div className="px-4 pt-3 pb-4 space-y-2">
-                      <div className="h-2 w-1/3 bg-white/10 rounded" />
-                      <div className="h-3 w-3/4 bg-white/10 rounded" />
-                      <div className="h-1.5 w-full bg-white/10 rounded-full mt-3" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : stats && stats.enrollments.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {stats.enrollments.map((enrollment) => {
-                  const thumbUrl = getImageUrl(enrollment.course.thumbnail);
-                  return (
-                    <div
-                      key={enrollment.id}
-                      className="bg-[#0D0F1F] rounded-2xl overflow-hidden flex flex-col"
-                    >
-                      {/* Thumbnail with gradient fade */}
-                      <div className="relative">
-                        <div className="relative aspect-video w-full overflow-hidden">
-                          {thumbUrl ? (
-                            <Image
-                              src={thumbUrl}
-                              alt={enrollment.course.title}
-                              fill
-                              className="object-cover"
-                              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                            />
-                          ) : (
-                            <div className="w-full h-full bg-gradient-to-br from-[#0D0F1F] to-[#2563EB]" />
-                          )}
-                        </div>
-                        <div className="absolute bottom-0 left-0 right-0 h-20 -mb-px bg-gradient-to-b from-transparent to-[#0D0F1F]" />
-                      </div>
-
-                      {/* Info section */}
-                      <div className="bg-gradient-to-br from-[#111827] to-[#0D0F1F] flex flex-col flex-1 px-4 pt-3 pb-4 -mt-px">
-                        <p className="text-xs font-semibold text-blue-400 uppercase tracking-wide mb-0.5">
-                          {enrollment.course.category}
-                        </p>
-                        <p className="text-base font-semibold text-white line-clamp-2 mb-2">
-                          {enrollment.course.title}
-                        </p>
-                        <div className="w-full h-1.5 rounded-full bg-white/10 mt-2">
-                          <div
-                            className={`h-1.5 rounded-full transition-all ${
-                              enrollment.progress >= 100 ? 'bg-green-400' : 'bg-white'
-                            }`}
-                            style={{ width: `${enrollment.progress}%` }}
-                          />
-                        </div>
-                        <p className={`text-xs mt-1 mb-3 ${
-                          enrollment.progress >= 100 ? 'text-green-400' : 'text-white/70'
-                        }`}>
-                          {enrollment.progress}% complete
-                        </p>
-                        <Link
-                          href={`/learner/courses/${enrollment.courseId}/learn`}
-                          className="w-full text-center bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-medium py-2 rounded-lg transition-colors"
-                        >
-                          Continue
-                        </Link>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="bg-white rounded-xl border border-[#E2E8F0]">
-                <EmptyState
-                  icon={BookOpen}
-                  title="No courses yet"
-                  description="Browse our catalog to start learning"
-                  action={{
-                    label: 'Browse courses',
-                    onClick: () => router.push('/catalog'),
-                  }}
-                />
-              </div>
-            )}
-          </div>
-
-          {/* ── Right: Recent quiz results — Fix 3 ── */}
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-lg font-semibold text-[#0D0F1F]">
-                Recent results
-              </h2>
-              {!isLoading && (stats?.recentQuizAttempts.length ?? 0) > 0 && (
-                <span className="text-xs text-slate-400">
-                  {stats!.recentQuizAttempts.length} attempt{stats!.recentQuizAttempts.length !== 1 ? 's' : ''}
-                </span>
+              {hasEnrollments && (
+                <div className="bg-white border border-border rounded-2xl px-4 py-3 flex items-center gap-3.5">
+                  <span className="text-[13px] font-semibold text-subtle">Overall progress</span>
+                  <span className="w-[120px] h-[7px] rounded-full bg-track overflow-hidden">
+                    <span
+                      className="block h-full bg-accent rounded-full transition-all"
+                      style={{ width: `${stats?.averageProgress ?? 0}%` }}
+                    />
+                  </span>
+                  <span className="font-extrabold">{stats?.averageProgress ?? 0}%</span>
+                </div>
               )}
             </div>
 
-            <div className="rounded-2xl border border-[#E2E8F0] overflow-hidden shadow-sm">
-              {isLoading ? (
-                <div className="bg-white p-5 space-y-4">
-                  {[1, 2, 3].map((i) => (
-                    <div key={i} className="animate-pulse space-y-1.5">
-                      <div className="h-3 w-3/4 bg-slate-200 rounded" />
-                      <div className="h-2 w-1/2 bg-slate-200 rounded" />
+            {isLoading ? (
+              <div className="flex gap-4 flex-wrap mt-7">
+                <div className="flex-[2_1_560px] h-[260px] rounded-[28px] bg-white animate-pulse" />
+                <div className="flex-[1_1_300px] grid grid-cols-2 gap-4">
+                  {[1, 2, 3, 4].map((i) => (
+                    <div key={i} className="h-[124px] rounded-3xl bg-white animate-pulse" />
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="flex gap-4 flex-wrap mt-7">
+                {/* Resume card / no-resume fallback.
+                    stats.resume is non-null both for an in-progress course
+                    and for the most-recently-enrolled not-yet-started one
+                    (backend fallback) — only the former should render as a
+                    full resume card; the latter is "enrolled, not started". */}
+                {stats?.resume && stats.resume.progress > 0 ? (
+                  <ResumeCard resume={stats.resume} />
+                ) : stats?.resume ? (
+                  <div className="flex-[2_1_560px] bg-white rounded-[28px] shadow-[0_24px_50px_-34px_rgba(20,35,70,.35)] p-7 flex items-center justify-center text-center">
+                    <div>
+                      <p className="text-lg font-bold">Ready when you are</p>
+                      <p className="text-sm text-body mt-1.5">Pick a course below to start your first lesson.</p>
+                    </div>
+                  </div>
+                ) : hasEnrollments && stats!.completedCourses === stats!.totalEnrolled ? (
+                  <div className="flex-[2_1_560px] bg-white rounded-[28px] shadow-[0_24px_50px_-34px_rgba(20,35,70,.35)] p-7 flex items-center justify-center text-center">
+                    <div>
+                      <p className="text-lg font-bold">You&apos;re all caught up</p>
+                      <p className="text-sm text-body mt-1.5">Every course you&apos;ve started is complete — nice work.</p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex-[2_1_560px] bg-white rounded-[28px] shadow-[0_24px_50px_-34px_rgba(20,35,70,.35)] p-7 flex flex-col items-center justify-center text-center gap-3">
+                    <span className="size-12 rounded-2xl bg-tint grid place-items-center">
+                      <BookOpen className="h-5 w-5 text-accent" />
+                    </span>
+                    <div>
+                      <p className="text-lg font-bold">You haven&apos;t enrolled in any courses yet</p>
+                      <p className="text-sm text-body mt-1">Browse our catalogue to start learning.</p>
+                    </div>
+                    <Link
+                      href="/catalog"
+                      className="inline-flex items-center justify-center bg-accent text-white font-bold text-sm px-5 py-2.5 rounded-xl hover:bg-accent-hover transition-colors"
+                    >
+                      Browse courses
+                    </Link>
+                  </div>
+                )}
+
+                {/* Stat cards */}
+                <div className="flex-[1_1_300px] grid grid-cols-2 gap-4">
+                  {[
+                    { icon: BookOpen, value: stats?.totalEnrolled ?? 0, label: 'Enrolled' },
+                    { icon: CheckCircle2, value: stats?.completedCourses ?? 0, label: 'Completed' },
+                    { icon: Target, value: `${stats?.quizPassRate ?? 0}%`, label: 'Quiz pass rate' },
+                    { icon: Award, value: stats?.certificateCount ?? 0, label: 'Certificates' },
+                  ].map((s, i) => (
+                    <div key={s.label} className={`${STAT_TINTS[i]} rounded-3xl p-5 flex flex-col justify-between gap-4.5`}>
+                      <span className="size-9 rounded-[11px] bg-white grid place-items-center">
+                        <s.icon className="h-4 w-4 text-ink" />
+                      </span>
+                      <div>
+                        <div className="text-[32px] font-extrabold tracking-[-0.02em] leading-none">{s.value}</div>
+                        <div className="text-[13px] font-semibold text-body mt-1.5">{s.label}</div>
+                      </div>
                     </div>
                   ))}
                 </div>
-              ) : !stats || stats.recentQuizAttempts.length === 0 ? (
-                <div className="bg-white py-8 text-center text-sm text-slate-400">
-                  No quiz attempts yet
-                </div>
-              ) : (
-                stats.recentQuizAttempts.map((attempt, index) => (
-                  <div
-                    key={attempt.id}
-                    style={{ backgroundColor: index % 2 === 0 ? '#ffffff' : '#EFF6FF' }}
-                    className="flex items-center justify-between px-5 py-3"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-[#0D0F1F] truncate">
-                        {attempt.quiz.title}
-                      </p>
-                      <p className="text-xs text-slate-400 truncate mt-0.5">
-                        {attempt.quiz.lesson.title}
-                        {formatDate(attempt.submittedAt) && (
-                          <> &middot; {formatDate(attempt.submittedAt)}</>
-                        )}
-                      </p>
-                    </div>
-                    <div className="text-right ml-4 shrink-0">
-                      <p className={`text-base font-bold tabular-nums ${
-                        attempt.passed ? 'text-green-600' : 'text-red-600'
-                      }`}>
-                        {Math.round(attempt.score)}%
-                      </p>
-                      <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                        attempt.passed
-                          ? 'bg-green-50 text-green-700'
-                          : 'bg-red-50 text-red-700'
-                      }`}>
-                        {attempt.passed ? 'Pass' : 'Fail'}
-                      </span>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
+              </div>
+            )}
           </div>
+        </section>
 
+        {/* My courses + Recent quiz results / Certificates */}
+        {hasEnrollments && (
+          <section className="bg-white">
+            <div className="max-w-[1240px] mx-auto px-7 pt-12 pb-[60px] flex gap-7 flex-wrap items-start">
+              <div className="flex-[1_1_600px] min-w-0">
+                <div className="flex justify-between items-center gap-3.5 flex-wrap">
+                  <h2 className="text-[28px] tracking-[-0.025em] font-extrabold">My courses</h2>
+                  <div className="flex gap-1.5 bg-header rounded-xl p-1">
+                    {([
+                      { key: 'in-progress', label: `In progress (${inProgressCount})` },
+                      { key: 'completed', label: `Completed (${completedCount})` },
+                      { key: 'all', label: `All (${allCount})` },
+                    ] as { key: CourseTab; label: string }[]).map((t) => (
+                      <button
+                        key={t.key}
+                        onClick={() => setCourseTab(t.key)}
+                        className={`text-sm font-bold px-3.5 py-2 rounded-[9px] whitespace-nowrap transition-colors ${
+                          courseTab === t.key ? 'bg-ink text-white' : 'text-body hover:text-ink'
+                        }`}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid gap-[18px] mt-[22px]" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))' }}>
+                  {visibleCourses.map((e) => (
+                    <MyCourseCard key={e.id} enrollment={e} />
+                  ))}
+                  {visibleCourses.length === 0 && (
+                    <p className="text-sm text-faint py-8 col-span-full text-center">No courses in this tab.</p>
+                  )}
+                </div>
+              </div>
+
+              <aside className="flex-[0_1_340px] min-w-[280px] flex flex-col gap-4">
+                <div className="border border-border rounded-[22px] overflow-hidden">
+                  <div className="flex justify-between items-center px-5 pt-[18px] pb-3">
+                    <h3 className="text-lg font-extrabold">Recent quiz results</h3>
+                    {(stats?.recentQuizAttempts.length ?? 0) > 0 && (
+                      <span className="text-[13px] text-subtle">{stats?.recentQuizAttempts.length} attempts</span>
+                    )}
+                  </div>
+                  {(stats?.recentQuizAttempts.length ?? 0) === 0 ? (
+                    <p className="px-5 pb-5 text-sm text-faint">No quiz attempts yet</p>
+                  ) : (
+                    stats?.recentQuizAttempts.map((q) => (
+                      <div key={q.id} className="flex items-center gap-3 px-5 py-3 border-t border-[#EEF2F8]">
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm font-bold truncate">{q.quiz.title}</div>
+                          <div className="text-xs text-subtle mt-0.5 truncate">
+                            {q.quiz.lesson.title}{formatDate(q.submittedAt) && ` · ${formatDate(q.submittedAt)}`}
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className={`font-extrabold text-base ${q.passed ? 'text-success-text' : 'text-danger'}`}>
+                            {Math.round(q.score)}%
+                          </div>
+                          <span
+                            className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                              q.passed ? 'bg-success-bg text-success-text' : 'bg-danger-bg text-danger'
+                            }`}
+                          >
+                            {q.passed ? 'Pass' : 'Fail'}
+                          </span>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <button
+                  onClick={() => router.push('/learner/certificates')}
+                  className="bg-butter rounded-[22px] p-5 flex gap-3.5 items-center text-left hover:brightness-[0.98] transition-[filter]"
+                >
+                  <div className="flex-1">
+                    <div className="text-xs font-bold tracking-[.1em] text-[#8A5A00]">CERTIFICATES</div>
+                    <div className="font-extrabold text-lg mt-1">
+                      {stats && stats.certificateCount > 0
+                        ? `You've earned ${stats.certificateCount} certificate${stats.certificateCount !== 1 ? 's' : ''}`
+                        : 'No certificates yet'}
+                    </div>
+                    {latestCertificate && (
+                      <div className="text-[13px] text-[#5A4A22] mt-1">{latestCertificate.course.title}</div>
+                    )}
+                  </div>
+                  <span className="size-10 rounded-full bg-white grid place-items-center shrink-0">
+                    <ArrowRight className="h-4 w-4" />
+                  </span>
+                </button>
+              </aside>
+            </div>
+          </section>
+        )}
+
+        {/* Recommended for you — angled tint section */}
+        {!isLoading && (stats?.recommended.length ?? 0) > 0 && (
+          <section className="relative bg-white">
+            <div
+              className="absolute inset-0 bg-tint"
+              style={{ clipPath: 'polygon(0 14%, 100% 0, 100% 100%, 0 100%)' }}
+            />
+            <div className="relative max-w-[1240px] mx-auto px-7 pt-[90px] pb-20">
+              <div className="flex justify-between items-end gap-4 flex-wrap">
+                <div>
+                  <div className="text-[13px] font-bold tracking-[.1em] text-accent uppercase">Recommended for you</div>
+                  <h2 className="mt-2 text-[28px] tracking-[-0.025em] font-extrabold">
+                    {topCategory ? `Because you're learning ${topCategory}` : 'Popular courses to get started'}
+                  </h2>
+                </div>
+                <Link href="/catalog" className="font-bold text-[15px] hover:text-accent transition-colors">
+                  Browse all courses →
+                </Link>
+              </div>
+              <div className="grid gap-[18px] mt-6" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
+                {stats?.recommended.map((c) => {
+                  const thumbUrl = getImageUrl(c.thumbnail);
+                  return (
+                    <Link
+                      key={c.id}
+                      href={`/courses/${c.slug}`}
+                      className="bg-white rounded-[22px] p-2.5 flex gap-3.5 items-center hover:shadow-[0_22px_40px_-22px_rgba(40,70,120,.3)] transition-shadow"
+                    >
+                      <div className="relative size-24 rounded-2xl overflow-hidden shrink-0 bg-tint-strong">
+                        {thumbUrl && <Image src={thumbUrl} alt="" fill className="object-cover" sizes="96px" />}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-bold tracking-[.08em] text-accent uppercase">{c.category?.name ?? ''}</div>
+                        <div className="font-bold text-base mt-0.5 leading-tight line-clamp-2">{c.title}</div>
+                        <div className="text-[13px] text-subtle mt-1.5">
+                          ★ {c.ratingAvg.toFixed(1)} · <b className="text-ink">{c.type === 'FREE' ? 'Free' : formatPrice(c.price)}</b>
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
+      </div>
+    </>
+  );
+}
+
+// ─── Resume card ("Pick up where you left off") ───────────────────────────────
+
+function ResumeCard({ resume }: { resume: Resume }) {
+  const thumbUrl = getImageUrl(resume.thumbnail);
+  return (
+    <div className="flex-[2_1_560px] bg-white rounded-[28px] p-3 flex gap-5 flex-wrap shadow-[0_24px_50px_-34px_rgba(20,35,70,.35)]">
+      <Link
+        href={`/learner/courses/${resume.courseId}/learn`}
+        className="flex-[1_1_260px] min-h-[230px] relative rounded-[20px] overflow-hidden bg-tint-strong block"
+      >
+        {thumbUrl && <Image src={thumbUrl} alt="" fill className="object-cover" sizes="360px" />}
+        <div className="absolute inset-0 bg-[rgba(22,27,38,.2)] grid place-items-center">
+          <span className="size-[62px] rounded-full bg-white text-accent grid place-items-center pl-1 shadow-[0_0_0_10px_rgba(255,255,255,.3)]">
+            <Play className="h-5 w-5 fill-accent" />
+          </span>
+        </div>
+      </Link>
+      <div className="flex-[1_1_260px] py-3.5 pr-3 flex flex-col">
+        <div className="text-xs font-bold tracking-[.1em] text-accent">PICK UP WHERE YOU LEFT OFF</div>
+        <h2 className="mt-2 text-[26px] tracking-[-0.02em] font-extrabold leading-tight">{resume.courseTitle}</h2>
+        <div className="text-[15px] text-body mt-1.5">
+          Lesson {resume.lessonNumber} of {resume.totalLessons} · {resume.lessonTitle}
+        </div>
+        <div className="h-2 rounded-full bg-track mt-[18px] overflow-hidden">
+          <div className="h-full bg-accent rounded-full transition-all" style={{ width: `${resume.progress}%` }} />
+        </div>
+        <div className="flex justify-between text-[13px] text-subtle mt-2">
+          <span>{resume.progress}% complete</span>
+          <span>~{resume.minutesLeft} min left</span>
+        </div>
+        <div className="flex gap-2.5 mt-auto pt-5 flex-wrap">
+          <Link
+            href={`/learner/courses/${resume.courseId}/learn`}
+            className="bg-accent text-white font-bold text-[15px] px-[22px] py-3 rounded-xl hover:bg-accent-hover transition-colors"
+          >
+            Resume lesson
+          </Link>
+          <Link
+            href={`/courses/${resume.courseSlug}`}
+            className="border-[1.5px] border-ink bg-white font-bold text-[15px] px-5 py-3 rounded-xl hover:bg-off transition-colors"
+          >
+            Course overview
+          </Link>
         </div>
       </div>
     </div>
+  );
+}
+
+// ─── My-courses card ───────────────────────────────────────────────────────────
+
+function MyCourseCard({ enrollment: e }: { enrollment: EnrollmentWithCounts }) {
+  const thumbUrl = getImageUrl(e.course.thumbnail);
+  const isCompleted = e.progress >= 100;
+  const isStarted = e.progress > 0;
+
+  const badge = isCompleted ? 'Completed' : isStarted ? 'In progress' : 'Not started';
+  const badgeClass = isCompleted ? 'bg-success-bg text-success-text' : isStarted ? 'bg-tint text-accent-deep' : 'bg-header text-subtle';
+  const barClass = isCompleted ? 'bg-success' : 'bg-accent';
+
+  const cta = isCompleted ? 'View certificate' : isStarted ? 'Continue' : 'Start course';
+  const ctaHref = isCompleted ? '/learner/certificates' : `/learner/courses/${e.courseId}/learn`;
+  const ctaClass = isCompleted
+    ? 'bg-ink text-white hover:bg-ink-soft'
+    : 'border-[1.5px] border-accent text-accent hover:bg-tint';
+
+  return (
+    <article className="bg-white border border-border rounded-[22px] p-2.5 flex flex-col">
+      <div className="relative h-[150px] rounded-2xl overflow-hidden bg-tint-strong">
+        {thumbUrl && <Image src={thumbUrl} alt="" fill className="object-cover" sizes="260px" />}
+        <span className={`absolute top-2.5 left-2.5 rounded-full px-2.5 py-1 text-xs font-bold ${badgeClass}`}>
+          {badge}
+        </span>
+      </div>
+      <div className="pt-3.5 px-2 pb-1.5 flex flex-col flex-1">
+        <div className="text-xs font-bold tracking-[.08em] text-accent uppercase">{e.course.category}</div>
+        <h3 className="mt-1 text-[17px] leading-tight font-bold line-clamp-2">{e.course.title}</h3>
+        <div className="h-1.5 rounded-full bg-track mt-3.5 overflow-hidden">
+          <div className={`h-full rounded-full ${barClass}`} style={{ width: `${e.progress}%` }} />
+        </div>
+        <div className="flex justify-between text-xs text-subtle mt-1.5">
+          <span>{e.progress}% complete</span>
+          <span>Lesson {e.lessonNumber} of {e.totalLessons}</span>
+        </div>
+        <Link
+          href={ctaHref}
+          className={`mt-3.5 text-center text-sm font-bold py-2.5 rounded-[11px] transition-colors ${ctaClass}`}
+        >
+          {cta}
+        </Link>
+      </div>
+    </article>
   );
 }
 

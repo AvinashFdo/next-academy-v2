@@ -21,6 +21,12 @@ export const getCourseLearningData = async (
     prisma.course.findUnique({
       where: { id: courseId },
       include: {
+        // `order` is only unique WITHIN a module (each module's lessons
+        // restart at 1), so sorting by lesson order alone interleaves
+        // lessons from different modules — sort by the module's own order
+        // first, then by lesson order within it, so this flat list matches
+        // actual course sequence (sequential unlock, lesson numbering, and
+        // Previous/Next in the player all depend on this order being right).
         lessons: {
           include: {
             resources: true,
@@ -34,7 +40,7 @@ export const getCourseLearningData = async (
               },
             },
           },
-          orderBy: { order: 'asc' },
+          orderBy: [{ module: { order: 'asc' } }, { order: 'asc' }],
         },
         modules: {
           orderBy: { order: 'asc' },

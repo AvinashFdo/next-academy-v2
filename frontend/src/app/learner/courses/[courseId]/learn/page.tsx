@@ -1,15 +1,13 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import {
-  CheckCircle, Lock, PlayCircle, Download, Loader2,
-  AlertCircle, Paperclip, Box, FileQuestion,
-  Circle, Menu, ChevronDown, BookOpen,
-} from 'lucide-react';
 import Link from 'next/link';
+import {
+  Check, Lock, Play, Download, Loader2, AlertCircle,
+  ChevronDown, Menu, Clock, FileQuestion, HelpCircle,
+} from 'lucide-react';
 import { toast } from 'sonner';
-import { AnimatePresence, motion } from 'framer-motion';
 import RequireAuth from '@/components/auth/RequireAuth';
 import InteractivePlayer from '@/components/course/InteractivePlayer';
 import LearnerNav from '@/components/learner/LearnerNav';
@@ -17,7 +15,7 @@ import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { apiGet, apiPatch } from '@/lib/api';
 import api from '@/lib/api';
 
-// ─── Types ────────────────────────────────────────────────────────────────────
+// ─── Types — shaped to match progress.service.ts's getCourseLearningData() ────
 
 interface Resource {
   id: string;
@@ -42,11 +40,21 @@ interface Lesson {
   videoUrl: string | null;
   embedCode: string | null;
   interactiveUrl: string | null;
+  keyTakeaways: string[];
   order: number;
+  moduleId: string;
+  durationMinutes: number | null;
   resources: Resource[];
   quiz: Quiz | null;
   isCompleted: boolean;
   isUnlocked: boolean;
+}
+
+interface ModuleWithLessons {
+  id: string;
+  title: string;
+  order: number;
+  lessons: Lesson[];
 }
 
 interface Course {
@@ -62,19 +70,35 @@ interface Enrollment {
 interface LearningData {
   course: Course;
   lessons: Lesson[];
+  modules: ModuleWithLessons[];
   enrollment: Enrollment;
   passedQuizIds: string[];
 }
 
+type TabKey = 'overview' | 'resources' | 'interactive' | 'quiz';
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function getFileExtensionLabel(filename: string, mimeType: string): string {
+function formatMinutes(total: number | null): string {
+  if (!total) return '';
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (h === 0) return `${m}m`;
+  if (m === 0) return `${h}h`;
+  return `${h}h ${m}m`;
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function fileExtLabel(filename: string, mimeType: string): string {
   const extFromName = filename.split('.').pop();
-  if (extFromName && extFromName.length <= 5) {
-    return extFromName.toUpperCase();
-  }
+  if (extFromName && extFromName.length <= 5) return extFromName.toUpperCase();
   const mimeSegment = mimeType.split('/').pop() || 'FILE';
-  return mimeSegment.split('.').pop()!.toUpperCase().slice(0, 5);
+  return mimeSegment.toUpperCase().slice(0, 5);
 }
 
 function getVideoEmbed(url: string): { type: 'youtube' | 'vimeo' | 'native'; src: string } {
@@ -85,225 +109,113 @@ function getVideoEmbed(url: string): { type: 'youtube' | 'vimeo' | 'native'; src
   return { type: 'native', src: url };
 }
 
-// ─── Accordion section wrapper ────────────────────────────────────────────────
+// ─── Right sidebar — module accordion ──────────────────────────────────────────
 
-function AccordionSection({
-  sectionKey,
-  title,
-  icon: Icon,
-  iconBg,
-  iconColor,
-  headerBg,
-  titleColor,
-  chevronColor,
-  isOpen,
-  onToggle,
-  sectionRef,
-  children,
-}: {
-  sectionKey: string;
-  title: string;
-  icon: React.ElementType;
-  iconBg: string;
-  iconColor: string;
-  headerBg: string;
-  titleColor: string;
-  chevronColor: string;
-  isOpen: boolean;
-  onToggle: (key: string) => void;
-  sectionRef?: React.RefObject<HTMLDivElement | null>;
-  children: React.ReactNode;
-}) {
-  return (
-    <div ref={sectionRef} className="border-b border-[#E2E8F0] last:border-b-0">
-      <button
-        onClick={() => onToggle(sectionKey)}
-        className={`w-full flex items-center justify-between px-6 py-4 ${headerBg} transition-colors text-left`}
-      >
-        <div className="flex items-center gap-3">
-          <div className={`h-8 w-8 rounded-lg flex items-center justify-center shrink-0 ${iconBg}`}>
-            <Icon className={`h-4 w-4 ${iconColor}`} />
-          </div>
-          <span className={`text-sm font-semibold ${titleColor}`}>{title}</span>
-        </div>
-        <ChevronDown
-          className={`h-4 w-4 ${chevronColor} transition-transform duration-200 shrink-0 ${isOpen ? 'rotate-180' : ''}`}
-        />
-      </button>
-
-      <AnimatePresence initial={false}>
-        {isOpen && (
-          <motion.div
-            key={sectionKey}
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2, ease: 'easeInOut' }}
-            className="overflow-hidden"
-          >
-            <div className="bg-white px-6 pt-4 pb-6">
-              {children}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-}
-
-// ─── Lesson sidebar (shared between desktop and mobile Sheet) ─────────────────
-
-function LessonList({
-  lessons,
-  activeLesson,
-  onSelect,
-}: {
-  lessons: Lesson[];
-  activeLesson: Lesson;
-  onSelect: (lesson: Lesson) => void;
-}) {
-  return (
-    <>
-      {lessons.map((lesson) => {
-        const isActive = lesson.id === activeLesson.id;
-        const isClickable = lesson.isUnlocked || lesson.isCompleted;
-
-        let statusIcon: React.ReactNode;
-        let iconClass: string;
-        if (lesson.isCompleted) {
-          statusIcon = <CheckCircle className="h-3.5 w-3.5" />;
-          iconClass = 'bg-green-100 text-green-600';
-        } else if (isActive) {
-          statusIcon = <PlayCircle className="h-3.5 w-3.5" />;
-          iconClass = 'bg-blue-100 text-blue-600';
-        } else if (!isClickable) {
-          statusIcon = <Lock className="h-3.5 w-3.5" />;
-          iconClass = 'bg-slate-100 text-slate-400';
-        } else {
-          statusIcon = <Circle className="h-3.5 w-3.5" />;
-          iconClass = 'bg-slate-100 text-slate-500';
-        }
-
-        return (
-          <button
-            key={lesson.id}
-            onClick={() => isClickable && onSelect(lesson)}
-            disabled={!isClickable}
-            className={[
-              'w-full text-left px-4 py-3 flex items-start gap-3 transition-colors',
-              isActive ? 'bg-blue-50 border-r-2 border-[#2563EB]' : 'hover:bg-slate-50',
-              !isClickable ? 'pointer-events-none opacity-60' : 'cursor-pointer',
-            ].join(' ')}
-          >
-            <span className={`h-6 w-6 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${iconClass}`}>
-              {statusIcon}
-            </span>
-            <div className="flex-1 min-w-0">
-              <p className={[
-                'text-sm leading-snug',
-                isActive || lesson.isCompleted ? 'font-medium' : '',
-                !isClickable ? 'text-slate-400' : 'text-[#0D0F1F]',
-              ].join(' ')}>
-                {lesson.order}. {lesson.title}
-                {lesson.quiz && (
-                  <FileQuestion className="inline ml-1.5 h-3 w-3 text-slate-400" />
-                )}
-              </p>
-            </div>
-          </button>
-        );
-      })}
-    </>
-  );
-}
-
-// ─── Sidebar card content (shared between desktop and mobile Sheet) ───────────
-
-function SidebarContent({
-  lessons,
+function CourseContentSidebar({
+  modules,
   activeLesson,
   completedCount,
   totalLessons,
   progressPercent,
-  quizPassed,
-  isCompleting,
   onSelect,
-  onComplete,
 }: {
-  lessons: Lesson[];
+  modules: ModuleWithLessons[];
   activeLesson: Lesson;
   completedCount: number;
   totalLessons: number;
   progressPercent: number;
-  quizPassed: boolean;
-  isCompleting: boolean;
   onSelect: (lesson: Lesson) => void;
-  onComplete: () => void;
 }) {
+  const [openModuleId, setOpenModuleId] = useState<string | null>(
+    modules.find((m) => m.lessons.some((l) => l.id === activeLesson.id))?.id ?? null
+  );
+
+  useEffect(() => {
+    const activeModule = modules.find((m) => m.lessons.some((l) => l.id === activeLesson.id));
+    if (activeModule) setOpenModuleId(activeModule.id);
+  }, [activeLesson.id, modules]);
+
   return (
     <>
-      {/* Header */}
-      <div className="px-5 py-4 border-b border-[#E2E8F0] shrink-0">
-        <p className="text-sm font-semibold text-[#0D0F1F]">Course content</p>
-        <p className="text-xs text-slate-400 mt-0.5">
-          {completedCount} of {totalLessons} lessons completed
-        </p>
-      </div>
-
-      {/* Progress bar */}
-      <div className="px-5 pt-4 pb-4 border-b border-[#E2E8F0] shrink-0">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-xs text-slate-400">Your progress</span>
-          <span className={`text-xs font-semibold ${
-            progressPercent >= 100 ? 'text-green-600' : 'text-[#2563EB]'
-          }`}>
-            {progressPercent}%
-          </span>
-        </div>
-        <div className="w-full h-1.5 rounded-full bg-slate-100">
-          <div
-            className={`h-1.5 rounded-full transition-all ${
-              progressPercent >= 100 ? 'bg-green-400' : 'bg-[#2563EB]'
-            }`}
-            style={{ width: `${progressPercent}%` }}
-          />
+      <div className="px-5 py-[18px] border-b border-[#EEF2F8] shrink-0">
+        <div className="font-extrabold text-[17px]">Course content</div>
+        <div className="text-[13px] text-subtle mt-0.5">{completedCount} of {totalLessons} lessons completed</div>
+        <div className="h-1.5 rounded-full bg-track mt-3 overflow-hidden">
+          <div className="h-full bg-accent rounded-full transition-all" style={{ width: `${progressPercent}%` }} />
         </div>
       </div>
 
-      {/* Lesson list */}
-      <div className="flex-1 overflow-y-auto">
-        <LessonList
-          lessons={lessons}
-          activeLesson={activeLesson}
-          onSelect={onSelect}
-        />
-      </div>
+      <div className="overflow-y-auto flex-1">
+        {modules.map((mod, i) => {
+          const doneCount = mod.lessons.filter((l) => l.isCompleted).length;
+          const minutes = mod.lessons.reduce((s, l) => s + (l.durationMinutes ?? 0), 0);
+          const isOpen = openModuleId === mod.id;
 
-      {/* Mark complete */}
-      <div className="px-5 py-4 border-t border-[#E2E8F0] shrink-0">
-        {activeLesson.quiz && !quizPassed && (
-          <div className="flex items-start gap-2 mb-3 p-3 rounded-lg bg-amber-50 border border-amber-100">
-            <AlertCircle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
-            <p className="text-xs text-amber-700">
-              Pass the quiz to complete this lesson
-            </p>
-          </div>
-        )}
-        <button
-          onClick={onComplete}
-          disabled={activeLesson.isCompleted || isCompleting || (!!activeLesson.quiz && !quizPassed)}
-          className={`w-full py-2.5 rounded-xl text-sm font-semibold transition-colors ${
-            activeLesson.isCompleted
-              ? 'bg-green-50 text-green-700 cursor-default'
-              : 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white disabled:opacity-50 disabled:cursor-not-allowed'
-          }`}
-        >
-          {activeLesson.isCompleted
-            ? '✓ Lesson completed'
-            : isCompleting
-              ? 'Saving...'
-              : 'Mark as complete'}
-        </button>
+          return (
+            <div key={mod.id} className="border-b border-[#EEF2F8]">
+              <button
+                onClick={() => setOpenModuleId(isOpen ? null : mod.id)}
+                className={`w-full flex items-center gap-3 px-5 py-3.5 text-left transition-colors ${isOpen ? 'bg-off' : 'hover:bg-off'}`}
+              >
+                <div className="flex-1 min-w-0">
+                  <div className="text-[11px] font-bold tracking-[.08em] text-faint">MODULE {String(i + 1).padStart(2, '0')}</div>
+                  <div className="font-bold text-sm mt-0.5 truncate">{mod.title}</div>
+                  <div className="text-xs text-subtle mt-0.5">
+                    {doneCount}/{mod.lessons.length} · {formatMinutes(minutes) || '0m'}
+                  </div>
+                </div>
+                <ChevronDown className={`h-3.5 w-3.5 text-subtle shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+              </button>
+
+              {isOpen && (
+                <div className="pb-2">
+                  {mod.lessons.map((lesson) => {
+                    const isActive = lesson.id === activeLesson.id;
+                    const isClickable = lesson.isUnlocked || lesson.isCompleted;
+
+                    let iconBg = 'bg-off';
+                    let iconFg = 'text-faint';
+                    let icon = <span className="size-1.5 rounded-full bg-faint" />;
+                    if (lesson.isCompleted) {
+                      iconBg = 'bg-mint';
+                      iconFg = 'text-success-text';
+                      icon = <Check className="h-3 w-3" strokeWidth={3} />;
+                    } else if (isActive) {
+                      iconBg = 'bg-tint';
+                      iconFg = 'text-accent';
+                      icon = <Play className="h-3 w-3 fill-accent" />;
+                    } else if (!isClickable) {
+                      iconBg = 'bg-off';
+                      iconFg = 'text-faint';
+                      icon = <Lock className="h-3 w-3" />;
+                    }
+
+                    return (
+                      <button
+                        key={lesson.id}
+                        onClick={() => isClickable && onSelect(lesson)}
+                        disabled={!isClickable}
+                        className={`w-full flex items-center gap-3 px-5 py-2.5 text-left transition-colors border-l-[3px] ${
+                          isActive ? 'border-accent bg-tint/40' : 'border-transparent'
+                        } ${!isClickable ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-off'}`}
+                      >
+                        <span className={`flex-none size-6 rounded-full grid place-items-center ${iconBg} ${iconFg}`}>
+                          {icon}
+                        </span>
+                        <span className={`flex-1 min-w-0 text-sm leading-snug ${isActive || lesson.isCompleted ? 'font-bold' : 'font-medium'}`}>
+                          {lesson.title}
+                        </span>
+                        {lesson.durationMinutes != null && (
+                          <span className="text-xs text-faint whitespace-nowrap">{formatMinutes(lesson.durationMinutes)}</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
     </>
   );
@@ -319,40 +231,9 @@ function LearnPageContent() {
   const [data, setData] = useState<LearningData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
+  const [activeTab, setActiveTab] = useState<TabKey>('overview');
   const [isCompleting, setIsCompleting] = useState(false);
   const [downloading, setDownloading] = useState<string | null>(null);
-  const [openSections, setOpenSections] = useState<Set<string>>(new Set<string>());
-
-  const toggleSection = (key: string) => {
-    setOpenSections((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  };
-
-  const sectionRefs = {
-    about: useRef<HTMLDivElement>(null),
-    video: useRef<HTMLDivElement>(null),
-    resources: useRef<HTMLDivElement>(null),
-    interactive: useRef<HTMLDivElement>(null),
-    quiz: useRef<HTMLDivElement>(null),
-  };
-
-  const scrollToSection = (key: string) => {
-    setOpenSections((prev) => {
-      const next = new Set(prev);
-      next.add(key);
-      return next;
-    });
-    setTimeout(() => {
-      sectionRefs[key as keyof typeof sectionRefs]?.current?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start',
-      });
-    }, 100);
-  };
 
   const load = useCallback(async () => {
     try {
@@ -389,16 +270,17 @@ function LearnPageContent() {
     load();
   }, [load]);
 
+  // Reset to the Overview tab and record the view (for the dashboard's resume
+  // card) whenever the active lesson changes.
   useEffect(() => {
     if (!activeLesson) return;
-    const sections = new Set<string>();
-    if (activeLesson.description) sections.add('about');
-    if (activeLesson.videoUrl || activeLesson.embedCode) sections.add('video');
-    if (activeLesson.resources.length > 0) sections.add('resources');
-    if (activeLesson.interactiveUrl) sections.add('interactive');
-    if (activeLesson.quiz) sections.add('quiz');
-    setOpenSections(sections);
+    setActiveTab('overview');
+    apiPatch(`/api/progress/lesson/${activeLesson.id}/view`).catch(() => {
+      // Non-critical — resume tracking failing shouldn't block the learner.
+    });
   }, [activeLesson?.id]);
+
+  const handleSelectLesson = (lesson: Lesson) => setActiveLesson(lesson);
 
   const handleComplete = async () => {
     if (!activeLesson) return;
@@ -421,9 +303,7 @@ function LearnPageContent() {
   const handleDownload = async (resource: Resource) => {
     setDownloading(resource.id);
     try {
-      const response = await api.get(`/api/resources/${resource.id}/download`, {
-        responseType: 'blob',
-      });
+      const response = await api.get(`/api/resources/${resource.id}/download`, { responseType: 'blob' });
       const url = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement('a');
       link.href = url;
@@ -437,10 +317,19 @@ function LearnPageContent() {
     }
   };
 
+  const lessonIndex = useMemo(
+    () => (data && activeLesson ? data.lessons.findIndex((l) => l.id === activeLesson.id) : -1),
+    [data, activeLesson]
+  );
+  const moduleIndex = useMemo(
+    () => (data && activeLesson ? data.modules.findIndex((m) => m.lessons.some((l) => l.id === activeLesson.id)) : -1),
+    [data, activeLesson]
+  );
+
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#0D0F1F] flex items-center justify-center">
-        <Loader2 className="h-7 w-7 animate-spin text-[#2563EB]" />
+      <div className="min-h-screen bg-off flex items-center justify-center">
+        <Loader2 className="h-7 w-7 animate-spin text-accent" />
       </div>
     );
   }
@@ -448,372 +337,284 @@ function LearnPageContent() {
   if (!data || !activeLesson) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">
-        <p className="text-slate-400 text-sm">No lessons available</p>
+        <p className="text-faint text-sm">No lessons available</p>
       </div>
     );
   }
 
-  // Derived values
-  const lessonIndex = data.lessons.findIndex((l) => l.id === activeLesson.id);
   const lessonNumber = lessonIndex + 1;
   const totalLessons = data.lessons.length;
   const completedCount = data.lessons.filter((l) => l.isCompleted).length;
   const progressPercent = totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0;
-  const quizPassed = activeLesson.quiz
-    ? data.passedQuizIds.includes(activeLesson.quiz.id)
-    : true;
+  const quizPassed = activeLesson.quiz ? data.passedQuizIds.includes(activeLesson.quiz.id) : true;
   const hasVideo = !!(activeLesson.videoUrl || activeLesson.embedCode);
+  const isBlockedByQuiz = !!activeLesson.quiz && !quizPassed;
+
+  const prevLesson = lessonIndex > 0 ? data.lessons[lessonIndex - 1] : null;
+  const nextLesson = lessonIndex < totalLessons - 1 ? data.lessons[lessonIndex + 1] : null;
+  const canGoNext = !!nextLesson && (nextLesson.isUnlocked || nextLesson.isCompleted);
+
+  const tabs: { key: TabKey; label: string }[] = [
+    { key: 'overview', label: 'Overview' },
+    ...(activeLesson.resources.length > 0 ? [{ key: 'resources' as const, label: `Resources (${activeLesson.resources.length})` }] : []),
+    ...(activeLesson.interactiveUrl ? [{ key: 'interactive' as const, label: 'Interactive' }] : []),
+    ...(activeLesson.quiz ? [{ key: 'quiz' as const, label: 'Quiz' }] : []),
+  ];
 
   const sidebarProps = {
-    lessons: data.lessons,
+    modules: data.modules,
     activeLesson,
     completedCount,
     totalLessons,
     progressPercent,
-    quizPassed,
-    isCompleting,
-    onSelect: setActiveLesson,
-    onComplete: handleComplete,
+    onSelect: handleSelectLesson,
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
-
+    <div className="min-h-screen bg-off">
       <LearnerNav
-        backLabel="My Dashboard"
+        backLabel="My dashboard"
         backHref="/learner/dashboard"
         centerContent={
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="text-sm text-slate-500 truncate max-w-xs">
-              {data.course.title}
+          <>
+            <span className="text-sm font-bold truncate max-w-[220px]">{data.course.title}</span>
+            <span className="w-[140px] h-1.5 rounded-full bg-track overflow-hidden shrink-0">
+              <span className="block h-full bg-accent rounded-full transition-all" style={{ width: `${progressPercent}%` }} />
             </span>
-            <div className="hidden sm:flex items-center gap-2">
-              <div className="w-32 h-1.5 rounded-full bg-slate-100">
-                <div
-                  className={`h-1.5 rounded-full transition-all ${
-                    progressPercent >= 100
-                      ? 'bg-green-400'
-                      : 'bg-[#2563EB]'
-                  }`}
-                  style={{ width: `${progressPercent}%` }}
-                />
-              </div>
-              <span className="text-xs font-semibold text-slate-600">
-                {progressPercent}%
-              </span>
-            </div>
-          </div>
+            <span className="text-[13px] font-bold text-body shrink-0">{progressPercent}%</span>
+          </>
         }
       />
 
-      {/* ── Main layout ── */}
-      <div className="px-6 py-6 flex gap-6">
+      <div className="max-w-[1440px] mx-auto p-6 flex gap-6 flex-wrap items-start">
 
-        {/* ── Left column (main content) ── */}
-        <div className="flex-1 min-w-0 flex flex-col">
+        {/* ── Main content ── */}
+        <div className="flex-[1_1_640px] min-w-0">
 
-          {/* Mobile course content trigger */}
-          <div className="lg:hidden flex justify-end px-6 pt-4">
+          {/* Mobile course-content trigger */}
+          <div className="lg:hidden flex justify-end mb-3">
             <Sheet>
-              <SheetTrigger className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-[#0D0F1F] border border-[#E2E8F0] px-3 py-1.5 rounded-lg hover:bg-slate-50 transition-colors">
+              <SheetTrigger className="inline-flex items-center gap-2 text-sm font-bold text-body border border-border-strong px-3 py-1.5 rounded-lg hover:bg-off transition-colors bg-white">
                 <Menu className="h-4 w-4" />
                 Course content
               </SheetTrigger>
               <SheetContent side="right" className="w-80 p-0 flex flex-col">
-                <SidebarContent {...sidebarProps} />
+                <CourseContentSidebar {...sidebarProps} />
               </SheetContent>
             </Sheet>
           </div>
 
+          {/* Video area — existing embed/video logic */}
+          {hasVideo && (
+            <div className="relative aspect-video rounded-[24px] overflow-hidden bg-ink">
+              {activeLesson.embedCode ? (
+                <div
+                  className="absolute inset-0 [&_iframe]:h-full [&_iframe]:w-full"
+                  dangerouslySetInnerHTML={{ __html: activeLesson.embedCode }}
+                />
+              ) : activeLesson.videoUrl ? (
+                (() => {
+                  const embed = getVideoEmbed(activeLesson.videoUrl);
+                  if (embed.type === 'native') {
+                    return <video src={embed.src} controls className="absolute inset-0 w-full h-full" />;
+                  }
+                  return (
+                    <iframe
+                      src={embed.src}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                      className="absolute inset-0 w-full h-full"
+                      title="Lesson video"
+                    />
+                  );
+                })()
+              ) : null}
+            </div>
+          )}
+
           {/* Lesson header */}
-          <div className="px-6 py-5 mb-4">
-            <h1 className="text-2xl font-bold text-[#0D0F1F] tracking-tight">
-              {activeLesson.title}
-            </h1>
-            <p className="text-sm text-slate-400 mt-1">
-              Lesson {lessonNumber} of {totalLessons}
-            </p>
+          <div className="flex justify-between items-start gap-4 flex-wrap mt-[22px]">
+            <div>
+              <div className="text-xs font-bold tracking-[.1em] text-accent">
+                {moduleIndex >= 0 ? `MODULE ${String(moduleIndex + 1).padStart(2, '0')} · ` : ''}LESSON {lessonNumber}
+              </div>
+              <h1 className="mt-1.5 text-[clamp(26px,3vw,34px)] tracking-[-0.03em] font-extrabold leading-tight">
+                {activeLesson.title}
+              </h1>
+              <div className="flex gap-2 flex-wrap mt-2.5">
+                {activeLesson.durationMinutes != null && (
+                  <span className="inline-flex items-center gap-1.5 bg-white border border-border rounded-full px-2.5 py-1.5 text-[13px] text-body">
+                    <Clock className="h-3.5 w-3.5" />
+                    {formatMinutes(activeLesson.durationMinutes)}
+                  </span>
+                )}
+                {hasVideo && (
+                  <span className="bg-white border border-border rounded-full px-2.5 py-1.5 text-[13px] text-body">Video</span>
+                )}
+                {activeLesson.resources.length > 0 && (
+                  <span className="bg-white border border-border rounded-full px-2.5 py-1.5 text-[13px] text-body">
+                    {activeLesson.resources.length} resource{activeLesson.resources.length !== 1 ? 's' : ''}
+                  </span>
+                )}
+                {activeLesson.quiz && (
+                  <span className="bg-white border border-border rounded-full px-2.5 py-1.5 text-[13px] text-body">Quiz</span>
+                )}
+              </div>
+            </div>
+
+            <div className="flex gap-2 shrink-0">
+              <button
+                onClick={() => prevLesson && setActiveLesson(prevLesson)}
+                disabled={!prevLesson}
+                className="border-[1.5px] border-border-strong bg-white text-sm font-bold px-4 py-2.5 rounded-xl hover:bg-off transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                ‹ Previous
+              </button>
+              <button
+                onClick={() => nextLesson && setActiveLesson(nextLesson)}
+                disabled={!canGoNext}
+                className="bg-ink text-white text-sm font-bold px-4 py-2.5 rounded-xl hover:bg-ink-soft transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                Next ›
+              </button>
+            </div>
           </div>
 
-          {/* Navigation pills */}
-          <div className="flex flex-wrap gap-2 px-6 mb-3">
-            {activeLesson.description && (
+          {/* Tabs */}
+          <div className="flex gap-1 border-b-[1.5px] border-border mt-6 overflow-x-auto">
+            {tabs.map((t) => (
               <button
-                onClick={() => scrollToSection('about')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors border ${
-                  openSections.has('about')
-                    ? 'bg-slate-100 border-slate-300 text-[#0D0F1F]'
-                    : 'bg-white border-[#E2E8F0] text-slate-500 hover:border-slate-300 hover:text-[#0D0F1F]'
+                key={t.key}
+                onClick={() => setActiveTab(t.key)}
+                className={`text-[15px] font-semibold px-4 py-3.5 -mb-[1.5px] border-b-2 whitespace-nowrap transition-colors ${
+                  activeTab === t.key ? 'text-ink border-accent' : 'text-faint border-transparent hover:text-ink'
                 }`}
               >
-                <BookOpen className="h-3 w-3" />
-                About
+                {t.label}
               </button>
-            )}
-            {hasVideo && (
-              <button
-                onClick={() => scrollToSection('video')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors border ${
-                  openSections.has('video')
-                    ? 'bg-blue-50 border-blue-200 text-blue-700'
-                    : 'bg-white border-[#E2E8F0] text-slate-500 hover:border-blue-200 hover:text-blue-600'
-                }`}
-              >
-                <PlayCircle className="h-3 w-3" />
-                Video
-              </button>
-            )}
-            {activeLesson.resources.length > 0 && (
-              <button
-                onClick={() => scrollToSection('resources')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors border ${
-                  openSections.has('resources')
-                    ? 'bg-amber-50 border-amber-200 text-amber-700'
-                    : 'bg-white border-[#E2E8F0] text-slate-500 hover:border-amber-200 hover:text-amber-600'
-                }`}
-              >
-                <Paperclip className="h-3 w-3" />
-                Resources
-              </button>
-            )}
-            {activeLesson.interactiveUrl && (
-              <button
-                onClick={() => scrollToSection('interactive')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors border ${
-                  openSections.has('interactive')
-                    ? 'bg-purple-50 border-purple-200 text-purple-700'
-                    : 'bg-white border-[#E2E8F0] text-slate-500 hover:border-purple-200 hover:text-purple-600'
-                }`}
-              >
-                <Box className="h-3 w-3" />
-                Interactive
-              </button>
-            )}
-            {activeLesson.quiz && (
-              <button
-                onClick={() => scrollToSection('quiz')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors border ${
-                  openSections.has('quiz')
-                    ? 'bg-green-50 border-green-200 text-green-700'
-                    : 'bg-white border-[#E2E8F0] text-slate-500 hover:border-green-200 hover:text-green-600'
-                }`}
-              >
-                <FileQuestion className="h-3 w-3" />
-                Quiz
-              </button>
-            )}
+            ))}
           </div>
 
-          {/* Accordion card */}
-          <div className="bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden">
-
-            {/* Section 1: About this lesson */}
-            {activeLesson.description && (
-              <AccordionSection
-                sectionKey="about"
-                title="About this lesson"
-                icon={BookOpen}
-                iconBg="bg-slate-200"
-                iconColor="text-slate-600"
-                headerBg="bg-slate-50 hover:bg-slate-100"
-                titleColor="text-[#0D0F1F]"
-                chevronColor="text-slate-400"
-                isOpen={openSections.has('about')}
-                onToggle={toggleSection}
-                sectionRef={sectionRefs.about}
-              >
-                <div className="text-base text-slate-600 leading-relaxed space-y-2 max-w-3xl">
-                  {activeLesson.description
-                    .split('\n')
-                    .filter(Boolean)
-                    .map((p, i) => (
-                      <p key={i}>{p}</p>
-                    ))}
-                </div>
-              </AccordionSection>
+          {/* Tab content */}
+          <div className="bg-white border border-border rounded-b-[22px] p-[26px]">
+            {activeTab === 'overview' && (
+              <>
+                {activeLesson.description && (
+                  <p className="text-base leading-[1.7] text-body">{activeLesson.description}</p>
+                )}
+                {activeLesson.keyTakeaways.length > 0 && (
+                  <>
+                    <h3 className="mt-6 text-lg font-extrabold">Key takeaways</h3>
+                    <div className="flex flex-col gap-2.5 mt-3">
+                      {activeLesson.keyTakeaways.map((t, i) => (
+                        <div key={i} className="flex gap-2.5 text-[15px] text-body">
+                          <span className="flex-none size-[22px] rounded-full bg-mint text-success-text grid place-items-center text-xs font-extrabold">
+                            <Check className="h-3 w-3" strokeWidth={3} />
+                          </span>
+                          {t}
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+                {!activeLesson.description && activeLesson.keyTakeaways.length === 0 && (
+                  <p className="text-sm text-faint">Nothing to show yet for this lesson.</p>
+                )}
+              </>
             )}
 
-            {/* Section 2: Video lesson */}
-            {hasVideo && (
-              <AccordionSection
-                sectionKey="video"
-                title="Video lesson"
-                icon={PlayCircle}
-                iconBg="bg-blue-100"
-                iconColor="text-[#2563EB]"
-                headerBg="bg-blue-50 hover:bg-blue-100"
-                titleColor="text-[#1e40af]"
-                chevronColor="text-blue-300"
-                isOpen={openSections.has('video')}
-                onToggle={toggleSection}
-                sectionRef={sectionRefs.video}
-              >
-                <div className="bg-[#0D0F1F] rounded-xl overflow-hidden">
-                  <div className="aspect-video w-full relative">
-                    {activeLesson.embedCode ? (
-                      <div
-                        className="absolute inset-0 [&_iframe]:h-full [&_iframe]:w-full"
-                        dangerouslySetInnerHTML={{ __html: activeLesson.embedCode }}
-                      />
-                    ) : activeLesson.videoUrl ? (
-                      (() => {
-                        const embed = getVideoEmbed(activeLesson.videoUrl);
-                        if (embed.type === 'native') {
-                          return (
-                            <video
-                              src={embed.src}
-                              controls
-                              className="absolute inset-0 w-full h-full"
-                            />
-                          );
-                        }
-                        return (
-                          <iframe
-                            src={embed.src}
-                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                            allowFullScreen
-                            className="absolute inset-0 w-full h-full"
-                            title="Lesson video"
-                          />
-                        );
-                      })()
-                    ) : null}
-                  </div>
-                </div>
-              </AccordionSection>
-            )}
-
-            {/* Section 3: Resources */}
-            {activeLesson.resources.length > 0 && (
-              <AccordionSection
-                sectionKey="resources"
-                title={`Resources (${activeLesson.resources.length})`}
-                icon={Paperclip}
-                iconBg="bg-amber-100"
-                iconColor="text-amber-600"
-                headerBg="bg-amber-50 hover:bg-amber-100"
-                titleColor="text-amber-900"
-                chevronColor="text-amber-300"
-                isOpen={openSections.has('resources')}
-                onToggle={toggleSection}
-                sectionRef={sectionRefs.resources}
-              >
-                <div className="flex flex-col gap-2">
-                  {activeLesson.resources.map((resource) => (
-                    <div
-                      key={resource.id}
-                      className="flex items-center justify-between gap-4 rounded-xl border border-[#E2E8F0] px-4 py-3 hover:bg-slate-50 transition-colors"
+            {activeTab === 'resources' && (
+              <div className="flex flex-col gap-2.5">
+                {activeLesson.resources.map((r) => (
+                  <div key={r.id} className="flex items-center gap-3.5 border border-border rounded-2xl px-4 py-3.5">
+                    <span className="size-11 rounded-xl bg-butter grid place-items-center text-[11px] font-extrabold text-[#8A5A00] shrink-0">
+                      {fileExtLabel(r.name, r.fileType)}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-bold text-[15px] truncate">{r.name}</div>
+                      <div className="text-[13px] text-subtle">{formatFileSize(r.fileSize)}</div>
+                    </div>
+                    <button
+                      onClick={() => handleDownload(r)}
+                      disabled={downloading === r.id}
+                      className="shrink-0 inline-flex items-center gap-1.5 border-[1.5px] border-border-strong bg-white text-sm font-bold px-3.5 py-2.5 rounded-[10px] hover:bg-off transition-colors disabled:opacity-50"
                     >
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-[#0D0F1F] truncate">{resource.name}</p>
-                        <span className="inline-block mt-1 px-2 py-0.5 rounded bg-amber-100 text-amber-700 text-[10px] font-bold tracking-wide">
-                          {getFileExtensionLabel(resource.name, resource.fileType)}
-                        </span>
-                      </div>
-                      <button
-                        onClick={() => handleDownload(resource)}
-                        disabled={downloading === resource.id}
-                        className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-[#0D0F1F] text-xs font-semibold hover:bg-slate-50 transition-colors disabled:opacity-50"
-                      >
-                        {downloading === resource.id ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Download className="h-3.5 w-3.5" />
-                        )}
-                        Download
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </AccordionSection>
-            )}
-
-            {/* Section 4: Interactive content */}
-            {activeLesson.interactiveUrl && (
-              <AccordionSection
-                sectionKey="interactive"
-                title="Interactive content"
-                icon={Box}
-                iconBg="bg-purple-100"
-                iconColor="text-purple-600"
-                headerBg="bg-purple-50 hover:bg-purple-100"
-                titleColor="text-purple-900"
-                chevronColor="text-purple-300"
-                isOpen={openSections.has('interactive')}
-                onToggle={toggleSection}
-                sectionRef={sectionRefs.interactive}
-              >
-                <div className="w-full rounded-xl overflow-hidden" style={{ minHeight: '500px', height: 'auto' }}>
-                  <InteractivePlayer
-                    lessonId={activeLesson.id}
-                    interactiveUrl={activeLesson.interactiveUrl}
-                  />
-                </div>
-              </AccordionSection>
-            )}
-
-            {/* Section 5: Quiz */}
-            {activeLesson.quiz && (
-              <AccordionSection
-                sectionKey="quiz"
-                title={`Quiz - ${activeLesson.quiz.title}`}
-                icon={FileQuestion}
-                iconBg="bg-green-100"
-                iconColor="text-green-600"
-                headerBg="bg-green-50 hover:bg-green-100"
-                titleColor="text-green-900"
-                chevronColor="text-green-300"
-                isOpen={openSections.has('quiz')}
-                onToggle={toggleSection}
-                sectionRef={sectionRefs.quiz}
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-medium">
-                        {activeLesson.quiz._count.questions} question{activeLesson.quiz._count.questions !== 1 ? 's' : ''}
-                      </span>
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-medium">
-                        Pass mark: {activeLesson.quiz.passMark}%
-                      </span>
-                      {quizPassed ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-green-50 text-green-700 text-xs font-semibold">
-                          <CheckCircle className="h-3 w-3" />
-                          Quiz passed
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700 text-xs font-semibold">
-                          Not attempted
-                        </span>
-                      )}
-                    </div>
+                      {downloading === r.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                      Download
+                    </button>
                   </div>
-                  <Link
-                    href={`/learner/courses/${courseId}/quiz/${activeLesson.id}`}
-                    className={`shrink-0 inline-flex items-center justify-center px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
-                      quizPassed
-                        ? 'border border-[#E2E8F0] text-[#0D0F1F] hover:bg-slate-50'
-                        : 'bg-[#2563EB] text-white hover:bg-[#1D4ED8]'
-                    }`}
-                  >
-                    {quizPassed ? 'Retake quiz' : 'Start quiz'}
-                  </Link>
-                </div>
-              </AccordionSection>
+                ))}
+              </div>
             )}
 
+            {activeTab === 'interactive' && activeLesson.interactiveUrl && (
+              <div className="w-full rounded-[18px] overflow-hidden" style={{ minHeight: 320 }}>
+                <InteractivePlayer lessonId={activeLesson.id} interactiveUrl={activeLesson.interactiveUrl} />
+              </div>
+            )}
+
+            {activeTab === 'quiz' && activeLesson.quiz && (
+              <div className="flex gap-[18px] items-center flex-wrap bg-tint rounded-[18px] p-[22px]">
+                <span className="size-14 rounded-2xl bg-white grid place-items-center text-accent shrink-0">
+                  <HelpCircle className="h-6 w-6" />
+                </span>
+                <div className="flex-[1_1_260px]">
+                  <div className="font-extrabold text-lg">{activeLesson.quiz.title}</div>
+                  <div className="flex gap-1.5 flex-wrap mt-2">
+                    <span className="bg-white rounded-full px-2.5 py-1 text-xs font-semibold">
+                      {activeLesson.quiz._count.questions} question{activeLesson.quiz._count.questions !== 1 ? 's' : ''}
+                    </span>
+                    <span className="bg-white rounded-full px-2.5 py-1 text-xs font-semibold">Pass mark {activeLesson.quiz.passMark}%</span>
+                    {activeLesson.quiz.timeLimitMinutes && (
+                      <span className="bg-white rounded-full px-2.5 py-1 text-xs font-semibold">{activeLesson.quiz.timeLimitMinutes} min limit</span>
+                    )}
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${quizPassed ? 'bg-success-bg text-success-text' : 'bg-warning-bg text-[#8A5A00]'}`}>
+                      {quizPassed ? 'Passed' : 'Not attempted'}
+                    </span>
+                  </div>
+                </div>
+                <Link
+                  href={`/learner/courses/${courseId}/quiz/${activeLesson.id}`}
+                  className="bg-accent text-white text-[15px] font-bold px-[22px] py-3 rounded-xl hover:bg-accent-hover transition-colors shrink-0"
+                >
+                  {quizPassed ? 'Retake quiz' : 'Start quiz'}
+                </Link>
+              </div>
+            )}
+          </div>
+
+          {/* Completion bar */}
+          <div className="mt-[18px] bg-white border border-border rounded-[20px] px-5 py-4 flex items-center gap-3.5 flex-wrap">
+            {isBlockedByQuiz && (
+              <div className="flex-[1_1_260px] flex gap-2.5 items-center">
+                <span className="size-[30px] rounded-full bg-warning-bg text-[#8A5A00] grid place-items-center font-extrabold text-[13px] shrink-0">
+                  <AlertCircle className="h-3.5 w-3.5" />
+                </span>
+                <span className="text-sm text-body">Pass the quiz to complete this lesson and unlock the next one.</span>
+              </div>
+            )}
+            <button
+              onClick={handleComplete}
+              disabled={activeLesson.isCompleted || isCompleting || isBlockedByQuiz}
+              className={`ml-auto text-sm font-bold px-[18px] py-3 rounded-[11px] transition-colors ${
+                activeLesson.isCompleted
+                  ? 'bg-success-bg text-success-text cursor-default'
+                  : isBlockedByQuiz
+                  ? 'bg-track text-faint cursor-not-allowed'
+                  : 'bg-ink text-white hover:bg-ink-soft'
+              }`}
+            >
+              {activeLesson.isCompleted ? '✓ Lesson completed' : isCompleting ? 'Saving…' : 'Mark as complete'}
+            </button>
           </div>
         </div>
 
         {/* ── Right sidebar (desktop only) ── */}
-        <aside className="hidden lg:flex flex-col w-80 shrink-0">
-          <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm flex flex-col h-[calc(100vh-3.5rem-3rem)] sticky top-[calc(3.5rem+1.5rem)]">
-            <SidebarContent {...sidebarProps} />
-          </div>
+        <aside className="hidden lg:flex flex-col flex-[0_1_360px] min-w-[300px] sticky top-[80px] bg-white border border-border rounded-[22px] overflow-hidden max-h-[calc(100vh-104px)]">
+          <CourseContentSidebar {...sidebarProps} />
         </aside>
 
       </div>
-
     </div>
   );
 }
