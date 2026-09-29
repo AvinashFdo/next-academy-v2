@@ -2,15 +2,30 @@ import { Request, Response, NextFunction } from 'express';
 import * as reviewService from '../services/review.service';
 import { ReviewStatus } from '../generated/prisma';
 
+const VALID_SORTS = ['recent', 'highest', 'lowest'] as const;
+
 export const getCourseReviews = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const { page, limit } = req.query;
+    const { page, limit, sort } = req.query;
+    const sortValue = VALID_SORTS.includes(sort as (typeof VALID_SORTS)[number])
+      ? (sort as (typeof VALID_SORTS)[number])
+      : undefined;
     const result = await reviewService.getCourseReviews(
       String(req.params.courseId),
       page ? Number(page) : undefined,
-      limit ? Number(limit) : undefined
+      limit ? Number(limit) : undefined,
+      sortValue
     );
     res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getCourseReviewBreakdown = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const breakdown = await reviewService.getCourseReviewBreakdown(String(req.params.courseId));
+    res.status(200).json({ breakdown });
   } catch (error) {
     next(error);
   }

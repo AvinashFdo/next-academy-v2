@@ -254,3 +254,20 @@ select:focus-visible {
     animation: none !important;
   }
 }
+
+/* Course detail — anchor-nav horizontal scrollbar, kept thin and always
+   visible as a scroll indicator (see app/(public)/courses/[slug]/CourseDetailTabs.tsx) */
+.course-tab-nav {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+.course-tab-nav::-webkit-scrollbar {
+  height: 4px;
+}
+.course-tab-nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+.course-tab-nav::-webkit-scrollbar-thumb {
+  background: var(--color-border-strong);
+  border-radius: 999px;
+}

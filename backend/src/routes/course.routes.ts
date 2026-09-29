@@ -13,7 +13,7 @@ import {
   getAdminStats,
 } from '../controllers/course.controller';
 import { addModule, reorderCurriculum } from '../controllers/module.controller';
-import { getCourseReviews, createReview } from '../controllers/review.controller';
+import { getCourseReviews, getCourseReviewBreakdown, createReview } from '../controllers/review.controller';
 import { authenticate, authorizeRoles } from '../middlewares/auth.middleware';
 import { uploadThumbnail } from '../middlewares/upload.middleware';
 
@@ -24,6 +24,7 @@ router.get('/', getPublishedCourses);
 router.get('/categories', getCategories);
 router.get('/slug/:slug', getCourseBySlug);
 router.get('/:courseId/reviews', getCourseReviews);
+router.get('/:courseId/reviews/breakdown', getCourseReviewBreakdown);
 router.post('/:courseId/reviews', authenticate, authorizeRoles('LEARNER'), createReview);
 
 // ─── Admin routes ─────────────────────────────────────────────────────────────

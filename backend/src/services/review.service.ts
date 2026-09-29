@@ -4,14 +4,23 @@ import { ReviewStatus } from '../generated/prisma';
 
 // ─── Public: published reviews for a course, paginated ────────────────────────
 
-export const getCourseReviews = async (courseId: string, page = 1, limit = 10) => {
+export const getCourseReviews = async (
+  courseId: string,
+  page = 1,
+  limit = 10,
+  sort: 'recent' | 'highest' | 'lowest' = 'recent'
+) => {
   const skip = (page - 1) * limit;
+  const orderBy =
+    sort === 'highest' ? { rating: 'desc' as const } :
+    sort === 'lowest' ? { rating: 'asc' as const } :
+    { createdAt: 'desc' as const };
 
   const [reviews, total] = await Promise.all([
     prisma.review.findMany({
       where: { courseId, status: 'PUBLISHED' },
       include: { user: { select: { id: true, name: true, profileImage: true } } },
-      orderBy: { createdAt: 'desc' },
+      orderBy,
       skip,
       take: limit,
     }),
@@ -19,6 +28,26 @@ export const getCourseReviews = async (courseId: string, page = 1, limit = 10) =
   ]);
 
   return { reviews, total, page, limit, totalPages: Math.ceil(total / limit) };
+};
+
+// ─── Public: 5→1 star breakdown for a course's published reviews ──────────────
+
+export const getCourseReviewBreakdown = async (courseId: string) => {
+  const grouped = await prisma.review.groupBy({
+    by: ['rating'],
+    where: { courseId, status: 'PUBLISHED' },
+    _count: { rating: true },
+  });
+
+  const counts: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  grouped.forEach((g) => { counts[g.rating] = g._count.rating; });
+  const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
+
+  return [5, 4, 3, 2, 1].map((n) => ({
+    n,
+    count: counts[n],
+    percent: total > 0 ? Math.round((counts[n] / total) * 100) : 0,
+  }));
 };
 
 // ─── Learner: submit a review (must be enrolled, one per course) ──────────────

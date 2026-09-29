@@ -387,26 +387,28 @@ a{color:#2F6FDB;text-decoration:none}a:hover{color:#2458B5}
 
 <sc-if value="{{ isCourse }}" hint-placeholder-val="{{ false }}">
 <main data-screen-label="Course detail">
-  <section style="background:linear-gradient(135deg,#1C2C4A 0%,#131E33 100%);color:#fff">
-    <div style="max-width:1240px;margin:0 auto;padding:36px 28px 130px">
+  <section style="position:relative;background:#fff;overflow:hidden">
+    <div style="position:absolute;inset:0;background:linear-gradient(120deg,{{ ct.a }} 0%,{{ ct.b }} 60%,#FFFFFF 100%);clip-path:polygon(0 0,100% 0,100% 80%,0 100%)"></div>
+    <div style="position:absolute;right:-120px;top:-160px;width:520px;height:520px;border-radius:50%;background:{{ ct.a }};opacity:.7"></div>
+    <div style="position:relative;max-width:1240px;margin:0 auto;padding:36px 28px 140px">
       <div style="max-width:760px">
-        <div style="font-size:13px;color:#C3CDE0"><span onClick="{{ goHome }}" style="cursor:pointer;color:#fff;font-weight:600">Home</span> / <span onClick="{{ goCourses }}" style="cursor:pointer;color:#fff;font-weight:600">Courses</span> / {{ course.cat }}</div>
+        <div style="font-size:13px;color:#525B6B"><span onClick="{{ goHome }}" style="cursor:pointer;color:#161B26;font-weight:600">Home</span> / <span onClick="{{ goCourses }}" style="cursor:pointer;color:#161B26;font-weight:600">Courses</span> / <span style="color:{{ ct.ink }};font-weight:600">{{ course.cat }}</span></div>
         <div style="display:flex;gap:8px;margin-top:28px;flex-wrap:wrap">
-          <span style="background:#8FB8F5;color:#1C2C4A;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase">{{ course.cat }}</span>
-          <span style="background:rgba(255,255,255,.12);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700">{{ course.level }}</span>
-          <span style="background:rgba(255,255,255,.12);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700">Bestseller</span>
+          <span style="background:{{ ct.ink }};color:#fff;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase">{{ course.cat }}</span>
+          <span style="background:#fff;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700">{{ course.level }}</span>
+          <span style="background:#FFD98A;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700">Bestseller</span>
         </div>
         <h1 style="margin:16px 0 0;font-size:clamp(36px,4.4vw,56px);line-height:1.06;letter-spacing:-0.03em;font-weight:800">{{ course.title }}</h1>
-        <p style="margin:16px 0 0;font-size:18px;line-height:1.55;color:#DCE4F2">{{ course.blurb }}</p>
+        <p style="margin:16px 0 0;font-size:18px;line-height:1.55;color:#394152;text-wrap:pretty">{{ course.blurb }}</p>
         <div style="display:flex;gap:20px;align-items:center;margin-top:22px;flex-wrap:wrap;font-size:15px">
-          <span><b>{{ course.rating }}</b> <span style="color:#F2B84B">★★★★★</span> <span style="color:#C3CDE0">(126 reviews)</span></span>
-          <sc-if value="{{ hasTutor }}" hint-placeholder-val="{{ true }}"><span style="display:flex;align-items:center;gap:8px"><img src="{{ course.tutorImg }}" alt="" style="width:28px;height:28px;border-radius:50%;object-fit:cover;background:#555">by <b>{{ course.tutor }}</b></span></sc-if>
+          <span style="background:#fff;border-radius:999px;padding:7px 14px;white-space:nowrap"><b>{{ course.rating }}</b> <span style="color:#F2A93B">★★★★★</span> <span style="color:#626B7A">(126 reviews)</span></span>
+          <sc-if value="{{ hasTutor }}" hint-placeholder-val="{{ true }}"><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><img src="{{ course.tutorImg }}" alt="" style="width:28px;height:28px;border-radius:50%;object-fit:cover;background:#fff;border:2px solid #fff">by <b>{{ course.tutor }}</b></span></sc-if>
         </div>
       </div>
     </div>
   </section>
 
-  <section style="max-width:1240px;margin:-96px auto 0;padding:0 28px 100px;display:flex;flex-direction:row-reverse;gap:32px;align-items:flex-start;flex-wrap:wrap">
+  <section style="position:relative;z-index:2;max-width:1240px;margin:-96px auto 0;padding:0 28px 100px;display:flex;flex-direction:row-reverse;gap:32px;align-items:flex-start;flex-wrap:wrap">
     <aside style="flex:0 1 360px;min-width:300px;position:sticky;top:84px;align-self:flex-start;z-index:5;background:#fff;border-radius:24px;box-shadow:0 30px 60px -30px rgba(20,35,70,.4);border:1px solid #E8EDF5;overflow:hidden">
       <div style="position:relative;height:210px;background:#DCEAFB">
         <img src="{{ course.img }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block">
@@ -416,7 +418,7 @@ a{color:#2F6FDB;text-decoration:none}a:hover{color:#2458B5}
                 <div style="display:flex;align-items:baseline;gap:10px;margin-top:0;flex-wrap:wrap">
           <span style="font-size:38px;font-weight:800;letter-spacing:-0.02em">$149</span>
         </div>
-        <button style="width:100%;margin-top:18px;border:none;background:#2F6FDB;color:#fff;font:inherit;font-weight:700;font-size:16px;padding:15px;border-radius:12px;cursor:pointer" style-hover="background:#2458B5">Enrol now</button>
+        <button onClick="{{ openAuth }}" style="width:100%;margin-top:18px;border:none;background:#2F6FDB;color:#fff;font:inherit;font-weight:700;font-size:16px;padding:15px;border-radius:12px;cursor:pointer" style-hover="background:#2458B5">Enrol now</button>
         <button style="width:100%;margin-top:10px;border:1.5px solid #161B26;background:#fff;color:#161B26;font:inherit;font-weight:700;font-size:16px;padding:13px;border-radius:12px;cursor:pointer">Add to cart</button>
         <div style="font-weight:700;font-size:15px;margin-top:20px">This course includes</div>
         <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
@@ -433,19 +435,19 @@ a{color:#2F6FDB;text-decoration:none}a:hover{color:#2458B5}
         <div style="padding:20px 22px"><div style="font-size:22px;font-weight:800">Certificate</div><div style="font-size:13px;color:#626B7A;margin-top:2px">Shareable on LinkedIn</div></div>
       </div>
 
-      <div style="display:flex;gap:4px;border-bottom:1.5px solid #E2E9F3;margin-top:34px;overflow-x:auto">
+      <div style="display:flex;gap:4px;border-bottom:1.5px solid #E2E9F3;margin-top:34px;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)">
         <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5">
           <button onClick="{{ t.pick }}" style="border:none;background:transparent;font:inherit;font-size:15px;font-weight:600;padding:14px 16px;cursor:pointer;color:{{ t.fg }};border-bottom:2.5px solid {{ t.line }};margin-bottom:-1.5px;white-space:nowrap">{{ t.name }}</button>
         </sc-for>
       </div>
 
-      <h2 style="margin:36px 0 0;font-size:30px;letter-spacing:-0.02em;font-weight:800">About this course</h2>
+      <h2 id="cd-overview" style="margin:36px 0 0;font-size:30px;letter-spacing:-0.02em;font-weight:800">About this course</h2>
       <p style="margin:14px 0 0;font-size:16px;line-height:1.7;color:#394152">Great leaders aren't born — they're built. This course gives you the frameworks, habits and confidence to lead teams through change, make better decisions under pressure, and have the conversations that matter. Every module blends short video lessons with practical exercises you can apply at work the same week.</p>
 
-      <h2 style="margin:40px 0 0;font-size:24px;letter-spacing:-0.02em;font-weight:800">What you'll learn</h2>
+      <h2 style="margin:40px 0 0;font-size:24px;letter-spacing:-0.02em;font-weight:800">Course highlights</h2>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 28px;margin-top:16px">
-        <sc-for list="{{ outcomes }}" as="o" hint-placeholder-count="4">
-          <div style="display:flex;gap:10px;font-size:15px;line-height:1.5;color:#394152"><span style="flex:none;width:22px;height:22px;border-radius:50%;background:#DDF1E6;color:#1F7A4E;display:grid;place-items:center;font-size:12px;font-weight:800">✓</span>{{ o }}</div>
+        <sc-for list="{{ highlights }}" as="h" hint-placeholder-count="4">
+          <div style="display:flex;gap:10px;font-size:15px;line-height:1.5;color:#394152"><span style="flex:none;width:22px;height:22px;border-radius:50%;background:#DDF1E6;color:#1F7A4E;display:grid;place-items:center;font-size:12px;font-weight:800">✓</span>{{ h.t }}</div>
         </sc-for>
       </div>
 
@@ -463,7 +465,14 @@ a{color:#2F6FDB;text-decoration:none}a:hover{color:#2458B5}
         </div>
       </div>
 
-      <div style="margin-top:28px;background:#FFF1D6;border-radius:28px;padding:30px 32px 0;display:flex;gap:24px;align-items:flex-end;flex-wrap:wrap;overflow:hidden">
+      <h2 id="cd-learning-outcomes" style="margin:44px 0 0;font-size:24px;letter-spacing:-0.02em;font-weight:800">What you'll learn</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 28px;margin-top:16px">
+        <sc-for list="{{ outcomes }}" as="o" hint-placeholder-count="4">
+          <div style="display:flex;gap:10px;font-size:15px;line-height:1.5;color:#394152"><span style="flex:none;width:22px;height:22px;border-radius:50%;background:#DDF1E6;color:#1F7A4E;display:grid;place-items:center;font-size:12px;font-weight:800">✓</span>{{ o }}</div>
+        </sc-for>
+      </div>
+
+      <div id="cd-whos-it-for" style="margin-top:28px;background:#FFF1D6;border-radius:28px;padding:30px 32px 0;display:flex;gap:24px;align-items:flex-end;flex-wrap:wrap;overflow:hidden">
         <div style="flex:1 1 320px;padding-bottom:30px">
           <h2 style="margin:0;font-size:26px;letter-spacing:-0.02em;font-weight:800">Who is this course for?</h2>
           <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px;font-size:15px;color:#394152;line-height:1.5">
@@ -478,7 +487,23 @@ a{color:#2F6FDB;text-decoration:none}a:hover{color:#2458B5}
         </div>
       </div>
 
-      <div style="margin-top:44px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:8px">
+      <div id="cd-entry-requirements" style="margin-top:28px;border:1px solid #DDE5F0;border-radius:24px;padding:26px 28px;display:flex;gap:28px;flex-wrap:wrap">
+        <div style="flex:1 1 220px">
+          <span style="width:44px;height:44px;border-radius:13px;background:#E9E4FB;display:grid;place-items:center;font-weight:800;font-size:17px;color:#4B3AA8">✓</span>
+          <h2 style="margin:16px 0 0;font-size:24px;letter-spacing:-0.02em;font-weight:800">Entry requirements</h2>
+          <p style="margin:8px 0 0;font-size:14px;line-height:1.55;color:#525B6B">Everything you need before you start.</p>
+        </div>
+        <div style="flex:2 1 320px;display:flex;flex-direction:column">
+          <sc-for list="{{ entry }}" as="e" hint-placeholder-count="3">
+            <div style="display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-top:{{ e.border }}">
+              <span style="flex:none;width:26px;height:26px;border-radius:8px;background:#F3F7FC;display:grid;place-items:center;font-size:12px;font-weight:800;color:#2F6FDB">{{ e.n }}</span>
+              <span style="font-size:15px;line-height:1.5;color:#394152;padding-top:2px">{{ e.t }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <div id="cd-curriculum" style="margin-top:44px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:8px">
         <h2 style="margin:0;font-size:26px;letter-spacing:-0.02em;font-weight:800">Course curriculum</h2>
         <div style="font-size:14px;color:#626B7A">4 modules · {{ course.lessons }} lessons · {{ course.duration }}</div>
       </div>
@@ -503,7 +528,7 @@ a{color:#2F6FDB;text-decoration:none}a:hover{color:#2458B5}
       </div>
 
       <sc-if value="{{ hasTutor }}" hint-placeholder-val="{{ true }}">
-      <h2 style="margin:44px 0 0;font-size:26px;letter-spacing:-0.02em;font-weight:800">Your instructor</h2>
+      <h2 id="cd-instructor" style="margin:44px 0 0;font-size:26px;letter-spacing:-0.02em;font-weight:800">Your instructor</h2>
       <div style="margin-top:16px;display:flex;gap:22px;align-items:center;flex-wrap:wrap;border:1px solid #DDE5F0;border-radius:22px;padding:20px">
         <img src="{{ course.tutorImg }}" alt="" style="width:110px;height:110px;border-radius:22px;object-fit:cover;background:#eee">
         <div style="flex:1 1 300px">
@@ -524,17 +549,100 @@ a{color:#2F6FDB;text-decoration:none}a:hover{color:#2458B5}
             <span style="background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600">Shareable link</span>
             <span style="background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600">Unique certificate ID</span>
           </div>
-          <button style="margin-top:18px;border:none;background:#161B26;color:#fff;font:inherit;font-weight:700;font-size:15px;padding:13px 22px;border-radius:12px;cursor:pointer">Enrol and get started</button>
+          <button onClick="{{ openAuth }}" style="margin-top:18px;border:none;background:#161B26;color:#fff;font:inherit;font-weight:700;font-size:15px;padding:13px 22px;border-radius:12px;cursor:pointer">Enrol and get started</button>
         </div>
         <div style="flex:0 0 200px;height:200px;position:relative">
           <div style="position:absolute;inset:40px 0 0 0;border-radius:999px 999px 0 0;background:#3FB984"></div>
           <img src="{{ img.p7 }}" alt="" style="position:absolute;left:20px;bottom:0;width:160px;height:190px;object-fit:cover;border-radius:999px 999px 0 0;background:#BFE3CF">
         </div>
       </div>
+
+      <div id="cd-reviews" style="margin-top:48px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px">
+        <h2 style="margin:0;font-size:26px;letter-spacing:-0.02em;font-weight:800">Learner reviews</h2>
+        <select style="font:inherit;font-size:14px;font-weight:600;padding:9px 12px;border-radius:11px;border:1px solid #DDE5F0;background:#fff;color:#161B26"><option>Most recent</option><option>Highest rated</option><option>Lowest rated</option></select>
+      </div>
+      <div style="margin-top:16px;background:#F3F7FC;border-radius:24px;padding:24px 26px;display:flex;gap:28px;flex-wrap:wrap;align-items:center">
+        <div style="flex:0 0 auto;text-align:center;min-width:150px">
+          <div style="font-size:56px;font-weight:800;letter-spacing:-0.04em;line-height:1">4.9</div>
+          <div style="color:#F2A93B;letter-spacing:2px;font-size:16px;margin-top:6px">★★★★★</div>
+          <div style="font-size:13px;color:#626B7A;margin-top:4px">126 reviews</div>
+        </div>
+        <div style="flex:1 1 260px;display:flex;flex-direction:column;gap:8px">
+          <sc-for list="{{ ratingBars }}" as="b" hint-placeholder-count="5">
+            <div style="display:flex;align-items:center;gap:12px;font-size:13px;color:#394152">
+              <span style="width:34px;font-weight:700;white-space:nowrap">{{ b.n }} ★</span>
+              <span style="flex:1;height:8px;border-radius:9px;background:#fff;overflow:hidden"><span style="display:block;width:{{ b.p }}%;height:100%;background:#F2A93B;border-radius:9px"></span></span>
+              <span style="width:34px;text-align:right;color:#626B7A">{{ b.p }}%</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:14px">
+        <sc-for list="{{ courseReviews }}" as="r" hint-placeholder-count="4">
+          <div style="border:1px solid #E4EAF2;border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;align-items:center;gap:12px">
+              <span style="flex:none;width:40px;height:40px;border-radius:50%;background:{{ r.bg }};display:grid;place-items:center;font-weight:800;font-size:14px">{{ r.ini }}</span>
+              <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15px">{{ r.name }}</div><div style="font-size:12px;color:#838B99">{{ r.date }}</div></div>
+              <span style="color:#F2A93B;letter-spacing:1px;font-size:13px;white-space:nowrap">{{ r.stars }}</span>
+            </div>
+            <p style="margin:0;font-size:14px;line-height:1.6;color:#394152;text-wrap:pretty">{{ r.text }}</p>
+          </div>
+        </sc-for>
+      </div>
+      <div style="display:flex;justify-content:center;margin-top:18px">
+        <button style="border:1.5px solid #161B26;background:#fff;color:#161B26;font:inherit;font-weight:700;font-size:15px;padding:12px 22px;border-radius:12px;cursor:pointer">Show more reviews</button>
+      </div>
+
+      <h2 id="cd-faq" style="margin:48px 0 0;font-size:26px;letter-spacing:-0.02em;font-weight:800">Frequently asked questions</h2>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px">
+        <sc-for list="{{ faqs }}" as="q" hint-placeholder-count="5">
+          <div style="border:1px solid {{ q.border }};border-radius:18px;background:{{ q.bg }};overflow:hidden">
+            <div onClick="{{ q.toggle }}" style="display:flex;align-items:center;gap:16px;padding:18px 20px;cursor:pointer">
+              <span style="flex:1;font-weight:700;font-size:16px;line-height:1.4">{{ q.q }}</span>
+              <span style="flex:none;width:30px;height:30px;border-radius:50%;background:{{ q.iconBg }};color:{{ q.iconFg }};display:grid;place-items:center;font-size:16px;font-weight:700">{{ q.icon }}</span>
+            </div>
+            <sc-if value="{{ q.isOpen }}" hint-placeholder-val="{{ false }}">
+              <div style="padding:0 66px 20px 20px;font-size:15px;line-height:1.65;color:#394152">{{ q.a }}</div>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
     </div>
 
     
   </section>
+  <sc-if value="{{ authOpen }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:20px">
+      <div onClick="{{ closeAuth }}" style="position:absolute;inset:0;background:rgba(22,27,38,.55);backdrop-filter:blur(4px)"></div>
+      <div role="dialog" aria-modal="true" style="position:relative;width:100%;max-width:820px;background:#fff;border-radius:28px;box-shadow:0 40px 80px -30px rgba(10,20,45,.55);display:flex;flex-wrap:wrap;overflow:hidden">
+        <div style="flex:1 1 300px;min-height:260px;padding:12px;background:#DCEAFB;position:relative">
+          <img src="{{ course.img }}" alt="" style="width:100%;height:100%;min-height:236px;object-fit:cover;border-radius:20px;display:block;background:#C6DAF3">
+          <div style="position:absolute;left:28px;right:28px;bottom:28px;background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 16px 30px -16px rgba(20,35,70,.45)">
+            <div style="font-size:11px;font-weight:700;letter-spacing:.1em;color:#2F6FDB;text-transform:uppercase">{{ course.cat }}</div>
+            <div style="font-weight:800;font-size:16px;margin-top:3px;line-height:1.3">{{ course.title }}</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:13px;color:#626B7A"><span>★ {{ course.rating }} · {{ course.lessons }} lessons</span><b style="font-size:16px;color:#161B26">$149</b></div>
+          </div>
+        </div>
+        <div style="flex:1 1 340px;padding:34px 34px 30px;position:relative">
+          <button onClick="{{ closeAuth }}" aria-label="Close" style="position:absolute;top:16px;right:16px;width:36px;height:36px;border-radius:50%;border:1px solid #E2E9F3;background:#fff;cursor:pointer;font-size:14px;color:#525B6B" style-hover="background:#F3F7FC">✕</button>
+          <img src="assets/brand/altitude-horizontal.png" alt="Altitude Learning Lab" style="height:34px;width:auto;display:block">
+          <h2 style="margin:22px 0 0;font-size:30px;letter-spacing:-0.03em;font-weight:800;line-height:1.1">Sign in to enrol</h2>
+          <p style="margin:10px 0 0;font-size:15px;line-height:1.55;color:#525B6B">Create a free account or sign in to enrol in this course. You'll come straight back here afterwards.</p>
+          <button style="margin-top:22px;width:100%;display:flex;align-items:center;justify-content:center;gap:10px;border:1.5px solid #DDE5F0;background:#fff;font:inherit;font-size:15px;font-weight:700;padding:13px;border-radius:12px;cursor:pointer;color:#161B26" style-hover="background:#F3F7FC"><span style="width:20px;height:20px;border-radius:50%;background:#EAF2FC;display:grid;place-items:center;font-weight:800;font-size:12px;color:#2F6FDB">G</span>Continue with Google</button>
+          <div style="display:flex;align-items:center;gap:12px;margin:16px 0;color:#838B99;font-size:13px"><span style="flex:1;height:1px;background:#E2E9F3"></span>or<span style="flex:1;height:1px;background:#E2E9F3"></span></div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <button style="width:100%;border:none;background:#2F6FDB;color:#fff;font:inherit;font-size:15px;font-weight:700;padding:14px;border-radius:12px;cursor:pointer;box-shadow:0 8px 24px -8px rgba(47,111,219,.5)" style-hover="background:#2458B5">Create free account</button>
+            <button style="width:100%;border:1.5px solid #161B26;background:#fff;color:#161B26;font:inherit;font-size:15px;font-weight:700;padding:13px;border-radius:12px;cursor:pointer">Sign in</button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px">
+            <span style="background:#F3F7FC;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:600;color:#394152">✓ Free to join</span>
+            <span style="background:#F3F7FC;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:600;color:#394152">✓ Learn at your own pace</span>
+            <span style="background:#F3F7FC;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:600;color:#394152">✓ Certificate on completion</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
 </main>
 </sc-if>
 
@@ -563,7 +671,7 @@ a{color:#2F6FDB;text-decoration:none}a:hover{color:#2458B5}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;courses&quot;,&quot;course&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;'home'|'courses'|'course'&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;},&quot;showInstructor&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;courses&quot;,&quot;course&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;showInstructor&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;},&quot;heroCategory&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;Leadership&quot;,&quot;Data &amp; Tech&quot;,&quot;Marketing&quot;,&quot;Design&quot;],&quot;default&quot;:&quot;Leadership&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;}}">
 const U = (id, w = 900) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=75`;
 const IMG = {
   p1: U('1573496359142-b8d87734a5a2', 400), p2: U('1560250097-0b93528c311a', 400), p3: U('1494790108377-be9c29b29330', 200),
@@ -681,9 +789,28 @@ class Component extends DCLogic {
         { q: 'I switched careers into UX six months after finishing. The portfolio project made the difference.', name: 'Mei L.', course: 'UX Design Foundations', img: IMG.p8, bg: '#E9E4FB' },
         { q: 'Support was fast and friendly whenever I got stuck. Would recommend to anyone.', name: 'Daniel K.', course: 'Python for Beginners', img: IMG.p6, bg: '#DDF1E6' }
       ],
-      course: courses[0],
-      tabs: ['Overview', 'Curriculum', 'Instructor', 'Reviews', 'FAQ'].map(n => ({
-        name: n, pick: () => this.setState({ tab: n }), fg: this.state.tab === n ? '#161B26' : '#838B99', line: this.state.tab === n ? '#2F6FDB' : 'transparent' })),
+      course: { ...courses[0], cat: this.props.heroCategory ?? courses[0].cat },
+      ct: ({ 'Leadership': { a: '#DCEAFB', b: '#EFF5FD', ink: '#2F6FDB' }, 'Data & Tech': { a: '#E9E4FB', b: '#F4F1FD', ink: '#4B3AA8' }, 'Marketing': { a: '#DDF1E6', b: '#EFF8F3', ink: '#1F7A4E' }, 'Design': { a: '#FFF1D6', b: '#FFF8EA', ink: '#8A5A00' } })[this.props.heroCategory ?? courses[0].cat] || { a: '#DCEAFB', b: '#EFF5FD', ink: '#2F6FDB' },
+      tabs: [['Overview', 'overview'], ['Learning Outcomes', 'learning-outcomes'], ["Who's it for?", 'whos-it-for'], ['Entry Requirements', 'entry-requirements'], ['Curriculum', 'curriculum'], ['Instructor', 'instructor'], ['Reviews', 'reviews'], ['FAQ', 'faq']].filter(([n]) => n !== 'Instructor' || (this.props.showInstructor ?? true)).map(([n, id]) => ({
+        name: n, fg: (this.state.tab || 'Overview') === n ? '#161B26' : '#838B99', line: (this.state.tab || 'Overview') === n ? '#2F6FDB' : 'transparent',
+        pick: () => { this.setState({ tab: n }); const el = document.getElementById('cd-' + id); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 96, behavior: 'smooth' }); } })),
+      highlights: ['12 short video lessons you can finish in a lunch break', 'Real-world exercises after every module', 'Downloadable leadership toolkit and templates', 'Built with managers from tech, retail and public services'].map((t, i) => ({ t, bg: ['#DCEAFB', '#FFF1D6', '#E9E4FB', '#DDF1E6'][i % 4], fg: ['#2F6FDB', '#8A5A00', '#4B3AA8', '#1F7A4E'][i % 4] })),
+      entry: ['No prior management experience needed', 'Basic computer skills and a reliable internet connection', 'Around 3 hours a week to watch lessons and complete exercises'].map((t, i) => ({ t, n: i + 1, border: i === 0 ? 'none' : '1px solid #EEF2F8' })),
+      ratingBars: [[5, 84], [4, 12], [3, 3], [2, 1], [1, 0]].map(([n, p]) => ({ n, p })),
+      courseReviews: [
+        ['Sarah Mitchell', 5, '2 weeks ago', 'The lessons are short enough to fit in my lunch break, and I used the delegation framework with my team the same week.'],
+        ['James Okafor', 5, '3 weeks ago', 'Really practical. The module on difficult conversations alone was worth it — I finally have a structure to follow.'],
+        ['Priya Nair', 4, '1 month ago', 'Clear and well paced. I would have liked a couple more real examples in the change module, but overall excellent.'],
+        ['Tom Hughes', 5, '1 month ago', 'I was promoted into my first manager role and this gave me the confidence I was missing. Highly recommend.']
+      ].map(([name, r, date, text], i) => ({ name, date, text, ini: name.split(' ').map(x => x[0]).join(''), stars: '★'.repeat(r) + '☆'.repeat(5 - r), bg: ['#DCEAFB', '#FFF1D6', '#E9E4FB', '#DDF1E6'][i] })),
+      faqs: [
+        ['How long do I have access to the course?', 'You get lifetime access. Once enrolled, you can revisit every lesson, resource and future update whenever you like.'],
+        ['Do I get a certificate?', 'Yes. When you complete every lesson and pass the quizzes, a certificate of completion is issued automatically. You can download it as a PDF and share it on LinkedIn.'],
+        ['Can I learn on my phone?', 'Yes — lessons work on any modern phone, tablet or computer, and your progress syncs across devices.'],
+        ['What if I fail a quiz?', 'No problem. You can review the lesson and retake the quiz as many times as you need.'],
+        ['Is there a deadline to finish?', 'No. The course is fully self-paced, so you can start and finish whenever suits you.']
+      ].map(([q, a], i) => { const isOpen = (this.state.faq ?? 0) === i; return { q, a, isOpen, icon: isOpen ? '−' : '+', iconBg: isOpen ? '#2F6FDB' : '#F3F7FC', iconFg: isOpen ? '#fff' : '#161B26', bg: isOpen ? '#F7F9FC' : '#fff', border: isOpen ? '#DCEAFB' : '#E4EAF2', toggle: () => this.setState({ faq: isOpen ? -1 : i }) }; }),
+      authOpen: !!this.state.auth, openAuth: () => this.setState({ auth: true }), closeAuth: () => this.setState({ auth: false }),
       outcomes: ['Adapt your leadership style to different people and situations', 'Lead your team confidently through change', 'Delegate effectively and hold people accountable', 'Give feedback that improves performance'],
       perks: [
         { n: '01', t: '100% online & flexible', d: 'Study whenever and wherever suits you.', bg: '#DCEAFB' },

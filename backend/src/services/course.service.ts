@@ -214,8 +214,14 @@ export const getCourseBySlug = async (slug: string) => {
               durationMinutes: true,
               moduleId: true,
               quiz: { select: { id: true, title: true } },
-              // No content URLs (videoUrl/embedCode/interactiveUrl) — public
-              // catalog visitors don't get lesson content, only the outline.
+              // interactiveUrl and the resources count are selected only to
+              // derive the hasInteractiveContent/hasDownloadableResources
+              // flags below — both are stripped before the response goes
+              // out. No content URLs (videoUrl/embedCode/interactiveUrl) or
+              // file details reach public catalog visitors, only the
+              // outline plus these two platform-wide booleans.
+              interactiveUrl: true,
+              _count: { select: { resources: true } },
             },
           },
         },
@@ -228,11 +234,22 @@ export const getCourseBySlug = async (slug: string) => {
 
   const { modules, ...rest } = course;
 
+  const rawLessons = modules.flatMap((m) => m.lessons);
+  const totalMinutes = rawLessons.reduce((sum, l) => sum + (l.durationMinutes ?? 0), 0);
+  const hasQuiz = rawLessons.some((l) => !!l.quiz);
+  const hasInteractiveContent = rawLessons.some((l) => !!l.interactiveUrl);
+  const hasDownloadableResources = rawLessons.some((l) => l._count.resources > 0);
+
+  // Strip the derivation-only fields before this reaches the client.
+  const cleanModules = modules.map((m) => ({
+    ...m,
+    lessons: m.lessons.map(({ interactiveUrl, _count, ...lesson }) => lesson),
+  }));
+
   // Flattened, ordered lesson list — kept alongside `modules` so the
   // pre-Phase-2 course detail page (which reads `course.lessons`) keeps
   // working unmodified until the Phase 4 redesign switches to `modules`.
-  const lessons = modules.flatMap((m) => m.lessons);
-  const totalMinutes = lessons.reduce((sum, l) => sum + (l.durationMinutes ?? 0), 0);
+  const lessons = cleanModules.flatMap((m) => m.lessons);
 
   return {
     ...rest,
@@ -241,13 +258,16 @@ export const getCourseBySlug = async (slug: string) => {
     subCategoryDetail: rest.subCategory,
     instructor: rest.instructor?.name ?? '',
     instructorDetail: rest.instructor,
-    modules,
+    modules: cleanModules,
     lessons,
     totals: {
       modules: modules.length,
       lessons: lessons.length,
       minutes: totalMinutes,
     },
+    hasQuiz,
+    hasInteractiveContent,
+    hasDownloadableResources,
   };
 };
 
