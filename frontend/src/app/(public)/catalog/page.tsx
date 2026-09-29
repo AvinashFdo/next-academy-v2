@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import CatalogHero from './CatalogHero';
 import CatalogClient from './CatalogClient';
 
 // ─── Metadata ─────────────────────────────────────────────────────────────────
@@ -16,7 +17,20 @@ interface SearchParams {
   category?: string;
   level?: string;
   type?: string;
+  minPrice?: string;
+  maxPrice?: string;
+  sort?: string;
   page?: string;
+}
+
+interface CategoryNode {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  color: string;
+  children: { id: string; name: string; slug: string }[];
+  _count: { courses: number };
 }
 
 // ─── Server-side initial data fetch ────────────────────────────────────────────
@@ -29,13 +43,16 @@ async function getInitialData(searchParams: SearchParams) {
   if (searchParams.category) params.set('category', searchParams.category);
   if (searchParams.level) params.set('level', searchParams.level);
   if (searchParams.type) params.set('type', searchParams.type);
+  if (searchParams.minPrice) params.set('minPrice', searchParams.minPrice);
+  if (searchParams.maxPrice) params.set('maxPrice', searchParams.maxPrice);
+  if (searchParams.sort) params.set('sort', searchParams.sort);
   if (searchParams.page) params.set('page', searchParams.page);
 
   const [coursesRes, categoriesRes] = await Promise.all([
     fetch(`${apiUrl}/api/courses?${params.toString()}`, {
       next: { revalidate: 60 },
     }),
-    fetch(`${apiUrl}/api/courses/categories`, {
+    fetch(`${apiUrl}/api/categories`, {
       next: { revalidate: 300 },
     }),
   ]);
@@ -53,7 +70,7 @@ async function getInitialData(searchParams: SearchParams) {
     initialTotalPages: coursesData.totalPages || 0,
     initialPage: coursesData.page || 1,
     initialLimit: coursesData.limit || 12,
-    initialCategories: categoriesData.categories || [],
+    initialCategories: (categoriesData.categories || []) as CategoryNode[],
   };
 }
 
@@ -68,22 +85,12 @@ export default async function CatalogPage({
   const initialData = await getInitialData(params);
 
   return (
-    <main className="min-h-screen bg-[#F8FAFC]">
+    <main className="min-h-screen bg-white">
 
-      {/* Navy header band */}
-      <section className="bg-[#0D0F1F]">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 xl:px-10 py-16">
-          <p className="text-xs font-semibold text-[#2563EB] uppercase tracking-widest mb-3">
-            Course catalog
-          </p>
-          <h1 className="text-4xl font-bold text-white tracking-tight">
-            Find your next course
-          </h1>
-          <p className="text-base text-slate-400 mt-2">
-            Browse our full catalog and start learning today
-          </p>
-        </div>
-      </section>
+      <CatalogHero
+        totalCourses={initialData.initialTotal}
+        totalCategories={initialData.initialCategories.length}
+      />
 
       {/* Interactive catalog (client component) — seeded with server-fetched data */}
       <CatalogClient
