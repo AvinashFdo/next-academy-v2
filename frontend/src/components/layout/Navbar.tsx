@@ -37,7 +37,7 @@ function SearchInput({
 }) {
   return (
     <form onSubmit={onSubmit} className={cn('flex w-full', className)}>
-      <div className="flex items-center w-full bg-white border border-border rounded-xl px-3 py-2.5 gap-2.5 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20 transition-all duration-150">
+      <div className="flex items-center w-full bg-white border border-border rounded-xl px-3 py-2.5 gap-2.5 focus-within:border-slate-400 transition-colors duration-150">
         <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-ink text-white">
           <Search className="h-3 w-3" />
         </span>

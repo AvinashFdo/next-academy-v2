@@ -1,49 +1,63 @@
+'use client';
+
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
 import CourseCard, { type CourseCardProps } from '@/components/course/CourseCard';
+import Chip from '@/components/common/Chip';
+import SectionDivider from '@/components/common/SectionDivider';
 
 interface FeaturedCoursesProps {
   courses: CourseCardProps[];
 }
 
 export default function FeaturedCourses({ courses }: FeaturedCoursesProps) {
+  const categories = useMemo(
+    () => Array.from(new Set(courses.map((c) => c.category).filter(Boolean))),
+    [courses],
+  );
+  const [activeCategory, setActiveCategory] = useState<string | null>(null);
+
   if (courses.length === 0) return null;
 
-  return (
-    <section className="bg-white">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 xl:px-10 py-20">
+  const filtered = activeCategory ? courses.filter((c) => c.category === activeCategory) : courses;
 
-        {/* Section header */}
-        <div className="mb-12">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#2563EB] mb-3">
-            Featured Courses
-          </p>
-          <h2 className="text-3xl font-bold tracking-tight text-[#0D0F1F] mb-2">
+  return (
+    <section className="relative bg-tint">
+      <SectionDivider className="bg-off" />
+      <div className="relative max-w-[1240px] mx-auto px-7 pt-[110px] pb-[120px]">
+        <div className="text-center">
+          <p className="text-[13px] font-bold tracking-[.1em] text-accent">FEATURED COURSES</p>
+          <h2 className="mt-2.5 text-[clamp(32px,3.6vw,46px)] tracking-[-0.03em] font-extrabold">
             Start learning today
           </h2>
-          <p className="text-base text-[#475569]">
-            Explore our most popular courses
+          <p className="mt-3 mx-auto max-w-[560px] text-[17px] text-muted">
+            Explore our most popular courses, picked by learners like you.
           </p>
         </div>
 
-        {/* Course cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
-          {courses.map((course) => (
+        {categories.length > 1 && (
+          <div className="flex gap-2 justify-center flex-wrap mt-7 mb-9">
+            <Chip label="All" active={activeCategory === null} onClick={() => setActiveCategory(null)} />
+            {categories.map((cat) => (
+              <Chip key={cat} label={cat} active={activeCategory === cat} onClick={() => setActiveCategory(cat)} />
+            ))}
+          </div>
+        )}
+
+        <div className="grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(270px, 1fr))' }}>
+          {filtered.map((course) => (
             <CourseCard key={course.id} {...course} />
           ))}
         </div>
 
-        {/* Browse all */}
-        <div className="text-center">
+        <div className="text-center mt-9">
           <Link
             href="/catalog"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2563EB] hover:text-[#1D4ED8] transition-colors"
+            className="inline-flex items-center justify-center rounded-xl border-[1.5px] border-ink font-bold text-[15px] px-6 py-3 hover:bg-ink hover:text-white transition-colors"
           >
             Browse all courses
-            <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
-
       </div>
     </section>
   );

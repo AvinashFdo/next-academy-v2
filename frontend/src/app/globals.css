@@ -169,10 +169,19 @@
   }
 }
 
-/* Focus visible */
+/* Focus visible — form fields get a subtle border change instead (see input.tsx / textarea.tsx / select.tsx) */
 :focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
+}
+input:focus,
+input:focus-visible,
+textarea:focus,
+textarea:focus-visible,
+select:focus,
+select:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 /* Selection */
@@ -209,4 +218,39 @@
 }
 .image-reel-kb img {
   animation: image-reel-kb 4s ease-out forwards;
+}
+
+/* Home hero — floating pastel icon tiles (see app/(public)/HeroSection.tsx) */
+@keyframes floaty {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -12px; }
+}
+.float-tile {
+  animation: floaty 5s ease-in-out infinite;
+}
+
+/* Home hero — pulsing play-button ring (see app/(public)/HeroSection.tsx) */
+@keyframes play-pulse {
+  0% { transform: scale(1); opacity: .55; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+.play-pulse-ring {
+  animation: play-pulse 2s ease-out infinite;
+}
+
+/* Home hero — auto-scrolling skill-pill ticker (see app/(public)/HeroSection.tsx) */
+@keyframes ticker-scroll {
+  from { transform: translateY(0); }
+  to { transform: translateY(-50%); }
+}
+.ticker-track {
+  animation: ticker-scroll 16s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .float-tile,
+  .play-pulse-ring,
+  .ticker-track {
+    animation: none !important;
+  }
 }

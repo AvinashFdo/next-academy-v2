@@ -335,7 +335,7 @@ function QuizInProgress({ quiz, attemptId, startedAt, onComplete }: InProgressPr
                 onChange={(e) => handleShortAnswer(currentQuestion.id, e.target.value)}
                 placeholder="Type your answer here..."
                 rows={4}
-                className="w-full rounded-xl border border-[#E2E8F0] focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 p-4 text-base text-[#0D0F1F] resize-none outline-none transition-all"
+                className="w-full rounded-xl border border-[#E2E8F0] focus:border-slate-400 p-4 text-base text-[#0D0F1F] resize-none outline-none transition-all"
               />
             )}
           </div>

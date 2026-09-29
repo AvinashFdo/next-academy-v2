@@ -56,8 +56,10 @@ export default function CourseCard({
       href={`/courses/${slug}`}
       className="group flex flex-col rounded-[22px] border border-border bg-white p-2.5 transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_22px_40px_-22px_rgba(40,70,120,.3)]"
     >
-      {/* Thumbnail */}
-      <div className="relative h-[170px] rounded-2xl overflow-hidden bg-off">
+      {/* Thumbnail — fixed aspect ratio so it holds its proportions at any
+          column width, instead of a fixed height that gets relatively
+          shorter/more stretched-looking as the grid column widens. */}
+      <div className="relative aspect-[16/9] rounded-2xl overflow-hidden bg-off">
         {thumbnailUrl ? (
           <Image
             src={thumbnailUrl}
