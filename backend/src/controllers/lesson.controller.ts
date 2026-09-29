@@ -76,6 +76,7 @@ export const editLesson = async (
       embedCode?: string;
       moduleId?: string;
       durationMinutes?: number;
+      keyTakeaways?: string[];
     } = {};
 
     if (req.body.title !== undefined) {
@@ -95,6 +96,11 @@ export const editLesson = async (
     }
     if (req.body.durationMinutes !== undefined) {
       allowedFields.durationMinutes = Number(req.body.durationMinutes);
+    }
+    if (req.body.keyTakeaways !== undefined) {
+      allowedFields.keyTakeaways = Array.isArray(req.body.keyTakeaways)
+        ? req.body.keyTakeaways.map((t: unknown) => String(t))
+        : [];
     }
 
     const lesson = await lessonService.editLesson(

@@ -79,6 +79,7 @@ interface RawLesson {
   videoUrl: string | null;
   embedCode: string | null;
   interactiveUrl: string | null;
+  keyTakeaways: string[];
   order: number;
   moduleId: string;
   durationMinutes: number | null;
@@ -375,6 +376,7 @@ interface LessonEditFields {
   videoMode: 'url' | 'embed';
   videoUrl: string;
   embedCode: string;
+  keyTakeaways: string[];
 }
 
 interface LessonEditorPanelProps {
@@ -408,7 +410,7 @@ function LessonEditorPanel({
   const interactiveFileRef = useRef<HTMLInputElement>(null);
 
   const [fields, setFields] = useState<LessonEditFields>({
-    title: '', description: '', durationMinutes: '', videoMode: 'url', videoUrl: '', embedCode: '',
+    title: '', description: '', durationMinutes: '', videoMode: 'url', videoUrl: '', embedCode: '', keyTakeaways: [],
   });
 
   useEffect(() => {
@@ -420,6 +422,7 @@ function LessonEditorPanel({
       videoMode: lesson?.embedCode && !lesson?.videoUrl ? 'embed' : 'url',
       videoUrl: lesson?.videoUrl ?? '',
       embedCode: lesson?.embedCode ?? '',
+      keyTakeaways: lesson?.keyTakeaways ?? [],
     });
   }, [lesson?.id]);
 
@@ -490,21 +493,69 @@ function LessonEditorPanel({
             onChange={(v) => setFields((f) => ({ ...f, videoMode: v }))}
           />
           {fields.videoMode === 'url' ? (
-            <input
-              value={fields.videoUrl}
-              onChange={(e) => setFields((f) => ({ ...f, videoUrl: e.target.value }))}
-              placeholder="https://vimeo.com/…"
-              className="mt-2 w-full text-sm px-3 py-2.5 border-[1.5px] border-border-strong rounded-[10px] outline-none focus:border-accent"
-            />
+            <>
+              <input
+                value={fields.videoUrl}
+                onChange={(e) => setFields((f) => ({ ...f, videoUrl: e.target.value }))}
+                placeholder="https://vimeo.com/…"
+                className="mt-2 w-full text-sm px-3 py-2.5 border-[1.5px] border-border-strong rounded-[10px] outline-none focus:border-accent"
+              />
+              <p className="mt-1.5 text-xs text-faint">
+                Paste a YouTube or Vimeo link. For other platforms use Embed code below.
+              </p>
+            </>
           ) : (
-            <textarea
-              value={fields.embedCode}
-              onChange={(e) => setFields((f) => ({ ...f, embedCode: e.target.value }))}
-              placeholder="Paste iframe embed code here"
-              rows={3}
-              className="mt-2 w-full text-sm px-3 py-2.5 border-[1.5px] border-border-strong rounded-[10px] outline-none focus:border-accent resize-none font-mono text-xs"
-            />
+            <>
+              <textarea
+                value={fields.embedCode}
+                onChange={(e) => setFields((f) => ({ ...f, embedCode: e.target.value }))}
+                placeholder="Paste iframe embed code here"
+                rows={3}
+                className="mt-2 w-full text-sm px-3 py-2.5 border-[1.5px] border-border-strong rounded-[10px] outline-none focus:border-accent resize-none font-mono text-xs"
+              />
+              <p className="mt-1.5 text-xs text-faint">
+                For SharePoint, OneDrive, Google Drive or any platform that provides an embed code — paste the full iframe code here.
+              </p>
+            </>
           )}
+        </div>
+
+        <div>
+          <p className="text-[13px] font-bold text-ink">Key takeaways</p>
+          <p className="text-xs text-faint mt-0.5">Bullet points shown in the lesson Overview tab</p>
+          <div className="flex flex-col gap-1.5 mt-1.5">
+            {fields.keyTakeaways.map((item, index) => (
+              <div key={index} className="flex items-center gap-2 rounded-[10px] border border-border-strong px-3 py-1">
+                <input
+                  type="text"
+                  value={item}
+                  onChange={(e) => setFields((f) => ({
+                    ...f,
+                    keyTakeaways: f.keyTakeaways.map((t, i) => (i === index ? e.target.value : t)),
+                  }))}
+                  placeholder="e.g. You can now build a responsive layout with Flexbox"
+                  className="flex-1 min-w-0 py-1.5 text-sm outline-none bg-transparent"
+                />
+                <button
+                  type="button"
+                  onClick={() => setFields((f) => ({
+                    ...f,
+                    keyTakeaways: f.keyTakeaways.filter((_, i) => i !== index),
+                  }))}
+                  className="shrink-0 text-faint hover:text-danger transition-colors"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={() => setFields((f) => ({ ...f, keyTakeaways: [...f.keyTakeaways, ''] }))}
+              className="rounded-[10px] border-[1.5px] border-dashed border-border-strong px-3 py-2.5 text-[13px] font-bold text-accent hover:bg-off transition-colors w-full text-left"
+            >
+              + Add takeaway
+            </button>
+          </div>
         </div>
 
         <div>
@@ -892,6 +943,7 @@ export default function CourseBuilderPage() {
         videoUrl: fields.videoMode === 'url' ? fields.videoUrl.trim() : '',
         embedCode: fields.videoMode === 'embed' ? fields.embedCode.trim() : '',
         durationMinutes: fields.durationMinutes.trim() ? Number(fields.durationMinutes) : undefined,
+        keyTakeaways: fields.keyTakeaways.map((t) => t.trim()).filter(Boolean),
       };
       await apiPut(`/api/lessons/${lessonId}`, payload);
       setModules((prev) => prev.map((m) => ({
@@ -903,6 +955,7 @@ export default function CourseBuilderPage() {
           videoUrl: payload.videoUrl || null,
           embedCode: payload.embedCode || null,
           durationMinutes: payload.durationMinutes ?? l.durationMinutes,
+          keyTakeaways: payload.keyTakeaways,
         } : l)),
       })));
       toast.success('Lesson saved');

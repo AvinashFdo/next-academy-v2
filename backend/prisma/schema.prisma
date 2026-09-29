@@ -227,6 +227,7 @@ model Lesson {
   videoUrl        String?
   embedCode       String?
   interactiveUrl  String?
+  keyTakeaways    String[] @default([])
   order           Int
   moduleId        String
   durationMinutes Int?

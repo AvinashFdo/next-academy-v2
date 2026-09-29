@@ -12,6 +12,7 @@ interface LessonData {
   embedCode?: string;
   moduleId?: string;
   durationMinutes?: number;
+  keyTakeaways?: string[];
 }
 
 // The curriculum builder UI doesn't have a module picker yet (that's a
@@ -103,6 +104,7 @@ export const addLesson = async (courseId: string, data: LessonData) => {
       videoUrl: data.videoUrl,
       embedCode: data.embedCode,
       durationMinutes: data.durationMinutes,
+      keyTakeaways: data.keyTakeaways ?? [],
       order,
     },
     include: {
