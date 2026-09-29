@@ -18,6 +18,13 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Public auth endpoints intentionally return 401 for bad credentials — that's
+// a form validation error, not an expired session, so it must never trigger
+// the global clear-and-redirect below (that was silently discarding failed
+// sign-in attempts: the interceptor rejected AND hard-navigated to /login
+// before the form's own catch block could ever show the error).
+const UNAUTHENTICATED_AUTH_PATHS = ['/api/auth/login', '/api/auth/register', '/api/auth/google'];
+
 // Handle 401s, timeouts, and network failures globally
 api.interceptors.response.use(
   (response) => response,
@@ -28,7 +35,11 @@ api.interceptors.response.use(
         new Error('Request timed out. Please check your connection and try again.')
       );
     }
-    if (error.response?.status === 401) {
+    const requestUrl: string = error.config?.url ?? '';
+    const isUnauthenticatedAuthRequest = UNAUTHENTICATED_AUTH_PATHS.some((path) =>
+      requestUrl.includes(path)
+    );
+    if (error.response?.status === 401 && !isUnauthenticatedAuthRequest) {
       clearAuth();
       if (typeof window !== 'undefined') {
         window.location.href = '/login';

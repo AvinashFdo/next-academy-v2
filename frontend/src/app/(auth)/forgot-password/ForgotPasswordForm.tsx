@@ -4,8 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { motion, AnimatePresence, type Variants } from 'framer-motion';
-import { ArrowLeft, CheckCircle } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { apiPost } from '@/lib/api';
@@ -19,25 +18,10 @@ const schema = z.object({
 
 type FormData = z.infer<typeof schema>;
 
-const fadeSlide: Variants = {
-  hidden: { opacity: 0, y: 12 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.35 } },
-  exit: { opacity: 0, y: -12, transition: { duration: 0.2 } },
-};
-
-const stagger: Variants = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.08 } },
-};
-
-const item: Variants = {
-  hidden: { opacity: 0, y: 16 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.3 } },
-};
+const fieldClassName = 'h-auto rounded-xl border-[1.5px] border-border-strong px-3.5 py-3 text-[15px]';
 
 export default function ForgotPasswordForm() {
   const [isSent, setIsSent] = useState(false);
-  const [sentEmail, setSentEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
   const {
@@ -53,7 +37,6 @@ export default function ForgotPasswordForm() {
     setIsLoading(true);
     try {
       await apiPost('/api/auth/forgot-password', { email: data.email });
-      setSentEmail(data.email);
       setIsSent(true);
     } catch {
       toast.error('Failed to send reset link. Please check your connection and try again.', { duration: 6000 });
@@ -67,108 +50,62 @@ export default function ForgotPasswordForm() {
     reset();
   };
 
+  if (isSent) {
+    return (
+      <div>
+        <div className="bg-mint rounded-[24px] p-7">
+          <span className="size-12 rounded-2xl bg-white grid place-items-center text-success-text">
+            <Check className="h-5 w-5" strokeWidth={3} />
+          </span>
+          <h1 className="mt-[18px] text-[30px] leading-tight tracking-[-0.03em] font-extrabold">
+            Check your inbox
+          </h1>
+          <p className="mt-2 text-[15px] leading-relaxed text-[#2F4A3B]">
+            If an account exists for that email, we&apos;ve sent a reset link. It expires in 1 hour.
+          </p>
+        </div>
+        <p className="mt-4 text-center text-sm text-body">
+          Didn&apos;t get it?{' '}
+          <button type="button" onClick={handleResend} className="text-accent font-bold hover:underline">
+            Resend email
+          </button>
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-6">
-      <AnimatePresence mode="wait">
-        {isSent ? (
-          <motion.div
-            key="sent"
-            variants={fadeSlide}
-            initial="hidden"
-            animate="show"
-            exit="exit"
-            className="space-y-6"
-          >
-            {/* Success state */}
-            <div className="space-y-4">
-              <CheckCircle className="h-12 w-12 text-green-500" />
-              <div className="space-y-1">
-                <h1 className="text-3xl font-bold tracking-tight text-brand-navy">Check your email</h1>
-                <p className="text-sm text-slate-400">
-                  We sent a reset link to{' '}
-                  <span className="font-semibold text-slate-700">{sentEmail}</span>
-                </p>
-              </div>
-            </div>
+    <div>
+      <Link href="/login" className="text-sm font-semibold text-body hover:text-ink transition-colors">
+        ‹ Back to sign in
+      </Link>
+      <h1 className="mt-[18px] text-[40px] leading-tight tracking-[-0.035em] font-extrabold">
+        Forgot your password?
+      </h1>
+      <p className="mt-2.5 text-base leading-relaxed text-body">
+        Enter the email you signed up with and we&apos;ll send you a link to reset it.
+      </p>
 
-            <div className="space-y-3">
-              <p className="text-sm text-slate-500">
-                Didn&apos;t receive it?{' '}
-                <button
-                  type="button"
-                  onClick={handleResend}
-                  className="font-medium text-brand-blue hover:underline"
-                >
-                  Resend
-                </button>
-              </p>
+      <form onSubmit={handleSubmit(onSubmit)} className="mt-7" noValidate>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="email" className="text-sm font-semibold text-ink">
+            Email
+          </Label>
+          <Input
+            id="email"
+            type="email"
+            placeholder="you@example.com"
+            autoComplete="email"
+            className={fieldClassName}
+            {...register('email')}
+          />
+          {errors.email && <p className="text-xs text-danger">{errors.email.message}</p>}
+        </div>
 
-              <Link
-                href="/login"
-                className="flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-brand-navy transition-colors"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                Back to sign in
-              </Link>
-            </div>
-          </motion.div>
-        ) : (
-          <motion.div
-            key="form"
-            variants={stagger}
-            initial="hidden"
-            animate="show"
-            exit="exit"
-            className="space-y-6"
-          >
-            {/* Form state */}
-            <motion.div variants={item} className="space-y-1">
-              <h1 className="text-3xl font-bold tracking-tight text-brand-navy">Forgot your password?</h1>
-              <p className="text-sm text-slate-400">
-                Enter your email and we&apos;ll send you a reset link
-              </p>
-            </motion.div>
-
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-              <motion.div variants={item} className="space-y-1.5">
-                <Label htmlFor="email" className="text-sm font-medium text-brand-navy">
-                  Email
-                </Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="you@example.com"
-                  autoComplete="email"
-                  {...register('email')}
-                />
-                {errors.email && (
-                  <p className="text-xs text-red-500">{errors.email.message}</p>
-                )}
-              </motion.div>
-
-              <motion.div variants={item}>
-                <Button
-                  type="submit"
-                  className="w-full bg-brand-blue hover:bg-brand-blue-vivid text-white font-semibold"
-                  disabled={isLoading}
-                >
-                  {isLoading ? 'Sending...' : 'Send reset link'}
-                </Button>
-              </motion.div>
-            </form>
-
-            <motion.div variants={item}>
-              <Link
-                href="/login"
-                className="flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-brand-navy transition-colors"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                Back to sign in
-              </Link>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+        <Button type="submit" variant="primary" size="lg" className="w-full mt-[22px] text-base" disabled={isLoading}>
+          {isLoading ? 'Sending…' : 'Send reset link'}
+        </Button>
+      </form>
     </div>
   );
 }

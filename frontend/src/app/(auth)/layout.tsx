@@ -1,53 +1,62 @@
+import Image from 'next/image';
 import RedirectIfAuth from '@/components/auth/RedirectIfAuth';
+import Logo from '@/components/common/Logo';
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <RedirectIfAuth>
-      <div className="min-h-screen flex">
-        {/* Left panel - branding */}
-        <div className="hidden md:flex md:w-[45%] lg:w-[52%] relative flex-col justify-between p-12 overflow-hidden bg-brand-navy">
-          {/* Grain texture overlay */}
-          <div className="absolute inset-0 pointer-events-none" style={{ opacity: 0.04 }}>
-            <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-              <filter id="grain">
-                <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch" />
-                <feColorMatrix type="saturate" values="0" />
-              </filter>
-              <rect width="100%" height="100%" filter="url(#grain)" />
-            </svg>
+      <div className="min-h-screen flex flex-wrap bg-white">
+        {/* Left — form column */}
+        <div className="flex-[1_1_480px] flex flex-col p-7 sm:p-8">
+          <Logo variant="horizontal" className="h-11" />
+          <div className="flex-1 flex items-center justify-center py-10">
+            <div className="w-full max-w-[420px]">{children}</div>
           </div>
-
-          {/* Wordmark */}
-          <div className="relative z-10">
-            <p className="text-xl font-bold tracking-tight select-none">
-              <span className="text-white">NEXT</span>
-              <span className="text-brand-blue ml-2 font-semibold">Academy</span>
-            </p>
-          </div>
-
-          {/* Tagline */}
-          <div className="relative z-10">
-            <p className="text-5xl font-bold leading-[1.1] tracking-tight">
-              <span className="text-white">Knowledge that</span>
-              <br />
-              <span className="text-brand-blue">compounds.</span>
-            </p>
-          </div>
-
-          {/* Stats */}
-          <div className="relative z-10 flex items-center gap-6 text-sm">
-            <span className="text-slate-400">2,400+ learners</span>
-            <div className="w-px h-3 bg-slate-700" />
-            <span className="text-slate-400">48 courses</span>
-            <div className="w-px h-3 bg-slate-700" />
-            <span className="text-slate-400">94% completion rate</span>
-          </div>
+          <p className="text-[13px] text-faint">© 2026 Altitude Learning Lab · Privacy · Terms</p>
         </div>
 
-        {/* Right panel - form area */}
-        <div className="flex-1 flex items-center justify-center bg-white p-6 sm:p-10">
-          <div className="w-full max-w-sm">
-            {children}
+        {/* Right — framed photo panel, hidden below ~900px */}
+        <div className="hidden min-[900px]:block flex-[1_1_480px] min-h-[640px] p-4">
+          <div className="relative h-full min-h-[640px] rounded-[32px] bg-tint-strong overflow-hidden p-3.5">
+            {/* TODO(data): no learner-testimonial endpoint exists yet — using a
+                marketing placeholder image and a static quote until one does. */}
+            <Image
+              src="/images/marketing/hero-1.jpg"
+              alt=""
+              fill
+              className="object-cover rounded-[22px]"
+              priority
+              sizes="50vw"
+            />
+            <div
+              className="absolute inset-3.5 rounded-[22px]"
+              style={{ background: 'linear-gradient(180deg, rgba(22,27,38,0) 45%, rgba(22,27,38,.7) 100%)' }}
+            />
+            <div className="absolute left-10 right-10 bottom-10 text-white">
+              <p className="text-[30px] leading-[1.2] font-extrabold tracking-[-0.02em]" style={{ textWrap: 'balance' } as React.CSSProperties}>
+                &ldquo;The lessons fit into my lunch break — I used the frameworks with my team the same week.&rdquo;
+              </p>
+              <div className="flex items-center gap-3 mt-[18px]">
+                <Image
+                  src="/images/marketing/experts-1.jpg"
+                  alt=""
+                  width={44}
+                  height={44}
+                  className="rounded-full object-cover border-2 border-white"
+                />
+                <div>
+                  <div className="font-bold">Sarah M.</div>
+                  <div className="text-[13px] opacity-85">Advanced Leadership</div>
+                </div>
+              </div>
+            </div>
+            <div className="absolute top-9 right-9 bg-white rounded-2xl px-4 py-3 flex gap-2.5 items-center shadow-[0_16px_36px_-16px_rgba(0,0,0,.35)]">
+              <span className="text-star text-base">★</span>
+              <div>
+                <div className="font-extrabold text-[15px] leading-tight">4.8/5</div>
+                <div className="text-xs text-subtle">from 2,400+ learners</div>
+              </div>
+            </div>
           </div>
         </div>
       </div>

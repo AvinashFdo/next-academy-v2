@@ -7,7 +7,6 @@ import { toast } from 'sonner';
 import axios from 'axios';
 import { apiPost } from '@/lib/api';
 import { setAuth, type StoredUser } from '@/lib/auth';
-import { Button } from '@/components/ui/button';
 
 interface AuthResponse {
   message: string;
@@ -15,7 +14,11 @@ interface AuthResponse {
   token: string;
 }
 
-export default function GoogleLoginButton() {
+interface GoogleLoginButtonProps {
+  label?: string;
+}
+
+export default function GoogleLoginButton({ label = 'Continue with Google' }: GoogleLoginButtonProps) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -51,12 +54,11 @@ export default function GoogleLoginButton() {
   });
 
   return (
-    <Button
+    <button
       type="button"
-      variant="outline"
-      className="w-full gap-2.5 border-slate-200 bg-white shadow-sm hover:bg-slate-50 text-slate-700 font-medium"
       onClick={() => handleGoogleLogin()}
       disabled={isLoading}
+      className="w-full flex items-center justify-center gap-2.5 border-[1.5px] border-border-strong bg-white text-[15px] font-bold text-ink rounded-xl px-4 py-3.5 hover:bg-off transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
     >
       <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" aria-hidden="true">
         <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
@@ -64,7 +66,7 @@ export default function GoogleLoginButton() {
         <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
         <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
       </svg>
-      {isLoading ? 'Signing in...' : 'Continue with Google'}
-    </Button>
+      {isLoading ? 'Signing in…' : label}
+    </button>
   );
 }

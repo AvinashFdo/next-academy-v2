@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { motion, type Variants } from 'framer-motion';
 import { Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
 import axios from 'axios';
@@ -25,32 +24,34 @@ interface AuthResponse {
   token: string;
 }
 
-type StrengthLevel = 'weak' | 'fair' | 'strong' | null;
+const fieldClassName = 'h-auto rounded-xl border-[1.5px] border-border-strong px-3.5 py-3 text-[15px]';
 
-function getStrength(password: string): { level: StrengthLevel; width: string; color: string; label: string } {
-  if (!password) return { level: null, width: '0%', color: '', label: '' };
-  if (password.length < 8) return { level: 'weak', width: '33%', color: 'bg-red-500', label: 'Weak' };
-  const hasUpper = /[A-Z]/.test(password);
-  const hasNumber = /[0-9]/.test(password);
-  if (hasUpper && hasNumber) return { level: 'strong', width: '100%', color: 'bg-green-500', label: 'Strong' };
-  return { level: 'fair', width: '66%', color: 'bg-amber-500', label: 'Fair' };
+// Four independent checks (length, uppercase, number, symbol) — matches the
+// passwordSchema minimum (length + uppercase + number = 3/4) so a password
+// that just clears validation always shows "Good — add a symbol…", same as
+// the mockup's example state.
+function passwordScore(pw: string): number {
+  let score = 0;
+  if (pw.length >= 8) score++;
+  if (/[A-Z]/.test(pw)) score++;
+  if (/[0-9]/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  return score;
 }
 
-const labelColorMap: Record<string, string> = {
-  Weak: 'text-red-500',
-  Fair: 'text-amber-500',
-  Strong: 'text-green-500',
-};
+function scoreColor(score: number): string {
+  if (score <= 1) return 'bg-danger';
+  if (score === 2) return 'bg-star';
+  return 'bg-success';
+}
 
-const container: Variants = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.07 } },
-};
-
-const item: Variants = {
-  hidden: { opacity: 0, y: 16 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.3 } },
-};
+function scoreHint(score: number): string {
+  if (score === 0) return '';
+  if (score === 1) return 'Weak — add more characters, a number and a symbol';
+  if (score === 2) return 'Fair — add an uppercase letter or a symbol';
+  if (score === 3) return 'Good — add a symbol to make it stronger';
+  return 'Strong password';
+}
 
 export default function RegisterForm() {
   const router = useRouter();
@@ -68,7 +69,7 @@ export default function RegisterForm() {
   });
 
   const passwordValue = useWatch({ control, name: 'password' }) ?? '';
-  const strength = getStrength(passwordValue);
+  const score = passwordScore(passwordValue);
 
   const onSubmit = async (data: RegisterFormData) => {
     setIsLoading(true);
@@ -100,156 +101,145 @@ export default function RegisterForm() {
   };
 
   return (
-    <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
-      {/* Header */}
-      <motion.div variants={item} className="space-y-1">
-        <h1 className="text-3xl font-bold tracking-tight text-brand-navy">Start learning today</h1>
-        <p className="text-sm text-slate-400">Create your free account</p>
-      </motion.div>
+    <div>
+      <h1 className="text-[40px] leading-tight tracking-[-0.035em] font-extrabold">Create your account</h1>
+      <p className="mt-2.5 text-base text-body">Start learning in under a minute.</p>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-        {/* Full name */}
-        <motion.div variants={item} className="space-y-1.5">
-          <Label htmlFor="name" className="text-sm font-medium text-brand-navy">
-            Full name
-          </Label>
-          <Input
-            id="name"
-            type="text"
-            placeholder="John Smith"
-            autoComplete="name"
-            {...register('name')}
-          />
-          {errors.name && <p className="text-xs text-red-500">{errors.name.message}</p>}
-        </motion.div>
-
-        {/* Email */}
-        <motion.div variants={item} className="space-y-1.5">
-          <Label htmlFor="email" className="text-sm font-medium text-brand-navy">
-            Email
-          </Label>
-          <Input
-            id="email"
-            type="email"
-            placeholder="you@example.com"
-            autoComplete="email"
-            {...register('email')}
-          />
-          {errors.email && <p className="text-xs text-red-500">{errors.email.message}</p>}
-        </motion.div>
-
-        {/* Password */}
-        <motion.div variants={item} className="space-y-1.5">
-          <Label htmlFor="password" className="text-sm font-medium text-brand-navy">
-            Password
-          </Label>
-          <div className="relative">
-            <Input
-              id="password"
-              type={showPassword ? 'text' : 'password'}
-              className="pr-10"
-              autoComplete="new-password"
-              {...register('password')}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((v) => !v)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
-              tabIndex={-1}
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-            >
-              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </div>
-
-          {/* Strength indicator */}
-          {passwordValue && (
-            <div className="space-y-1 pt-0.5">
-              <div className="flex items-center gap-2">
-                <div className="flex-1 h-1 rounded-full bg-slate-200 overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-300 ${strength.color}`}
-                    style={{ width: strength.width }}
-                  />
-                </div>
-                <span className={`text-xs font-medium shrink-0 ${labelColorMap[strength.label] ?? ''}`}>
-                  {strength.label}
-                </span>
-              </div>
-            </div>
-          )}
-
-          {errors.password && <p className="text-xs text-red-500">{errors.password.message}</p>}
-        </motion.div>
-
-        {/* Confirm password */}
-        <motion.div variants={item} className="space-y-1.5">
-          <Label htmlFor="confirmPassword" className="text-sm font-medium text-brand-navy">
-            Confirm password
-          </Label>
-          <div className="relative">
-            <Input
-              id="confirmPassword"
-              type={showConfirm ? 'text' : 'password'}
-              className="pr-10"
-              autoComplete="new-password"
-              {...register('confirmPassword')}
-            />
-            <button
-              type="button"
-              onClick={() => setShowConfirm((v) => !v)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
-              tabIndex={-1}
-              aria-label={showConfirm ? 'Hide password' : 'Show password'}
-            >
-              {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </div>
-          {errors.confirmPassword && (
-            <p className="text-xs text-red-500">{errors.confirmPassword.message}</p>
-          )}
-        </motion.div>
-
-        {/* Submit */}
-        <motion.div variants={item} className="pt-1">
-          <Button
-            type="submit"
-            className="w-full bg-brand-blue hover:bg-brand-blue-vivid text-white font-semibold"
-            disabled={isLoading}
-          >
-            {isLoading ? 'Creating account...' : 'Create account'}
-          </Button>
-          <p className="mt-3 text-center text-xs text-slate-400">
-            By creating an account, you agree to our Terms of Service and Privacy Policy
-          </p>
-        </motion.div>
-      </form>
-
-      {/* Divider + Google */}
       {GOOGLE_CONFIGURED && (
         <>
-          <motion.div variants={item} className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-slate-200" />
-            </div>
-            <div className="relative flex justify-center text-xs">
-              <span className="bg-white px-3 text-slate-400">or</span>
-            </div>
-          </motion.div>
-
-          <motion.div variants={item}>
-            <GoogleLoginButton />
-          </motion.div>
+          <div className="mt-7">
+            <GoogleLoginButton label="Sign up with Google" />
+          </div>
+          <div className="flex items-center gap-3 my-[22px] text-[13px] text-faint">
+            <span className="flex-1 h-px bg-border" />
+            or use your email
+            <span className="flex-1 h-px bg-border" />
+          </div>
         </>
       )}
 
-      {/* Sign in link */}
-      <motion.div variants={item} className="text-center text-sm text-slate-500">
+      <form onSubmit={handleSubmit(onSubmit)} className={GOOGLE_CONFIGURED ? '' : 'mt-7'} noValidate>
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="name" className="text-sm font-semibold text-ink">
+              Full name
+            </Label>
+            <Input
+              id="name"
+              type="text"
+              placeholder="John Smith"
+              autoComplete="name"
+              className={fieldClassName}
+              {...register('name')}
+            />
+            {errors.name && <p className="text-xs text-danger">{errors.name.message}</p>}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="email" className="text-sm font-semibold text-ink">
+              Email
+            </Label>
+            <Input
+              id="email"
+              type="email"
+              placeholder="you@example.com"
+              autoComplete="email"
+              className={fieldClassName}
+              {...register('email')}
+            />
+            {errors.email && <p className="text-xs text-danger">{errors.email.message}</p>}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="password" className="text-sm font-semibold text-ink">
+              Password
+            </Label>
+            <div className="relative">
+              <Input
+                id="password"
+                type={showPassword ? 'text' : 'password'}
+                placeholder="Min. 8 characters"
+                autoComplete="new-password"
+                className={`${fieldClassName} pr-10`}
+                {...register('password')}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-faint hover:text-ink transition-colors"
+                tabIndex={-1}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+
+            {passwordValue && (
+              <>
+                <div className="flex gap-1.5 mt-2.5">
+                  {[0, 1, 2, 3].map((i) => (
+                    <span
+                      key={i}
+                      className={`flex-1 h-[5px] rounded-full ${i < score ? scoreColor(score) : 'bg-border'}`}
+                    />
+                  ))}
+                </div>
+                <p className="text-[13px] text-subtle mt-1.5">{scoreHint(score)}</p>
+              </>
+            )}
+
+            {errors.password && <p className="text-xs text-danger mt-1">{errors.password.message}</p>}
+          </div>
+
+          {/* Confirm password — not shown in the mockup, but the existing
+              registerSchema requires and validates it (password-match
+              refinement), so it's kept per "keep all existing auth logic
+              and validation" in phase-5-learner.md. */}
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="confirmPassword" className="text-sm font-semibold text-ink">
+              Confirm password
+            </Label>
+            <div className="relative">
+              <Input
+                id="confirmPassword"
+                type={showConfirm ? 'text' : 'password'}
+                placeholder="Repeat password"
+                autoComplete="new-password"
+                className={`${fieldClassName} pr-10`}
+                {...register('confirmPassword')}
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirm((v) => !v)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-faint hover:text-ink transition-colors"
+                tabIndex={-1}
+                aria-label={showConfirm ? 'Hide password' : 'Show password'}
+              >
+                {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+            {errors.confirmPassword && (
+              <p className="text-xs text-danger">{errors.confirmPassword.message}</p>
+            )}
+          </div>
+        </div>
+
+        <label className="flex items-start gap-2.5 mt-4 text-sm text-body leading-[1.5]">
+          <input type="checkbox" className="accent-accent size-4 mt-0.5" required />
+          I agree to the Terms of Service and Privacy Policy
+        </label>
+
+        <Button type="submit" variant="primary" size="lg" className="w-full mt-[22px] text-base" disabled={isLoading}>
+          {isLoading ? 'Creating account…' : 'Create account'}
+        </Button>
+      </form>
+
+      <p className="mt-[22px] text-center text-sm text-body">
         Already have an account?{' '}
-        <Link href="/login" className="font-medium text-brand-blue hover:underline">
+        <Link href="/login" className="text-accent font-bold hover:underline">
           Sign in
         </Link>
-      </motion.div>
-    </motion.div>
+      </p>
+    </div>
   );
 }

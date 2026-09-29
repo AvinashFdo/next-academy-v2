@@ -184,6 +184,13 @@ select:focus-visible {
   box-shadow: none;
 }
 
+/* Suppress the browser's native password-reveal/clear button (Edge/Chromium)
+   so it doesn't double up with our own show/hide-password toggle buttons. */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}
+
 /* Selection */
 ::selection {
   background-color: color-mix(in srgb, var(--color-accent) 15%, transparent);
