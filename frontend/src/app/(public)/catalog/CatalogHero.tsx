@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { GraduationCap, Search } from 'lucide-react';
+import { GraduationCap } from 'lucide-react';
 import ImageReel from '@/components/common/ImageReel';
 
 const REEL_IMAGES = [
@@ -38,24 +38,6 @@ export default function CatalogHero({ totalCourses, totalCategories }: CatalogHe
           <p className="mt-4 text-lg leading-relaxed text-[#475062] max-w-[520px]">
             Browse our full catalogue of expert-led courses and start learning today.
           </p>
-
-          {/* Search — plain GET form, no client JS needed; lands back on this
-              server component with `?search=` picked up by CatalogClient. */}
-          <form action="/catalog" method="GET" className="mt-7 flex items-center gap-2.5 bg-white rounded-2xl p-2 pl-[18px] max-w-[540px] shadow-[0_16px_40px_-20px_rgba(40,70,120,.3)]">
-            <Search className="h-4 w-4 text-faint shrink-0" />
-            <input
-              type="text"
-              name="search"
-              placeholder="What do you want to learn?"
-              className="flex-1 text-[15px] text-ink placeholder:text-faint bg-transparent outline-none min-w-0"
-            />
-            <button
-              type="submit"
-              className="shrink-0 rounded-[11px] bg-ink text-white font-bold text-sm px-5 py-3 hover:bg-ink-soft transition-colors"
-            >
-              Search
-            </button>
-          </form>
         </div>
 
         <div className="flex-[0_1_420px] h-[360px] relative min-w-[300px]">

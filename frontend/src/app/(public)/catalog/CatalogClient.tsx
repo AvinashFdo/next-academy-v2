@@ -338,6 +338,17 @@ export default function CatalogClient({
           </div>
         </div>
 
+        {/* Clear filters — sized and styled to match the sidebar's own
+            controls (chip/input sizing) rather than a standalone CTA. */}
+        {hasFilters && (
+          <button
+            onClick={clearFilters}
+            className="self-start text-[13px] font-semibold px-3 py-1.5 rounded-[10px] border border-border-strong bg-white text-subtle hover:bg-off transition-colors"
+          >
+            Clear filters
+          </button>
+        )}
+
         {/* Newsletter — TODO(data): no subscribe endpoint exists yet, so this
             is a static promotional card, not a working form. */}
         <div className="mt-3.5 rounded-[20px] overflow-hidden bg-butter p-[18px]">
@@ -367,14 +378,6 @@ export default function CatalogClient({
                 ))}
               </SelectContent>
             </Select>
-            {hasFilters && (
-              <button
-                onClick={clearFilters}
-                className="text-sm font-semibold px-3.5 py-2.5 rounded-[10px] border border-border-strong bg-white text-subtle hover:bg-off transition-colors"
-              >
-                Clear filters
-              </button>
-            )}
           </div>
         </div>
 
