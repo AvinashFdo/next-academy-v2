@@ -30,6 +30,14 @@ export const setAuth = (token: string, user: StoredUser): void => {
   localStorage.setItem(USER_KEY, JSON.stringify(user));
 };
 
+export const updateStoredUser = (patch: Partial<StoredUser>): StoredUser | null => {
+  const current = getUser();
+  if (!current) return null;
+  const updated = { ...current, ...patch };
+  localStorage.setItem(USER_KEY, JSON.stringify(updated));
+  return updated;
+};
+
 export const clearAuth = (): void => {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);

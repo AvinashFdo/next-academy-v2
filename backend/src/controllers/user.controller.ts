@@ -119,10 +119,14 @@ export const changeUserRole = async (
 export const updateMyProfile = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const profileImage = req.file ? `/uploads/thumbnails/${req.file.filename}` : undefined;
-    const { name } = req.body;
+    const { name, removePhoto } = req.body;
     const user = await userService.updateMyProfile(req.user!.id, {
       ...(name && { name }),
-      ...(profileImage && { profileImage }),
+      ...(profileImage
+        ? { profileImage }
+        : removePhoto === 'true'
+          ? { profileImage: null }
+          : {}),
     });
     res.status(200).json({ message: 'Profile updated successfully', user });
   } catch (error) {

@@ -227,7 +227,7 @@ export const changeUserRole = async (userId: string, role: UserRole) => {
 
 export const updateMyProfile = async (
   userId: string,
-  data: { name?: string; profileImage?: string }
+  data: { name?: string; profileImage?: string | null }
 ) => {
   return prisma.user.update({
     where: { id: userId },
