@@ -316,7 +316,7 @@ input,textarea,select,button{font-family:inherit}
       </div>
       <div style="display:flex;gap:18px;margin-top:14px;flex-wrap:wrap;align-items:flex-start">
         <div style="flex:0 1 340px;min-width:260px;background:#fff;border:1px solid #E4EAF2;border-radius:20px;overflow:hidden">
-          <div style="padding:14px 16px;font-weight:800;font-size:15px;border-bottom:1px solid #EEF2F8">Questions (5)</div>
+          <div style="padding:14px 16px;font-weight:800;font-size:15px;border-bottom:1px solid #EEF2F8">Questions (8)</div>
           <sc-for list="{{ qList }}" as="q" hint-placeholder-count="5">
             <div onClick="{{ q.pick }}" style="display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid #F1F4F9;cursor:pointer;background:{{ q.bg }};border-left:3px solid {{ q.edge }}">
               <span style="flex:none;width:26px;height:26px;border-radius:8px;background:#fff;border:1px solid #DDE5F0;display:grid;place-items:center;font-size:12px;font-weight:800">{{ q.n }}</span>
@@ -327,7 +327,7 @@ input,textarea,select,button{font-family:inherit}
         </div>
         <div style="flex:1 1 480px;min-width:0;background:#fff;border:1px solid #E4EAF2;border-radius:20px;padding:22px">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div style="font-weight:800;font-size:17px">Question {{ qEdit.n }}</div>
-            <div style="display:flex;gap:4px;background:#F3F7FC;border-radius:10px;padding:3px"><span style="background:{{ qEdit.mcqBg }};border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700">Multiple choice</span><span style="background:{{ qEdit.shortBg }};border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700">Short answer</span></div></div>
+            <div style="display:flex;flex-wrap:wrap;gap:4px;background:#F3F7FC;border-radius:10px;padding:3px"><sc-for list="{{ qEdit.types }}" as="t" hint-placeholder-count="5"><button onClick="{{ t.pick }}" style="border:none;background:{{ t.bg }};color:{{ t.fg }};box-shadow:{{ t.shadow }};border-radius:8px;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">{{ t.name }}</button></sc-for></div></div>
           <textarea placeholder="{{ qEdit.text }}" style="margin-top:14px;width:100%;font-size:15px;padding:12px 14px;border:1.5px solid #DDE5F0;border-radius:12px;outline:none;min-height:76px;resize:vertical"></textarea>
           <sc-if value="{{ qEdit.isMcq }}" hint-placeholder-val="{{ true }}">
             <div style="font-size:13px;font-weight:700;margin-top:16px">Answer options <span style="font-weight:500;color:#838B99">— click the circle to mark the correct answer</span></div>
@@ -343,6 +343,71 @@ input,textarea,select,button{font-family:inherit}
           </sc-if>
           <sc-if value="{{ qEdit.isShort }}" hint-placeholder-val="{{ false }}">
             <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;margin-top:16px">Expected answer<input placeholder="{{ qEdit.expected }}" style="font-size:14px;padding:10px 12px;border:1.5px solid #DDE5F0;border-radius:10px;outline:none"><span style="font-size:12px;color:#838B99;font-weight:500">Learner answers are compared against this when marking.</span></label>
+          </sc-if>
+          <sc-if value="{{ qEdit.isTf }}" hint-placeholder-val="{{ false }}">
+            <div style="font-size:13px;font-weight:700;margin-top:16px">Correct answer <span style="font-weight:500;color:#838B99">— click to mark</span></div>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px">
+              <sc-for list="{{ qEdit.tf }}" as="o" hint-placeholder-count="2">
+                <button onClick="{{ o.pick }}" style="display:flex;align-items:center;justify-content:center;gap:10px;border:2px solid {{ o.border }};background:{{ o.bg }};border-radius:999px;padding:14px 18px;font-size:15px;font-weight:800;color:#161B26;cursor:pointer">
+                  <span style="width:22px;height:22px;border-radius:50%;border:2px solid {{ o.ring }};background:{{ o.dot }};display:grid;place-items:center;color:#fff;font-size:11px;font-weight:800">{{ o.check }}</span>{{ o.label }}
+                </button>
+              </sc-for>
+            </div>
+            <div style="font-size:12px;color:#838B99;margin-top:8px">Learners see True and False as two large buttons.</div>
+          </sc-if>
+          <sc-if value="{{ qEdit.isFill }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:16px;flex-wrap:wrap">
+              <div style="font-size:13px;font-weight:700">Sentence <span style="font-weight:500;color:#838B99">— type [blank] where each gap goes</span></div>
+              <button onClick="{{ fill.insert }}" style="border:1.5px solid #DDE5F0;background:#fff;font-size:12px;font-weight:700;padding:6px 10px;border-radius:8px;cursor:pointer;color:#2F6FDB">+ Insert [blank]</button>
+            </div>
+            <textarea value="{{ fill.template }}" onChange="{{ fill.change }}" style="margin-top:8px;width:100%;font-size:14px;line-height:1.55;padding:12px 14px;border:1.5px solid #DDE5F0;border-radius:12px;outline:none;min-height:80px;resize:vertical;font-family:ui-monospace,monospace" style-focus="border-color:#2F6FDB;box-shadow:0 0 0 4px #DCEAFB"></textarea>
+            <div style="margin-top:12px;background:#F7F9FC;border:1px solid #E4EAF2;border-radius:14px;padding:14px 16px">
+              <div style="font-size:11px;font-weight:700;letter-spacing:.1em;color:#838B99">LIVE PREVIEW · WHAT LEARNERS SEE</div>
+              <div style="margin-top:8px;font-size:15px;line-height:2.1;font-weight:600;color:#161B26"><sc-for list="{{ fill.parts }}" as="p" hint-placeholder-count="5"><sc-if value="{{ p.isText }}" hint-placeholder-val="{{ true }}"><span>{{ p.t }}</span></sc-if><sc-if value="{{ p.isBlank }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle;margin:0 3px;background:#fff;border-bottom:2.5px solid #2F6FDB;border-radius:7px 7px 2px 2px;padding:3px 10px;line-height:1.4;font-size:13px;color:#2F6FDB;font-weight:700"><span style="width:17px;height:17px;border-radius:5px;background:#2F6FDB;color:#fff;display:grid;place-items:center;font-size:10px">{{ p.n }}</span>{{ p.ans }}</span></sc-if></sc-for></div>
+            </div>
+            <sc-if value="{{ fill.noBlanks }}" hint-placeholder-val="{{ false }}"><div style="margin-top:10px;background:#FFF4DF;color:#8A5A00;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600">Add at least one [blank] to the sentence.</div></sc-if>
+            <sc-if value="{{ fill.hasBlanks }}" hint-placeholder-val="{{ true }}">
+              <div style="font-size:13px;font-weight:700;margin-top:16px">Correct answers <span style="font-weight:500;color:#838B99">— {{ fill.count }} blanks</span></div>
+              <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+                <sc-for list="{{ fill.blanks }}" as="b" hint-placeholder-count="2">
+                  <div style="display:grid;grid-template-columns:30px minmax(0,1fr) minmax(0,1.2fr);gap:8px;align-items:center">
+                    <span style="width:26px;height:26px;border-radius:8px;background:#2F6FDB;color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800">{{ b.n }}</span>
+                    <input value="{{ b.a }}" onChange="{{ b.changeA }}" placeholder="Answer" style="font-size:14px;padding:9px 11px;border:1.5px solid {{ b.border }};border-radius:10px;outline:none;min-width:0">
+                    <input value="{{ b.alt }}" onChange="{{ b.changeAlt }}" placeholder="Also accept (comma separated)" style="font-size:14px;padding:9px 11px;border:1.5px solid #DDE5F0;border-radius:10px;outline:none;min-width:0">
+                  </div>
+                </sc-for>
+              </div>
+            </sc-if>
+            <div style="display:flex;align-items:center;gap:12px;margin-top:14px;padding:12px 14px;border:1px solid #E4EAF2;border-radius:12px"><div style="flex:1"><div style="font-weight:700;font-size:14px">Case-sensitive</div><div style="font-size:12px;color:#626B7A">{{ fill.csNote }}</div></div><span onClick="{{ fill.toggleCs }}" style="width:46px;height:26px;border-radius:999px;background:{{ fill.cs.track }};position:relative;cursor:pointer;flex:none"><span style="position:absolute;top:3px;left:{{ fill.cs.knob }}px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s"></span></span></div>
+            <div style="display:flex;align-items:center;gap:12px;margin-top:8px;padding:12px 14px;border:1px solid #E4EAF2;border-radius:12px"><div style="flex:1"><div style="font-weight:700;font-size:14px">Partial credit</div><div style="font-size:12px;color:#626B7A">{{ fill.partialNote }}</div></div><span onClick="{{ fill.togglePc }}" style="width:46px;height:26px;border-radius:999px;background:{{ fill.pc.track }};position:relative;cursor:pointer;flex:none"><span style="position:absolute;top:3px;left:{{ fill.pc.knob }}px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s"></span></span></div>
+          </sc-if>
+          <sc-if value="{{ qEdit.isDnd }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px"><div style="font-size:13px;font-weight:700">Drop zones <span style="font-weight:500;color:#838B99">— up to 4 groups</span></div><sc-if value="{{ dnd.canAddZone }}" hint-placeholder-val="{{ true }}"><button onClick="{{ dnd.addZone }}" style="border:1.5px solid #DDE5F0;background:#fff;font-size:12px;font-weight:700;padding:6px 10px;border-radius:8px;cursor:pointer;color:#2F6FDB">+ Add zone</button></sc-if></div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-top:8px">
+              <sc-for list="{{ dnd.zones }}" as="z" hint-placeholder-count="3">
+                <div style="background:{{ z.bg }};border-radius:12px;padding:8px 10px;display:flex;align-items:center;gap:8px">
+                  <span style="width:10px;height:10px;border-radius:50%;background:{{ z.ink }};flex:none"></span>
+                  <input value="{{ z.name }}" onChange="{{ z.rename }}" style="flex:1;min-width:0;border:none;background:transparent;font-size:14px;font-weight:700;color:{{ z.ink }};outline:none">
+                  <span style="font-size:11px;font-weight:800;color:{{ z.ink }};background:#fff;border-radius:999px;padding:2px 7px">{{ z.count }}</span>
+                  <span onClick="{{ z.remove }}" style="color:{{ z.ink }};cursor:pointer;font-size:12px;opacity:.7">✕</span>
+                </div>
+              </sc-for>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:18px"><div style="font-size:13px;font-weight:700">Draggable items <span style="font-weight:500;color:#838B99">— pick the correct zone for each</span></div><button onClick="{{ dnd.addItem }}" style="border:1.5px solid #DDE5F0;background:#fff;font-size:12px;font-weight:700;padding:6px 10px;border-radius:8px;cursor:pointer;color:#2F6FDB">+ Add item</button></div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+              <sc-for list="{{ dnd.items }}" as="it" hint-placeholder-count="4">
+                <div style="border:1.5px solid {{ it.border }};border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px">
+                  <div style="display:flex;align-items:center;gap:10px"><span style="color:#BFCDE0;cursor:grab">⋮⋮</span><input value="{{ it.t }}" onChange="{{ it.change }}" placeholder="Item text" style="flex:1;min-width:0;border:none;font-size:14px;font-weight:600;outline:none;background:transparent"><span onClick="{{ it.remove }}" style="color:#838B99;cursor:pointer">✕</span></div>
+                  <div style="display:flex;flex-wrap:wrap;gap:6px;padding-left:24px;align-items:center">
+                    <span style="font-size:12px;color:#838B99;font-weight:600">Goes in</span>
+                    <sc-for list="{{ it.opts }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="border:1.5px solid {{ o.border }};background:{{ o.bg }};color:{{ o.fg }};font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;cursor:pointer;white-space:nowrap">{{ o.name }}</button></sc-for>
+                    <sc-if value="{{ it.missing }}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;font-weight:700;color:#C23B3B">Choose a zone</span></sc-if>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+            <div style="margin-top:10px;font-size:12px;color:#838B99">Items are shuffled for each learner. On phones, learners tap a card and then tap a zone.</div>
+            <div style="display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border:1px solid #E4EAF2;border-radius:12px"><div style="flex:1"><div style="font-weight:700;font-size:14px">Partial credit</div><div style="font-size:12px;color:#626B7A">{{ dnd.partialNote }}</div></div><span onClick="{{ dnd.togglePc }}" style="width:46px;height:26px;border-radius:999px;background:{{ dnd.pc.track }};position:relative;cursor:pointer;flex:none"><span style="position:absolute;top:3px;left:{{ dnd.pc.knob }}px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s"></span></span></div>
           </sc-if>
           <div style="display:flex;justify-content:space-between;margin-top:20px;padding-top:16px;border-top:1px solid #EEF2F8"><span style="font-size:13px;font-weight:700;color:#C23B3B;cursor:pointer">Delete question</span><span style="font-size:13px;font-weight:700;color:#626B7A">Duplicate</span></div>
         </div>
@@ -588,12 +653,21 @@ const MODS = [
   ['Difficult conversations and feedback', [['Preparing for tough talks', 14, 'vr'], ['Giving feedback that lands', 16, 'vi'], ['Coaching conversations', 18, 'vq']]]
 ];
 const QS = [
-  { text: 'What is the main purpose of delegation?', options: ['To reduce your own workload only', 'To grow your team while freeing you for higher-value work', 'To avoid accountability', 'To test who performs best'], correct: 1 },
-  { text: 'Which task is usually best to delegate?', options: ['A recurring task someone else can learn', 'Confidential performance reviews', 'Setting team strategy', 'A crisis you personally own'], correct: 0 },
-  { text: 'When delegating, what should you agree on first?', options: ['The deadline only', 'The desired outcome and success criteria', 'Who to blame if it fails', 'The exact steps to follow'], correct: 1 },
-  { text: "In one sentence, what does 'accountability' mean when you delegate?", short: true, expected: 'You remain responsible for the outcome' },
-  { text: 'How often should you check in on delegated work?', options: ['Never — trust completely', 'Every hour', 'At agreed milestones', 'Only when it is late'], correct: 2 }
+  { type: 'mcq', text: 'What is the main purpose of delegation?', options: ['To reduce your own workload only', 'To grow your team while freeing you for higher-value work', 'To avoid accountability', 'To test who performs best'], correct: 1 },
+  { type: 'tf', text: 'You stay accountable for the outcome even after you delegate a task.', correct: true },
+  { type: 'mcq', text: 'Which task is usually best to delegate?', options: ['A recurring task someone else can learn', 'Confidential performance reviews', 'Setting team strategy', 'A crisis you personally own'], correct: 0 },
+  { type: 'fill', text: 'Fill in the blanks to complete the delegation rule.' },
+  { type: 'mcq', text: 'When delegating, what should you agree on first?', options: ['The deadline only', 'The desired outcome and success criteria', 'Who to blame if it fails', 'The exact steps to follow'], correct: 1 },
+  { type: 'dnd', text: 'Sort each task into the right group.' },
+  { type: 'short', text: "In one sentence, what does 'accountability' mean when you delegate?", expected: 'You remain responsible for the outcome' },
+  { type: 'mcq', text: 'How often should you check in on delegated work?', options: ['Never — trust completely', 'Every hour', 'At agreed milestones', 'Only when it is late'], correct: 2 }
 ];
+const QTYPES = [['mcq', 'Multiple choice'], ['tf', 'True / False'], ['fill', 'Fill in the blanks'], ['dnd', 'Drag & drop'], ['short', 'Short answer']];
+const QTYPE_UP = { mcq: 'MULTIPLE CHOICE', tf: 'TRUE / FALSE', fill: 'FILL IN THE BLANKS', dnd: 'DRAG & DROP', short: 'SHORT ANSWER' };
+const FILL0 = { template: 'Agree the [blank], not the method, and set [blank] points up front so nothing drifts.', answers: [{ a: 'outcome', alt: 'result' }, { a: 'check-in', alt: 'check in, checkin' }] };
+const DND0 = { zones: [{ id: 'd', name: 'Delegate it' }, { id: 'k', name: 'Keep it' }, { id: 'c', name: 'Coach through it' }],
+  items: [{ id: 'i1', t: 'Weekly status report', z: 'd' }, { id: 'i2', t: 'Performance review for a direct report', z: 'k' }, { id: 'i3', t: 'First client pitch for a new hire', z: 'c' }, { id: 'i4', t: 'Booking the team offsite', z: 'd' }, { id: 'i5', t: "Setting next year's strategy", z: 'k' }] };
+const ZC = [{ bg: '#DDF1E6', ink: '#1F7A4E' }, { bg: '#FFF1D6', ink: '#8A5A00' }, { bg: '#E9E4FB', ink: '#4B3AA8' }, { bg: '#DCEAFB', ink: '#2F6FDB' }];
 const PILL = {
   Published: ['#DDF1E6', '#1F7A4E'], Draft: ['#EEF2F8', '#525B6B'], Unpublished: ['#FFF4DF', '#8A5A00'],
   Paid: ['#DDF1E6', '#1F7A4E'], Free: ['#EAF2FC', '#2F6FDB'], Pending: ['#FFF4DF', '#8A5A00'], Failed: ['#FDECEC', '#C23B3B'], Refunded: ['#EEF2F8', '#525B6B'],
@@ -708,10 +782,41 @@ class Component extends DCLogic {
       feat: { track: S.featured ? '#2F6FDB' : '#DDE5F0', knob: S.featured ? 23 : 3 }, toggleFeatured: () => this.setState(s => ({ featured: !s.featured })),
       contentSeg: Object.entries(contentLists).map(([k, [n, items]]) => ({ name: `${n} (${items.length})`, pick: () => this.setState({ content: k }), bg: S.content === k ? '#161B26' : '#fff', fg: S.content === k ? '#fff' : '#161B26', border: S.content === k ? '#161B26' : '#DDE5F0' })),
       contentItems: contentLists[S.content][1],
-      bModules, bLesson: { ...bl, quizLabel: bl.hasQuiz ? 'Quiz attached · 5 questions' : 'No quiz on this lesson', quizSub: bl.hasQuiz ? 'Pass mark 70% · 10 min limit' : 'Learners must pass it to complete the lesson', quizBtn: bl.hasQuiz ? 'Edit quiz' : '+ Add quiz' },
-      qList: QS.map((q, i) => ({ n: i + 1, text: q.text, type: q.short ? 'SHORT ANSWER' : 'MULTIPLE CHOICE', bg: S.q === i ? '#EAF2FC' : '#fff', edge: S.q === i ? '#2F6FDB' : 'transparent', pick: () => this.setState({ q: i }) })),
-      qEdit: { n: S.q + 1, text: qe.text, isMcq: !qe.short, isShort: !!qe.short, expected: qe.expected || '', mcqBg: qe.short ? 'transparent' : '#fff', shortBg: qe.short ? '#fff' : 'transparent',
-        options: (qe.options || []).map((o, i) => { const ok = corr === i; return { text: o, border: ok ? '#3FB984' : '#DDE5F0', bg: ok ? '#F1FAF5' : '#fff', ring: ok ? '#3FB984' : '#BFCDE0', dot: ok ? '#3FB984' : '#fff', check: ok ? '✓' : '', pick: () => this.setState(s => ({ correctMap: { ...s.correctMap, [s.q]: i } })) }; }) },
+      bModules, bLesson: { ...bl, quizLabel: bl.hasQuiz ? 'Quiz attached · 8 questions' : 'No quiz on this lesson', quizSub: bl.hasQuiz ? 'Pass mark 70% · 10 min limit' : 'Learners must pass it to complete the lesson', quizBtn: bl.hasQuiz ? 'Edit quiz' : '+ Add quiz' },
+      qList: QS.map((q, i) => ({ n: i + 1, text: q.text, type: QTYPE_UP[(S.typeOv || {})[i] || q.type], bg: S.q === i ? '#EAF2FC' : '#fff', edge: S.q === i ? '#2F6FDB' : 'transparent', pick: () => this.setState({ q: i }) })),
+      ...(() => {
+        const qt = (S.typeOv || {})[S.q] || qe.type;
+        const tog = on => ({ track: on ? '#2F6FDB' : '#DDE5F0', knob: on ? 23 : 3 });
+        const tfC = (S.tfMap || {})[S.q] ?? (qe.type === 'tf' ? qe.correct : true);
+        const tpl = S.fillTpl ?? FILL0.template; const fa = S.fillAns ?? FILL0.answers;
+        const segs = tpl.split('[blank]'); const nB = segs.length - 1; const parts = [];
+        segs.forEach((t, i) => { if (t) parts.push({ isText: true, isBlank: false, t }); if (i < nB) parts.push({ isText: false, isBlank: true, n: i + 1, ans: (fa[i] && fa[i].a) || 'answer?' }); });
+        const setFa = (i, k, v) => this.setState(st => { const arr = [...(st.fillAns ?? FILL0.answers)]; while (arr.length <= i) arr.push({ a: '', alt: '' }); arr[i] = { ...arr[i], [k]: v }; return { fillAns: arr }; });
+        const fcs = !!S.fillCs, fpc = !!S.fillPc, dpc = !!S.dndPc;
+        const dz = S.dz ?? DND0.zones, di = S.di ?? DND0.items;
+        const setDi = fn => this.setState(st => ({ di: fn(st.di ?? DND0.items) }));
+        return {
+          qEdit: { n: S.q + 1, text: qe.text, qt, isMcq: qt === 'mcq', isShort: qt === 'short', isTf: qt === 'tf', isFill: qt === 'fill', isDnd: qt === 'dnd', expected: qe.expected || 'You remain responsible for the outcome',
+            types: QTYPES.map(([k, n]) => ({ name: n, bg: qt === k ? '#fff' : 'transparent', fg: qt === k ? '#161B26' : '#626B7A', shadow: qt === k ? '0 1px 2px rgba(20,35,70,.12)' : 'none', pick: () => this.setState(st => ({ typeOv: { ...(st.typeOv || {}), [st.q]: k } })) })),
+            tf: [true, false].map(v => { const ok = tfC === v; return { label: v ? 'True' : 'False', border: ok ? '#3FB984' : '#DDE5F0', bg: ok ? '#F1FAF5' : '#fff', ring: ok ? '#3FB984' : '#BFCDE0', dot: ok ? '#3FB984' : '#fff', check: ok ? '✓' : '', pick: () => this.setState(st => ({ tfMap: { ...(st.tfMap || {}), [st.q]: v } })) }; }),
+            options: (qe.options || ['Option A', 'Option B', 'Option C', 'Option D']).map((o, i) => { const ok = corr === i; return { text: o, border: ok ? '#3FB984' : '#DDE5F0', bg: ok ? '#F1FAF5' : '#fff', ring: ok ? '#3FB984' : '#BFCDE0', dot: ok ? '#3FB984' : '#fff', check: ok ? '✓' : '', pick: () => this.setState(s => ({ correctMap: { ...s.correctMap, [s.q]: i } })) }; }) },
+          fill: { template: tpl, change: e => this.setState({ fillTpl: e.target.value }), insert: () => this.setState({ fillTpl: tpl.replace(/\s*$/, '') + ' [blank]' }),
+            parts, count: nB, hasBlanks: nB > 0, noBlanks: nB === 0,
+            blanks: Array.from({ length: nB }, (_, i) => { const x = fa[i] || { a: '', alt: '' }; return { n: i + 1, a: x.a, alt: x.alt, border: x.a ? '#DDE5F0' : '#F2C9C9', changeA: e => setFa(i, 'a', e.target.value), changeAlt: e => setFa(i, 'alt', e.target.value) }; }),
+            cs: tog(fcs), toggleCs: () => this.setState(st => ({ fillCs: !st.fillCs })), csNote: fcs ? '"Outcome" and "outcome" are marked differently.' : 'Capital letters are ignored when marking.',
+            pc: tog(fpc), togglePc: () => this.setState(st => ({ fillPc: !st.fillPc })), partialNote: fpc ? 'Each correct blank earns a share of the point.' : 'All blanks must be correct to earn the point.' },
+          dnd: { zones: dz.map((z, i) => ({ name: z.name, bg: ZC[i % 4].bg, ink: ZC[i % 4].ink, count: di.filter(it => it.z === z.id).length,
+              rename: e => { const v = e.target.value; this.setState(st => { const arr = [...(st.dz ?? DND0.zones)]; arr[i] = { ...arr[i], name: v }; return { dz: arr }; }); },
+              remove: () => this.setState(st => ({ dz: (st.dz ?? DND0.zones).filter((_, j) => j !== i), di: (st.di ?? DND0.items).map(it => it.z === z.id ? { ...it, z: null } : it) })) })),
+            canAddZone: dz.length < 4, addZone: () => this.setState(st => ({ dz: [...(st.dz ?? DND0.zones), { id: 'z' + Date.now(), name: 'New group' }] })),
+            items: di.map((it, i) => ({ t: it.t, missing: !it.z, border: it.z ? '#E2E9F3' : '#F2C9C9',
+              change: e => { const v = e.target.value; setDi(arr => arr.map((x, j) => j === i ? { ...x, t: v } : x)); },
+              remove: () => setDi(arr => arr.filter((_, j) => j !== i)),
+              opts: dz.map((z, j) => { const on = it.z === z.id; return { name: z.name, bg: on ? ZC[j % 4].ink : '#fff', fg: on ? '#fff' : '#394152', border: on ? ZC[j % 4].ink : '#DDE5F0', pick: () => setDi(arr => arr.map((x, k) => k === i ? { ...x, z: z.id } : x)) }; }) })),
+            addItem: () => setDi(arr => [...arr, { id: 'i' + Date.now(), t: '', z: null }]),
+            pc: tog(dpc), togglePc: () => this.setState(st => ({ dndPc: !st.dndPc })), partialNote: dpc ? 'Each item in the right zone earns a share of the point.' : 'Every item must be in the right zone to earn the point.' }
+        };
+      })(),
       cats: CATS.map((c, i) => ({ ...c, subCount: c.subs.length, rowBg: S.cat === i ? '#EAF2FC' : '#fff', edge: S.cat === i ? '#2F6FDB' : 'transparent', pick: () => this.setState({ cat: i }) })),
       cat: { ...cat, subs: cat.subs.map(([name, count]) => ({ name, count })) },
       instructors: [

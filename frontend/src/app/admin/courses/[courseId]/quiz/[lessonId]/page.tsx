@@ -15,6 +15,20 @@ import { Button } from '@/components/ui/button';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
+type QuestionTypeValue = 'MCQ' | 'SHORT_ANSWER' | 'TRUE_FALSE';
+
+const TYPE_OPTIONS: { value: QuestionTypeValue; label: string }[] = [
+  { value: 'MCQ', label: 'Multiple choice' },
+  { value: 'TRUE_FALSE', label: 'True / False' },
+  { value: 'SHORT_ANSWER', label: 'Short answer' },
+];
+
+const TYPE_LABELS_UPPER: Record<QuestionTypeValue, string> = {
+  MCQ: 'MULTIPLE CHOICE',
+  SHORT_ANSWER: 'SHORT ANSWER',
+  TRUE_FALSE: 'TRUE / FALSE',
+};
+
 interface OptionItem {
   id: string;
   text: string;
@@ -22,12 +36,17 @@ interface OptionItem {
   order: number;
 }
 
+interface TrueFalseConfig {
+  correct: boolean;
+}
+
 interface QuestionItem {
   id: string;
   text: string;
-  type: 'MCQ' | 'SHORT_ANSWER';
+  type: QuestionTypeValue;
   order: number;
   expectedAnswer: string | null;
+  config: TrueFalseConfig | null;
   options: OptionItem[];
 }
 
@@ -103,7 +122,7 @@ function QuestionListItem({ question, index, selected, isFirst, isLast, isMoving
       <div className="min-w-0">
         <div className="text-sm font-semibold leading-snug">{question.text}</div>
         <div className="text-[11px] font-bold text-muted mt-1">
-          {question.type === 'MCQ' ? 'Multiple choice' : 'Short answer'}
+          {TYPE_LABELS_UPPER[question.type]}
         </div>
       </div>
     </div>
@@ -116,32 +135,77 @@ interface QuestionEditorPanelProps {
   question: QuestionItem | null;
   questionNumber: number | null;
   isSaving: boolean;
-  onCreate: (payload: { text: string; type: 'MCQ' | 'SHORT_ANSWER'; options?: { text: string; isCorrect: boolean }[]; expectedAnswer?: string }) => void;
-  onUpdate: (questionId: string, text: string, type: 'MCQ' | 'SHORT_ANSWER', options: EditorOption[], originalOptionIds: string[], expectedAnswer: string) => void;
+  onCreate: (payload: {
+    text: string;
+    type: QuestionTypeValue;
+    options?: { text: string; isCorrect: boolean }[];
+    expectedAnswer?: string;
+    config?: TrueFalseConfig;
+  }) => void;
+  onUpdate: (
+    questionId: string,
+    text: string,
+    type: QuestionTypeValue,
+    options: EditorOption[],
+    originalOptionIds: string[],
+    expectedAnswer: string,
+    config?: TrueFalseConfig,
+  ) => void;
   onDelete: (question: QuestionItem) => void;
   onDuplicate: (question: QuestionItem) => void;
   isDuplicating: boolean;
 }
 
+const DEFAULT_OPTIONS: EditorOption[] = [{ text: '', isCorrect: false }, { text: '', isCorrect: false }];
+
 function QuestionEditorPanel({
   question, questionNumber, isSaving, onCreate, onUpdate, onDelete, onDuplicate, isDuplicating,
 }: QuestionEditorPanelProps) {
-  const [type, setType] = useState<'MCQ' | 'SHORT_ANSWER'>('MCQ');
+  const [type, setType] = useState<QuestionTypeValue>('MCQ');
   const [text, setText] = useState('');
-  const [options, setOptions] = useState<EditorOption[]>([{ text: '', isCorrect: false }, { text: '', isCorrect: false }]);
+  const [options, setOptions] = useState<EditorOption[]>(DEFAULT_OPTIONS);
   const [expectedAnswer, setExpectedAnswer] = useState('');
+  const [tfCorrect, setTfCorrect] = useState(true);
+  const [pendingType, setPendingType] = useState<QuestionTypeValue | null>(null);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setType(question?.type ?? 'MCQ');
     setText(question?.text ?? '');
     setExpectedAnswer(question?.expectedAnswer ?? '');
+    setTfCorrect(question?.config?.correct ?? true);
     setOptions(
       question
         ? question.options.map((o) => ({ id: o.id, text: o.text, isCorrect: o.isCorrect }))
-        : [{ text: '', isCorrect: false }, { text: '', isCorrect: false }],
+        : DEFAULT_OPTIONS,
     );
+    setPendingType(null);
   }, [question?.id]);
+
+  // Whether the CURRENT type already has meaningful answer data worth
+  // warning about before it's reset by a type switch.
+  const hasAnswerData = () => {
+    if (type === 'MCQ') return options.some((o) => o.text.trim() || o.isCorrect);
+    if (type === 'SHORT_ANSWER') return !!expectedAnswer.trim();
+    if (type === 'TRUE_FALSE') return true; // always encodes a concrete answer once saved
+    return false;
+  };
+
+  const applyTypeChange = (newType: QuestionTypeValue) => {
+    setType(newType);
+    if (newType === 'MCQ') setOptions(DEFAULT_OPTIONS);
+    if (newType === 'SHORT_ANSWER') setExpectedAnswer('');
+    if (newType === 'TRUE_FALSE') setTfCorrect(true);
+  };
+
+  const requestTypeChange = (newType: QuestionTypeValue) => {
+    if (newType === type) return;
+    if (question && hasAnswerData()) {
+      setPendingType(newType);
+    } else {
+      applyTypeChange(newType);
+    }
+  };
 
   const handleSave = () => {
     if (!text.trim()) { toast.error('Question text is required', { duration: 6000 }); return; }
@@ -149,7 +213,7 @@ function QuestionEditorPanel({
       const filled = options.filter((o) => o.text.trim());
       if (filled.length < 2) { toast.error('Multiple choice questions need at least 2 options', { duration: 6000 }); return; }
       if (!filled.some((o) => o.isCorrect)) { toast.error('Mark at least one option as correct', { duration: 6000 }); return; }
-    } else if (!expectedAnswer.trim()) {
+    } else if (type === 'SHORT_ANSWER' && !expectedAnswer.trim()) {
       toast.error('Expected answer is required', { duration: 6000 });
       return;
     }
@@ -160,9 +224,18 @@ function QuestionEditorPanel({
         type,
         options: type === 'MCQ' ? options.filter((o) => o.text.trim()).map((o) => ({ text: o.text.trim(), isCorrect: o.isCorrect })) : undefined,
         expectedAnswer: type === 'SHORT_ANSWER' ? expectedAnswer.trim() : undefined,
+        config: type === 'TRUE_FALSE' ? { correct: tfCorrect } : undefined,
       });
     } else {
-      onUpdate(question.id, text.trim(), type, options, question.options.map((o) => o.id), expectedAnswer.trim());
+      onUpdate(
+        question.id,
+        text.trim(),
+        type,
+        options,
+        question.options.map((o) => o.id),
+        expectedAnswer.trim(),
+        type === 'TRUE_FALSE' ? { correct: tfCorrect } : undefined,
+      );
     }
   };
 
@@ -175,10 +248,9 @@ function QuestionEditorPanel({
       <div className="flex items-center justify-between gap-2.5 flex-wrap">
         <div className="font-extrabold text-[17px]">{question ? `Question ${questionNumber}` : 'New question'}</div>
         <SegmentedControl
-          options={[{ value: 'MCQ', label: 'Multiple choice' }, { value: 'SHORT_ANSWER', label: 'Short answer' }]}
+          options={TYPE_OPTIONS}
           value={type}
-          onChange={setType}
-          className={question ? 'opacity-60 pointer-events-none' : undefined}
+          onChange={requestTypeChange}
         />
       </div>
 
@@ -190,7 +262,7 @@ function QuestionEditorPanel({
         className="mt-3.5 w-full text-[15px] px-3.5 py-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent resize-y min-h-[76px]"
       />
 
-      {type === 'MCQ' ? (
+      {type === 'MCQ' && (
         <>
           <div className="text-[13px] font-bold mt-4">
             Answer options <span className="font-medium text-faint">— click the circle to mark the correct answer</span>
@@ -239,7 +311,9 @@ function QuestionEditorPanel({
             </button>
           </div>
         </>
-      ) : (
+      )}
+
+      {type === 'SHORT_ANSWER' && (
         <label className="flex flex-col gap-1.5 text-[13px] font-bold mt-4">
           Expected answer
           <input
@@ -249,6 +323,41 @@ function QuestionEditorPanel({
           />
           <span className="text-xs text-faint font-medium">Learner answers are compared against this when marking.</span>
         </label>
+      )}
+
+      {type === 'TRUE_FALSE' && (
+        <>
+          <div className="text-[13px] font-bold mt-4">
+            Correct answer <span className="font-medium text-faint">— click to mark</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 mt-2">
+            {[true, false].map((v) => {
+              const isSelected = tfCorrect === v;
+              return (
+                <button
+                  key={String(v)}
+                  type="button"
+                  onClick={() => setTfCorrect(v)}
+                  className={cn(
+                    'flex items-center justify-center gap-2.5 rounded-full px-[18px] py-3.5 border-2 text-[15px] font-extrabold text-ink transition-colors',
+                    isSelected ? 'border-success bg-mint' : 'border-border-strong bg-white',
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'w-[22px] h-[22px] rounded-full border-2 grid place-items-center text-white text-[11px] font-extrabold',
+                      isSelected ? 'border-success bg-success' : 'border-border-strong bg-white',
+                    )}
+                  >
+                    {isSelected && <Check className="h-3 w-3" />}
+                  </span>
+                  {v ? 'True' : 'False'}
+                </button>
+              );
+            })}
+          </div>
+          <div className="text-xs text-faint mt-2">Learners see True and False as two large buttons.</div>
+        </>
       )}
 
       <Button type="button" variant="primary" className="w-full mt-5" disabled={isSaving} onClick={handleSave}>
@@ -271,6 +380,18 @@ function QuestionEditorPanel({
           </button>
         </div>
       )}
+
+      <ConfirmModal
+        open={pendingType !== null}
+        onOpenChange={(open) => { if (!open) setPendingType(null); }}
+        title="Change question type?"
+        description="Switching type keeps the question text but resets its answer settings."
+        confirmLabel="Change type"
+        onConfirm={() => {
+          if (pendingType) applyTypeChange(pendingType);
+          setPendingType(null);
+        }}
+      />
     </div>
   );
 }
@@ -423,7 +544,13 @@ export default function AdminQuizBuilderPage() {
   };
 
   // ── Create / update question ──────────────────────────────────────────────
-  const handleCreateQuestion = async (payload: { text: string; type: 'MCQ' | 'SHORT_ANSWER'; options?: { text: string; isCorrect: boolean }[]; expectedAnswer?: string }) => {
+  const handleCreateQuestion = async (payload: {
+    text: string;
+    type: QuestionTypeValue;
+    options?: { text: string; isCorrect: boolean }[];
+    expectedAnswer?: string;
+    config?: TrueFalseConfig;
+  }) => {
     if (!quiz) return;
     setIsSavingQuestion(true);
     try {
@@ -441,17 +568,20 @@ export default function AdminQuizBuilderPage() {
   const handleUpdateQuestion = async (
     questionId: string,
     text: string,
-    type: 'MCQ' | 'SHORT_ANSWER',
+    type: QuestionTypeValue,
     options: EditorOption[],
     originalOptionIds: string[],
     expectedAnswer: string,
+    config?: TrueFalseConfig,
   ) => {
     setIsSavingQuestion(true);
     try {
       if (type === 'SHORT_ANSWER') {
-        await apiPut(`/api/quizzes/questions/${questionId}`, { text, expectedAnswer });
+        await apiPut(`/api/quizzes/questions/${questionId}`, { text, type, expectedAnswer });
+      } else if (type === 'TRUE_FALSE') {
+        await apiPut(`/api/quizzes/questions/${questionId}`, { text, type, config });
       } else {
-        await apiPut(`/api/quizzes/questions/${questionId}`, { text });
+        await apiPut(`/api/quizzes/questions/${questionId}`, { text, type });
         const removedIds = originalOptionIds.filter((id) => !options.some((o) => o.id === id));
         await Promise.all(removedIds.map((id) => apiDelete(`/api/quizzes/options/${id}`)));
         await Promise.all(
@@ -492,6 +622,8 @@ export default function AdminQuizBuilderPage() {
       const payload: Record<string, unknown> = { text: question.text, type: question.type };
       if (question.type === 'MCQ') {
         payload.options = question.options.map((o) => ({ text: o.text, isCorrect: o.isCorrect }));
+      } else if (question.type === 'TRUE_FALSE') {
+        payload.config = question.config;
       } else {
         payload.expectedAnswer = question.expectedAnswer;
       }

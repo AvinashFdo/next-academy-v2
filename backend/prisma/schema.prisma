@@ -60,6 +60,7 @@ enum TransactionStatus {
 enum QuestionType {
   MCQ
   SHORT_ANSWER
+  TRUE_FALSE
 }
 
 enum ReviewStatus {
@@ -283,6 +284,11 @@ model Question {
   type           QuestionType @default(MCQ)
   order          Int
   expectedAnswer String?
+  // Per-type settings for question types that don't fit the Option-rows
+  // model — e.g. TRUE_FALSE: { correct: boolean }. MCQ/SHORT_ANSWER leave
+  // this null.
+  config         Json?
+  points         Float        @default(1)
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 

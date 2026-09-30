@@ -10,16 +10,40 @@ interface QuizData {
   timeLimitMinutes?: number | null;
 }
 
+type QuestionTypeValue = 'MCQ' | 'SHORT_ANSWER' | 'TRUE_FALSE';
+
+interface TrueFalseConfig {
+  correct: boolean;
+}
+
 interface QuestionData {
   text: string;
-  type: 'MCQ' | 'SHORT_ANSWER';
+  type: QuestionTypeValue;
   expectedAnswer?: string;
   options?: OptionData[];
+  config?: TrueFalseConfig;
 }
 
 interface OptionData {
   text: string;
   isCorrect?: boolean;
+}
+
+// Builds the `config` value to persist for a question of the given type.
+// Returns Prisma.DbNull for types that don't use config (MCQ/SHORT_ANSWER),
+// so switching a question's type away from one that used config clears it.
+function buildQuestionConfig(
+  type: QuestionTypeValue,
+  config: unknown
+): Prisma.InputJsonValue | typeof Prisma.DbNull {
+  if (type === 'TRUE_FALSE') {
+    const correct = (config as { correct?: unknown } | undefined)?.correct;
+    if (typeof correct !== 'boolean') {
+      throw new AppError('Select True or False as the correct answer', 400);
+    }
+    return { correct };
+  }
+  return Prisma.DbNull;
 }
 
 // ─── Get quiz by lesson (ADMIN - full data with answers) ──────────────────────
@@ -161,6 +185,8 @@ export const addQuestion = async (quizId: string, data: QuestionData) => {
 
   const order = lastQuestion ? lastQuestion.order + 1 : 1;
 
+  const config = data.type === 'TRUE_FALSE' ? buildQuestionConfig(data.type, data.config) : undefined;
+
   return prisma.question.create({
     data: {
       quizId,
@@ -170,6 +196,7 @@ export const addQuestion = async (quizId: string, data: QuestionData) => {
       expectedAnswer: data.type === 'SHORT_ANSWER'
         ? data.expectedAnswer
         : null,
+      ...(config !== undefined && { config }),
       options: data.type === 'MCQ' && data.options
         ? {
             create: data.options.map((opt, index) => ({
@@ -197,13 +224,27 @@ export const updateQuestion = async (
   });
   if (!question) throw new AppError('Question not found', 404);
 
+  const nextType = (data.type ?? question.type) as QuestionTypeValue;
+  const typeChanged = data.type !== undefined && data.type !== question.type;
+
+  // Switching away from MCQ drops its now-irrelevant Option rows. Switching
+  // type always resets the answer settings (fresh config), per the builder's
+  // "resets the answer settings" behaviour.
+  if (typeChanged && question.type === 'MCQ' && nextType !== 'MCQ') {
+    await prisma.option.deleteMany({ where: { questionId } });
+  }
+
+  const config = buildQuestionConfig(nextType, data.config);
+
   return prisma.question.update({
     where: { id: questionId },
     data: {
-      ...(data.text && { text: data.text }),
-      ...(data.expectedAnswer !== undefined && {
-        expectedAnswer: data.expectedAnswer,
-      }),
+      ...(data.text !== undefined && { text: data.text }),
+      ...(data.type !== undefined && { type: data.type }),
+      expectedAnswer: nextType === 'SHORT_ANSWER'
+        ? (data.expectedAnswer !== undefined ? data.expectedAnswer : question.expectedAnswer)
+        : null,
+      config,
     },
     include: {
       options: { orderBy: { order: 'asc' } },
@@ -319,6 +360,7 @@ interface AnswerSubmission {
   questionId: string;
   selectedOptionId?: string;
   textAnswer?: string;
+  boolAnswer?: boolean;
 }
 
 export const startQuizAttempt = async (
@@ -405,12 +447,14 @@ export const submitQuizAttempt = async (
   // as the learner's own just-completed submission — not re-fetchable
   // later from a GET endpoint.
   let correct = 0;
+  let earnedPoints = 0;
+  let totalPoints = 0;
   const total = attempt.quiz.questions.length;
   const review: {
     questionId: string;
     order: number;
     text: string;
-    type: 'MCQ' | 'SHORT_ANSWER';
+    type: 'MCQ' | 'SHORT_ANSWER' | 'TRUE_FALSE';
     isCorrect: boolean;
     yourAnswer: string;
     correctAnswer?: string;
@@ -441,9 +485,20 @@ export const submitQuizAttempt = async (
           isCorrect = true;
         }
       }
+    } else if (question.type === 'TRUE_FALSE') {
+      const config = question.config as { correct?: boolean } | null;
+      correctAnswer = config?.correct === true ? 'True' : 'False';
+      if (answer?.boolAnswer !== undefined) {
+        yourAnswer = answer.boolAnswer ? 'True' : 'False';
+        if (config?.correct === answer.boolAnswer) isCorrect = true;
+      }
     }
 
     if (isCorrect) correct++;
+
+    const questionPoints = question.points ?? 1;
+    totalPoints += questionPoints;
+    if (isCorrect) earnedPoints += questionPoints;
 
     review.push({
       questionId: question.id,
@@ -456,7 +511,7 @@ export const submitQuizAttempt = async (
     });
   }
 
-  const score = total > 0 ? Math.round((correct / total) * 100) : 0;
+  const score = totalPoints > 0 ? Math.round((earnedPoints / totalPoints) * 100) : 0;
   const passed = score >= attempt.quiz.passMark;
 
   // Sequential, not parallel: the count below must run AFTER the update

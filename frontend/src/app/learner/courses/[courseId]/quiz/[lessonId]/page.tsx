@@ -25,7 +25,7 @@ interface Option {
 interface Question {
   id: string;
   text: string;
-  type: 'MCQ' | 'SHORT_ANSWER';
+  type: 'MCQ' | 'SHORT_ANSWER' | 'TRUE_FALSE';
   order: number;
   options: Option[];
 }
@@ -42,7 +42,7 @@ interface ReviewItem {
   questionId: string;
   order: number;
   text: string;
-  type: 'MCQ' | 'SHORT_ANSWER';
+  type: 'MCQ' | 'SHORT_ANSWER' | 'TRUE_FALSE';
   isCorrect: boolean;
   yourAnswer: string;
   correctAnswer?: string;
@@ -89,7 +89,7 @@ interface StartContext {
   nextLessonTitle: string | null;
 }
 
-type AnswerMap = Record<string, { selectedOptionId?: string; textAnswer?: string }>;
+type AnswerMap = Record<string, { selectedOptionId?: string; textAnswer?: string; boolAnswer?: boolean }>;
 type PageState = 'loading' | 'start' | 'in-progress' | 'result';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -101,6 +101,12 @@ function formatTime(seconds: number): string {
 }
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+const TYPE_LABEL: Record<Question['type'], string> = {
+  MCQ: 'Multiple choice',
+  SHORT_ANSWER: 'Short answer',
+  TRUE_FALSE: 'True / False',
+};
 
 // ─── Start screen ─────────────────────────────────────────────────────────────
 
@@ -117,8 +123,10 @@ interface StartScreenProps {
 function StartScreen({ quiz, eyebrow, startContext, latestAttempt, isStarting, courseId, onStart }: StartScreenProps) {
   const hasAttempt = Boolean(latestAttempt && latestAttempt.submittedAt);
   const total = quiz.questions.length;
-  const mcqCount = quiz.questions.filter((q) => q.type === 'MCQ').length;
-  const shortCount = total - mcqCount;
+  const distinctTypeCount = new Set(quiz.questions.map((q) => q.type)).size;
+  const questionsSubtitle = distinctTypeCount > 1
+    ? `${distinctTypeCount} question types`
+    : TYPE_LABEL[quiz.questions[0]?.type ?? 'MCQ'];
   const neededCorrect = Math.ceil((quiz.passMark / 100) * total);
 
   const thumbUrl = getImageUrl(startContext?.courseThumbnail ?? null);
@@ -205,9 +213,7 @@ function StartScreen({ quiz, eyebrow, startContext, latestAttempt, isStarting, c
               <div className="bg-tint-strong rounded-[18px] p-4">
                 <div className="text-xs font-bold text-body">Questions</div>
                 <div className="text-[26px] font-extrabold mt-1.5 tracking-[-0.02em]">{total}</div>
-                <div className="text-xs text-muted mt-0.5">
-                  {mcqCount} choice{shortCount > 0 ? ` · ${shortCount} short` : ''}
-                </div>
+                <div className="text-xs text-muted mt-0.5">{questionsSubtitle}</div>
               </div>
               <div className="bg-butter rounded-[18px] p-4">
                 <div className="text-xs font-bold text-[#5A4A22]">Time limit</div>
@@ -373,7 +379,7 @@ function QuizInProgress({ quiz, eyebrow, courseId, attemptId, startedAt, onCompl
   const isLastQuestion = currentIndex === questions.length - 1;
   const isUrgent = remainingSeconds !== null && remainingSeconds < 60;
 
-  const setAnswer = (questionId: string, answer: { selectedOptionId?: string; textAnswer?: string }) => {
+  const setAnswer = (questionId: string, answer: { selectedOptionId?: string; textAnswer?: string; boolAnswer?: boolean }) => {
     setAnswers((prev) => ({ ...prev, [questionId]: answer }));
   };
 
@@ -418,7 +424,7 @@ function QuizInProgress({ quiz, eyebrow, courseId, attemptId, startedAt, onCompl
           {/* Question card */}
           <div className="flex-[1_1_560px] min-w-0 bg-white border border-border rounded-[24px] p-[30px]">
             <div className="text-[13px] font-bold text-subtle">
-              Question {currentIndex + 1} · {currentQuestion.type === 'MCQ' ? 'Multiple choice' : 'Short answer'}
+              Question {currentIndex + 1} · {TYPE_LABEL[currentQuestion.type]}
             </div>
             <h2 className="mt-2.5 text-2xl leading-[1.35] tracking-[-0.02em] font-extrabold">
               {currentQuestion.text}
@@ -444,6 +450,32 @@ function QuizInProgress({ quiz, eyebrow, courseId, attemptId, startedAt, onCompl
                         {OPTION_LETTERS[i] ?? i + 1}
                       </span>
                       {option.text}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {currentQuestion.type === 'TRUE_FALSE' && (
+              <div className="grid grid-cols-2 gap-3 mt-6">
+                {[true, false].map((v) => {
+                  const isSelected = answers[currentQuestion.id]?.boolAnswer === v;
+                  return (
+                    <button
+                      key={String(v)}
+                      onClick={() => setAnswer(currentQuestion.id, { boolAnswer: v })}
+                      className={`flex items-center justify-center gap-3.5 border-[1.5px] rounded-full px-5 py-4 text-lg font-bold transition-colors ${
+                        isSelected ? 'border-accent bg-tint' : 'border-border-strong bg-white hover:bg-off'
+                      }`}
+                    >
+                      <span
+                        className={`flex-none size-9 rounded-full grid place-items-center font-extrabold text-sm ${
+                          isSelected ? 'bg-accent text-white' : 'bg-header text-body'
+                        }`}
+                      >
+                        {v ? <Check className="h-4 w-4" strokeWidth={3} /> : <X className="h-4 w-4" strokeWidth={3} />}
+                      </span>
+                      {v ? 'True' : 'False'}
                     </button>
                   );
                 })}
@@ -667,7 +699,7 @@ function ResultScreen({ result, passMark, quizTitle, courseId, lessonId, onRetak
                   </span>
                   <div className="flex-1 min-w-0">
                     <div className={`text-[13px] font-bold ${r.isCorrect ? 'text-success-text' : 'text-danger'}`}>
-                      Question {i + 1} · {r.isCorrect ? 'Correct' : 'Incorrect'}
+                      Question {i + 1} · {TYPE_LABEL[r.type]} · {r.isCorrect ? 'Correct' : 'Incorrect'}
                     </div>
                     <div className="font-bold text-base mt-1 leading-[1.4]">{r.text}</div>
                     <div className="text-sm text-body mt-2">Your answer: <b>{r.yourAnswer}</b></div>
