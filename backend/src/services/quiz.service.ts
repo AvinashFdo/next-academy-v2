@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import prisma from '../utils/prisma';
 import { AppError } from '../utils/errors';
 import { Prisma } from '../generated/prisma';
@@ -10,10 +11,17 @@ interface QuizData {
   timeLimitMinutes?: number | null;
 }
 
-type QuestionTypeValue = 'MCQ' | 'SHORT_ANSWER' | 'TRUE_FALSE';
+type QuestionTypeValue = 'MCQ' | 'SHORT_ANSWER' | 'TRUE_FALSE' | 'FILL_BLANK';
 
 interface TrueFalseConfig {
   correct: boolean;
+}
+
+interface FillBlankConfig {
+  template: string;
+  blanks: { answers: string[] }[];
+  caseSensitive: boolean;
+  partialCredit: boolean;
 }
 
 interface QuestionData {
@@ -21,13 +29,37 @@ interface QuestionData {
   type: QuestionTypeValue;
   expectedAnswer?: string;
   options?: OptionData[];
-  config?: TrueFalseConfig;
+  config?: TrueFalseConfig | FillBlankConfig;
 }
 
 interface OptionData {
   text: string;
   isCorrect?: boolean;
 }
+
+const fillBlankConfigSchema = z
+  .object({
+    template: z.string().trim().min(1, 'Sentence is required'),
+    blanks: z.array(z.object({ answers: z.array(z.string()).default([]) })),
+    caseSensitive: z.boolean().default(false),
+    partialCredit: z.boolean().default(false),
+  })
+  .superRefine((data, ctx) => {
+    const blankTokenCount = (data.template.match(/\[blank\]/g) ?? []).length;
+    if (blankTokenCount === 0) {
+      ctx.addIssue({ code: 'custom', message: 'Add at least one [blank] to the sentence' });
+      return;
+    }
+    if (data.blanks.length !== blankTokenCount) {
+      ctx.addIssue({ code: 'custom', message: 'Blank count does not match the sentence' });
+      return;
+    }
+    data.blanks.forEach((b, i) => {
+      if (!b.answers.some((a) => a.trim())) {
+        ctx.addIssue({ code: 'custom', message: `Blank ${i + 1} has no answer` });
+      }
+    });
+  });
 
 // Builds the `config` value to persist for a question of the given type.
 // Returns Prisma.DbNull for types that don't use config (MCQ/SHORT_ANSWER),
@@ -42,6 +74,21 @@ function buildQuestionConfig(
       throw new AppError('Select True or False as the correct answer', 400);
     }
     return { correct };
+  }
+  if (type === 'FILL_BLANK') {
+    const parsed = fillBlankConfigSchema.safeParse(config);
+    if (!parsed.success) {
+      const message = parsed.error.issues[0]?.message ?? 'Invalid fill-in-the-blank configuration';
+      throw new AppError(message, 400);
+    }
+    return {
+      template: parsed.data.template,
+      blanks: parsed.data.blanks.map((b) => ({
+        answers: b.answers.map((a) => a.trim()).filter(Boolean),
+      })),
+      caseSensitive: parsed.data.caseSensitive,
+      partialCredit: parsed.data.partialCredit,
+    };
   }
   return Prisma.DbNull;
 }
@@ -82,6 +129,7 @@ export const getQuizForLearner = async (
           text: true,
           type: true,
           order: true,
+          config: true,
           // expectedAnswer is intentionally excluded
           options: {
             select: {
@@ -117,9 +165,25 @@ export const getQuizForLearner = async (
     );
   }
 
+  // `config` is fetched above only so it can be redacted per type below —
+  // every type is allowlisted explicitly, so a new config-bearing type
+  // defaults to leaking nothing rather than everything.
+  const questions = quiz.questions.map((q) => {
+    if (q.type === 'FILL_BLANK') {
+      const config = q.config as FillBlankConfig | null;
+      return {
+        ...q,
+        config: config
+          ? { template: config.template, blankCount: config.blanks.length, caseSensitive: config.caseSensitive }
+          : null,
+      };
+    }
+    return { ...q, config: null };
+  });
+
   // Return quiz without the lesson relation (not needed by client)
   const { lesson: _, ...quizData } = quiz;
-  return quizData;
+  return { ...quizData, questions };
 };
 
 // ─── Create quiz ──────────────────────────────────────────────────────────────
@@ -185,7 +249,7 @@ export const addQuestion = async (quizId: string, data: QuestionData) => {
 
   const order = lastQuestion ? lastQuestion.order + 1 : 1;
 
-  const config = data.type === 'TRUE_FALSE' ? buildQuestionConfig(data.type, data.config) : undefined;
+  const config = buildQuestionConfig(data.type, data.config);
 
   return prisma.question.create({
     data: {
@@ -196,7 +260,7 @@ export const addQuestion = async (quizId: string, data: QuestionData) => {
       expectedAnswer: data.type === 'SHORT_ANSWER'
         ? data.expectedAnswer
         : null,
-      ...(config !== undefined && { config }),
+      config,
       options: data.type === 'MCQ' && data.options
         ? {
             create: data.options.map((opt, index) => ({
@@ -361,6 +425,14 @@ interface AnswerSubmission {
   selectedOptionId?: string;
   textAnswer?: string;
   boolAnswer?: boolean;
+  blankAnswers?: (string | null)[];
+}
+
+// Fill-in-the-blank grading: trim and collapse whitespace always, and
+// ignore case unless the question marks itself case-sensitive.
+function normalizeBlankAnswer(value: unknown, caseSensitive: boolean): string {
+  const trimmed = String(value ?? '').trim().replace(/\s+/g, ' ');
+  return caseSensitive ? trimmed : trimmed.toLowerCase();
 }
 
 export const startQuizAttempt = async (
@@ -454,8 +526,9 @@ export const submitQuizAttempt = async (
     questionId: string;
     order: number;
     text: string;
-    type: 'MCQ' | 'SHORT_ANSWER' | 'TRUE_FALSE';
+    type: 'MCQ' | 'SHORT_ANSWER' | 'TRUE_FALSE' | 'FILL_BLANK';
     isCorrect: boolean;
+    isPartial: boolean;
     yourAnswer: string;
     correctAnswer?: string;
   }[] = [];
@@ -463,6 +536,7 @@ export const submitQuizAttempt = async (
   for (const question of attempt.quiz.questions) {
     const answer = answers.find((a) => a.questionId === question.id);
     let isCorrect = false;
+    let creditFraction = 0; // 0..1 share of this question's points earned
     let yourAnswer = 'No answer';
     let correctAnswer: string | undefined;
 
@@ -492,13 +566,32 @@ export const submitQuizAttempt = async (
         yourAnswer = answer.boolAnswer ? 'True' : 'False';
         if (config?.correct === answer.boolAnswer) isCorrect = true;
       }
+    } else if (question.type === 'FILL_BLANK') {
+      const config = question.config as FillBlankConfig | null;
+      const blanks = config?.blanks ?? [];
+      const submitted = Array.isArray(answer?.blankAnswers) ? answer.blankAnswers : [];
+
+      correctAnswer = blanks.map((b, i) => `${i + 1}. ${b.answers[0] ?? ''}`).join('   ');
+
+      const anyFilled = submitted.some((v) => typeof v === 'string' && v.trim());
+      yourAnswer = anyFilled
+        ? blanks.map((_, i) => `${i + 1}. ${(submitted[i] && String(submitted[i]).trim()) || '—'}`).join('   ')
+        : 'No answer';
+
+      const hits = blanks.filter((b, i) =>
+        b.answers.some((a) => normalizeBlankAnswer(a, config?.caseSensitive ?? false) === normalizeBlankAnswer(submitted[i], config?.caseSensitive ?? false))
+      ).length;
+
+      creditFraction = blanks.length === 0 ? 0 : config?.partialCredit ? hits / blanks.length : (hits === blanks.length ? 1 : 0);
+      isCorrect = creditFraction === 1;
     }
 
+    if (question.type !== 'FILL_BLANK') creditFraction = isCorrect ? 1 : 0;
     if (isCorrect) correct++;
 
     const questionPoints = question.points ?? 1;
     totalPoints += questionPoints;
-    if (isCorrect) earnedPoints += questionPoints;
+    earnedPoints += questionPoints * creditFraction;
 
     review.push({
       questionId: question.id,
@@ -506,6 +599,7 @@ export const submitQuizAttempt = async (
       text: question.text,
       type: question.type,
       isCorrect,
+      isPartial: creditFraction > 0 && creditFraction < 1,
       yourAnswer,
       ...(isCorrect ? {} : { correctAnswer }),
     });

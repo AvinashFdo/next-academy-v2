@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -11,15 +11,17 @@ import LoadingSpinner from '@/components/common/LoadingSpinner';
 import ErrorMessage from '@/components/common/ErrorMessage';
 import ConfirmModal from '@/components/common/ConfirmModal';
 import SegmentedControl from '@/components/common/SegmentedControl';
+import Toggle from '@/components/common/Toggle';
 import { Button } from '@/components/ui/button';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type QuestionTypeValue = 'MCQ' | 'SHORT_ANSWER' | 'TRUE_FALSE';
+type QuestionTypeValue = 'MCQ' | 'SHORT_ANSWER' | 'TRUE_FALSE' | 'FILL_BLANK';
 
 const TYPE_OPTIONS: { value: QuestionTypeValue; label: string }[] = [
   { value: 'MCQ', label: 'Multiple choice' },
   { value: 'TRUE_FALSE', label: 'True / False' },
+  { value: 'FILL_BLANK', label: 'Fill in the blanks' },
   { value: 'SHORT_ANSWER', label: 'Short answer' },
 ];
 
@@ -27,6 +29,7 @@ const TYPE_LABELS_UPPER: Record<QuestionTypeValue, string> = {
   MCQ: 'MULTIPLE CHOICE',
   SHORT_ANSWER: 'SHORT ANSWER',
   TRUE_FALSE: 'TRUE / FALSE',
+  FILL_BLANK: 'FILL IN THE BLANKS',
 };
 
 interface OptionItem {
@@ -40,13 +43,20 @@ interface TrueFalseConfig {
   correct: boolean;
 }
 
+interface FillBlankConfig {
+  template: string;
+  blanks: { answers: string[] }[];
+  caseSensitive: boolean;
+  partialCredit: boolean;
+}
+
 interface QuestionItem {
   id: string;
   text: string;
   type: QuestionTypeValue;
   order: number;
   expectedAnswer: string | null;
-  config: TrueFalseConfig | null;
+  config: TrueFalseConfig | FillBlankConfig | null;
   options: OptionItem[];
 }
 
@@ -140,7 +150,7 @@ interface QuestionEditorPanelProps {
     type: QuestionTypeValue;
     options?: { text: string; isCorrect: boolean }[];
     expectedAnswer?: string;
-    config?: TrueFalseConfig;
+    config?: TrueFalseConfig | FillBlankConfig;
   }) => void;
   onUpdate: (
     questionId: string,
@@ -149,7 +159,7 @@ interface QuestionEditorPanelProps {
     options: EditorOption[],
     originalOptionIds: string[],
     expectedAnswer: string,
-    config?: TrueFalseConfig,
+    config?: TrueFalseConfig | FillBlankConfig,
   ) => void;
   onDelete: (question: QuestionItem) => void;
   onDuplicate: (question: QuestionItem) => void;
@@ -157,6 +167,17 @@ interface QuestionEditorPanelProps {
 }
 
 const DEFAULT_OPTIONS: EditorOption[] = [{ text: '', isCorrect: false }, { text: '', isCorrect: false }];
+
+interface FillBlankRow {
+  answer: string;
+  alsoAccept: string;
+}
+
+const BLANK_TOKEN = /\[blank\]/g;
+
+function countBlankTokens(template: string): number {
+  return (template.match(BLANK_TOKEN) ?? []).length;
+}
 
 function QuestionEditorPanel({
   question, questionNumber, isSaving, onCreate, onUpdate, onDelete, onDuplicate, isDuplicating,
@@ -166,6 +187,10 @@ function QuestionEditorPanel({
   const [options, setOptions] = useState<EditorOption[]>(DEFAULT_OPTIONS);
   const [expectedAnswer, setExpectedAnswer] = useState('');
   const [tfCorrect, setTfCorrect] = useState(true);
+  const [fillTemplate, setFillTemplate] = useState('');
+  const [fillBlanks, setFillBlanks] = useState<FillBlankRow[]>([]);
+  const [fillCaseSensitive, setFillCaseSensitive] = useState(false);
+  const [fillPartialCredit, setFillPartialCredit] = useState(false);
   const [pendingType, setPendingType] = useState<QuestionTypeValue | null>(null);
 
   useEffect(() => {
@@ -173,12 +198,24 @@ function QuestionEditorPanel({
     setType(question?.type ?? 'MCQ');
     setText(question?.text ?? '');
     setExpectedAnswer(question?.expectedAnswer ?? '');
-    setTfCorrect(question?.config?.correct ?? true);
+    setTfCorrect(question?.type === 'TRUE_FALSE' ? (question.config as TrueFalseConfig)?.correct ?? true : true);
     setOptions(
       question
         ? question.options.map((o) => ({ id: o.id, text: o.text, isCorrect: o.isCorrect }))
         : DEFAULT_OPTIONS,
     );
+    if (question?.type === 'FILL_BLANK' && question.config) {
+      const cfg = question.config as FillBlankConfig;
+      setFillTemplate(cfg.template);
+      setFillBlanks(cfg.blanks.map((b) => ({ answer: b.answers[0] ?? '', alsoAccept: b.answers.slice(1).join(', ') })));
+      setFillCaseSensitive(cfg.caseSensitive);
+      setFillPartialCredit(cfg.partialCredit);
+    } else {
+      setFillTemplate('');
+      setFillBlanks([]);
+      setFillCaseSensitive(false);
+      setFillPartialCredit(false);
+    }
     setPendingType(null);
   }, [question?.id]);
 
@@ -188,6 +225,7 @@ function QuestionEditorPanel({
     if (type === 'MCQ') return options.some((o) => o.text.trim() || o.isCorrect);
     if (type === 'SHORT_ANSWER') return !!expectedAnswer.trim();
     if (type === 'TRUE_FALSE') return true; // always encodes a concrete answer once saved
+    if (type === 'FILL_BLANK') return !!fillTemplate.trim() || fillBlanks.some((b) => b.answer.trim());
     return false;
   };
 
@@ -196,6 +234,12 @@ function QuestionEditorPanel({
     if (newType === 'MCQ') setOptions(DEFAULT_OPTIONS);
     if (newType === 'SHORT_ANSWER') setExpectedAnswer('');
     if (newType === 'TRUE_FALSE') setTfCorrect(true);
+    if (newType === 'FILL_BLANK') {
+      setFillTemplate('');
+      setFillBlanks([]);
+      setFillCaseSensitive(false);
+      setFillPartialCredit(false);
+    }
   };
 
   const requestTypeChange = (newType: QuestionTypeValue) => {
@@ -207,6 +251,38 @@ function QuestionEditorPanel({
     }
   };
 
+  // Rows are derived from the sentence's [blank] count — adding or removing
+  // a token adds or removes a row, keeping existing values by index.
+  const updateFillTemplate = (next: string) => {
+    setFillTemplate(next);
+    const count = countBlankTokens(next);
+    setFillBlanks((prev) => {
+      const rows = [...prev];
+      while (rows.length < count) rows.push({ answer: '', alsoAccept: '' });
+      rows.length = count;
+      return rows;
+    });
+  };
+
+  const insertBlank = () => {
+    const trimmedEnd = fillTemplate.replace(/\s+$/, '');
+    updateFillTemplate(trimmedEnd ? `${trimmedEnd} [blank]` : '[blank]');
+  };
+
+  const updateBlankRow = (index: number, key: keyof FillBlankRow, value: string) => {
+    setFillBlanks((prev) => prev.map((b, i) => (i === index ? { ...b, [key]: value } : b)));
+  };
+
+  const fillParts = useMemo(() => {
+    const segments = fillTemplate.split('[blank]');
+    const parts: { isBlank: boolean; text?: string; n?: number; answer?: string }[] = [];
+    segments.forEach((segment, i) => {
+      if (segment) parts.push({ isBlank: false, text: segment });
+      if (i < segments.length - 1) parts.push({ isBlank: true, n: i + 1, answer: fillBlanks[i]?.answer ?? '' });
+    });
+    return parts;
+  }, [fillTemplate, fillBlanks]);
+
   const handleSave = () => {
     if (!text.trim()) { toast.error('Question text is required', { duration: 6000 }); return; }
     if (type === 'MCQ') {
@@ -216,7 +292,25 @@ function QuestionEditorPanel({
     } else if (type === 'SHORT_ANSWER' && !expectedAnswer.trim()) {
       toast.error('Expected answer is required', { duration: 6000 });
       return;
+    } else if (type === 'FILL_BLANK') {
+      if (fillBlanks.length === 0) { toast.error('Add at least one [blank] to the sentence', { duration: 6000 }); return; }
+      const emptyIndex = fillBlanks.findIndex((b) => !b.answer.trim());
+      if (emptyIndex !== -1) { toast.error(`Blank ${emptyIndex + 1} needs an answer`, { duration: 6000 }); return; }
     }
+
+    const config: TrueFalseConfig | FillBlankConfig | undefined =
+      type === 'TRUE_FALSE'
+        ? { correct: tfCorrect }
+        : type === 'FILL_BLANK'
+          ? {
+              template: fillTemplate.trim(),
+              blanks: fillBlanks.map((b) => ({
+                answers: [b.answer.trim(), ...b.alsoAccept.split(',').map((s) => s.trim()).filter(Boolean)],
+              })),
+              caseSensitive: fillCaseSensitive,
+              partialCredit: fillPartialCredit,
+            }
+          : undefined;
 
     if (!question) {
       onCreate({
@@ -224,7 +318,7 @@ function QuestionEditorPanel({
         type,
         options: type === 'MCQ' ? options.filter((o) => o.text.trim()).map((o) => ({ text: o.text.trim(), isCorrect: o.isCorrect })) : undefined,
         expectedAnswer: type === 'SHORT_ANSWER' ? expectedAnswer.trim() : undefined,
-        config: type === 'TRUE_FALSE' ? { correct: tfCorrect } : undefined,
+        config,
       });
     } else {
       onUpdate(
@@ -234,7 +328,7 @@ function QuestionEditorPanel({
         options,
         question.options.map((o) => o.id),
         expectedAnswer.trim(),
-        type === 'TRUE_FALSE' ? { correct: tfCorrect } : undefined,
+        config,
       );
     }
   };
@@ -357,6 +451,107 @@ function QuestionEditorPanel({
             })}
           </div>
           <div className="text-xs text-faint mt-2">Learners see True and False as two large buttons.</div>
+        </>
+      )}
+
+      {type === 'FILL_BLANK' && (
+        <>
+          <div className="flex justify-between items-end gap-2.5 mt-4 flex-wrap">
+            <div className="text-[13px] font-bold">
+              Sentence <span className="font-medium text-faint">— type [blank] where each gap goes</span>
+            </div>
+            <button
+              type="button"
+              onClick={insertBlank}
+              className="border-[1.5px] border-border-strong bg-white text-xs font-bold px-2.5 py-1.5 rounded-lg text-accent hover:bg-off transition-colors"
+            >
+              + Insert [blank]
+            </button>
+          </div>
+          <textarea
+            value={fillTemplate}
+            onChange={(e) => updateFillTemplate(e.target.value)}
+            rows={3}
+            className="mt-2 w-full text-sm leading-relaxed px-3.5 py-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent resize-y min-h-[80px] font-mono"
+          />
+
+          <div className="mt-3 bg-off border border-border rounded-2xl px-4 py-3.5">
+            <div className="text-[11px] font-bold tracking-[.1em] text-faint">LIVE PREVIEW · WHAT LEARNERS SEE</div>
+            <div className="mt-2 text-[15px] leading-[2.1] font-semibold text-ink">
+              {fillParts.map((p, i) => (
+                p.isBlank ? (
+                  <span
+                    key={i}
+                    className="inline-flex items-center gap-1.5 align-middle mx-[3px] bg-white border-b-[2.5px] border-accent rounded-t-[7px] rounded-b-[2px] px-2.5 py-[3px] text-[13px] text-accent font-bold"
+                  >
+                    <span className="w-[17px] h-[17px] rounded-[5px] bg-accent text-white grid place-items-center text-[10px]">
+                      {p.n}
+                    </span>
+                    {p.answer || 'answer?'}
+                  </span>
+                ) : (
+                  <span key={i}>{p.text}</span>
+                )
+              ))}
+            </div>
+          </div>
+
+          {fillBlanks.length === 0 && (
+            <div className="mt-2.5 bg-warning-bg text-[#8A5A00] rounded-[10px] px-3 py-2.5 text-[13px] font-semibold">
+              Add at least one [blank] to the sentence.
+            </div>
+          )}
+
+          {fillBlanks.length > 0 && (
+            <>
+              <div className="text-[13px] font-bold mt-4">
+                Correct answers <span className="font-medium text-faint">— {fillBlanks.length} blank{fillBlanks.length !== 1 ? 's' : ''}</span>
+              </div>
+              <div className="flex flex-col gap-2 mt-2">
+                {fillBlanks.map((b, i) => (
+                  <div key={i} className="grid gap-2 items-center" style={{ gridTemplateColumns: '30px minmax(0,1fr) minmax(0,1.2fr)' }}>
+                    <span className="w-[26px] h-[26px] rounded-lg bg-accent text-white grid place-items-center text-xs font-extrabold">
+                      {i + 1}
+                    </span>
+                    <input
+                      value={b.answer}
+                      onChange={(e) => updateBlankRow(i, 'answer', e.target.value)}
+                      placeholder="Answer"
+                      className={cn(
+                        'text-sm px-2.5 py-2 border-[1.5px] rounded-[10px] outline-none focus:border-accent min-w-0',
+                        b.answer.trim() ? 'border-border-strong' : 'border-danger',
+                      )}
+                    />
+                    <input
+                      value={b.alsoAccept}
+                      onChange={(e) => updateBlankRow(i, 'alsoAccept', e.target.value)}
+                      placeholder="Also accept (comma separated)"
+                      className="text-sm px-2.5 py-2 border-[1.5px] border-border-strong rounded-[10px] outline-none focus:border-accent min-w-0"
+                    />
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
+          <div className="flex items-center gap-3 mt-3.5 px-3.5 py-3 border border-border rounded-xl">
+            <div className="flex-1">
+              <div className="font-bold text-sm">Case-sensitive</div>
+              <div className="text-xs text-subtle">
+                {fillCaseSensitive ? '"Outcome" and "outcome" are marked differently.' : 'Capital letters are ignored when marking.'}
+              </div>
+            </div>
+            <Toggle checked={fillCaseSensitive} onChange={setFillCaseSensitive} label="Case-sensitive" />
+          </div>
+          <div className="flex items-center gap-3 mt-2 px-3.5 py-3 border border-border rounded-xl">
+            <div className="flex-1">
+              <div className="font-bold text-sm">Partial credit</div>
+              <div className="text-xs text-subtle">
+                {fillPartialCredit ? 'Each correct blank earns a share of the point.' : 'All blanks must be correct to earn the point.'}
+              </div>
+            </div>
+            <Toggle checked={fillPartialCredit} onChange={setFillPartialCredit} label="Partial credit" />
+          </div>
         </>
       )}
 
@@ -549,7 +744,7 @@ export default function AdminQuizBuilderPage() {
     type: QuestionTypeValue;
     options?: { text: string; isCorrect: boolean }[];
     expectedAnswer?: string;
-    config?: TrueFalseConfig;
+    config?: TrueFalseConfig | FillBlankConfig;
   }) => {
     if (!quiz) return;
     setIsSavingQuestion(true);
@@ -572,13 +767,13 @@ export default function AdminQuizBuilderPage() {
     options: EditorOption[],
     originalOptionIds: string[],
     expectedAnswer: string,
-    config?: TrueFalseConfig,
+    config?: TrueFalseConfig | FillBlankConfig,
   ) => {
     setIsSavingQuestion(true);
     try {
       if (type === 'SHORT_ANSWER') {
         await apiPut(`/api/quizzes/questions/${questionId}`, { text, type, expectedAnswer });
-      } else if (type === 'TRUE_FALSE') {
+      } else if (type === 'TRUE_FALSE' || type === 'FILL_BLANK') {
         await apiPut(`/api/quizzes/questions/${questionId}`, { text, type, config });
       } else {
         await apiPut(`/api/quizzes/questions/${questionId}`, { text, type });
@@ -622,7 +817,7 @@ export default function AdminQuizBuilderPage() {
       const payload: Record<string, unknown> = { text: question.text, type: question.type };
       if (question.type === 'MCQ') {
         payload.options = question.options.map((o) => ({ text: o.text, isCorrect: o.isCorrect }));
-      } else if (question.type === 'TRUE_FALSE') {
+      } else if (question.type === 'TRUE_FALSE' || question.type === 'FILL_BLANK') {
         payload.config = question.config;
       } else {
         payload.expectedAnswer = question.expectedAnswer;

@@ -61,6 +61,7 @@ enum QuestionType {
   MCQ
   SHORT_ANSWER
   TRUE_FALSE
+  FILL_BLANK
 }
 
 enum ReviewStatus {

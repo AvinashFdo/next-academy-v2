@@ -22,11 +22,18 @@ interface Option {
   order: number;
 }
 
+interface FillBlankLearnerConfig {
+  template: string;
+  blankCount: number;
+  caseSensitive: boolean;
+}
+
 interface Question {
   id: string;
   text: string;
-  type: 'MCQ' | 'SHORT_ANSWER' | 'TRUE_FALSE';
+  type: 'MCQ' | 'SHORT_ANSWER' | 'TRUE_FALSE' | 'FILL_BLANK';
   order: number;
+  config: FillBlankLearnerConfig | null;
   options: Option[];
 }
 
@@ -42,8 +49,9 @@ interface ReviewItem {
   questionId: string;
   order: number;
   text: string;
-  type: 'MCQ' | 'SHORT_ANSWER' | 'TRUE_FALSE';
+  type: 'MCQ' | 'SHORT_ANSWER' | 'TRUE_FALSE' | 'FILL_BLANK';
   isCorrect: boolean;
+  isPartial: boolean;
   yourAnswer: string;
   correctAnswer?: string;
 }
@@ -89,7 +97,12 @@ interface StartContext {
   nextLessonTitle: string | null;
 }
 
-type AnswerMap = Record<string, { selectedOptionId?: string; textAnswer?: string; boolAnswer?: boolean }>;
+type AnswerMap = Record<string, {
+  selectedOptionId?: string;
+  textAnswer?: string;
+  boolAnswer?: boolean;
+  blankAnswers?: (string | null)[];
+}>;
 type PageState = 'loading' | 'start' | 'in-progress' | 'result';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -106,6 +119,7 @@ const TYPE_LABEL: Record<Question['type'], string> = {
   MCQ: 'Multiple choice',
   SHORT_ANSWER: 'Short answer',
   TRUE_FALSE: 'True / False',
+  FILL_BLANK: 'Fill in the blanks',
 };
 
 // ─── Start screen ─────────────────────────────────────────────────────────────
@@ -379,8 +393,19 @@ function QuizInProgress({ quiz, eyebrow, courseId, attemptId, startedAt, onCompl
   const isLastQuestion = currentIndex === questions.length - 1;
   const isUrgent = remainingSeconds !== null && remainingSeconds < 60;
 
-  const setAnswer = (questionId: string, answer: { selectedOptionId?: string; textAnswer?: string; boolAnswer?: boolean }) => {
+  const setAnswer = (
+    questionId: string,
+    answer: { selectedOptionId?: string; textAnswer?: string; boolAnswer?: boolean; blankAnswers?: (string | null)[] },
+  ) => {
     setAnswers((prev) => ({ ...prev, [questionId]: answer }));
+  };
+
+  const setBlankAnswer = (questionId: string, blankIndex: number, value: string) => {
+    setAnswers((prev) => {
+      const current = [...(prev[questionId]?.blankAnswers ?? [])];
+      current[blankIndex] = value;
+      return { ...prev, [questionId]: { ...prev[questionId], blankAnswers: current } };
+    });
   };
 
   return (
@@ -480,6 +505,50 @@ function QuizInProgress({ quiz, eyebrow, courseId, attemptId, startedAt, onCompl
                   );
                 })}
               </div>
+            )}
+
+            {currentQuestion.type === 'FILL_BLANK' && currentQuestion.config && (
+              <>
+                <div className="mt-6 bg-off border border-border rounded-[20px] px-6 py-[22px] text-[19px] leading-[2.4] font-semibold text-ink text-pretty">
+                  {currentQuestion.config.template.split('[blank]').map((segment, i, segments) => {
+                    const blankAnswers = answers[currentQuestion.id]?.blankAnswers ?? [];
+                    const isLastSegment = i === segments.length - 1;
+                    const value = blankAnswers[i] ?? '';
+                    return (
+                      <span key={i}>
+                        {segment}
+                        {!isLastSegment && (
+                          <span className="inline-flex items-center gap-1.5 align-middle mx-1 leading-none">
+                            <span
+                              className={`w-5 h-5 rounded-md grid place-items-center text-[11px] font-extrabold ${
+                                value ? 'bg-accent text-white' : 'bg-tint-strong text-subtle'
+                              }`}
+                            >
+                              {i + 1}
+                            </span>
+                            <input
+                              value={value}
+                              onChange={(e) => setBlankAnswer(currentQuestion.id, i, e.target.value)}
+                              aria-label={`Blank ${i + 1}`}
+                              placeholder="type here"
+                              style={{ width: `${Math.max(120, value.length * 11 + 36)}px` }}
+                              className={`font-inherit text-[17px] font-bold text-accent bg-white border-none border-b-[2.5px] rounded-t-[8px] rounded-b-[2px] px-2.5 py-[7px] outline-none focus:shadow-[0_0_0_4px_#DCEAFB] ${
+                                value ? 'border-accent' : 'border-[#BFCDE0]'
+                              }`}
+                            />
+                          </span>
+                        )}
+                      </span>
+                    );
+                  })}
+                </div>
+                <div className="flex gap-2 items-center text-[13px] text-subtle mt-2.5">
+                  <span className="w-[18px] h-[18px] rounded-full bg-tint text-accent grid place-items-center text-[11px] font-extrabold">i</span>
+                  {currentQuestion.config.caseSensitive
+                    ? 'Answers are case-sensitive — check capital letters.'
+                    : "Capital letters don't matter, but spelling does."}
+                </div>
+              </>
             )}
 
             {currentQuestion.type === 'SHORT_ANSWER' && (
@@ -688,27 +757,39 @@ function ResultScreen({ result, passMark, quizTitle, courseId, lessonId, onRetak
           <>
             <h2 className="mt-9 text-2xl tracking-[-0.02em] font-extrabold">Review your answers</h2>
             <div className="flex flex-col gap-3 mt-4">
-              {result.review.map((r, i) => (
-                <div key={r.questionId} className="bg-white border border-border rounded-[20px] px-[22px] py-5 flex gap-4 items-start">
-                  <span
-                    className={`flex-none size-[34px] rounded-full grid place-items-center font-extrabold text-sm ${
-                      r.isCorrect ? 'bg-success-bg text-success-text' : 'bg-danger-bg text-danger'
-                    }`}
-                  >
-                    {r.isCorrect ? <Check className="h-4 w-4" strokeWidth={3} /> : <X className="h-4 w-4" strokeWidth={3} />}
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <div className={`text-[13px] font-bold ${r.isCorrect ? 'text-success-text' : 'text-danger'}`}>
-                      Question {i + 1} · {TYPE_LABEL[r.type]} · {r.isCorrect ? 'Correct' : 'Incorrect'}
+              {result.review.map((r, i) => {
+                const status = r.isCorrect ? 'correct' : r.isPartial ? 'partial' : 'incorrect';
+                const badgeClass = status === 'correct'
+                  ? 'bg-success-bg text-success-text'
+                  : status === 'partial'
+                    ? 'bg-warning-bg text-[#8A5A00]'
+                    : 'bg-danger-bg text-danger';
+                const labelClass = status === 'correct'
+                  ? 'text-success-text'
+                  : status === 'partial'
+                    ? 'text-[#8A5A00]'
+                    : 'text-danger';
+                const label = status === 'correct' ? 'Correct' : status === 'partial' ? 'Partly correct' : 'Incorrect';
+                return (
+                  <div key={r.questionId} className="bg-white border border-border rounded-[20px] px-[22px] py-5 flex gap-4 items-start">
+                    <span className={`flex-none size-[34px] rounded-full grid place-items-center font-extrabold text-sm ${badgeClass}`}>
+                      {status === 'correct' && <Check className="h-4 w-4" strokeWidth={3} />}
+                      {status === 'incorrect' && <X className="h-4 w-4" strokeWidth={3} />}
+                      {status === 'partial' && <span className="text-base leading-none">~</span>}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <div className={`text-[13px] font-bold ${labelClass}`}>
+                        Question {i + 1} · {TYPE_LABEL[r.type]} · {label}
+                      </div>
+                      <div className="font-bold text-base mt-1 leading-[1.4]">{r.text}</div>
+                      <div className="text-sm text-body mt-2">Your answer: <b>{r.yourAnswer}</b></div>
+                      {!r.isCorrect && r.correctAnswer && (
+                        <div className="text-sm text-success-text mt-1">Correct answer: <b>{r.correctAnswer}</b></div>
+                      )}
                     </div>
-                    <div className="font-bold text-base mt-1 leading-[1.4]">{r.text}</div>
-                    <div className="text-sm text-body mt-2">Your answer: <b>{r.yourAnswer}</b></div>
-                    {!r.isCorrect && r.correctAnswer && (
-                      <div className="text-sm text-success-text mt-1">Correct answer: <b>{r.correctAnswer}</b></div>
-                    )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </>
         )}
