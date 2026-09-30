@@ -376,7 +376,8 @@ export const submitQuizAttempt = async (
       quiz: {
         include: {
           questions: {
-            include: { options: true },
+            include: { options: { orderBy: { order: 'asc' } } },
+            orderBy: { order: 'asc' },
           },
         },
       },
@@ -397,35 +398,70 @@ export const submitQuizAttempt = async (
     }
   }
 
-  // Score the attempt
+  // Score the attempt, and build a per-question review for the results
+  // screen. This is safe to return here (unlike getLatestAttempt/
+  // getMyAttempts, which deliberately never expose `answers` or
+  // correctness) because it's handed back only once, in the same response
+  // as the learner's own just-completed submission — not re-fetchable
+  // later from a GET endpoint.
   let correct = 0;
   const total = attempt.quiz.questions.length;
+  const review: {
+    questionId: string;
+    order: number;
+    text: string;
+    type: 'MCQ' | 'SHORT_ANSWER';
+    isCorrect: boolean;
+    yourAnswer: string;
+    correctAnswer?: string;
+  }[] = [];
 
   for (const question of attempt.quiz.questions) {
     const answer = answers.find((a) => a.questionId === question.id);
-    if (!answer) continue;
+    let isCorrect = false;
+    let yourAnswer = 'No answer';
+    let correctAnswer: string | undefined;
 
     if (question.type === 'MCQ') {
       const correctOption = question.options.find((o) => o.isCorrect);
-      if (correctOption && answer.selectedOptionId === correctOption.id) {
-        correct++;
+      correctAnswer = correctOption?.text;
+      if (answer?.selectedOptionId) {
+        const selected = question.options.find((o) => o.id === answer.selectedOptionId);
+        yourAnswer = selected?.text ?? 'No answer';
+        if (correctOption && answer.selectedOptionId === correctOption.id) isCorrect = true;
       }
     } else if (question.type === 'SHORT_ANSWER') {
-      if (
-        question.expectedAnswer &&
-        answer.textAnswer &&
-        answer.textAnswer.trim().toLowerCase() ===
-          question.expectedAnswer.trim().toLowerCase()
-      ) {
-        correct++;
+      correctAnswer = question.expectedAnswer ?? undefined;
+      if (answer?.textAnswer) {
+        yourAnswer = answer.textAnswer;
+        if (
+          question.expectedAnswer &&
+          answer.textAnswer.trim().toLowerCase() === question.expectedAnswer.trim().toLowerCase()
+        ) {
+          isCorrect = true;
+        }
       }
     }
+
+    if (isCorrect) correct++;
+
+    review.push({
+      questionId: question.id,
+      order: question.order,
+      text: question.text,
+      type: question.type,
+      isCorrect,
+      yourAnswer,
+      ...(isCorrect ? {} : { correctAnswer }),
+    });
   }
 
   const score = total > 0 ? Math.round((correct / total) * 100) : 0;
   const passed = score >= attempt.quiz.passMark;
 
-  return prisma.quizAttempt.update({
+  // Sequential, not parallel: the count below must run AFTER the update
+  // commits so it includes the attempt just being submitted.
+  const updated = await prisma.quizAttempt.update({
     where: { id: attemptId },
     data: {
       score,
@@ -433,7 +469,25 @@ export const submitQuizAttempt = async (
       submittedAt: new Date(),
       answers: answers as unknown as Prisma.InputJsonValue,
     },
+    select: {
+      id: true,
+      quizId: true,
+      courseId: true,
+      score: true,
+      passed: true,
+      startedAt: true,
+      submittedAt: true,
+      // raw answers intentionally excluded from the response — the
+      // `review` array below already carries everything the results
+      // screen needs, in resolved (readable) form.
+    },
   });
+
+  const attemptNumber = await prisma.quizAttempt.count({
+    where: { quizId: attempt.quizId, userId, submittedAt: { not: null } },
+  });
+
+  return { ...updated, review, correctCount: correct, totalQuestions: total, attemptNumber };
 };
 
 // ─── Get latest attempt for a learner ────────────────────────────────────────

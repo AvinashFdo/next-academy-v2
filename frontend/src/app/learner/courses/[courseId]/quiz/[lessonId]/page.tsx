@@ -3,15 +3,16 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import {
-  CheckCircle, XCircle, Clock, ChevronLeft, ChevronRight,
-  Loader2, FileQuestion, HelpCircle, Target,
+  Check, X, Clock, Loader2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import RequireAuth from '@/components/auth/RequireAuth';
 import LearnerNav from '@/components/learner/LearnerNav';
-import { apiGet, apiPost } from '@/lib/api';
+import { apiGet, apiPatch, apiPost } from '@/lib/api';
 import ConfirmModal from '@/components/common/ConfirmModal';
+import { getImageUrl } from '@/lib/utils';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -37,12 +38,55 @@ interface Quiz {
   questions: Question[];
 }
 
+interface ReviewItem {
+  questionId: string;
+  order: number;
+  text: string;
+  type: 'MCQ' | 'SHORT_ANSWER';
+  isCorrect: boolean;
+  yourAnswer: string;
+  correctAnswer?: string;
+}
+
 interface AttemptResult {
   id: string;
   score: number;
   passed: boolean;
   submittedAt: string | null;
   startedAt: string;
+  review?: ReviewItem[];
+  correctCount?: number;
+  totalQuestions?: number;
+  attemptNumber?: number;
+}
+
+// Lightweight lesson-position context for the "MODULE 0N · LESSON N" eyebrow —
+// reuses the same (now correctly module-then-order sorted) endpoint the
+// lesson player uses, rather than adding a new one just for a label.
+interface LearningLesson {
+  id: string;
+  title: string;
+}
+interface LearningModule {
+  id: string;
+  title: string;
+  lessons: { id: string }[];
+}
+interface LearningData {
+  course: { title: string; thumbnail: string | null };
+  lessons: LearningLesson[];
+  modules: LearningModule[];
+}
+
+// Visual context for the quiz start screen — derived from the same
+// progress endpoint fetched for the eyebrow, no extra API call.
+interface StartContext {
+  courseTitle: string;
+  courseThumbnail: string | null;
+  moduleNumber: number | null;
+  lessonNumber: number;
+  lessonTitle: string;
+  nextLessonTitle: string | null;
 }
 
 type AnswerMap = Record<string, { selectedOptionId?: string; textAnswer?: string }>;
@@ -56,92 +100,196 @@ function formatTime(seconds: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+
 // ─── Start screen ─────────────────────────────────────────────────────────────
 
 interface StartScreenProps {
   quiz: Quiz;
+  eyebrow: string;
+  startContext: StartContext | null;
   latestAttempt: AttemptResult | null;
   isStarting: boolean;
   courseId: string;
   onStart: () => void;
 }
 
-function StartScreen({ quiz, latestAttempt, isStarting, courseId, onStart }: StartScreenProps) {
-  const hasAttempt = latestAttempt && latestAttempt.submittedAt;
+function StartScreen({ quiz, eyebrow, startContext, latestAttempt, isStarting, courseId, onStart }: StartScreenProps) {
+  const hasAttempt = Boolean(latestAttempt && latestAttempt.submittedAt);
+  const total = quiz.questions.length;
+  const mcqCount = quiz.questions.filter((q) => q.type === 'MCQ').length;
+  const shortCount = total - mcqCount;
+  const neededCorrect = Math.ceil((quiz.passMark / 100) * total);
+
+  const thumbUrl = getImageUrl(startContext?.courseThumbnail ?? null);
+  const lessonNumberLabel = String(startContext?.lessonNumber ?? 1).padStart(2, '0');
+  const moduleLabel = startContext?.moduleNumber
+    ? `MODULE ${String(startContext.moduleNumber).padStart(2, '0')}`
+    : null;
+
+  const pillClass = hasAttempt ? 'bg-warning-bg text-[#8A5A00]' : 'bg-tint text-accent-deep';
+  const pillText = hasAttempt ? 'RETAKE · QUIZ' : eyebrow;
+  const title = hasAttempt ? 'Ready for another go?' : quiz.title;
+  const subtitle = hasAttempt
+    ? 'Take a moment to review the gap below, then give it another shot.'
+    : `Answer ${total} question${total !== 1 ? 's' : ''} to unlock the next lesson.`;
+
+  const lastScore = latestAttempt ? Math.round(latestAttempt.score) : 0;
+  const lastCorrect = Math.round((lastScore / 100) * total);
+  const gapCount = Math.max(0, neededCorrect - lastCorrect);
+
+  const tips = hasAttempt
+    ? [
+        'Review the lesson again if a question caught you off guard.',
+        quiz.timeLimitMinutes
+          ? `You'll have ${quiz.timeLimitMinutes} minutes once you start — the timer keeps running even if you leave this page.`
+          : 'Take your time — this quiz has no time limit.',
+        latestAttempt?.passed
+          ? `You already passed with ${lastScore}%. Retake it to try for a higher score.`
+          : `You need ${gapCount} more correct answer${gapCount !== 1 ? 's' : ''} to pass this time.`,
+      ]
+    : [
+        quiz.timeLimitMinutes
+          ? `Once you start, you'll have ${quiz.timeLimitMinutes} minutes — the timer keeps running even if you leave this page.`
+          : 'Take your time — this quiz has no time limit.',
+        `You need ${quiz.passMark}% (${neededCorrect} of ${total} correct) to pass and unlock the next lesson.`,
+        'You can retake the quiz as many times as you need.',
+      ];
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <LearnerNav
-        backLabel="Back to lesson"
-        backHref={`/learner/courses/${courseId}/learn`}
-      />
+    <div className="min-h-screen bg-off">
+      <LearnerNav backLabel="Back to lesson" backHref={`/learner/courses/${courseId}/learn`} />
 
-      {/* Navy header band */}
-      <div className="bg-[#0D0F1F]">
-        <div className="max-w-3xl mx-auto px-6 py-10 text-center">
-          <p className="text-blue-400 text-xs font-semibold tracking-widest mb-2">
-            LESSON QUIZ
-          </p>
-          <h1 className="text-white text-3xl font-bold tracking-tight">
-            {quiz.title}
-          </h1>
-        </div>
-      </div>
+      <div className="max-w-[1100px] mx-auto px-6 py-8 pb-20">
+        <div className="flex gap-7 flex-wrap items-stretch">
+          {/* Framed lesson image */}
+          <div className={`flex-[1_1_380px] min-h-[460px] relative rounded-[28px] p-3 ${hasAttempt ? 'bg-butter' : 'bg-tint'}`}>
+            <div className="relative w-full h-full min-h-[436px] rounded-[20px] overflow-hidden bg-tint-strong">
+              {thumbUrl && <Image src={thumbUrl} alt="" fill className="object-cover" sizes="480px" />}
+              <div className="absolute inset-0 bg-gradient-to-b from-transparent from-50% to-[rgba(22,27,38,.55)]" />
 
-      {/* Centered card */}
-      <div className="max-w-lg mx-auto px-6 pb-12">
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-8 -mt-6">
+              <div className="absolute top-7 left-7 bg-white rounded-[14px] px-3.5 py-2.5 flex items-center gap-2.5 shadow-[0_16px_30px_-16px_rgba(20,35,70,.45)]">
+                <span className="w-[30px] h-[30px] rounded-[9px] bg-tint text-accent grid place-items-center font-extrabold text-[13px]">
+                  {lessonNumberLabel}
+                </span>
+                <div>
+                  <div className="text-[11px] font-bold tracking-[.08em] text-faint">LESSON</div>
+                  <div className="text-sm font-bold">{startContext?.lessonTitle ?? quiz.title}</div>
+                </div>
+              </div>
 
-          {/* Quiz icon */}
-          <div className="flex justify-center mb-6">
-            <div className="h-16 w-16 rounded-full bg-blue-50 flex items-center justify-center">
-              <FileQuestion className="h-8 w-8 text-[#2563EB]" />
+              <div className="absolute left-7 right-7 bottom-7 text-white">
+                <div className="text-[13px] font-bold tracking-[.1em] opacity-90">
+                  {[startContext?.courseTitle?.toUpperCase(), moduleLabel].filter(Boolean).join(' · ')}
+                </div>
+                <div className="text-[22px] font-extrabold tracking-[-0.02em] mt-1.5 leading-[1.25] text-balance">
+                  {startContext?.nextLessonTitle
+                    ? `Pass this check-in to unlock "${startContext.nextLessonTitle}"`
+                    : 'Pass this check-in to complete the course'}
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Info pills */}
-          <div className="flex flex-wrap justify-center gap-3 mb-6">
-            <div className="flex items-center gap-2 bg-slate-50 border border-[#E2E8F0] rounded-full px-4 py-2 text-sm text-slate-600">
-              <HelpCircle className="h-4 w-4 text-slate-400" />
-              {quiz.questions.length} {quiz.questions.length === 1 ? 'question' : 'questions'}
+          {/* Details */}
+          <div className="flex-[1_1_440px] min-w-0 flex flex-col">
+            <span className={`self-start rounded-full px-3 py-1.5 text-xs font-extrabold tracking-[.08em] ${pillClass}`}>
+              {pillText}
+            </span>
+            <h1 className="mt-3.5 text-[clamp(32px,3.6vw,44px)] tracking-[-0.035em] font-extrabold leading-[1.08] text-balance">
+              {title}
+            </h1>
+            <p className="mt-2.5 text-base leading-relaxed text-muted text-pretty">{subtitle}</p>
+
+            <div className="grid grid-cols-3 gap-2.5 mt-[22px]">
+              <div className="bg-tint-strong rounded-[18px] p-4">
+                <div className="text-xs font-bold text-body">Questions</div>
+                <div className="text-[26px] font-extrabold mt-1.5 tracking-[-0.02em]">{total}</div>
+                <div className="text-xs text-muted mt-0.5">
+                  {mcqCount} choice{shortCount > 0 ? ` · ${shortCount} short` : ''}
+                </div>
+              </div>
+              <div className="bg-butter rounded-[18px] p-4">
+                <div className="text-xs font-bold text-[#5A4A22]">Time limit</div>
+                <div className="text-[26px] font-extrabold mt-1.5 tracking-[-0.02em]">
+                  {quiz.timeLimitMinutes ? `${quiz.timeLimitMinutes} min` : 'None'}
+                </div>
+                <div className="text-xs text-[#5A4A22] mt-0.5">
+                  {quiz.timeLimitMinutes ? 'Timer starts on begin' : 'Take your time'}
+                </div>
+              </div>
+              <div className="bg-mint rounded-[18px] p-4">
+                <div className="text-xs font-bold text-[#2F4A3B]">Pass mark</div>
+                <div className="text-[26px] font-extrabold mt-1.5 tracking-[-0.02em]">{quiz.passMark}%</div>
+                <div className="text-xs text-[#2F4A3B] mt-0.5">{neededCorrect} of {total} correct</div>
+              </div>
             </div>
-            <div className="flex items-center gap-2 bg-slate-50 border border-[#E2E8F0] rounded-full px-4 py-2 text-sm text-slate-600">
-              <Target className="h-4 w-4 text-slate-400" />
-              Pass mark: {quiz.passMark}%
-            </div>
-            {quiz.timeLimitMinutes && (
-              <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-full px-4 py-2 text-sm text-amber-700">
-                <Clock className="h-4 w-4 text-amber-500" />
-                {quiz.timeLimitMinutes} min limit
+
+            {hasAttempt && latestAttempt && (
+              <div className="mt-3.5 bg-white border border-border rounded-[20px] p-[18px_20px]">
+                <div className="flex justify-between items-center gap-2.5 flex-wrap">
+                  <div className="font-extrabold text-[15px]">Your last attempt</div>
+                  <span
+                    className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
+                      latestAttempt.passed ? 'bg-success-bg text-success-text' : 'bg-danger-bg text-danger'
+                    }`}
+                  >
+                    {lastScore}% · {latestAttempt.passed ? 'Passed' : 'Not passed'}
+                  </span>
+                </div>
+                <div className="relative h-3 rounded-[9px] bg-[#EEF2F8] mt-4">
+                  <div
+                    className={`h-full rounded-[9px] ${latestAttempt.passed ? 'bg-success' : 'bg-[#E06666]'}`}
+                    style={{ width: `${lastScore}%` }}
+                  />
+                  <div
+                    className="absolute -top-1.5 -bottom-1.5 w-0.5 bg-ink rounded-sm"
+                    style={{ left: `${quiz.passMark}%` }}
+                  />
+                  <div
+                    className="absolute -top-[26px] -translate-x-1/2 text-[11px] font-extrabold whitespace-nowrap"
+                    style={{ left: `${quiz.passMark}%` }}
+                  >
+                    Pass {quiz.passMark}%
+                  </div>
+                </div>
+                <div className="text-[13px] text-muted mt-3 leading-relaxed">
+                  {latestAttempt.passed
+                    ? `You already passed with ${lastScore}%. Retake to try for a higher score.`
+                    : `You need ${gapCount} more correct answer${gapCount !== 1 ? 's' : ''} to pass.`}
+                </div>
               </div>
             )}
-          </div>
 
-          {/* Previous attempt result */}
-          {hasAttempt && (
-            <div className={`rounded-xl p-4 text-center mb-6 ${
-              latestAttempt.passed
-                ? 'bg-green-50 border border-green-100'
-                : 'bg-red-50 border border-red-100'
-            }`}>
-              <p className={`text-sm font-medium ${
-                latestAttempt.passed ? 'text-green-700' : 'text-red-700'
-              }`}>
-                Last attempt: {Math.round(latestAttempt.score)}%
-                {' '}- {latestAttempt.passed ? 'Passed' : 'Failed'}
-              </p>
+            <div className="mt-[18px] font-extrabold text-[15px]">Before you begin</div>
+            <div className="flex flex-col gap-2 mt-2.5">
+              {tips.map((tip, i) => (
+                <div key={i} className="flex gap-3 items-start text-sm leading-relaxed text-body">
+                  <span className="flex-none w-6 h-6 rounded-lg bg-header text-accent grid place-items-center text-xs font-extrabold">
+                    {i + 1}
+                  </span>
+                  <span className="pt-0.5">{tip}</span>
+                </div>
+              ))}
             </div>
-          )}
 
-          {/* Start button */}
-          <button
-            onClick={onStart}
-            disabled={isStarting}
-            className="w-full flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-3 rounded-xl transition-colors text-base disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            {isStarting && <Loader2 className="h-4 w-4 animate-spin" />}
-            {hasAttempt ? 'Retake quiz' : 'Start quiz'}
-          </button>
+            <div className="flex gap-2.5 flex-wrap mt-auto pt-6">
+              <button
+                onClick={onStart}
+                disabled={isStarting}
+                className="flex-[1_1_200px] inline-flex items-center justify-center gap-2 border-none bg-accent hover:bg-accent-hover text-white font-bold text-base py-[15px] px-[22px] rounded-xl transition-colors shadow-[0_8px_24px_-8px_rgba(47,111,219,.5)] disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {isStarting && <Loader2 className="h-4 w-4 animate-spin" />}
+                {hasAttempt ? 'Retake quiz' : 'Start quiz'}
+              </button>
+              <Link
+                href={`/learner/courses/${courseId}/learn`}
+                className="flex-none border-[1.5px] border-ink bg-white text-ink font-bold text-[15px] py-3.5 px-5 rounded-xl hover:bg-off transition-colors"
+              >
+                Review the lesson first
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -152,23 +300,23 @@ function StartScreen({ quiz, latestAttempt, isStarting, courseId, onStart }: Sta
 
 interface InProgressProps {
   quiz: Quiz;
+  eyebrow: string;
+  courseId: string;
   attemptId: string;
   startedAt: string;
   onComplete: (result: AttemptResult) => void;
 }
 
-function QuizInProgress({ quiz, attemptId, startedAt, onComplete }: InProgressProps) {
+function QuizInProgress({ quiz, eyebrow, courseId, attemptId, startedAt, onComplete }: InProgressProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<AnswerMap>({});
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
   const [showConfirm, setShowConfirm] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Refs to avoid stale closures in timer
   const answersRef = useRef<AnswerMap>({});
   const hasAutoSubmittedRef = useRef(false);
 
-  // Keep ref in sync with state
   useEffect(() => {
     answersRef.current = answers;
   }, [answers]);
@@ -187,18 +335,16 @@ function QuizInProgress({ quiz, attemptId, startedAt, onComplete }: InProgressPr
       onComplete(res.data.attempt);
     } catch (err: unknown) {
       toast.error(
-        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
-          'Failed to submit quiz'
-      , { duration: 6000 });
+        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to submit quiz',
+        { duration: 6000 }
+      );
       setIsSubmitting(false);
     }
   }, [attemptId, onComplete]);
 
-  // Timer
   useEffect(() => {
     if (!quiz.timeLimitMinutes) return;
 
-    // Initialise from server timestamp immediately
     const calcRemaining = () => {
       const elapsed = (Date.now() - new Date(startedAt).getTime()) / 1000;
       return Math.max(0, quiz.timeLimitMinutes! * 60 - elapsed);
@@ -210,7 +356,6 @@ function QuizInProgress({ quiz, attemptId, startedAt, onComplete }: InProgressPr
     const interval = setInterval(() => {
       const rem = calcRemaining();
       setRemainingSeconds(rem);
-
       if (rem <= 0 && !hasAutoSubmittedRef.current) {
         hasAutoSubmittedRef.current = true;
         clearInterval(interval);
@@ -226,170 +371,173 @@ function QuizInProgress({ quiz, attemptId, startedAt, onComplete }: InProgressPr
   const currentQuestion = questions[currentIndex];
   const answeredCount = Object.keys(answers).length;
   const isLastQuestion = currentIndex === questions.length - 1;
+  const isUrgent = remainingSeconds !== null && remainingSeconds < 60;
 
   const setAnswer = (questionId: string, answer: { selectedOptionId?: string; textAnswer?: string }) => {
     setAnswers((prev) => ({ ...prev, [questionId]: answer }));
   };
 
-  const handleAnswerSelect = (questionId: string, optionId: string) => {
-    setAnswer(questionId, { selectedOptionId: optionId });
-  };
-
-  const handleShortAnswer = (questionId: string, value: string) => {
-    setAnswer(questionId, { textAnswer: value });
-  };
-
-  const handlePrevious = () => {
-    setCurrentIndex((i) => Math.max(0, i - 1));
-  };
-
-  const handleNext = () => {
-    setCurrentIndex((i) => i + 1);
-  };
-
-  const handleConfirmSubmit = () => {
-    setShowConfirm(false);
-    void submitQuiz(answers);
-  };
-
-  const getTimerColor = () => {
-    if (!quiz.timeLimitMinutes || remainingSeconds === null) return 'text-white';
-    const totalSeconds = quiz.timeLimitMinutes * 60;
-    const percentRemaining = (remainingSeconds / totalSeconds) * 100;
-    if (percentRemaining > 60) return 'text-green-400';
-    if (percentRemaining > 30) return 'text-amber-400';
-    return 'text-red-400';
-  };
-
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="min-h-screen bg-off">
+      <LearnerNav backLabel="Back to lesson" backHref={`/learner/courses/${courseId}/learn`} />
 
-      {/* Fixed top bar */}
-      <div className="fixed top-0 left-0 right-0 z-50 bg-[#0D0F1F] h-14 flex items-center px-6">
-        <div className="flex-1">
-          <p className="text-white text-sm font-medium truncate max-w-xs">{quiz.title}</p>
-        </div>
-        <div className="flex-1 text-center">
-          <p className="text-slate-400 text-sm">
-            Question {currentIndex + 1} of {questions.length}
-          </p>
-        </div>
-        <div className="flex-1 flex justify-end">
-          {quiz.timeLimitMinutes && remainingSeconds !== null && (
-            <div className={`flex items-center gap-2 text-sm font-mono font-semibold ${getTimerColor()}`}>
-              <Clock className={`h-4 w-4 ${getTimerColor()}`} />
-              {formatTime(remainingSeconds)}
+      <div className="max-w-[1100px] mx-auto px-6 py-7">
+
+        {/* Header card */}
+        <div className="bg-white border border-border rounded-[22px] px-6 py-5 flex items-center gap-5 flex-wrap">
+          <div className="flex-[1_1_260px]">
+            <div className="text-xs font-bold tracking-[.1em] text-accent">{eyebrow}</div>
+            <h1 className="mt-1 text-[26px] tracking-[-0.025em] font-extrabold">{quiz.title}</h1>
+          </div>
+          <div className="flex-[1_1_220px]">
+            <div className="flex justify-between text-[13px] font-semibold text-body">
+              <span>Question {currentIndex + 1} of {questions.length}</span>
+              <span>{answeredCount} answered</span>
             </div>
+            <div className="h-[7px] rounded-full bg-track mt-2 overflow-hidden">
+              <div
+                className="h-full bg-accent rounded-full transition-all duration-300"
+                style={{ width: `${((currentIndex + 1) / questions.length) * 100}%` }}
+              />
+            </div>
+          </div>
+          {quiz.timeLimitMinutes && remainingSeconds !== null && (
+            <span
+              className={`rounded-xl px-3.5 py-2.5 font-extrabold text-[15px] whitespace-nowrap ${
+                isUrgent ? 'bg-danger-bg text-danger' : 'bg-warning-bg text-[#8A5A00]'
+              }`}
+            >
+              <Clock className="inline h-4 w-4 -mt-0.5 mr-1" />
+              {formatTime(remainingSeconds)} left
+            </span>
           )}
         </div>
-      </div>
 
-      {/* Progress bar - full width, below top bar */}
-      <div className="fixed top-14 left-0 right-0 z-40 h-1 bg-slate-700">
-        <div
-          className="h-full bg-[#2563EB] transition-all duration-300"
-          style={{ width: `${((currentIndex + 1) / questions.length) * 100}%` }}
-        />
-      </div>
-
-      {/* Main content */}
-      <div className="flex-1 pt-20 pb-24 px-6">
-        <div className="max-w-2xl mx-auto">
+        <div className="flex gap-5 mt-5 flex-wrap items-start">
 
           {/* Question card */}
-          <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-8">
-
-            {/* Question label */}
-            <p className="text-xs font-semibold text-[#2563EB] uppercase tracking-widest mb-4">
-              Question {currentIndex + 1} of {questions.length}
-            </p>
-
-            {/* Question text */}
-            <p className="text-xl font-semibold text-[#0D0F1F] leading-relaxed mb-8">
+          <div className="flex-[1_1_560px] min-w-0 bg-white border border-border rounded-[24px] p-[30px]">
+            <div className="text-[13px] font-bold text-subtle">
+              Question {currentIndex + 1} · {currentQuestion.type === 'MCQ' ? 'Multiple choice' : 'Short answer'}
+            </div>
+            <h2 className="mt-2.5 text-2xl leading-[1.35] tracking-[-0.02em] font-extrabold">
               {currentQuestion.text}
-            </p>
+            </h2>
 
-            {/* MCQ options */}
             {currentQuestion.type === 'MCQ' && (
-              <div className="space-y-3">
-                {currentQuestion.options.map((option) => (
-                  <button
-                    key={option.id}
-                    onClick={() => handleAnswerSelect(currentQuestion.id, option.id)}
-                    className={`w-full text-left px-5 py-4 rounded-xl border-2 transition-all text-base ${
-                      answers[currentQuestion.id]?.selectedOptionId === option.id
-                        ? 'border-[#2563EB] bg-blue-50 text-[#0D0F1F]'
-                        : 'border-[#E2E8F0] bg-white text-[#0D0F1F] hover:border-[#2563EB] hover:bg-blue-50/50'
-                    }`}
-                  >
-                    {option.text}
-                  </button>
-                ))}
+              <div className="flex flex-col gap-2.5 mt-6">
+                {currentQuestion.options.map((option, i) => {
+                  const isSelected = answers[currentQuestion.id]?.selectedOptionId === option.id;
+                  return (
+                    <button
+                      key={option.id}
+                      onClick={() => setAnswer(currentQuestion.id, { selectedOptionId: option.id })}
+                      className={`flex items-center gap-3.5 text-left border-[1.5px] rounded-2xl px-4 py-3.5 text-base transition-colors ${
+                        isSelected ? 'border-accent bg-tint' : 'border-border-strong bg-white hover:bg-off'
+                      }`}
+                    >
+                      <span
+                        className={`flex-none size-8 rounded-[10px] grid place-items-center font-extrabold text-sm ${
+                          isSelected ? 'bg-accent text-white' : 'bg-header text-body'
+                        }`}
+                      >
+                        {OPTION_LETTERS[i] ?? i + 1}
+                      </span>
+                      {option.text}
+                    </button>
+                  );
+                })}
               </div>
             )}
 
-            {/* Short answer */}
             {currentQuestion.type === 'SHORT_ANSWER' && (
-              <textarea
-                value={answers[currentQuestion.id]?.textAnswer || ''}
-                onChange={(e) => handleShortAnswer(currentQuestion.id, e.target.value)}
-                placeholder="Type your answer here..."
-                rows={4}
-                className="w-full rounded-xl border border-[#E2E8F0] focus:border-slate-400 p-4 text-base text-[#0D0F1F] resize-none outline-none transition-all"
-              />
+              <>
+                <textarea
+                  value={answers[currentQuestion.id]?.textAnswer || ''}
+                  onChange={(e) => setAnswer(currentQuestion.id, { textAnswer: e.target.value })}
+                  placeholder="Type your answer here..."
+                  rows={5}
+                  className="mt-6 w-full text-base p-4 border-[1.5px] border-border-strong rounded-2xl outline-none focus:border-slate-400 resize-y"
+                />
+                <div className="text-[13px] text-subtle mt-2">Keep it to one or two sentences.</div>
+              </>
             )}
+
+            <div className="flex justify-between gap-2.5 mt-7 pt-5 border-t border-[#EEF2F8]">
+              <button
+                onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
+                disabled={currentIndex === 0}
+                className="border-[1.5px] border-border-strong bg-white text-[15px] font-bold px-[18px] py-3 rounded-xl hover:bg-off transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                ‹ Previous
+              </button>
+              {!isLastQuestion ? (
+                <button
+                  onClick={() => setCurrentIndex((i) => i + 1)}
+                  className="bg-ink text-white text-[15px] font-bold px-[22px] py-3 rounded-xl hover:bg-ink-soft transition-colors"
+                >
+                  Next question ›
+                </button>
+              ) : (
+                <button
+                  onClick={() => setShowConfirm(true)}
+                  className="bg-accent text-white text-[15px] font-bold px-[22px] py-3 rounded-xl hover:bg-accent-hover transition-colors"
+                >
+                  Submit quiz
+                </button>
+              )}
+            </div>
           </div>
-        </div>
-      </div>
 
-      {/* Bottom navigation bar - fixed */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-[#E2E8F0] px-6 py-4">
-        <div className="max-w-2xl mx-auto flex items-center justify-between">
-
-          {/* Previous */}
-          <button
-            onClick={handlePrevious}
-            disabled={currentIndex === 0}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl border border-[#E2E8F0] text-sm font-medium text-slate-600 hover:border-slate-300 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-          >
-            <ChevronLeft className="h-4 w-4" />
-            Previous
-          </button>
-
-          {/* Answered count */}
-          <p className="text-sm text-slate-400">
-            {answeredCount} of {questions.length} answered
-          </p>
-
-          {/* Next or Submit */}
-          {!isLastQuestion ? (
-            <button
-              onClick={handleNext}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2563EB] text-white text-sm font-medium hover:bg-[#1D4ED8] transition-colors"
-            >
-              Next
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          ) : (
+          {/* Question navigator */}
+          <aside className="flex-[0_1_260px] min-w-[240px] bg-white border border-border rounded-[24px] p-[22px]">
+            <div className="font-extrabold text-base">Questions</div>
+            <div className="grid gap-2 mt-3.5" style={{ gridTemplateColumns: 'repeat(5, 1fr)' }}>
+              {questions.map((q, i) => {
+                const isCurrent = i === currentIndex;
+                const isAnswered = !!answers[q.id];
+                return (
+                  <button
+                    key={q.id}
+                    onClick={() => setCurrentIndex(i)}
+                    className={`aspect-square rounded-[11px] border-[1.5px] font-extrabold text-sm transition-colors ${
+                      isCurrent
+                        ? 'bg-ink border-ink text-white'
+                        : isAnswered
+                        ? 'bg-tint-strong border-tint-strong text-ink'
+                        : 'bg-white border-border-strong text-body'
+                    }`}
+                  >
+                    {i + 1}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex flex-col gap-2 mt-4 text-[13px] text-subtle">
+              <div className="flex gap-2 items-center"><span className="size-3 rounded-[4px] bg-ink" />Current</div>
+              <div className="flex gap-2 items-center"><span className="size-3 rounded-[4px] bg-tint-strong" />Answered</div>
+              <div className="flex gap-2 items-center"><span className="size-3 rounded-[4px] border-[1.5px] border-border-strong" />Not answered</div>
+            </div>
+            <div className="mt-[18px] bg-header rounded-[14px] px-3.5 py-3 text-[13px] text-body leading-relaxed">
+              Pass mark is <b>{quiz.passMark}%</b>. You can retake this quiz if needed.
+            </div>
             <button
               onClick={() => setShowConfirm(true)}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2563EB] text-white text-sm font-medium hover:bg-[#1D4ED8] transition-colors"
+              className="w-full mt-3.5 border-[1.5px] border-ink bg-white text-sm font-bold py-2.5 rounded-[11px] hover:bg-off transition-colors"
             >
               Submit quiz
-              <CheckCircle className="h-4 w-4" />
             </button>
-          )}
+          </aside>
         </div>
       </div>
 
-      {/* Submit confirmation ConfirmModal */}
       <ConfirmModal
         open={showConfirm}
         onOpenChange={setShowConfirm}
         title="Submit quiz"
         description={`You have answered ${answeredCount} of ${questions.length} ${questions.length === 1 ? 'question' : 'questions'}. Once submitted you cannot change your answers.`}
         confirmLabel="Submit"
-        onConfirm={handleConfirmSubmit}
+        onConfirm={() => { setShowConfirm(false); void submitQuiz(answers); }}
         isLoading={isSubmitting}
       />
     </div>
@@ -399,83 +547,139 @@ function QuizInProgress({ quiz, attemptId, startedAt, onComplete }: InProgressPr
 // ─── Result screen ────────────────────────────────────────────────────────────
 
 interface ResultScreenProps {
-  score: number;
-  passed: boolean;
+  result: AttemptResult;
   passMark: number;
   quizTitle: string;
   courseId: string;
+  lessonId: string;
   onRetake: () => void;
 }
 
-function ResultScreen({ score, passed, passMark, quizTitle, courseId, onRetake }: ResultScreenProps) {
+function ResultScreen({ result, passMark, quizTitle, courseId, lessonId, onRetake }: ResultScreenProps) {
+  const router = useRouter();
+  const [isContinuing, setIsContinuing] = useState(false);
+  const { passed, score } = result;
+  const correctCount = result.correctCount ?? 0;
+  const totalQuestions = result.totalQuestions ?? 0;
+
+  const timeTakenSeconds = result.submittedAt
+    ? Math.max(0, Math.round((new Date(result.submittedAt).getTime() - new Date(result.startedAt).getTime()) / 1000))
+    : 0;
+
+  const heroBg = passed ? 'bg-mint' : 'bg-danger-bg';
+  const ringColor = passed ? '#3FB984' : '#C23B3B';
+  const fgClass = passed ? 'text-success-text' : 'text-danger';
+  const deg = Math.round((score / 100) * 360);
+
+  const handleContinue = async () => {
+    setIsContinuing(true);
+    try {
+      await apiPatch(`/api/progress/lesson/${lessonId}/complete`);
+    } catch {
+      // The lesson may already be complete, or completion failed for a
+      // reason unrelated to the quiz pass — either way, still let the
+      // learner continue rather than get stuck on the results screen.
+    } finally {
+      router.push(`/learner/courses/${courseId}/learn`);
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-off">
+      <LearnerNav backLabel="Back to lesson" backHref={`/learner/courses/${courseId}/learn`} />
 
-      <LearnerNav
-        backLabel="Back to lesson"
-        backHref={`/learner/courses/${courseId}/learn`}
-      />
-
-      {/* Navy header band */}
-      <div className="bg-[#0D0F1F]">
-        <div className="max-w-3xl mx-auto px-6 py-10 text-center">
-          <p className="text-blue-400 text-xs font-semibold tracking-widest mb-2">
-            QUIZ RESULT
-          </p>
-          <h1 className="text-white text-3xl font-bold tracking-tight">{quizTitle}</h1>
-        </div>
-      </div>
-
-      {/* Result card */}
-      <div className="max-w-lg mx-auto px-6 pb-12">
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-8 -mt-6 text-center">
-
-          {/* Result icon */}
-          <div className="flex justify-center mb-4">
-            <div className={`h-20 w-20 rounded-full flex items-center justify-center ${
-              passed ? 'bg-green-50' : 'bg-red-50'
-            }`}>
-              {passed ? (
-                <CheckCircle className="h-10 w-10 text-green-500" />
-              ) : (
-                <XCircle className="h-10 w-10 text-red-500" />
-              )}
+      <div className="max-w-[1100px] mx-auto px-6 py-7">
+        <div className={`${heroBg} rounded-[28px] p-8 flex gap-8 items-center flex-wrap`}>
+          <div
+            className="flex-none size-[180px] rounded-full grid place-items-center"
+            style={{ background: `conic-gradient(${ringColor} ${deg}deg, #FFFFFF 0)` }}
+          >
+            <div className={`size-[140px] rounded-full grid place-items-center text-center ${heroBg}`}>
+              <div>
+                <div className="text-[42px] font-extrabold tracking-[-0.03em] leading-none">{Math.round(score)}%</div>
+                <div className="text-[13px] font-semibold text-body mt-1">your score</div>
+              </div>
             </div>
           </div>
-
-          {/* Result heading */}
-          <h2 className={`text-2xl font-bold mb-1 ${
-            passed ? 'text-green-700' : 'text-red-700'
-          }`}>
-            {passed ? 'You passed!' : 'You did not pass'}
-          </h2>
-
-          {/* Score */}
-          <p className={`text-5xl font-bold mt-4 ${
-            passed ? 'text-green-600' : 'text-red-600'
-          }`}>
-            {Math.round(score)}%
-          </p>
-
-          <p className="text-slate-400 text-sm mt-2">
-            Pass mark: {passMark}%
-          </p>
-
-          <div className="border-t border-[#E2E8F0] mt-10 pt-6 flex gap-3">
-            <Link
-              href={`/learner/courses/${courseId}/learn`}
-              className="flex-1 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-600 transition-colors text-center"
-            >
-              Back to lesson
-            </Link>
-            <button
-              onClick={onRetake}
-              className="flex-1 py-2.5 rounded-xl bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#1D4ED8] transition-colors"
-            >
-              Retake quiz
-            </button>
+          <div className="flex-[1_1_360px]">
+            <span className={`bg-white rounded-full px-3 py-1.5 text-[13px] font-extrabold ${fgClass}`}>
+              {passed ? 'PASSED' : 'NOT PASSED'}
+            </span>
+            <h1 className="mt-3.5 text-[clamp(30px,3.6vw,42px)] tracking-[-0.035em] font-extrabold">
+              {passed ? 'Nice work — you passed!' : "You didn't pass this time"}
+            </h1>
+            <p className="mt-2 text-base text-body leading-relaxed">
+              {passed
+                ? "You've unlocked the next lesson."
+                : `Review the material and try again — you need ${passMark}% to pass.`}
+            </p>
+            <div className="flex gap-2 flex-wrap mt-4">
+              <span className="bg-white rounded-full px-3 py-1.5 text-[13px] font-semibold">
+                {correctCount} of {totalQuestions} correct
+              </span>
+              <span className="bg-white rounded-full px-3 py-1.5 text-[13px] font-semibold">
+                Time taken {formatTime(timeTakenSeconds)}
+              </span>
+              {result.attemptNumber != null && (
+                <span className="bg-white rounded-full px-3 py-1.5 text-[13px] font-semibold">
+                  Attempt {result.attemptNumber}
+                </span>
+              )}
+            </div>
+            <div className="flex gap-2.5 flex-wrap mt-[22px]">
+              {passed && (
+                <button
+                  onClick={handleContinue}
+                  disabled={isContinuing}
+                  className="bg-accent text-white text-[15px] font-bold px-[22px] py-3 rounded-xl hover:bg-accent-hover transition-colors disabled:opacity-60"
+                >
+                  {isContinuing ? 'Loading…' : 'Continue to next lesson'}
+                </button>
+              )}
+              <button
+                onClick={onRetake}
+                className="border-[1.5px] border-ink bg-white text-[15px] font-bold px-5 py-3 rounded-xl hover:bg-off transition-colors"
+              >
+                Retake quiz
+              </button>
+              <Link
+                href={`/learner/courses/${courseId}/learn`}
+                className="text-[15px] font-bold px-2.5 py-3 hover:underline"
+              >
+                Back to lesson
+              </Link>
+            </div>
           </div>
         </div>
+
+        {result.review && result.review.length > 0 && (
+          <>
+            <h2 className="mt-9 text-2xl tracking-[-0.02em] font-extrabold">Review your answers</h2>
+            <div className="flex flex-col gap-3 mt-4">
+              {result.review.map((r, i) => (
+                <div key={r.questionId} className="bg-white border border-border rounded-[20px] px-[22px] py-5 flex gap-4 items-start">
+                  <span
+                    className={`flex-none size-[34px] rounded-full grid place-items-center font-extrabold text-sm ${
+                      r.isCorrect ? 'bg-success-bg text-success-text' : 'bg-danger-bg text-danger'
+                    }`}
+                  >
+                    {r.isCorrect ? <Check className="h-4 w-4" strokeWidth={3} /> : <X className="h-4 w-4" strokeWidth={3} />}
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <div className={`text-[13px] font-bold ${r.isCorrect ? 'text-success-text' : 'text-danger'}`}>
+                      Question {i + 1} · {r.isCorrect ? 'Correct' : 'Incorrect'}
+                    </div>
+                    <div className="font-bold text-base mt-1 leading-[1.4]">{r.text}</div>
+                    <div className="text-sm text-body mt-2">Your answer: <b>{r.yourAnswer}</b></div>
+                    {!r.isCorrect && r.correctAnswer && (
+                      <div className="text-sm text-success-text mt-1">Correct answer: <b>{r.correctAnswer}</b></div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
@@ -491,27 +695,54 @@ function QuizPageContent() {
 
   const [pageState, setPageState] = useState<PageState>('loading');
   const [quiz, setQuiz] = useState<Quiz | null>(null);
+  const [eyebrow, setEyebrow] = useState('QUIZ');
+  const [startContext, setStartContext] = useState<StartContext | null>(null);
   const [latestAttempt, setLatestAttempt] = useState<AttemptResult | null>(null);
   const [activeAttemptId, setActiveAttemptId] = useState<string | null>(null);
   const [activeStartedAt, setActiveStartedAt] = useState<string | null>(null);
-  const [result, setResult] = useState<{ score: number; passed: boolean } | null>(null);
+  const [result, setResult] = useState<AttemptResult | null>(null);
   const [isStarting, setIsStarting] = useState(false);
 
   const loadQuiz = useCallback(async () => {
     try {
-      const quizRes = await apiGet<{ quiz: Quiz }>(
-        `/api/quizzes/lesson/${lessonId}/learner`
-      );
+      const quizRes = await apiGet<{ quiz: Quiz }>(`/api/quizzes/lesson/${lessonId}/learner`);
       const fetchedQuiz = quizRes.data.quiz;
       setQuiz(fetchedQuiz);
 
       try {
-        const attemptRes = await apiGet<{ attempt: AttemptResult | null }>(
-          `/api/quizzes/${fetchedQuiz.id}/attempts/latest`
-        );
+        const attemptRes = await apiGet<{ attempt: AttemptResult | null }>(`/api/quizzes/${fetchedQuiz.id}/attempts/latest`);
         setLatestAttempt(attemptRes.data.attempt);
       } catch {
         // No previous attempt - fine
+      }
+
+      // Best-effort "MODULE 0N · LESSON N" eyebrow and start-screen visual
+      // context — reuses the player's own (module-then-order sorted)
+      // endpoint rather than adding a new one just for these labels; falls
+      // back to a plain "QUIZ" eyebrow and no image/next-lesson copy.
+      try {
+        const learningRes = await apiGet<LearningData>(`/api/progress/course/${courseId}`);
+        const { course, lessons, modules } = learningRes.data;
+        const lessonIndex = lessons.findIndex((l) => l.id === lessonId);
+        const lessonNumber = lessonIndex + 1;
+        const moduleIndex = modules.findIndex((m) => m.lessons.some((l) => l.id === lessonId));
+        if (lessonNumber > 0) {
+          setEyebrow(
+            moduleIndex >= 0
+              ? `QUIZ · MODULE ${String(moduleIndex + 1).padStart(2, '0')} · LESSON ${lessonNumber}`
+              : `QUIZ · LESSON ${lessonNumber}`
+          );
+          setStartContext({
+            courseTitle: course.title,
+            courseThumbnail: course.thumbnail,
+            moduleNumber: moduleIndex >= 0 ? moduleIndex + 1 : null,
+            lessonNumber,
+            lessonTitle: lessons[lessonIndex].title,
+            nextLessonTitle: lessons[lessonIndex + 1]?.title ?? null,
+          });
+        }
+      } catch {
+        // Cosmetic only - fine to skip
       }
 
       setPageState('start');
@@ -530,25 +761,22 @@ function QuizPageContent() {
     if (!quiz) return;
     setIsStarting(true);
     try {
-      const res = await apiPost<{ attempt: { id: string; startedAt: string } }>(
-        `/api/quizzes/${quiz.id}/start`,
-        { courseId }
-      );
+      const res = await apiPost<{ attempt: { id: string; startedAt: string } }>(`/api/quizzes/${quiz.id}/start`, { courseId });
       setActiveAttemptId(res.data.attempt.id);
       setActiveStartedAt(String(res.data.attempt.startedAt));
       setPageState('in-progress');
     } catch (err: unknown) {
       toast.error(
-        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
-          'Failed to start quiz'
-      , { duration: 6000 });
+        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to start quiz',
+        { duration: 6000 }
+      );
     } finally {
       setIsStarting(false);
     }
   };
 
   const handleComplete = (attempt: AttemptResult) => {
-    setResult({ score: attempt.score, passed: attempt.passed });
+    setResult(attempt);
     setLatestAttempt(attempt);
     setPageState('result');
   };
@@ -560,8 +788,8 @@ function QuizPageContent() {
 
   if (pageState === 'loading') {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <Loader2 className="h-7 w-7 animate-spin text-[#2563EB]" />
+      <div className="min-h-screen bg-off flex items-center justify-center">
+        <Loader2 className="h-7 w-7 animate-spin text-accent" />
       </div>
     );
   }
@@ -569,11 +797,11 @@ function QuizPageContent() {
   if (pageState === 'result' && result && quiz) {
     return (
       <ResultScreen
-        score={result.score}
-        passed={result.passed}
+        result={result}
         passMark={quiz.passMark}
         quizTitle={quiz.title}
         courseId={courseId}
+        lessonId={lessonId}
         onRetake={handleRetake}
       />
     );
@@ -583,6 +811,8 @@ function QuizPageContent() {
     return (
       <QuizInProgress
         quiz={quiz}
+        eyebrow={eyebrow}
+        courseId={courseId}
         attemptId={activeAttemptId}
         startedAt={activeStartedAt}
         onComplete={handleComplete}
@@ -594,6 +824,8 @@ function QuizPageContent() {
     return (
       <StartScreen
         quiz={quiz}
+        eyebrow={eyebrow}
+        startContext={startContext}
         latestAttempt={latestAttempt}
         isStarting={isStarting}
         courseId={courseId}

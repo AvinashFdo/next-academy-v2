@@ -394,6 +394,62 @@ input,textarea,select,button{font-family:inherit}
 <sc-if value="{{ isQuiz }}" hint-placeholder-val="{{ false }}">
 <main data-screen-label="Quiz" style="background:#F7F9FC;min-height:calc(100vh - 56px)">
   <div style="max-width:1100px;margin:0 auto;padding:28px 24px 80px">
+    <sc-if value="{{ quizIntro }}" hint-placeholder-val="{{ false }}">
+      <div data-screen-label="Quiz start" style="display:flex;gap:28px;flex-wrap:wrap;align-items:stretch">
+        <div style="flex:1 1 380px;min-height:460px;background:{{ qi2.frame }};border-radius:28px;padding:12px;position:relative">
+          <img src="{{ img.s11 }}" alt="" style="width:100%;height:100%;min-height:436px;object-fit:cover;border-radius:20px;display:block;background:#C6DAF3">
+          <div style="position:absolute;inset:12px;border-radius:20px;background:linear-gradient(180deg,rgba(22,27,38,0) 50%,rgba(22,27,38,.55) 100%)"></div>
+          <div style="position:absolute;top:28px;left:28px;background:#fff;border-radius:14px;padding:10px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 16px 30px -16px rgba(20,35,70,.45)">
+            <span style="width:30px;height:30px;border-radius:9px;background:#EAF2FC;color:#2F6FDB;display:grid;place-items:center;font-weight:800;font-size:13px">08</span>
+            <div><div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:#838B99">LESSON</div><div style="font-size:14px;font-weight:700">Delegating with confidence</div></div>
+          </div>
+          <div style="position:absolute;left:28px;right:28px;bottom:28px;color:#fff">
+            <div style="font-size:13px;font-weight:700;letter-spacing:.1em;opacity:.9">ADVANCED LEADERSHIP · MODULE 03</div>
+            <div style="font-size:22px;font-weight:800;letter-spacing:-0.02em;margin-top:6px;line-height:1.25;text-wrap:balance">Pass this check-in to unlock “Setting clear expectations”</div>
+          </div>
+        </div>
+
+        <div style="flex:1 1 440px;min-width:0;display:flex;flex-direction:column">
+          <span style="align-self:flex-start;background:{{ qi2.pillBg }};color:{{ qi2.pillFg }};border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;letter-spacing:.08em">{{ qi2.pill }}</span>
+          <h1 style="margin:14px 0 0;font-size:clamp(32px,3.6vw,44px);letter-spacing:-0.035em;font-weight:800;line-height:1.08;text-wrap:balance">{{ qi2.title }}</h1>
+          <p style="margin:10px 0 0;font-size:16px;line-height:1.6;color:#525B6B;text-wrap:pretty">{{ qi2.sub }}</p>
+
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:22px">
+            <div style="background:#DCEAFB;border-radius:18px;padding:16px"><div style="font-size:12px;font-weight:700;color:#394152">Questions</div><div style="font-size:26px;font-weight:800;margin-top:6px;letter-spacing:-0.02em">5</div><div style="font-size:12px;color:#525B6B;margin-top:2px">4 choice · 1 short</div></div>
+            <div style="background:#FFF1D6;border-radius:18px;padding:16px"><div style="font-size:12px;font-weight:700;color:#5A4A22">Time limit</div><div style="font-size:26px;font-weight:800;margin-top:6px;letter-spacing:-0.02em">10 min</div><div style="font-size:12px;color:#5A4A22;margin-top:2px">Timer starts on begin</div></div>
+            <div style="background:#DDF1E6;border-radius:18px;padding:16px"><div style="font-size:12px;font-weight:700;color:#2F4A3B">Pass mark</div><div style="font-size:26px;font-weight:800;margin-top:6px;letter-spacing:-0.02em">70%</div><div style="font-size:12px;color:#2F4A3B;margin-top:2px">4 of 5 correct</div></div>
+          </div>
+
+          <sc-if value="{{ qi2.isRetake }}" hint-placeholder-val="{{ false }}">
+            <div style="margin-top:14px;background:#fff;border:1px solid #E4EAF2;border-radius:20px;padding:18px 20px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+                <div style="font-weight:800;font-size:15px">Your last attempt</div>
+                <span style="font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:#FDECEC;color:#C23B3B">{{ qi2.lastScore }}% · Not passed</span>
+              </div>
+              <div style="position:relative;height:12px;border-radius:9px;background:#EEF2F8;margin-top:16px">
+                <div style="width:{{ qi2.lastScore }}%;height:100%;border-radius:9px;background:#E06666"></div>
+                <div style="position:absolute;left:70%;top:-6px;bottom:-6px;width:2px;background:#161B26;border-radius:2px"></div>
+                <div style="position:absolute;left:70%;top:-26px;transform:translateX(-50%);font-size:11px;font-weight:800;white-space:nowrap">Pass 70%</div>
+              </div>
+              <div style="font-size:13px;color:#525B6B;margin-top:12px;line-height:1.5">{{ qi2.gap }}</div>
+            </div>
+          </sc-if>
+
+          <div style="margin-top:18px;font-weight:800;font-size:15px">Before you begin</div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+            <sc-for list="{{ qi2.tips }}" as="t" hint-placeholder-count="3">
+              <div style="display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.5;color:#394152"><span style="flex:none;width:24px;height:24px;border-radius:8px;background:#F3F7FC;color:#2F6FDB;display:grid;place-items:center;font-size:12px;font-weight:800">{{ t.n }}</span><span style="padding-top:2px">{{ t.t }}</span></div>
+            </sc-for>
+          </div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:24px">
+            <button onClick="{{ beginQuiz }}" style="flex:1 1 200px;border:none;background:#2F6FDB;color:#fff;font-size:16px;font-weight:700;padding:15px 22px;border-radius:12px;cursor:pointer;box-shadow:0 8px 24px -8px rgba(47,111,219,.5)" style-hover="background:#2458B5">{{ qi2.cta }}</button>
+            <button onClick="{{ goPlayer }}" style="flex:0 1 auto;border:1.5px solid #161B26;background:#fff;color:#161B26;font-size:15px;font-weight:700;padding:14px 20px;border-radius:12px;cursor:pointer">Review the lesson first</button>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
     <sc-if value="{{ quizActive }}" hint-placeholder-val="{{ true }}">
       <div style="background:#fff;border:1px solid #E4EAF2;border-radius:22px;padding:20px 24px;display:flex;align-items:center;gap:20px;flex-wrap:wrap">
         <div style="flex:1 1 260px"><div style="font-size:12px;font-weight:700;letter-spacing:.1em;color:#2F6FDB">QUIZ · MODULE 03 · LESSON 8</div><h1 style="margin:4px 0 0;font-size:26px;letter-spacing:-0.025em;font-weight:800">Delegation check-in</h1></div>
@@ -615,7 +671,7 @@ input,textarea,select,button{font-family:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;login&quot;,&quot;register&quot;,&quot;forgot&quot;,&quot;reset&quot;,&quot;dashboard&quot;,&quot;player&quot;,&quot;quiz&quot;,&quot;certificates&quot;,&quot;profile&quot;],&quot;default&quot;:&quot;dashboard&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;googleUser&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;login&quot;,&quot;register&quot;,&quot;forgot&quot;,&quot;reset&quot;,&quot;dashboard&quot;,&quot;player&quot;,&quot;quiz&quot;,&quot;certificates&quot;,&quot;profile&quot;],&quot;default&quot;:&quot;dashboard&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;googleUser&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;quizAttempt&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;first&quot;,&quot;retake&quot;],&quot;default&quot;:&quot;first&quot;,&quot;tsType&quot;:&quot;'first'|'retake'&quot;}}">
 const U = (id, w = 900) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=75`;
 const IMG = {
   p3: U('1494790108377-be9c29b29330', 300), s1: U('1522202176988-66273c2fd55f', 1200), s5: U('1517245386807-bb43f82c33c4'),
@@ -719,14 +775,14 @@ class Component extends DCLogic {
       forgotForm: !S.sent, forgotSent: S.sent, sendReset: () => this.setState({ sent: true }),
       isDashboard: page === 'dashboard', isPlayer: page === 'player', isQuiz: page === 'quiz', isCertificates: page === 'certificates', isProfile: page === 'profile',
       goLogin: () => this.go('login'), goRegister: () => this.go('register'), goForgot: () => this.go('forgot'), goReset: () => this.go('reset'),
-      goDashboard: () => this.go('dashboard'), goPlayer: () => this.go('player'), goQuiz: () => { this.setState({ done: false }); this.go('quiz'); },
+      goDashboard: () => this.go('dashboard'), goPlayer: () => this.go('player'), goQuiz: () => { this.setState({ done: false, intro: true }); this.go('quiz'); },
       goCertificates: () => this.go('certificates'),
       menuOpen: S.menu, toggleMenu: () => this.setState(s => ({ menu: !s.menu })),
       accountLinks: [['My dashboard', 'dashboard'], ['My certificates', 'certificates'], ['Profile & settings', 'profile'], ['Purchase history', 'purchases']].map(([label, k]) => ({ label,
         go: () => { if (k === 'purchases') { this.setState({ prof: 'purchases' }); this.go('profile'); } else this.go(k); } })),
       pages: [['login', 'Sign in'], ['dashboard', 'Dashboard'], ['player', 'Lesson player'], ['quiz', 'Quiz'], ['certificates', 'Certificates'], ['profile', 'Profile']].map(([k, n]) => {
         const on = page === k || (k === 'login' && isAuth);
-        return { name: n, go: () => { if (k === 'quiz') this.setState({ done: false }); this.go(k); }, bg: on ? '#fff' : 'transparent', fg: on ? '#161B26' : '#fff' };
+        return { name: n, go: () => { if (k === 'quiz') this.setState({ done: false, intro: true }); this.go(k); }, bg: on ? '#fff' : 'transparent', fg: on ? '#161B26' : '#fff' };
       }),
       resume: all[0],
       stats: [
@@ -751,7 +807,16 @@ class Component extends DCLogic {
       ptabs: tabBtn([['overview', 'Overview'], ['resources', 'Resources (2)'], ['interactive', 'Interactive'], ['quiz', 'Quiz']], S.ptab, 'ptab'),
       tabOverview: S.ptab === 'overview', tabResources: S.ptab === 'resources', tabInteractive: S.ptab === 'interactive', tabQuiz: S.ptab === 'quiz',
       resources: [{ name: 'Delegation planner worksheet', ext: 'PDF', size: '240 KB' }, { name: 'RACI matrix template', ext: 'XLSX', size: '58 KB' }],
-      quizActive: !S.done, quizDone: S.done, qNum: S.qi + 1, qPct: (S.qi + 1) * 20, answeredCount: answered,
+      quizIntro: S.intro !== false && !S.done, quizActive: S.intro === false && !S.done, quizDone: S.done,
+      beginQuiz: () => { this.setState({ intro: false, qi: 0, answers: {} }); window.scrollTo(0, 0); },
+      qi2: (() => { const retakeMode = S.attempted ? !S.lastPassed : (this.props.quizAttempt ?? 'first') === 'retake'; const last = S.attempted ? S.lastScore : 60;
+        return { isRetake: retakeMode, lastScore: last, frame: retakeMode ? '#FFF1D6' : '#DCEAFB',
+          pill: retakeMode ? 'ATTEMPT 2 · QUIZ' : 'QUIZ · MODULE 03 · LESSON 8', pillBg: retakeMode ? '#FFF4DF' : '#EAF2FC', pillFg: retakeMode ? '#8A5A00' : '#2F6FDB',
+          title: retakeMode ? 'Ready for another go?' : 'Delegation check-in',
+          sub: retakeMode ? "You were close. Take a moment to revisit the key ideas, then try again — only your best score counts." : 'A quick check that the key ideas from this lesson have landed. Pass it to complete the lesson and move on.',
+          gap: retakeMode ? `You need ${Math.max(0, Math.ceil((70 - last) / 20))} more correct answer to pass. Your best score is saved and there's no limit on retakes.` : '',
+          cta: retakeMode ? 'Retake quiz' : 'Start quiz',
+          tips: (retakeMode ? ['Questions are the same topic but may appear in a different order.', 'The timer restarts from 10 minutes when you begin.', 'No penalty for wrong answers — answer every question.'] : ['Once you start, the 10-minute timer keeps running — even if you leave the page.', 'You can move between questions and change answers before submitting.', "Don't pass first time? You can retake it as often as you need."]).map((t, i) => ({ t, n: i + 1 })) }; })(), qNum: S.qi + 1, qPct: (S.qi + 1) * 20, answeredCount: answered,
       q: { text: q.text, isMcq: !q.short, isShort: !!q.short, typeLabel: q.short ? 'Short answer' : 'Multiple choice',
         options: (q.options || []).map((o, i) => { const on = S.answers[S.qi] === i; return { text: o, letter: letters[i],
           border: on ? '#2F6FDB' : '#DDE5F0', bg: on ? '#EAF2FC' : '#fff', letterBg: on ? '#2F6FDB' : '#F3F7FC', letterFg: on ? '#fff' : '#394152',
@@ -759,8 +824,8 @@ class Component extends DCLogic {
       typeShort: e => { const v = e.target.value; this.setState(s => ({ answers: { ...s.answers, [s.qi]: v } })); },
       prevQ: () => this.setState(s => ({ qi: Math.max(0, s.qi - 1) })), nextQ: () => this.setState(s => ({ qi: Math.min(4, s.qi + 1) })),
       prevOp: S.qi === 0 ? 0.4 : 1, notLastQ: S.qi < 4, isLastQ: S.qi === 4,
-      submitQuiz: () => { this.setState({ done: true }); window.scrollTo(0, 0); },
-      retake: () => this.setState({ done: false, qi: 0, answers: {} }),
+      submitQuiz: () => { this.setState({ done: true, attempted: true, lastScore: score, lastPassed: passed }); window.scrollTo(0, 0); },
+      retake: () => { this.setState({ done: false, intro: true, qi: 0, answers: {} }); window.scrollTo(0, 0); },
       qNav: QUESTIONS.map((_, i) => { const on = i === S.qi; const a = S.answers[i] !== undefined && S.answers[i] !== '';
         return { n: i + 1, go: () => this.setState({ qi: i }), bg: on ? '#161B26' : a ? '#DCEAFB' : '#fff', fg: on ? '#fff' : '#161B26', border: on ? '#161B26' : a ? '#DCEAFB' : '#DDE5F0' }; }),
       result: { score, deg: Math.round(score * 3.6), correct, passed,
