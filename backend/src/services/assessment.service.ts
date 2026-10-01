@@ -155,6 +155,8 @@ export const getAssessmentIntro = async (assessmentId: string, userId: string) =
   });
   if (!enrollment) throw new AppError('You must be enrolled in this course to access this assessment', 403);
 
+  await autoExpireOpenAttempt(quiz.id, userId);
+
   const modules = await getOrderedModulesWithAssessment(quiz.module.courseId);
   const progressMap = await getModuleProgressMap(enrollment.id);
   const states = computeModuleStates(modules, progressMap);
@@ -257,6 +259,8 @@ export const startAssessmentAttempt = async (assessmentId: string, userId: strin
   });
   if (!enrollment) throw new AppError('You must be enrolled in this course to attempt this assessment', 403);
 
+  await autoExpireOpenAttempt(assessmentId, userId);
+
   const modules = await getOrderedModulesWithAssessment(quiz.module.courseId);
   const progressMap = await getModuleProgressMap(enrollment.id);
   const states = computeModuleStates(modules, progressMap);
@@ -340,25 +344,25 @@ export const saveAssessmentAnswer = async (
   });
 };
 
-// ─── Learner: submit + server-side grading (score by lesson, no answers revealed) ──
+// ─── Shared grading core — used by the explicit submit endpoint AND by the ──
+// ─── lazy auto-expire check below (an attempt whose timer ran out while the ──
+// ─── tab was closed gets graded the next time the learner hits this API,────
+// ─── rather than sitting abandoned forever as submittedAt: null) ────────────
 
-export const submitAssessmentAttempt = async (attemptId: string, userId: string) => {
-  const attempt = await prisma.quizAttempt.findUnique({
-    where: { id: attemptId },
-    include: {
-      quiz: {
-        include: {
-          questions: { include: { options: true }, orderBy: { order: 'asc' } },
-          module: { select: { id: true, courseId: true, order: true } },
-        },
-      },
-    },
-  });
-  if (!attempt || attempt.quiz.kind !== 'MODULE_ASSESSMENT' || !attempt.quiz.module) {
-    throw new AppError('Attempt not found', 404);
-  }
-  if (attempt.userId !== userId) throw new AppError('Unauthorized', 403);
-  if (attempt.submittedAt) throw new AppError('This assessment has already been submitted', 400);
+type AttemptWithQuiz = Prisma.QuizAttemptGetPayload<{
+  include: {
+    quiz: {
+      include: {
+        questions: { include: { options: true } };
+        module: { select: { id: true; courseId: true; order: true } };
+      };
+    };
+  };
+}>;
+
+const finalizeAttempt = async (attempt: AttemptWithQuiz) => {
+  if (!attempt.quiz.module) throw new AppError('Attempt not found', 404);
+  const userId = attempt.userId;
 
   const enrollment = await prisma.enrollment.findUnique({
     where: { userId_courseId: { userId, courseId: attempt.quiz.module.courseId } },
@@ -407,7 +411,7 @@ export const submitAssessmentAttempt = async (attemptId: string, userId: string)
 
   const result = await prisma.$transaction(async (tx) => {
     const updatedAttempt = await tx.quizAttempt.update({
-      where: { id: attemptId },
+      where: { id: attempt.id },
       data: {
         score,
         passed,
@@ -475,4 +479,46 @@ export const submitAssessmentAttempt = async (attemptId: string, userId: string)
     isLastModule: !nextModule,
     attemptNumber: result.attemptNumber,
   };
+};
+
+const ATTEMPT_WITH_QUIZ_INCLUDE = {
+  quiz: {
+    include: {
+      questions: { include: { options: true }, orderBy: { order: 'asc' as const } },
+      module: { select: { id: true, courseId: true, order: true } },
+    },
+  },
+} satisfies Prisma.QuizAttemptInclude;
+
+export const submitAssessmentAttempt = async (attemptId: string, userId: string) => {
+  const attempt = await prisma.quizAttempt.findUnique({
+    where: { id: attemptId },
+    include: ATTEMPT_WITH_QUIZ_INCLUDE,
+  });
+  if (!attempt || attempt.quiz.kind !== 'MODULE_ASSESSMENT' || !attempt.quiz.module) {
+    throw new AppError('Attempt not found', 404);
+  }
+  if (attempt.userId !== userId) throw new AppError('Unauthorized', 403);
+  if (attempt.submittedAt) throw new AppError('This assessment has already been submitted', 400);
+
+  return finalizeAttempt(attempt);
+};
+
+// ─── Lazy auto-expire — called on the two read/start learner entry points ───
+// so an attempt whose timer ran out while the tab was closed gets graded
+// (using whatever was autosaved) the next time this learner touches the
+// assessment, rather than sitting abandoned forever as submittedAt: null.
+// A scheduled sweep would catch it sooner, but this app has no job queue —
+// "lazily on the next request" is the explicitly sanctioned fallback.
+
+const autoExpireOpenAttempt = async (quizId: string, userId: string) => {
+  const openAttempt = await prisma.quizAttempt.findFirst({
+    where: { quizId, userId, submittedAt: null, expiresAt: { lt: new Date() } },
+    include: ATTEMPT_WITH_QUIZ_INCLUDE,
+  });
+  if (!openAttempt || !openAttempt.quiz.module) return;
+
+  await finalizeAttempt(openAttempt).catch((err) =>
+    console.error('[autoExpireOpenAttempt] failed to auto-submit expired attempt:', err)
+  );
 };
