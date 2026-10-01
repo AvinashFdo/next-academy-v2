@@ -4,7 +4,14 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { Check, ChevronLeft, ChevronDown, ChevronUp, FileQuestion, Loader2, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronDown, ChevronUp, FileQuestion, GripVertical, Loader2, X } from 'lucide-react';
+import {
+  DndContext, PointerSensor, KeyboardSensor, closestCenter, useSensor, useSensors, type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  SortableContext, verticalListSortingStrategy, useSortable, sortableKeyboardCoordinates, arrayMove,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { apiGet, apiPost, apiPut, apiPatch, apiDelete } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
@@ -16,12 +23,13 @@ import { Button } from '@/components/ui/button';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type QuestionTypeValue = 'MCQ' | 'SHORT_ANSWER' | 'TRUE_FALSE' | 'FILL_BLANK';
+type QuestionTypeValue = 'MCQ' | 'SHORT_ANSWER' | 'TRUE_FALSE' | 'FILL_BLANK' | 'DRAG_DROP';
 
 const TYPE_OPTIONS: { value: QuestionTypeValue; label: string }[] = [
   { value: 'MCQ', label: 'Multiple choice' },
   { value: 'TRUE_FALSE', label: 'True / False' },
   { value: 'FILL_BLANK', label: 'Fill in the blanks' },
+  { value: 'DRAG_DROP', label: 'Drag & drop' },
   { value: 'SHORT_ANSWER', label: 'Short answer' },
 ];
 
@@ -30,6 +38,7 @@ const TYPE_LABELS_UPPER: Record<QuestionTypeValue, string> = {
   SHORT_ANSWER: 'SHORT ANSWER',
   TRUE_FALSE: 'TRUE / FALSE',
   FILL_BLANK: 'FILL IN THE BLANKS',
+  DRAG_DROP: 'DRAG & DROP',
 };
 
 interface OptionItem {
@@ -50,13 +59,19 @@ interface FillBlankConfig {
   partialCredit: boolean;
 }
 
+interface DragDropConfig {
+  zones: { id: string; label: string }[];
+  items: { id: string; text: string; zoneId: string }[];
+  partialCredit: boolean;
+}
+
 interface QuestionItem {
   id: string;
   text: string;
   type: QuestionTypeValue;
   order: number;
   expectedAnswer: string | null;
-  config: TrueFalseConfig | FillBlankConfig | null;
+  config: TrueFalseConfig | FillBlankConfig | DragDropConfig | null;
   options: OptionItem[];
 }
 
@@ -150,7 +165,7 @@ interface QuestionEditorPanelProps {
     type: QuestionTypeValue;
     options?: { text: string; isCorrect: boolean }[];
     expectedAnswer?: string;
-    config?: TrueFalseConfig | FillBlankConfig;
+    config?: TrueFalseConfig | FillBlankConfig | DragDropConfig;
   }) => void;
   onUpdate: (
     questionId: string,
@@ -159,7 +174,7 @@ interface QuestionEditorPanelProps {
     options: EditorOption[],
     originalOptionIds: string[],
     expectedAnswer: string,
-    config?: TrueFalseConfig | FillBlankConfig,
+    config?: TrueFalseConfig | FillBlankConfig | DragDropConfig,
   ) => void;
   onDelete: (question: QuestionItem) => void;
   onDuplicate: (question: QuestionItem) => void;
@@ -179,6 +194,102 @@ function countBlankTokens(template: string): number {
   return (template.match(BLANK_TOKEN) ?? []).length;
 }
 
+interface DndZoneRow {
+  id: string;
+  label: string;
+}
+
+interface DndItemRow {
+  id: string;
+  text: string;
+  zoneId: string | null;
+}
+
+const ZONE_TINTS = [
+  { bg: 'bg-mint', ink: '#1F7A4E' },
+  { bg: 'bg-butter', ink: '#8A5A00' },
+  { bg: 'bg-lavender', ink: '#4B3AA8' },
+  { bg: 'bg-tint-strong', ink: '#2F6FDB' },
+];
+
+function makeShortId(prefix: string): string {
+  return `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function createDefaultDndZones(): DndZoneRow[] {
+  return [{ id: makeShortId('z'), label: '' }, { id: makeShortId('z'), label: '' }];
+}
+
+function createDefaultDndItems(): DndItemRow[] {
+  return [{ id: makeShortId('i'), text: '', zoneId: null }, { id: makeShortId('i'), text: '', zoneId: null }];
+}
+
+// ─── SortableDndItemRow ─────────────────────────────────────────────────────
+// Module-scope for the same reason as QuestionListItem (stable identity
+// across re-renders so dnd-kit doesn't lose the drag in progress).
+
+interface SortableDndItemRowProps {
+  item: DndItemRow;
+  zones: DndZoneRow[];
+  onChangeText: (value: string) => void;
+  onRemove: () => void;
+  onPickZone: (zoneId: string) => void;
+}
+
+function SortableDndItemRow({ item, zones, onChangeText, onRemove, onPickZone }: SortableDndItemRowProps) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
+  const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 };
+  const missing = !item.zoneId;
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={cn(
+        'border-[1.5px] rounded-xl px-3 py-2.5 flex flex-col gap-2 bg-white',
+        missing ? 'border-danger' : 'border-border-strong',
+      )}
+    >
+      <div className="flex items-center gap-2.5">
+        <button type="button" {...attributes} {...listeners} className="text-border-strong cursor-grab touch-none shrink-0">
+          <GripVertical className="h-4 w-4" />
+        </button>
+        <input
+          value={item.text}
+          onChange={(e) => onChangeText(e.target.value)}
+          placeholder="Item text"
+          className="flex-1 min-w-0 text-sm font-semibold outline-none bg-transparent"
+        />
+        <button type="button" onClick={onRemove} className="shrink-0 text-faint hover:text-danger transition-colors">
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+      <div className="flex flex-wrap gap-1.5 items-center pl-[26px]">
+        <span className="text-xs text-faint font-semibold">Goes in</span>
+        {zones.map((zone, zi) => {
+          const selected = item.zoneId === zone.id;
+          const tint = ZONE_TINTS[zi % ZONE_TINTS.length];
+          return (
+            <button
+              key={zone.id}
+              type="button"
+              onClick={() => onPickZone(zone.id)}
+              style={selected ? { backgroundColor: tint.ink } : undefined}
+              className={cn(
+                'text-xs font-bold px-2.5 py-1 rounded-full border-[1.5px] whitespace-nowrap transition-colors',
+                selected ? 'text-white border-transparent' : 'bg-white border-border-strong text-body',
+              )}
+            >
+              {zone.label || 'Untitled'}
+            </button>
+          );
+        })}
+        {missing && <span className="text-xs font-bold text-danger">Choose a zone</span>}
+      </div>
+    </div>
+  );
+}
+
 function QuestionEditorPanel({
   question, questionNumber, isSaving, onCreate, onUpdate, onDelete, onDuplicate, isDuplicating,
 }: QuestionEditorPanelProps) {
@@ -191,7 +302,15 @@ function QuestionEditorPanel({
   const [fillBlanks, setFillBlanks] = useState<FillBlankRow[]>([]);
   const [fillCaseSensitive, setFillCaseSensitive] = useState(false);
   const [fillPartialCredit, setFillPartialCredit] = useState(false);
+  const [dndZones, setDndZones] = useState<DndZoneRow[]>([]);
+  const [dndItems, setDndItems] = useState<DndItemRow[]>([]);
+  const [dndPartialCredit, setDndPartialCredit] = useState(false);
   const [pendingType, setPendingType] = useState<QuestionTypeValue | null>(null);
+
+  const dndSensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -216,6 +335,16 @@ function QuestionEditorPanel({
       setFillCaseSensitive(false);
       setFillPartialCredit(false);
     }
+    if (question?.type === 'DRAG_DROP' && question.config) {
+      const cfg = question.config as DragDropConfig;
+      setDndZones(cfg.zones.map((z) => ({ id: z.id, label: z.label })));
+      setDndItems(cfg.items.map((it) => ({ id: it.id, text: it.text, zoneId: it.zoneId })));
+      setDndPartialCredit(cfg.partialCredit);
+    } else {
+      setDndZones(createDefaultDndZones());
+      setDndItems(createDefaultDndItems());
+      setDndPartialCredit(false);
+    }
     setPendingType(null);
   }, [question?.id]);
 
@@ -226,6 +355,7 @@ function QuestionEditorPanel({
     if (type === 'SHORT_ANSWER') return !!expectedAnswer.trim();
     if (type === 'TRUE_FALSE') return true; // always encodes a concrete answer once saved
     if (type === 'FILL_BLANK') return !!fillTemplate.trim() || fillBlanks.some((b) => b.answer.trim());
+    if (type === 'DRAG_DROP') return dndItems.some((it) => it.text.trim() || it.zoneId) || dndZones.some((z) => z.label.trim());
     return false;
   };
 
@@ -239,6 +369,11 @@ function QuestionEditorPanel({
       setFillBlanks([]);
       setFillCaseSensitive(false);
       setFillPartialCredit(false);
+    }
+    if (newType === 'DRAG_DROP') {
+      setDndZones(createDefaultDndZones());
+      setDndItems(createDefaultDndItems());
+      setDndPartialCredit(false);
     }
   };
 
@@ -283,6 +418,49 @@ function QuestionEditorPanel({
     return parts;
   }, [fillTemplate, fillBlanks]);
 
+  const addDndZone = () => {
+    if (dndZones.length >= 4) return;
+    setDndZones((prev) => [...prev, { id: makeShortId('z'), label: '' }]);
+  };
+  const renameDndZone = (index: number, label: string) => {
+    setDndZones((prev) => prev.map((z, i) => (i === index ? { ...z, label } : z)));
+  };
+  const removeDndZone = (index: number) => {
+    const zoneId = dndZones[index].id;
+    setDndZones((prev) => prev.filter((_, i) => i !== index));
+    setDndItems((prev) => prev.map((it) => (it.zoneId === zoneId ? { ...it, zoneId: null } : it)));
+  };
+
+  const addDndItem = () => {
+    if (dndItems.length >= 12) return;
+    setDndItems((prev) => [...prev, { id: makeShortId('i'), text: '', zoneId: null }]);
+  };
+  const updateDndItemText = (index: number, value: string) => {
+    setDndItems((prev) => prev.map((it, i) => (i === index ? { ...it, text: value } : it)));
+  };
+  const setDndItemZone = (index: number, zoneId: string) => {
+    setDndItems((prev) => prev.map((it, i) => (i === index ? { ...it, zoneId } : it)));
+  };
+  const removeDndItem = (index: number) => {
+    setDndItems((prev) => prev.filter((_, i) => i !== index));
+  };
+  const handleDndItemDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    setDndItems((prev) => {
+      const oldIndex = prev.findIndex((it) => it.id === active.id);
+      const newIndex = prev.findIndex((it) => it.id === over.id);
+      if (oldIndex === -1 || newIndex === -1) return prev;
+      return arrayMove(prev, oldIndex, newIndex);
+    });
+  };
+
+  // Drives both the disabled Save button and its inline error message.
+  const dndError = type !== 'DRAG_DROP' ? null
+    : dndZones.some((z) => !z.label.trim()) ? 'Every zone needs a name.'
+    : dndItems.some((it) => !it.zoneId) ? 'Every item needs a zone — pick one below.'
+    : null;
+
   const handleSave = () => {
     if (!text.trim()) { toast.error('Question text is required', { duration: 6000 }); return; }
     if (type === 'MCQ') {
@@ -296,9 +474,15 @@ function QuestionEditorPanel({
       if (fillBlanks.length === 0) { toast.error('Add at least one [blank] to the sentence', { duration: 6000 }); return; }
       const emptyIndex = fillBlanks.findIndex((b) => !b.answer.trim());
       if (emptyIndex !== -1) { toast.error(`Blank ${emptyIndex + 1} needs an answer`, { duration: 6000 }); return; }
+    } else if (type === 'DRAG_DROP') {
+      if (dndZones.length < 2) { toast.error('Add at least 2 drop zones', { duration: 6000 }); return; }
+      if (dndItems.length < 2) { toast.error('Add at least 2 items', { duration: 6000 }); return; }
+      const emptyItemIndex = dndItems.findIndex((it) => !it.text.trim());
+      if (emptyItemIndex !== -1) { toast.error(`Item ${emptyItemIndex + 1} needs text`, { duration: 6000 }); return; }
+      if (dndError) { toast.error(dndError, { duration: 6000 }); return; }
     }
 
-    const config: TrueFalseConfig | FillBlankConfig | undefined =
+    const config: TrueFalseConfig | FillBlankConfig | DragDropConfig | undefined =
       type === 'TRUE_FALSE'
         ? { correct: tfCorrect }
         : type === 'FILL_BLANK'
@@ -310,7 +494,13 @@ function QuestionEditorPanel({
               caseSensitive: fillCaseSensitive,
               partialCredit: fillPartialCredit,
             }
-          : undefined;
+          : type === 'DRAG_DROP'
+            ? {
+                zones: dndZones.map((z) => ({ id: z.id, label: z.label.trim() })),
+                items: dndItems.map((it) => ({ id: it.id, text: it.text.trim(), zoneId: it.zoneId as string })),
+                partialCredit: dndPartialCredit,
+              }
+            : undefined;
 
     if (!question) {
       onCreate({
@@ -555,7 +745,108 @@ function QuestionEditorPanel({
         </>
       )}
 
-      <Button type="button" variant="primary" className="w-full mt-5" disabled={isSaving} onClick={handleSave}>
+      {type === 'DRAG_DROP' && (
+        <>
+          <div className="flex justify-between items-center gap-2.5 mt-4 flex-wrap">
+            <div className="text-[13px] font-bold">
+              Drop zones <span className="font-medium text-faint">— up to 4 groups</span>
+            </div>
+            {dndZones.length < 4 && (
+              <button
+                type="button"
+                onClick={addDndZone}
+                className="border-[1.5px] border-border-strong bg-white text-xs font-bold px-2.5 py-1.5 rounded-lg text-accent hover:bg-off transition-colors"
+              >
+                + Add zone
+              </button>
+            )}
+          </div>
+          <div className="grid gap-2 mt-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))' }}>
+            {dndZones.map((zone, i) => {
+              const tint = ZONE_TINTS[i % ZONE_TINTS.length];
+              const count = dndItems.filter((it) => it.zoneId === zone.id).length;
+              return (
+                <div key={zone.id} className={`${tint.bg} rounded-xl px-2.5 py-2 flex items-center gap-2`}>
+                  <span className="w-2.5 h-2.5 rounded-full flex-none" style={{ backgroundColor: tint.ink }} />
+                  <input
+                    value={zone.label}
+                    onChange={(e) => renameDndZone(i, e.target.value)}
+                    placeholder={`Group ${i + 1}`}
+                    style={{ color: tint.ink }}
+                    className="flex-1 min-w-0 bg-transparent text-sm font-bold outline-none"
+                  />
+                  <span className="text-xs font-extrabold bg-white rounded-full px-2 py-0.5" style={{ color: tint.ink }}>
+                    {count}
+                  </span>
+                  {dndZones.length > 2 && (
+                    <button
+                      type="button"
+                      onClick={() => removeDndZone(i)}
+                      style={{ color: tint.ink }}
+                      className="opacity-70 hover:opacity-100 transition-opacity shrink-0"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="flex justify-between items-center gap-2.5 mt-4 flex-wrap">
+            <div className="text-[13px] font-bold">
+              Draggable items <span className="font-medium text-faint">— pick the correct zone for each</span>
+            </div>
+            {dndItems.length < 12 && (
+              <button
+                type="button"
+                onClick={addDndItem}
+                className="border-[1.5px] border-border-strong bg-white text-xs font-bold px-2.5 py-1.5 rounded-lg text-accent hover:bg-off transition-colors"
+              >
+                + Add item
+              </button>
+            )}
+          </div>
+          <DndContext sensors={dndSensors} collisionDetection={closestCenter} onDragEnd={handleDndItemDragEnd}>
+            <SortableContext items={dndItems.map((it) => it.id)} strategy={verticalListSortingStrategy}>
+              <div className="flex flex-col gap-2 mt-2">
+                {dndItems.map((item, i) => (
+                  <SortableDndItemRow
+                    key={item.id}
+                    item={item}
+                    zones={dndZones}
+                    onChangeText={(value) => updateDndItemText(i, value)}
+                    onRemove={() => removeDndItem(i)}
+                    onPickZone={(zoneId) => setDndItemZone(i, zoneId)}
+                  />
+                ))}
+              </div>
+            </SortableContext>
+          </DndContext>
+
+          <div className="text-xs text-faint mt-2.5">
+            Items are shuffled for each learner. On phones, learners tap a card and then tap a zone.
+          </div>
+
+          <div className="flex items-center gap-3 mt-3.5 px-3.5 py-3 border border-border rounded-xl">
+            <div className="flex-1">
+              <div className="font-bold text-sm">Partial credit</div>
+              <div className="text-xs text-subtle">
+                {dndPartialCredit ? 'Each correctly placed card earns a share of the point.' : 'All cards must be in the right group to earn the point.'}
+              </div>
+            </div>
+            <Toggle checked={dndPartialCredit} onChange={setDndPartialCredit} label="Partial credit" />
+          </div>
+
+          {dndError && (
+            <div className="mt-2.5 bg-danger-bg text-danger rounded-[10px] px-3 py-2.5 text-[13px] font-semibold">
+              {dndError}
+            </div>
+          )}
+        </>
+      )}
+
+      <Button type="button" variant="primary" className="w-full mt-5" disabled={isSaving || !!dndError} onClick={handleSave}>
         {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
         {question ? 'Save changes' : 'Add question'}
       </Button>
@@ -744,7 +1035,7 @@ export default function AdminQuizBuilderPage() {
     type: QuestionTypeValue;
     options?: { text: string; isCorrect: boolean }[];
     expectedAnswer?: string;
-    config?: TrueFalseConfig | FillBlankConfig;
+    config?: TrueFalseConfig | FillBlankConfig | DragDropConfig;
   }) => {
     if (!quiz) return;
     setIsSavingQuestion(true);
@@ -767,13 +1058,13 @@ export default function AdminQuizBuilderPage() {
     options: EditorOption[],
     originalOptionIds: string[],
     expectedAnswer: string,
-    config?: TrueFalseConfig | FillBlankConfig,
+    config?: TrueFalseConfig | FillBlankConfig | DragDropConfig,
   ) => {
     setIsSavingQuestion(true);
     try {
       if (type === 'SHORT_ANSWER') {
         await apiPut(`/api/quizzes/questions/${questionId}`, { text, type, expectedAnswer });
-      } else if (type === 'TRUE_FALSE' || type === 'FILL_BLANK') {
+      } else if (type === 'TRUE_FALSE' || type === 'FILL_BLANK' || type === 'DRAG_DROP') {
         await apiPut(`/api/quizzes/questions/${questionId}`, { text, type, config });
       } else {
         await apiPut(`/api/quizzes/questions/${questionId}`, { text, type });
@@ -817,7 +1108,7 @@ export default function AdminQuizBuilderPage() {
       const payload: Record<string, unknown> = { text: question.text, type: question.type };
       if (question.type === 'MCQ') {
         payload.options = question.options.map((o) => ({ text: o.text, isCorrect: o.isCorrect }));
-      } else if (question.type === 'TRUE_FALSE' || question.type === 'FILL_BLANK') {
+      } else if (question.type === 'TRUE_FALSE' || question.type === 'FILL_BLANK' || question.type === 'DRAG_DROP') {
         payload.config = question.config;
       } else {
         payload.expectedAnswer = question.expectedAnswer;

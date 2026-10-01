@@ -28,12 +28,18 @@ interface FillBlankLearnerConfig {
   caseSensitive: boolean;
 }
 
+interface DragDropLearnerConfig {
+  zones: { id: string; label: string }[];
+  items: { id: string; text: string }[];
+  partialCredit: boolean;
+}
+
 interface Question {
   id: string;
   text: string;
-  type: 'MCQ' | 'SHORT_ANSWER' | 'TRUE_FALSE' | 'FILL_BLANK';
+  type: 'MCQ' | 'SHORT_ANSWER' | 'TRUE_FALSE' | 'FILL_BLANK' | 'DRAG_DROP';
   order: number;
-  config: FillBlankLearnerConfig | null;
+  config: FillBlankLearnerConfig | DragDropLearnerConfig | null;
   options: Option[];
 }
 
@@ -49,7 +55,7 @@ interface ReviewItem {
   questionId: string;
   order: number;
   text: string;
-  type: 'MCQ' | 'SHORT_ANSWER' | 'TRUE_FALSE' | 'FILL_BLANK';
+  type: 'MCQ' | 'SHORT_ANSWER' | 'TRUE_FALSE' | 'FILL_BLANK' | 'DRAG_DROP';
   isCorrect: boolean;
   isPartial: boolean;
   yourAnswer: string;
@@ -102,6 +108,7 @@ type AnswerMap = Record<string, {
   textAnswer?: string;
   boolAnswer?: boolean;
   blankAnswers?: (string | null)[];
+  dragAnswers?: Record<string, string>;
 }>;
 type PageState = 'loading' | 'start' | 'in-progress' | 'result';
 
@@ -120,7 +127,15 @@ const TYPE_LABEL: Record<Question['type'], string> = {
   SHORT_ANSWER: 'Short answer',
   TRUE_FALSE: 'True / False',
   FILL_BLANK: 'Fill in the blanks',
+  DRAG_DROP: 'Drag and drop',
 };
+
+const DND_ZONE_TINTS = [
+  { bg: 'bg-mint', text: 'text-success-text', border: 'border-success' },
+  { bg: 'bg-butter', text: 'text-[#8A5A00]', border: 'border-[#8A5A00]' },
+  { bg: 'bg-lavender', text: 'text-[#4B3AA8]', border: 'border-[#4B3AA8]' },
+  { bg: 'bg-tint-strong', text: 'text-accent', border: 'border-accent' },
+];
 
 // ─── Start screen ─────────────────────────────────────────────────────────────
 
@@ -316,6 +331,136 @@ function StartScreen({ quiz, eyebrow, startContext, latestAttempt, isStarting, c
   );
 }
 
+// ─── Drag & drop question ─────────────────────────────────────────────────────
+// Uses native HTML5 drag-and-drop for mouse users, plus a tap-to-select /
+// tap-to-place fallback that also covers touch AND keyboard — cards and
+// zones are plain buttons, so Tab focuses them and Enter/Space triggers the
+// same select/place handlers as a tap. Keyed by question id from the caller
+// so drag/selection state can't leak across questions.
+
+interface DragDropQuestionProps {
+  config: DragDropLearnerConfig;
+  placement: Record<string, string>;
+  onChange: (next: Record<string, string>) => void;
+}
+
+function DragDropQuestion({ config, placement, onChange }: DragDropQuestionProps) {
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const place = (itemId: string, zoneId: string | null) => {
+    const next = { ...placement };
+    if (zoneId) next[itemId] = zoneId;
+    else delete next[itemId];
+    onChange(next);
+    setSelectedId(null);
+    setDragId(null);
+  };
+
+  const tray = config.items.filter((it) => !placement[it.id]);
+  const placedCount = Object.keys(placement).length;
+  const active = dragId !== null || selectedId !== null;
+
+  const getDraggedId = (e: React.DragEvent) => {
+    try {
+      return e.dataTransfer.getData('text/plain') || dragId;
+    } catch {
+      return dragId;
+    }
+  };
+
+  const renderCard = (item: { id: string; text: string }) => (
+    <button
+      key={item.id}
+      type="button"
+      draggable
+      onDragStart={(e) => {
+        e.stopPropagation();
+        try { e.dataTransfer.setData('text/plain', item.id); e.dataTransfer.effectAllowed = 'move'; } catch { /* ignore */ }
+        setDragId(item.id);
+        setSelectedId(null);
+      }}
+      onDragEnd={() => setDragId(null)}
+      onClick={(e) => {
+        e.stopPropagation();
+        setSelectedId((prev) => (prev === item.id ? null : item.id));
+      }}
+      className={`flex items-center gap-2 bg-white border-[1.5px] rounded-xl px-3.5 py-2.5 text-sm font-semibold text-left cursor-grab select-none transition-opacity ${
+        selectedId === item.id ? 'border-accent shadow-[0_0_0_4px_#DCEAFB]' : 'border-border-strong shadow-[0_1px_2px_rgba(20,35,70,.06)]'
+      } ${dragId === item.id ? 'opacity-40' : 'opacity-100'}`}
+    >
+      <span className="text-border-strong text-xs tracking-[-2px]">⋮⋮</span>
+      {item.text}
+    </button>
+  );
+
+  return (
+    <div className="mt-6">
+      <div className="flex justify-between items-center gap-2.5 flex-wrap">
+        <span className="text-sm text-body font-semibold">
+          {selectedId ? 'Now tap a group to place the selected card.' : 'Drag each card into the right group — or tap a card, then tap a group.'}
+        </span>
+        <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-header text-subtle whitespace-nowrap">
+          {placedCount} of {config.items.length} placed
+        </span>
+      </div>
+
+      <div
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => { e.preventDefault(); const id = getDraggedId(e); if (id) place(id, null); }}
+        onClick={() => { if (selectedId && placement[selectedId]) place(selectedId, null); }}
+        className={`mt-3 min-h-[66px] border-2 border-dashed rounded-2xl p-3 flex flex-wrap gap-2 items-center bg-off transition-colors ${
+          active ? 'border-accent' : 'border-[#BFCDE0]'
+        }`}
+      >
+        {tray.map(renderCard)}
+        {tray.length === 0 && (
+          <span className="text-[13px] text-faint px-1.5">All cards placed. Drag one back here, or tap it and tap here, to undo.</span>
+        )}
+      </div>
+
+      <div className="grid gap-3 mt-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}>
+        {config.zones.map((zone, zi) => {
+          const tint = DND_ZONE_TINTS[zi % DND_ZONE_TINTS.length];
+          const placedItems = config.items.filter((it) => placement[it.id] === zone.id);
+          return (
+            <div
+              key={zone.id}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => { e.preventDefault(); const id = getDraggedId(e); if (id) place(id, zone.id); }}
+              onClick={() => { if (selectedId) place(selectedId, zone.id); }}
+              className={`rounded-[20px] p-3.5 min-h-[190px] flex flex-col gap-2 border-2 transition-colors ${tint.bg} ${
+                active ? `border-dashed ${tint.border}` : 'border-solid border-transparent'
+              } ${selectedId ? 'cursor-pointer' : ''}`}
+            >
+              <div className="flex items-center justify-between gap-2 px-0.5 pb-1">
+                <span className={`font-extrabold text-[15px] ${tint.text}`}>{zone.label}</span>
+                <span className={`min-w-6 h-6 rounded-full bg-white grid place-items-center text-xs font-extrabold px-1.5 ${tint.text}`}>
+                  {placedItems.length}
+                </span>
+              </div>
+              {placedItems.map(renderCard)}
+              {selectedId && (
+                <div className={`mt-auto border-2 border-dashed rounded-xl p-2.5 text-center text-[13px] font-bold bg-white/60 ${tint.text}`}>
+                  Tap to place here
+                </div>
+              )}
+              {placedItems.length === 0 && !selectedId && (
+                <div className={`m-auto text-center text-[13px] opacity-75 ${tint.text}`}>Drop cards here</div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="flex gap-2 items-center text-[13px] text-subtle mt-2.5">
+        <span className="w-[18px] h-[18px] rounded-full bg-tint text-accent grid place-items-center text-[11px] font-extrabold">i</span>
+        Items are shuffled for each learner. On phones, tap a card and then tap a group.
+      </div>
+    </div>
+  );
+}
+
 // ─── In-progress screen ───────────────────────────────────────────────────────
 
 interface InProgressProps {
@@ -395,7 +540,13 @@ function QuizInProgress({ quiz, eyebrow, courseId, attemptId, startedAt, onCompl
 
   const setAnswer = (
     questionId: string,
-    answer: { selectedOptionId?: string; textAnswer?: string; boolAnswer?: boolean; blankAnswers?: (string | null)[] },
+    answer: {
+      selectedOptionId?: string;
+      textAnswer?: string;
+      boolAnswer?: boolean;
+      blankAnswers?: (string | null)[];
+      dragAnswers?: Record<string, string>;
+    },
   ) => {
     setAnswers((prev) => ({ ...prev, [questionId]: answer }));
   };
@@ -406,6 +557,10 @@ function QuizInProgress({ quiz, eyebrow, courseId, attemptId, startedAt, onCompl
       current[blankIndex] = value;
       return { ...prev, [questionId]: { ...prev[questionId], blankAnswers: current } };
     });
+  };
+
+  const setDragAnswers = (questionId: string, next: Record<string, string>) => {
+    setAnswers((prev) => ({ ...prev, [questionId]: { ...prev[questionId], dragAnswers: next } }));
   };
 
   return (
@@ -507,10 +662,12 @@ function QuizInProgress({ quiz, eyebrow, courseId, attemptId, startedAt, onCompl
               </div>
             )}
 
-            {currentQuestion.type === 'FILL_BLANK' && currentQuestion.config && (
+            {currentQuestion.type === 'FILL_BLANK' && currentQuestion.config && (() => {
+              const fillConfig = currentQuestion.config as FillBlankLearnerConfig;
+              return (
               <>
                 <div className="mt-6 bg-off border border-border rounded-[20px] px-6 py-[22px] text-[19px] leading-[2.4] font-semibold text-ink text-pretty">
-                  {currentQuestion.config.template.split('[blank]').map((segment, i, segments) => {
+                  {fillConfig.template.split('[blank]').map((segment: string, i: number, segments: string[]) => {
                     const blankAnswers = answers[currentQuestion.id]?.blankAnswers ?? [];
                     const isLastSegment = i === segments.length - 1;
                     const value = blankAnswers[i] ?? '';
@@ -544,11 +701,21 @@ function QuizInProgress({ quiz, eyebrow, courseId, attemptId, startedAt, onCompl
                 </div>
                 <div className="flex gap-2 items-center text-[13px] text-subtle mt-2.5">
                   <span className="w-[18px] h-[18px] rounded-full bg-tint text-accent grid place-items-center text-[11px] font-extrabold">i</span>
-                  {currentQuestion.config.caseSensitive
+                  {fillConfig.caseSensitive
                     ? 'Answers are case-sensitive — check capital letters.'
                     : "Capital letters don't matter, but spelling does."}
                 </div>
               </>
+              );
+            })()}
+
+            {currentQuestion.type === 'DRAG_DROP' && currentQuestion.config && (
+              <DragDropQuestion
+                key={currentQuestion.id}
+                config={currentQuestion.config as DragDropLearnerConfig}
+                placement={answers[currentQuestion.id]?.dragAnswers ?? {}}
+                onChange={(next) => setDragAnswers(currentQuestion.id, next)}
+              />
             )}
 
             {currentQuestion.type === 'SHORT_ANSWER' && (

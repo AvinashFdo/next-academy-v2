@@ -62,6 +62,7 @@ enum QuestionType {
   SHORT_ANSWER
   TRUE_FALSE
   FILL_BLANK
+  DRAG_DROP
 }
 
 enum ReviewStatus {

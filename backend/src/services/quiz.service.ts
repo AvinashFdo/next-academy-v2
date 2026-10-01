@@ -11,7 +11,7 @@ interface QuizData {
   timeLimitMinutes?: number | null;
 }
 
-type QuestionTypeValue = 'MCQ' | 'SHORT_ANSWER' | 'TRUE_FALSE' | 'FILL_BLANK';
+type QuestionTypeValue = 'MCQ' | 'SHORT_ANSWER' | 'TRUE_FALSE' | 'FILL_BLANK' | 'DRAG_DROP';
 
 interface TrueFalseConfig {
   correct: boolean;
@@ -24,12 +24,18 @@ interface FillBlankConfig {
   partialCredit: boolean;
 }
 
+interface DragDropConfig {
+  zones: { id: string; label: string }[];
+  items: { id: string; text: string; zoneId: string }[];
+  partialCredit: boolean;
+}
+
 interface QuestionData {
   text: string;
   type: QuestionTypeValue;
   expectedAnswer?: string;
   options?: OptionData[];
-  config?: TrueFalseConfig | FillBlankConfig;
+  config?: TrueFalseConfig | FillBlankConfig | DragDropConfig;
 }
 
 interface OptionData {
@@ -57,6 +63,27 @@ const fillBlankConfigSchema = z
     data.blanks.forEach((b, i) => {
       if (!b.answers.some((a) => a.trim())) {
         ctx.addIssue({ code: 'custom', message: `Blank ${i + 1} has no answer` });
+      }
+    });
+  });
+
+const dragDropConfigSchema = z
+  .object({
+    zones: z
+      .array(z.object({ id: z.string().trim().min(1), label: z.string().trim().min(1, 'Every zone needs a name') }))
+      .min(2, 'Add at least 2 drop zones')
+      .max(4, 'Drag and drop questions allow at most 4 zones'),
+    items: z
+      .array(z.object({ id: z.string().trim().min(1), text: z.string().trim().min(1), zoneId: z.string().trim().min(1) }))
+      .min(2, 'Add at least 2 items')
+      .max(12, 'Drag and drop questions allow at most 12 items'),
+    partialCredit: z.boolean().default(false),
+  })
+  .superRefine((data, ctx) => {
+    const zoneIds = new Set(data.zones.map((z) => z.id));
+    data.items.forEach((item) => {
+      if (!zoneIds.has(item.zoneId)) {
+        ctx.addIssue({ code: 'custom', message: `Item '${item.text}' has no zone` });
       }
     });
   });
@@ -90,7 +117,41 @@ function buildQuestionConfig(
       partialCredit: parsed.data.partialCredit,
     };
   }
+  if (type === 'DRAG_DROP') {
+    const parsed = dragDropConfigSchema.safeParse(config);
+    if (!parsed.success) {
+      const message = parsed.error.issues[0]?.message ?? 'Invalid drag & drop configuration';
+      throw new AppError(message, 400);
+    }
+    return {
+      zones: parsed.data.zones,
+      items: parsed.data.items,
+      partialCredit: parsed.data.partialCredit,
+    };
+  }
   return Prisma.DbNull;
+}
+
+// Small seeded PRNG (xorshift32) so a given learner always sees the same
+// shuffled item order for a given question — deterministic per learner
+// rather than re-randomized on every fetch, since the quiz is only fetched
+// once (before the attempt exists) and re-fetched on a hard refresh.
+function seededShuffle<T>(items: T[], seed: string): T[] {
+  let state = 0;
+  for (let i = 0; i < seed.length; i++) state = (state * 31 + seed.charCodeAt(i)) >>> 0;
+  if (state === 0) state = 1;
+  const next = () => {
+    state ^= state << 13; state >>>= 0;
+    state ^= state >>> 17;
+    state ^= state << 5; state >>>= 0;
+    return state / 4294967296;
+  };
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(next() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
 }
 
 // ─── Get quiz by lesson (ADMIN - full data with answers) ──────────────────────
@@ -176,6 +237,15 @@ export const getQuizForLearner = async (
         config: config
           ? { template: config.template, blankCount: config.blanks.length, caseSensitive: config.caseSensitive }
           : null,
+      };
+    }
+    if (q.type === 'DRAG_DROP') {
+      const config = q.config as DragDropConfig | null;
+      if (!config) return { ...q, config: null };
+      const shuffledItems = seededShuffle(config.items, `${userId}:${q.id}`).map((it) => ({ id: it.id, text: it.text }));
+      return {
+        ...q,
+        config: { zones: config.zones, items: shuffledItems, partialCredit: config.partialCredit },
       };
     }
     return { ...q, config: null };
@@ -426,6 +496,7 @@ interface AnswerSubmission {
   textAnswer?: string;
   boolAnswer?: boolean;
   blankAnswers?: (string | null)[];
+  dragAnswers?: Record<string, string>;
 }
 
 // Fill-in-the-blank grading: trim and collapse whitespace always, and
@@ -526,7 +597,7 @@ export const submitQuizAttempt = async (
     questionId: string;
     order: number;
     text: string;
-    type: 'MCQ' | 'SHORT_ANSWER' | 'TRUE_FALSE' | 'FILL_BLANK';
+    type: 'MCQ' | 'SHORT_ANSWER' | 'TRUE_FALSE' | 'FILL_BLANK' | 'DRAG_DROP';
     isCorrect: boolean;
     isPartial: boolean;
     yourAnswer: string;
@@ -584,9 +655,24 @@ export const submitQuizAttempt = async (
 
       creditFraction = blanks.length === 0 ? 0 : config?.partialCredit ? hits / blanks.length : (hits === blanks.length ? 1 : 0);
       isCorrect = creditFraction === 1;
+    } else if (question.type === 'DRAG_DROP') {
+      const config = question.config as DragDropConfig | null;
+      const items = config?.items ?? [];
+      const zones = config?.zones ?? [];
+      const placement = answer?.dragAnswers ?? {};
+
+      const hits = items.filter((it) => placement[it.id] === it.zoneId).length;
+      creditFraction = items.length === 0 ? 0 : config?.partialCredit ? hits / items.length : (hits === items.length ? 1 : 0);
+      isCorrect = creditFraction === 1;
+
+      const anyPlaced = Object.keys(placement).length > 0;
+      yourAnswer = anyPlaced ? `${hits} of ${items.length} cards in the right group` : 'No answer';
+      correctAnswer = zones
+        .map((zone) => `${zone.label}: ${items.filter((it) => it.zoneId === zone.id).map((it) => it.text).join(', ')}`)
+        .join(' · ');
     }
 
-    if (question.type !== 'FILL_BLANK') creditFraction = isCorrect ? 1 : 0;
+    if (question.type !== 'FILL_BLANK' && question.type !== 'DRAG_DROP') creditFraction = isCorrect ? 1 : 0;
     if (isCorrect) correct++;
 
     const questionPoints = question.points ?? 1;
