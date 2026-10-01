@@ -32,7 +32,7 @@ export const courseSchema = z.object({
   title: z.string().min(3, 'Title must be at least 3 characters'),
   shortDescription: z.string()
     .min(10, 'Short description must be at least 10 characters')
-    .max(160, 'Short description must be under 160 characters'),
+    .max(200, 'Short description must be under 200 characters'),
   description: z.string().min(20, 'Description must be at least 20 characters'),
   categoryId: z.string().min(1, 'Category is required'),
   subCategoryId: z.string().nullable().optional(),

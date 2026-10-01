@@ -45,6 +45,21 @@ export const getCourseBySlug = async (
   }
 };
 
+// Admin-only — returns the course regardless of status (DRAFT/UNPUBLISHED
+// included) so the admin editor can preview it before publishing.
+export const getCoursePreview = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const course = await courseService.getCoursePreviewById(String(req.params.id));
+    res.status(200).json({ course });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const getCategories = async (
   req: Request,
   res: Response,

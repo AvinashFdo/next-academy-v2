@@ -5,6 +5,7 @@ import {
   getCategories,
   getAllCoursesAdmin,
   getCourseByIdAdmin,
+  getCoursePreview,
   createCourse,
   updateCourse,
   deleteCourse,
@@ -31,6 +32,7 @@ router.post('/:courseId/reviews', authenticate, authorizeRoles('LEARNER'), creat
 router.get('/admin', authenticate, authorizeRoles('ADMIN'), getAllCoursesAdmin);
 router.get('/admin/stats', authenticate, authorizeRoles('ADMIN'), getAdminStats);
 router.get('/admin/:id', authenticate, authorizeRoles('ADMIN'), getCourseByIdAdmin);
+router.get('/:id/preview', authenticate, authorizeRoles('ADMIN'), getCoursePreview);
 
 router.post('/', authenticate, authorizeRoles('ADMIN'), uploadThumbnail.single('thumbnail'), createCourse);
 router.put('/:id', authenticate, authorizeRoles('ADMIN'), uploadThumbnail.single('thumbnail'), updateCourse);

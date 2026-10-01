@@ -194,44 +194,42 @@ export const getPublishedCourses = async (filters: CourseFilters = {}) => {
 
 // ─── Public: get single published course by slug ──────────────────────────────
 
-export const getCourseBySlug = async (slug: string) => {
-  const course = await prisma.course.findFirst({
-    where: { slug, status: 'PUBLISHED' },
+// Shared by getCourseBySlug (public, PUBLISHED only) and getCoursePreviewById
+// (admin, any status) — same include, same post-processing, same response
+// shape, so both feed the same public-facing course detail UI unmodified.
+const COURSE_DETAIL_INCLUDE = {
+  category: { select: { id: true, name: true, slug: true, color: true } },
+  subCategory: { select: { id: true, name: true, slug: true } },
+  instructor: { select: { id: true, name: true, title: true, bio: true, photo: true } },
+  modules: {
+    orderBy: { order: 'asc' as const },
     include: {
-      category: { select: { id: true, name: true, slug: true, color: true } },
-      subCategory: { select: { id: true, name: true, slug: true } },
-      instructor: { select: { id: true, name: true, title: true, bio: true, photo: true } },
-      modules: {
-        orderBy: { order: 'asc' },
-        include: {
-          lessons: {
-            orderBy: { order: 'asc' },
-            select: {
-              id: true,
-              title: true,
-              description: true,
-              order: true,
-              durationMinutes: true,
-              moduleId: true,
-              quiz: { select: { id: true, title: true } },
-              // interactiveUrl and the resources count are selected only to
-              // derive the hasInteractiveContent/hasDownloadableResources
-              // flags below — both are stripped before the response goes
-              // out. No content URLs (videoUrl/embedCode/interactiveUrl) or
-              // file details reach public catalog visitors, only the
-              // outline plus these two platform-wide booleans.
-              interactiveUrl: true,
-              _count: { select: { resources: true } },
-            },
-          },
+      lessons: {
+        orderBy: { order: 'asc' as const },
+        select: {
+          id: true,
+          title: true,
+          description: true,
+          order: true,
+          durationMinutes: true,
+          moduleId: true,
+          quiz: { select: { id: true, title: true } },
+          // interactiveUrl and the resources count are selected only to
+          // derive the hasInteractiveContent/hasDownloadableResources
+          // flags below — both are stripped before the response goes
+          // out. No content URLs (videoUrl/embedCode/interactiveUrl) or
+          // file details reach public catalog visitors, only the
+          // outline plus these two platform-wide booleans.
+          interactiveUrl: true,
+          _count: { select: { resources: true } },
         },
       },
-      _count: { select: { enrollments: true } },
     },
-  });
+  },
+  _count: { select: { enrollments: true } },
+} satisfies Prisma.CourseInclude;
 
-  if (!course) throw new AppError('Course not found', 404);
-
+function shapeCourseDetail(course: Prisma.CourseGetPayload<{ include: typeof COURSE_DETAIL_INCLUDE }>) {
   const { modules, ...rest } = course;
 
   const rawLessons = modules.flatMap((m) => m.lessons);
@@ -269,6 +267,30 @@ export const getCourseBySlug = async (slug: string) => {
     hasInteractiveContent,
     hasDownloadableResources,
   };
+}
+
+export const getCourseBySlug = async (slug: string) => {
+  const course = await prisma.course.findFirst({
+    where: { slug, status: 'PUBLISHED' },
+    include: COURSE_DETAIL_INCLUDE,
+  });
+
+  if (!course) throw new AppError('Course not found', 404);
+  return shapeCourseDetail(course);
+};
+
+// ─── Admin: preview a course regardless of status (DRAFT/UNPUBLISHED too) ────
+// Same include, same post-processing, same response shape as getCourseBySlug
+// — the admin preview page reuses the public course detail UI unmodified.
+
+export const getCoursePreviewById = async (id: string) => {
+  const course = await prisma.course.findUnique({
+    where: { id },
+    include: COURSE_DETAIL_INCLUDE,
+  });
+
+  if (!course) throw new AppError('Course not found', 404);
+  return shapeCourseDetail(course);
 };
 
 // ─── Admin: get all courses regardless of status ──────────────────────────────

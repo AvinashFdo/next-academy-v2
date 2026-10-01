@@ -17,6 +17,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import StatusPill from '@/components/common/StatusPill';
 import Chip from '@/components/common/Chip';
 import Toggle from '@/components/common/Toggle';
@@ -355,15 +356,28 @@ export default function CourseForm({
             )}
           </div>
           <div className="flex items-center gap-2">
-            {mode === 'edit' && courseSlug && (
+            {mode === 'edit' && courseId ? (
               <a
-                href={`/courses/${courseSlug}`}
+                href={`/admin/courses/${courseId}/preview`}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-xl border-[1.5px] border-border-strong bg-white px-3.5 h-10 text-sm font-bold text-ink hover:bg-off transition-colors"
               >
                 Preview <ExternalLink className="h-3.5 w-3.5" />
               </a>
+            ) : (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <span className="inline-flex items-center gap-1.5 rounded-xl border-[1.5px] border-border-strong bg-white px-3.5 h-10 text-sm font-bold text-faint cursor-not-allowed select-none">
+                        Preview <ExternalLink className="h-3.5 w-3.5" />
+                      </span>
+                    }
+                  />
+                  <TooltipContent>Save the course first to preview it</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
             )}
             <Button
               type="button"
@@ -451,12 +465,12 @@ export default function CourseForm({
                     <FormItem>
                       <div className="flex items-center justify-between">
                         <FormLabel>Short description</FormLabel>
-                        <span className={cn('text-xs tabular-nums', watchShortDesc.length > 160 ? 'text-danger' : 'text-faint')}>
-                          Shown on course cards · {watchShortDesc.length}/160
+                        <span className={cn('text-xs tabular-nums', watchShortDesc.length > 200 ? 'text-danger' : 'text-faint')}>
+                          Shown on course cards · {watchShortDesc.length}/200
                         </span>
                       </div>
                       <FormControl>
-                        <Textarea placeholder="Lead teams through change with confidence and clarity." maxLength={160} className="resize-none min-h-16" {...field} />
+                        <Textarea placeholder="Lead teams through change with confidence and clarity." maxLength={200} className="resize-none min-h-16" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

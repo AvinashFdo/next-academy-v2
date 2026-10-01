@@ -50,6 +50,9 @@ interface CourseDetailTabsProps {
   reviewTotal: number;
   reviewTotalPages: number;
   reviewBreakdown: ReviewBreakdownBar[];
+  /** Admin preview mode — replaces the certificate-banner EnrollButton with
+   * a disabled notice, since there's no real enrollment to take here. */
+  previewMode?: boolean;
 }
 
 export default function CourseDetailTabs({
@@ -58,6 +61,7 @@ export default function CourseDetailTabs({
   reviewTotal,
   reviewTotalPages,
   reviewBreakdown,
+  previewMode = false,
 }: CourseDetailTabsProps) {
   const hasReviews = reviewTotal > 0;
 
@@ -360,19 +364,29 @@ export default function CourseDetailTabs({
             ))}
           </div>
           <div className="max-w-[280px]">
-            <EnrollButton
-              courseId={course.id}
-              courseSlug={course.slug}
-              courseType={course.type}
-              price={course.price}
-              title={course.title}
-              category={course.category}
-              thumbnail={course.thumbnail}
-              rating={course.ratingAvg}
-              lessonsCount={course.totals.lessons}
-              variant="dark"
-              idleLabel="Enrol and get started"
-            />
+            {previewMode ? (
+              <button
+                type="button"
+                disabled
+                className="w-full mt-[18px] py-3.5 rounded-xl font-bold text-base bg-ink/40 text-white cursor-not-allowed"
+              >
+                Enrol now (preview)
+              </button>
+            ) : (
+              <EnrollButton
+                courseId={course.id}
+                courseSlug={course.slug}
+                courseType={course.type}
+                price={course.price}
+                title={course.title}
+                category={course.category}
+                thumbnail={course.thumbnail}
+                rating={course.ratingAvg}
+                lessonsCount={course.totals.lessons}
+                variant="dark"
+                idleLabel="Enrol and get started"
+              />
+            )}
           </div>
         </div>
         <div className="flex-none w-[200px] h-[200px] relative">
