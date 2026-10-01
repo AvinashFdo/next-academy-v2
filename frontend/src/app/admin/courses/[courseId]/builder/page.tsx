@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import {
   DndContext,
@@ -91,11 +91,28 @@ interface LessonItem extends Omit<RawLesson, 'quiz'> {
   quiz: QuizSummary | null;
 }
 
+interface RawAssessment {
+  id: string;
+  title: string;
+  passMark: number;
+  timeLimitMinutes: number | null;
+  _count: { questions: number };
+}
+
+interface AssessmentSummary {
+  id: string;
+  title: string;
+  passMark: number;
+  timeLimitMinutes: number | null;
+  questionCount: number;
+}
+
 interface RawModule {
   id: string;
   title: string;
   order: number;
   lessons?: RawLesson[];
+  assessment?: RawAssessment | null;
 }
 
 interface ModuleItem {
@@ -103,6 +120,7 @@ interface ModuleItem {
   title: string;
   order: number;
   lessons: LessonItem[];
+  assessment: AssessmentSummary | null;
 }
 
 interface CourseAdminDetail {
@@ -135,6 +153,17 @@ function normalizeQuiz(quiz: RawQuiz | null): QuizSummary | null {
 
 function normalizeLesson(lesson: RawLesson): LessonItem {
   return { ...lesson, quiz: normalizeQuiz(lesson.quiz) };
+}
+
+function normalizeAssessment(assessment: RawAssessment | null | undefined): AssessmentSummary | null {
+  if (!assessment) return null;
+  return {
+    id: assessment.id,
+    title: assessment.title,
+    passMark: assessment.passMark,
+    timeLimitMinutes: assessment.timeLimitMinutes,
+    questionCount: assessment._count.questions,
+  };
 }
 
 function formatMinutes(total: number): string {
@@ -231,28 +260,105 @@ function LessonRow({ lesson, selected, onSelect }: LessonRowProps) {
   );
 }
 
+// ─── AssessmentRow ──────────────────────────────────────────────────────────────
+// Sits at the bottom of every module card, after "+ Add lesson" — never
+// draggable, always last. Two states straight from the mockup: a dark
+// "has an assessment" row with "Edit assessment", or a dashed "no
+// assessment yet" row with "+ Add assessment".
+
+interface AssessmentRowProps {
+  courseId: string;
+  moduleId: string;
+  assessment: AssessmentSummary | null;
+  unlockLabel: string;
+  onAdd: (moduleId: string) => void;
+  isAdding: boolean;
+}
+
+function AssessmentRow({ courseId, moduleId, assessment, unlockLabel, onAdd, isAdding }: AssessmentRowProps) {
+  if (assessment) {
+    const meta = [
+      `${assessment.questionCount} question${assessment.questionCount === 1 ? '' : 's'}`,
+      `Pass ${assessment.passMark}%`,
+      assessment.timeLimitMinutes ? `${assessment.timeLimitMinutes} min` : 'No time limit',
+      unlockLabel,
+    ].join(' · ');
+
+    return (
+      <div className="mx-3 mb-3 flex flex-wrap items-center gap-3 rounded-[14px] bg-ink px-3.5 py-3 text-white">
+        <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] bg-sun text-sm font-extrabold text-ink">
+          A
+        </span>
+        <div className="min-w-[180px] flex-1">
+          <div className="text-sm font-extrabold">Assessment</div>
+          <div className="mt-0.5 text-xs text-[#B9C3D6]">{meta}</div>
+        </div>
+        <Button
+          render={<Link href={`/admin/courses/${courseId}/modules/${moduleId}/assessment`} />}
+          nativeButton={false}
+          size="sm"
+          className="whitespace-nowrap bg-white text-ink hover:bg-white/90"
+        >
+          Edit assessment
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-3 mb-3 flex flex-wrap items-center gap-3 rounded-[14px] border-[1.5px] border-dashed border-[#BFCDE0] bg-off px-3.5 py-3">
+      <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] bg-[#EEF2F8] text-sm font-extrabold text-faint">
+        A
+      </span>
+      <div className="min-w-[180px] flex-1">
+        <div className="text-sm font-bold text-muted">Assessment</div>
+        <div className="mt-0.5 text-xs text-faint">None — learners go straight to the next module</div>
+      </div>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={isAdding}
+        onClick={() => onAdd(moduleId)}
+        className="whitespace-nowrap"
+      >
+        {isAdding && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+        + Add assessment
+      </Button>
+    </div>
+  );
+}
+
 // ─── ModuleCard (sortable) ──────────────────────────────────────────────────────
 
 interface ModuleCardProps {
   module: ModuleItem;
   index: number;
+  courseId: string;
+  unlockLabel: string;
   selectedLessonId: string | null;
   onSelectLesson: (lessonId: string) => void;
   onRename: (moduleId: string, title: string) => void;
   onDelete: (module: ModuleItem) => void;
   onAddLesson: (moduleId: string) => void;
   addingLessonModuleId: string | null;
+  onAddAssessment: (moduleId: string) => void;
+  addingAssessmentModuleId: string | null;
 }
 
 function ModuleCard({
   module: mod,
   index,
+  courseId,
+  unlockLabel,
   selectedLessonId,
   onSelectLesson,
   onRename,
   onDelete,
   onAddLesson,
   addingLessonModuleId,
+  onAddAssessment,
+  addingAssessmentModuleId,
 }: ModuleCardProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: mod.id,
@@ -272,7 +378,7 @@ function ModuleCard({
   }, [mod.title]);
 
   const totalMinutes = mod.lessons.reduce((s, l) => s + (l.durationMinutes ?? 0), 0);
-  const meta = `${mod.lessons.length} lesson${mod.lessons.length === 1 ? '' : 's'} · ${formatMinutes(totalMinutes)}`;
+  const meta = `${mod.lessons.length} lesson${mod.lessons.length === 1 ? '' : 's'} · ${formatMinutes(totalMinutes)}${mod.assessment ? ' · Assessment' : ''}`;
 
   const submitRename = () => {
     const trimmed = renameValue.trim();
@@ -363,6 +469,15 @@ function ModuleCard({
       >
         {addingLessonModuleId === mod.id ? 'Adding…' : '+ Add lesson'}
       </button>
+
+      <AssessmentRow
+        courseId={courseId}
+        moduleId={mod.id}
+        assessment={mod.assessment}
+        unlockLabel={unlockLabel}
+        onAdd={onAddAssessment}
+        isAdding={addingAssessmentModuleId === mod.id}
+      />
     </div>
   );
 }
@@ -681,6 +796,7 @@ function LessonEditorPanel({
 
 export default function CourseBuilderPage() {
   const params = useParams();
+  const router = useRouter();
   const courseId = String(params.courseId);
 
   const [course, setCourse] = useState<CourseHeader | null>(null);
@@ -696,6 +812,7 @@ export default function CourseBuilderPage() {
 
   const [addingLessonModuleId, setAddingLessonModuleId] = useState<string | null>(null);
   const [isAddingModule, setIsAddingModule] = useState(false);
+  const [addingAssessmentModuleId, setAddingAssessmentModuleId] = useState<string | null>(null);
 
   const [deleteModuleTarget, setDeleteModuleTarget] = useState<ModuleItem | null>(null);
   const [isDeletingModule, setIsDeletingModule] = useState(false);
@@ -750,6 +867,7 @@ export default function CourseBuilderPage() {
           title: m.title,
           order: m.order,
           lessons: m.lessons.map(normalizeLesson),
+          assessment: normalizeAssessment(m.assessment),
         }));
         setModules(mapped);
         setIsDirtyOrder(false);
@@ -875,7 +993,7 @@ export default function CourseBuilderPage() {
     setIsAddingModule(true);
     try {
       const res = await apiPost<{ module: RawModule }>(`/api/courses/${courseId}/modules`, { title: 'New module' });
-      setModules((prev) => [...prev, { id: res.data.module.id, title: res.data.module.title, order: res.data.module.order, lessons: [] }]);
+      setModules((prev) => [...prev, { id: res.data.module.id, title: res.data.module.title, order: res.data.module.order, lessons: [], assessment: null }]);
     } catch {
       toast.error('Failed to add module', { duration: 6000 });
     } finally {
@@ -889,6 +1007,19 @@ export default function CourseBuilderPage() {
       await apiPatch(`/api/modules/${moduleId}`, { title });
     } catch {
       toast.error('Failed to rename module', { duration: 6000 });
+    }
+  };
+
+  const handleAddAssessment = async (moduleId: string) => {
+    setAddingAssessmentModuleId(moduleId);
+    try {
+      await apiPost(`/api/modules/${moduleId}/assessment`, {});
+      router.push(`/admin/courses/${courseId}/modules/${moduleId}/assessment`);
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
+      toast.error(msg ?? 'Failed to add assessment', { duration: 6000 });
+    } finally {
+      setAddingAssessmentModuleId(null);
     }
   };
 
@@ -1121,19 +1252,30 @@ export default function CourseBuilderPage() {
         <div className="grid lg:grid-cols-[1fr_400px] gap-4 mt-4 items-start">
           <div className="min-w-0 flex flex-col gap-3">
             <SortableContext items={modules.map((m) => m.id)} strategy={verticalListSortingStrategy}>
-              {modules.map((mod, index) => (
-                <ModuleCard
-                  key={mod.id}
-                  module={mod}
-                  index={index}
-                  selectedLessonId={selectedLessonId}
-                  onSelectLesson={setSelectedLessonId}
-                  onRename={handleRenameModule}
-                  onDelete={setDeleteModuleTarget}
-                  onAddLesson={handleAddLesson}
-                  addingLessonModuleId={addingLessonModuleId}
-                />
-              ))}
+              {modules.map((mod, index) => {
+                const isLastModule = index === modules.length - 1;
+                const unlockLabel = isLastModule
+                  ? 'Required to unlock the certificate'
+                  : `Required to unlock Module ${String(modules[index + 1].order).padStart(2, '0')}`;
+
+                return (
+                  <ModuleCard
+                    key={mod.id}
+                    module={mod}
+                    index={index}
+                    courseId={courseId}
+                    unlockLabel={unlockLabel}
+                    selectedLessonId={selectedLessonId}
+                    onSelectLesson={setSelectedLessonId}
+                    onRename={handleRenameModule}
+                    onDelete={setDeleteModuleTarget}
+                    onAddLesson={handleAddLesson}
+                    addingLessonModuleId={addingLessonModuleId}
+                    onAddAssessment={handleAddAssessment}
+                    addingAssessmentModuleId={addingAssessmentModuleId}
+                  />
+                );
+              })}
             </SortableContext>
 
             {modules.length === 0 && (
