@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   Check, Lock, Play, Download, Loader2, AlertCircle,
-  ChevronDown, Menu, Clock, FileQuestion, HelpCircle,
+  ChevronDown, Menu, Clock, FileQuestion, HelpCircle, X as XIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import RequireAuth from '@/components/auth/RequireAuth';
@@ -50,11 +50,25 @@ interface Lesson {
   isUnlocked: boolean;
 }
 
+type AssessmentState = 'locked' | 'unlocked' | 'passed' | 'failed';
+
+interface ModuleAssessment {
+  id: string;
+  state: AssessmentState;
+  bestScore: number | null;
+  attempts: number;
+  questionCount: number;
+  passMark: number;
+  timeLimitMinutes: number | null;
+}
+
 interface ModuleWithLessons {
   id: string;
   title: string;
   order: number;
   lessons: Lesson[];
+  assessment: ModuleAssessment | null;
+  gated: boolean;
 }
 
 interface Course {
@@ -109,6 +123,72 @@ function getVideoEmbed(url: string): { type: 'youtube' | 'vimeo' | 'native'; src
   return { type: 'native', src: url };
 }
 
+// ─── Assessment row — sits at the bottom of a module's lesson list ────────────
+
+function AssessmentRow({ assessment, onNavigate }: {
+  assessment: ModuleAssessment;
+  onNavigate: () => void;
+}) {
+  const score = assessment.bestScore ?? 0;
+
+  if (assessment.state === 'locked') {
+    return (
+      <div className="mx-3.5 mt-2 mb-1 flex items-center gap-3 rounded-[14px] border-[1.5px] border-dashed border-border-strong bg-off px-3 py-2.5 opacity-70 cursor-not-allowed">
+        <span className="flex-none size-7 rounded-[9px] bg-header grid place-items-center text-faint">
+          <Lock className="h-3.5 w-3.5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-bold text-muted">Assessment</div>
+          <div className="text-xs text-faint mt-0.5">Complete all lessons to unlock</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (assessment.state === 'passed') {
+    return (
+      <div className="mx-3.5 mt-2 mb-1 flex items-center gap-3 rounded-[14px] border-[1.5px] border-mint bg-white px-3 py-2.5">
+        <span className="flex-none size-7 rounded-[9px] bg-mint grid place-items-center text-success-text">
+          <Check className="h-3.5 w-3.5" strokeWidth={3} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-bold text-ink">Assessment</div>
+          <div className="text-xs text-success-text font-semibold mt-0.5">Passed · {score}%</div>
+        </div>
+      </div>
+    );
+  }
+
+  const isFailed = assessment.state === 'failed';
+
+  return (
+    <button
+      type="button"
+      onClick={onNavigate}
+      className={`mx-3.5 mt-2 mb-1 flex w-[calc(100%-28px)] items-center gap-3 rounded-[14px] border-[1.5px] px-3 py-2.5 text-left transition-colors ${
+        isFailed
+          ? 'border-[#F2C9C9] bg-[#FDF3F3] hover:bg-[#FBE8E8]'
+          : 'border-accent bg-tint hover:bg-tint-strong'
+      }`}
+    >
+      <span className={`flex-none size-7 rounded-[9px] grid place-items-center ${isFailed ? 'bg-danger-bg text-danger' : 'bg-accent text-white'}`}>
+        {isFailed ? <XIcon className="h-3.5 w-3.5" strokeWidth={3} /> : <Play className="h-3 w-3 fill-white" />}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className={`text-sm font-bold ${isFailed ? 'text-ink' : 'text-accent'}`}>Assessment</div>
+        <div className={`text-xs mt-0.5 ${isFailed ? 'text-danger font-semibold' : 'text-body'}`}>
+          {isFailed
+            ? `Not passed · ${score}%`
+            : `${assessment.questionCount} question${assessment.questionCount === 1 ? '' : 's'}${assessment.timeLimitMinutes ? ` · ${assessment.timeLimitMinutes} min` : ''} · Pass ${assessment.passMark}%`}
+        </div>
+      </div>
+      <span className={`shrink-0 text-[11px] font-extrabold px-2.5 py-1 rounded-full whitespace-nowrap ${isFailed ? 'bg-danger text-white' : 'bg-accent text-white'}`}>
+        {isFailed ? '↻ Retry' : 'Start'}
+      </span>
+    </button>
+  );
+}
+
 // ─── Right sidebar — module accordion ──────────────────────────────────────────
 
 function CourseContentSidebar({
@@ -118,6 +198,7 @@ function CourseContentSidebar({
   totalLessons,
   progressPercent,
   onSelect,
+  onNavigateAssessment,
 }: {
   modules: ModuleWithLessons[];
   activeLesson: Lesson;
@@ -125,6 +206,7 @@ function CourseContentSidebar({
   totalLessons: number;
   progressPercent: number;
   onSelect: (lesson: Lesson) => void;
+  onNavigateAssessment: (assessmentId: string) => void;
 }) {
   const [openModuleId, setOpenModuleId] = useState<string | null>(
     modules.find((m) => m.lessons.some((l) => l.id === activeLesson.id))?.id ?? null
@@ -160,9 +242,15 @@ function CourseContentSidebar({
                 <div className="flex-1 min-w-0">
                   <div className="text-[11px] font-bold tracking-[.08em] text-faint">MODULE {String(i + 1).padStart(2, '0')}</div>
                   <div className="font-bold text-sm mt-0.5 truncate">{mod.title}</div>
-                  <div className="text-xs text-subtle mt-0.5">
-                    {doneCount}/{mod.lessons.length} · {formatMinutes(minutes) || '0m'}
-                  </div>
+                  {mod.gated ? (
+                    <div className="text-xs font-bold text-[#8A5A00] mt-0.5">
+                      Locked · Pass the Module {String(i).padStart(2, '0')} assessment
+                    </div>
+                  ) : (
+                    <div className="text-xs text-subtle mt-0.5">
+                      {doneCount}/{mod.lessons.length} · {formatMinutes(minutes) || '0m'}
+                    </div>
+                  )}
                 </div>
                 <ChevronDown className={`h-3.5 w-3.5 text-subtle shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
               </button>
@@ -211,6 +299,12 @@ function CourseContentSidebar({
                       </button>
                     );
                   })}
+                  {mod.assessment && (
+                    <AssessmentRow
+                      assessment={mod.assessment}
+                      onNavigate={() => onNavigateAssessment(mod.assessment!.id)}
+                    />
+                  )}
                 </div>
               )}
             </div>
@@ -281,6 +375,10 @@ function LearnPageContent() {
   }, [activeLesson?.id]);
 
   const handleSelectLesson = (lesson: Lesson) => setActiveLesson(lesson);
+
+  const handleNavigateAssessment = (assessmentId: string) => {
+    router.push(`/learner/courses/${courseId}/assessment/${assessmentId}`);
+  };
 
   const handleComplete = async () => {
     if (!activeLesson) return;
@@ -368,6 +466,7 @@ function LearnPageContent() {
     totalLessons,
     progressPercent,
     onSelect: handleSelectLesson,
+    onNavigateAssessment: handleNavigateAssessment,
   };
 
   return (
