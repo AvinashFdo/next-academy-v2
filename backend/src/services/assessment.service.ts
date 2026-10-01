@@ -59,7 +59,7 @@ export const getAssessmentByModule = async (moduleId: string) => {
       order: true,
       courseId: true,
       lessons: { select: { id: true, title: true, order: true }, orderBy: { order: 'asc' } },
-      course: { select: { _count: { select: { enrollments: true } } } },
+      course: { select: { title: true, _count: { select: { enrollments: true } } } },
     },
   });
   if (!mod) throw new AppError('Module not found', 404);
@@ -84,6 +84,7 @@ export const getAssessmentByModule = async (moduleId: string) => {
   return {
     quiz,
     module: { id: mod.id, title: mod.title, order: mod.order },
+    courseTitle: mod.course.title,
     lessons: mod.lessons,
     nextModule,
     isLastModule: !nextModule,
