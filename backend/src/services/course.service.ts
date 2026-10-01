@@ -339,6 +339,15 @@ export const getCourseById = async (id: string) => {
             },
             orderBy: { order: 'asc' },
           },
+          assessment: {
+            select: {
+              id: true,
+              title: true,
+              passMark: true,
+              timeLimitMinutes: true,
+              _count: { select: { questions: true } },
+            },
+          },
         },
       },
       lessons: {

@@ -65,6 +65,11 @@ enum QuestionType {
   DRAG_DROP
 }
 
+enum QuizKind {
+  LESSON_QUIZ
+  MODULE_ASSESSMENT
+}
+
 enum ReviewStatus {
   PENDING
   PUBLISHED
@@ -170,29 +175,29 @@ model Course {
   learningOutcomes String[]
 
   // New rich content fields
-  highlights        String[]     // Key selling points / course highlights
-  whoIsItFor        String[]     // Target audience descriptions
-  entryRequirements String[]     // Prerequisites and requirements
-  courseIncludes    String[]     // What's included (overrides auto-generated)
-  faqs              Json[]       // Array of {question: string, answer: string}
+  highlights        String[] // Key selling points / course highlights
+  whoIsItFor        String[] // Target audience descriptions
+  entryRequirements String[] // Prerequisites and requirements
+  courseIncludes    String[] // What's included (overrides auto-generated)
+  faqs              Json[] // Array of {question: string, answer: string}
 
   // Catalog relations
-  categoryId     String
-  category       Category    @relation("CourseCategory", fields: [categoryId], references: [id])
-  subCategoryId  String?
-  subCategory    Category?   @relation("CourseSubCategory", fields: [subCategoryId], references: [id])
+  categoryId    String
+  category      Category    @relation("CourseCategory", fields: [categoryId], references: [id])
+  subCategoryId String?
+  subCategory   Category?   @relation("CourseSubCategory", fields: [subCategoryId], references: [id])
   // Optional — hide the instructor line/section entirely when null
-  instructorId   String?
-  instructor     Instructor? @relation(fields: [instructorId], references: [id])
+  instructorId  String?
+  instructor    Instructor? @relation(fields: [instructorId], references: [id])
 
   compareAtPrice Float?
-  isFeatured     Boolean  @default(false)
+  isFeatured     Boolean @default(false)
   featuredOrder  Int?
-  ratingAvg      Float    @default(0)
-  ratingCount    Int      @default(0)
+  ratingAvg      Float   @default(0)
+  ratingCount    Int     @default(0)
 
-  createdAt        DateTime     @default(now())
-  updatedAt        DateTime     @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   lessons      Lesson[]
   modules      Module[]
@@ -209,14 +214,16 @@ model Course {
 }
 
 model Module {
-  id        String   @id @default(cuid())
-  courseId  String
-  title     String
-  order     Int
-  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  lessons   Lesson[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id             String           @id @default(cuid())
+  courseId       String
+  title          String
+  order          Int
+  course         Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons        Lesson[]
+  assessment     Quiz?
+  moduleProgress ModuleProgress[]
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
 
   @@index([courseId, order])
   @@map("modules")
@@ -237,11 +244,12 @@ model Lesson {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  course    Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  module    Module           @relation(fields: [moduleId], references: [id])
-  resources LessonResource[]
-  quiz      Quiz?
-  progress  LessonProgress[]
+  course           Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  module           Module           @relation(fields: [moduleId], references: [id])
+  resources        LessonResource[]
+  quiz             Quiz?
+  progress         LessonProgress[]
+  topicOfQuestions Question[]       @relation("QuestionTopic")
 
   @@index([courseId, order])
   @@index([moduleId])
@@ -265,14 +273,17 @@ model LessonResource {
 
 model Quiz {
   id               String   @id @default(cuid())
-  lessonId         String   @unique
+  kind             QuizKind @default(LESSON_QUIZ)
+  lessonId         String?  @unique
+  moduleId         String?  @unique
   title            String
   passMark         Int      @default(70)
   timeLimitMinutes Int?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  lesson    Lesson        @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  lesson    Lesson?       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  module    Module?       @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   questions Question[]
   attempts  QuizAttempt[]
 
@@ -291,13 +302,18 @@ model Question {
   // this null.
   config         Json?
   points         Float        @default(1)
+  // Module assessments only — which lesson this question covers, for
+  // score-by-lesson results. Null for lesson quizzes.
+  topicLessonId  String?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 
-  quiz    Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
-  options Option[]
+  quiz        Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  options     Option[]
+  topicLesson Lesson?  @relation("QuestionTopic", fields: [topicLessonId], references: [id], onDelete: SetNull)
 
   @@index([quizId])
+  @@index([topicLessonId])
   @@map("questions")
 }
 
@@ -331,8 +347,9 @@ model Enrollment {
   enrolledAt            DateTime      @default(now())
   updatedAt             DateTime      @updatedAt
 
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course         Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  moduleProgress ModuleProgress[]
 
   @@unique([userId, courseId])
   @@index([userId])
@@ -360,22 +377,50 @@ model LessonProgress {
 }
 
 model QuizAttempt {
-  id          String    @id @default(cuid())
-  userId      String
-  quizId      String
-  courseId    String
-  score       Float     @default(0)
-  passed      Boolean   @default(false)
-  startedAt   DateTime  @default(now())
-  submittedAt DateTime?
-  answers     Json?
+  id            String    @id @default(cuid())
+  userId        String
+  quizId        String
+  courseId      String
+  score         Float     @default(0)
+  passed        Boolean   @default(false)
+  startedAt     DateTime  @default(now())
+  submittedAt   DateTime?
+  answers       Json?
+  // Module assessments only — all default/null for lesson quizzes.
+  attemptNumber Int       @default(1)
+  expiresAt     DateTime?
+  questionOrder Json?
+  topicScores   Json?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
 
   @@index([userId, quizId])
   @@index([userId, courseId])
+  @@index([userId, quizId, passed])
   @@map("quiz_attempts")
+}
+
+model ModuleProgress {
+  id                 String    @id @default(cuid())
+  enrollmentId       String
+  moduleId           String
+  lessonsDoneAt      DateTime?
+  assessmentPassedAt DateTime?
+  // Set when an admin adds/changes an assessment on a module learners have
+  // already moved past — grandfathers their existing access to the gate.
+  waivedAt           DateTime?
+  bestScore          Int?
+  attempts           Int       @default(0)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  module     Module     @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([enrollmentId, moduleId])
+  @@index([moduleId])
+  @@map("module_progress")
 }
 
 model Certificate {

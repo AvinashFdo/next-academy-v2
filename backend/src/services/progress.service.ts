@@ -1,5 +1,11 @@
 import prisma from '../utils/prisma';
 import { AppError } from '../utils/errors';
+import {
+  assertModuleUnlocked,
+  computeModuleStates,
+  getModuleProgressMap,
+  recomputeLessonsDoneAt,
+} from './moduleProgress.service';
 
 // ─── Get full course learning data for an enrolled learner ────────────────────
 
@@ -44,7 +50,21 @@ export const getCourseLearningData = async (
         },
         modules: {
           orderBy: { order: 'asc' },
-          select: { id: true, title: true, order: true, lessons: { select: { id: true }, orderBy: { order: 'asc' } } },
+          select: {
+            id: true,
+            title: true,
+            order: true,
+            lessons: { select: { id: true }, orderBy: { order: 'asc' } },
+            assessment: {
+              select: {
+                id: true,
+                title: true,
+                passMark: true,
+                timeLimitMinutes: true,
+                _count: { select: { questions: true } },
+              },
+            },
+          },
         },
       },
     }),
@@ -64,12 +84,22 @@ export const getCourseLearningData = async (
     completedProgress.filter((p) => p.completed).map((p) => p.lessonId)
   );
 
+  // Module assessment gating: a module (after the first) is locked until the
+  // previous module's assessment (if it has one) is passed or waived.
+  const progressMap = await getModuleProgressMap(enrollment.id);
+  const moduleStates = computeModuleStates(course.modules, progressMap);
+  const gatedModuleIds = new Set(moduleStates.filter((s) => s.gated).map((s) => s.moduleId));
+  const stateByModule = new Map(moduleStates.map((s) => [s.moduleId, s]));
+  const lessonModuleId = new Map(course.lessons.map((l) => [l.id, l.moduleId]));
+
   // Determine unlocked lessons: first is always unlocked,
-  // each subsequent lesson unlocks only if the previous is completed
+  // each subsequent lesson unlocks only if the previous is completed —
+  // AND its module isn't gated behind an unpassed previous assessment.
   const lessonsWithStatus = course.lessons.map((lesson, index) => {
     const isCompleted = completedLessonIds.has(lesson.id);
-    const isUnlocked =
+    const sequentiallyUnlocked =
       index === 0 || completedLessonIds.has(course.lessons[index - 1].id);
+    const isUnlocked = sequentiallyUnlocked && !gatedModuleIds.has(lessonModuleId.get(lesson.id)!);
 
     return {
       ...lesson,
@@ -87,6 +117,8 @@ export const getCourseLearningData = async (
     title: mod.title,
     order: mod.order,
     lessons: mod.lessons.map((l) => lessonsWithStatusById.get(l.id)).filter(Boolean),
+    assessment: stateByModule.get(mod.id)?.assessment ?? null,
+    gated: stateByModule.get(mod.id)?.gated ?? false,
   }));
 
   return {
@@ -108,6 +140,11 @@ export const trackLessonView = async (userId: string, lessonId: string) => {
     where: { userId_courseId: { userId, courseId: lesson.courseId } },
   });
   if (!enrollment) throw new AppError('You are not enrolled in this course', 403);
+
+  // Server-side gate: opening a lesson in a module that's locked behind an
+  // unpassed previous-module assessment is blocked even if the UI link is
+  // somehow reached directly.
+  await assertModuleUnlocked(userId, lessonId);
 
   return prisma.enrollment.update({
     where: { userId_courseId: { userId, courseId: lesson.courseId } },
@@ -135,6 +172,10 @@ export const markLessonComplete = async (
   if (!enrollment) {
     throw new AppError('You are not enrolled in this course', 403);
   }
+
+  // Server-side gate: can't complete a lesson in a module that's locked
+  // behind an unpassed previous-module assessment.
+  await assertModuleUnlocked(userId, lessonId);
 
   // If the lesson has a quiz, the learner must have passed it
   if (lesson.quiz) {
@@ -199,7 +240,8 @@ export const markLessonComplete = async (
 
   // Fire-and-forget — certificate PDF generation shouldn't block the
   // learner's "lesson complete" response. issueCertificateIfEligible is a
-  // no-op unless progress is actually 100 and no certificate exists yet.
+  // no-op unless progress is actually 100 and no certificate exists yet
+  // (and, if the last module has an assessment, it's been passed/waived).
   if (result.progress >= 100) {
     const { issueCertificateIfEligible } = await import('./certificate.service');
     issueCertificateIfEligible(userId, lesson.courseId).catch((err) =>
@@ -207,5 +249,9 @@ export const markLessonComplete = async (
     );
   }
 
-  return result;
+  // If this was the module's last incomplete lesson, its assessment (if any)
+  // just unlocked — let the player show a one-time toast for it.
+  const { assessmentUnlocked } = await recomputeLessonsDoneAt(userId, lessonId);
+
+  return { ...result, assessmentUnlocked };
 };

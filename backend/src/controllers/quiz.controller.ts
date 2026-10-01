@@ -82,7 +82,7 @@ export const addQuestion = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const { text, type, expectedAnswer, options, config } = req.body;
+    const { text, type, expectedAnswer, options, config, topicLessonId } = req.body;
 
     if (!text || !type) {
       res.status(400).json({ error: 'Question text and type are required' });
@@ -91,7 +91,7 @@ export const addQuestion = async (
 
     const question = await quizService.addQuestion(
       String(req.params.quizId),
-      { text, type, expectedAnswer, options, config }
+      { text, type, expectedAnswer, options, config, topicLessonId }
     );
 
     res.status(201).json({

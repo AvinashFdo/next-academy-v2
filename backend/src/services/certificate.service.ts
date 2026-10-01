@@ -117,6 +117,20 @@ export const issueCertificateIfEligible = async (userId: string, courseId: strin
 
   if (!enrollment || enrollment.progress < 100 || existing) return existing;
 
+  // If the course's last module has a module assessment, lesson completion
+  // alone isn't enough — it must be passed (or waived) first.
+  const lastModule = await prisma.module.findFirst({
+    where: { courseId },
+    orderBy: { order: 'desc' },
+    select: { id: true, assessment: { select: { id: true } } },
+  });
+  if (lastModule?.assessment) {
+    const moduleProgress = await prisma.moduleProgress.findUnique({
+      where: { enrollmentId_moduleId: { enrollmentId: enrollment.id, moduleId: lastModule.id } },
+    });
+    if (!moduleProgress?.assessmentPassedAt && !moduleProgress?.waivedAt) return null;
+  }
+
   const [user, course] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId } }),
     prisma.course.findUnique({ where: { id: courseId } }),

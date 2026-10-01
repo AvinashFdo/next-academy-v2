@@ -29,6 +29,7 @@ The Tweaks panel options (currency, role, googleUser, motion) are mockup-only to
 5. **Learner area** — Auth pages, Dashboard, Lesson player, Quiz, Certificates, Profile.
 6. **Admin operations & finance** — Admin dashboard, Enrollments, Users, Reviews, Certificates, Finance, Transactions.
 7. **New question types** — True/False, Fill in the blanks, Drag & drop (admin quiz builder + learner quiz player + server grading).
+8. **Module assessments** — optional MCQ assessment per module that gates the next module (curriculum builder row, assessment builder, player sidebar states, start / in progress / result).
 
 Admin content tools come before public pages so real categories, instructors, modules and featured courses exist to render.
 

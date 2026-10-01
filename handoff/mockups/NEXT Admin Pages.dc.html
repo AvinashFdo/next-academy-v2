@@ -247,7 +247,7 @@ input,textarea,select,button{font-family:inherit}
     <div data-screen-label="Admin course builder">
       <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
         <div><h1 style="margin:0;font-size:30px;letter-spacing:-0.03em;font-weight:800">Advanced Leadership</h1><div style="font-size:13px;color:#626B7A;margin-top:4px">4 modules · 12 lessons · 3h 16m</div></div>
-        <div style="display:flex;gap:8px"><button style="border:1.5px solid #DDE5F0;background:#fff;font-size:14px;font-weight:700;padding:10px 14px;border-radius:11px;cursor:pointer">Preview as learner ↗</button><button style="border:none;background:#2F6FDB;color:#fff;font-size:14px;font-weight:700;padding:11px 16px;border-radius:11px;cursor:pointer">Save changes</button></div>
+        <div style="display:flex;gap:8px"><button style="border:1.5px solid #DDE5F0;background:#fff;font-size:14px;font-weight:700;padding:10px 14px;border-radius:11px;cursor:pointer;white-space:nowrap">Preview as learner ↗</button><button style="border:none;background:#2F6FDB;color:#fff;font-size:14px;font-weight:700;padding:11px 16px;border-radius:11px;cursor:pointer;white-space:nowrap">Save changes</button></div>
       </div>
       <div style="display:flex;gap:4px;border-bottom:1.5px solid #E2E9F3;margin-top:18px">
         <span onClick="{{ goEditCourse }}" style="padding:11px 14px;font-size:14px;font-weight:600;color:#838B99;cursor:pointer">Details</span>
@@ -275,6 +275,20 @@ input,textarea,select,button{font-family:inherit}
                 </div>
               </sc-for>
               <div style="padding:10px 16px;font-size:13px;font-weight:700;color:#2F6FDB;cursor:pointer">+ Add lesson</div>
+              <sc-if value="{{ m.hasAsmt }}" hint-placeholder-val="{{ false }}">
+                <div style="margin:0 12px 12px;position:relative;overflow:hidden;background:#161B26;color:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+                  <span style="flex:none;width:34px;height:34px;border-radius:10px;background:#FFD98A;color:#161B26;display:grid;place-items:center;font-weight:800;font-size:14px">A</span>
+                  <div style="flex:1 1 180px;min-width:0"><div style="font-weight:800;font-size:14px">Assessment</div><div style="font-size:12px;color:#B9C3D6;margin-top:2px">{{ m.asmtMeta }}</div></div>
+                  <button onClick="{{ m.editAsmt }}" style="border:none;background:#fff;color:#161B26;font-size:13px;font-weight:700;padding:8px 12px;border-radius:9px;cursor:pointer;white-space:nowrap">Edit assessment</button>
+                </div>
+              </sc-if>
+              <sc-if value="{{ m.noAsmt }}" hint-placeholder-val="{{ true }}">
+                <div style="margin:0 12px 12px;border:1.5px dashed #BFCDE0;background:#FAFBFD;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+                  <span style="flex:none;width:34px;height:34px;border-radius:10px;background:#EEF2F8;color:#838B99;display:grid;place-items:center;font-weight:800;font-size:14px">A</span>
+                  <div style="flex:1 1 180px;min-width:0"><div style="font-weight:700;font-size:14px;color:#525B6B">Assessment</div><div style="font-size:12px;color:#838B99;margin-top:2px">None — learners go straight to the next module</div></div>
+                  <button onClick="{{ m.addAsmt }}" style="border:1.5px solid #161B26;background:#fff;color:#161B26;font-size:13px;font-weight:700;padding:7px 12px;border-radius:9px;cursor:pointer;white-space:nowrap">+ Add assessment</button>
+                </div>
+              </sc-if>
             </div>
           </sc-for>
           <div style="border:1.5px dashed #BFCDE0;border-radius:20px;padding:16px;text-align:center;font-size:14px;font-weight:700;color:#2F6FDB;cursor:pointer;background:#fff">+ Add module</div>
@@ -410,6 +424,68 @@ input,textarea,select,button{font-family:inherit}
             <div style="display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border:1px solid #E4EAF2;border-radius:12px"><div style="flex:1"><div style="font-weight:700;font-size:14px">Partial credit</div><div style="font-size:12px;color:#626B7A">{{ dnd.partialNote }}</div></div><span onClick="{{ dnd.togglePc }}" style="width:46px;height:26px;border-radius:999px;background:{{ dnd.pc.track }};position:relative;cursor:pointer;flex:none"><span style="position:absolute;top:3px;left:{{ dnd.pc.knob }}px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s"></span></span></div>
           </sc-if>
           <div style="display:flex;justify-content:space-between;margin-top:20px;padding-top:16px;border-top:1px solid #EEF2F8"><span style="font-size:13px;font-weight:700;color:#C23B3B;cursor:pointer">Delete question</span><span style="font-size:13px;font-weight:700;color:#626B7A">Duplicate</span></div>
+        </div>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ pg.assessment }}" hint-placeholder-val="{{ false }}">
+    <div data-screen-label="Admin assessment builder">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+        <div>
+          <div onClick="{{ go.builder }}" style="font-size:13px;font-weight:700;color:#626B7A;cursor:pointer">‹ Back to curriculum</div>
+          <div style="display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap"><span style="background:#161B26;color:#FFD98A;border-radius:999px;padding:5px 11px;font-size:11px;font-weight:800;letter-spacing:.1em">ASSESSMENT</span><span style="font-size:12px;font-weight:700;letter-spacing:.1em;color:#838B99">MODULE {{ ab.n }}</span></div>
+          <h1 style="margin:6px 0 0;font-size:30px;letter-spacing:-0.03em;font-weight:800">{{ ab.modTitle }}</h1>
+          <div style="font-size:13px;color:#626B7A;margin-top:4px">Advanced Leadership · Multiple choice only · {{ ab.count }} questions</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button style="border:none;background:transparent;font-size:14px;font-weight:700;padding:10px 6px;cursor:pointer;color:#C23B3B;white-space:nowrap">Delete assessment</button><button style="border:1.5px solid #DDE5F0;background:#fff;font-size:14px;font-weight:700;padding:10px 14px;border-radius:11px;cursor:pointer;white-space:nowrap">Preview as learner ↗</button><button style="border:none;background:#2F6FDB;color:#fff;font-size:14px;font-weight:700;padding:11px 16px;border-radius:11px;cursor:pointer;white-space:nowrap">Save assessment</button></div>
+      </div>
+      <div style="display:flex;gap:14px;margin-top:18px;flex-wrap:wrap">
+        <div style="flex:2 1 460px;background:#fff;border:1px solid #E4EAF2;border-radius:20px;padding:18px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px">
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;grid-column:1/-1">Assessment title<input placeholder="{{ ab.titlePh }}" style="font-size:14px;padding:10px 12px;border:1.5px solid #DDE5F0;border-radius:10px;outline:none"></label>
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700">Pass mark<div style="display:flex;border:1.5px solid #DDE5F0;border-radius:10px;overflow:hidden"><input placeholder="80" style="width:100%;font-size:14px;padding:10px 12px;border:none;outline:none"><span style="background:#F3F7FC;padding:10px;font-size:13px;color:#626B7A">%</span></div><span style="font-size:12px;color:#838B99;font-weight:500">= {{ ab.passN }} of {{ ab.count }} correct</span></label>
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700">Time limit<div style="display:flex;border:1.5px solid #DDE5F0;border-radius:10px;overflow:hidden"><input placeholder="30" style="width:100%;font-size:14px;padding:10px 12px;border:none;outline:none"><span style="background:#F3F7FC;padding:10px;font-size:13px;color:#626B7A">min</span></div><span style="font-size:12px;color:#838B99;font-weight:500">Auto-submits at zero</span></label>
+        </div>
+        <div style="flex:1 1 300px;position:relative;overflow:hidden;background:#161B26;color:#fff;border-radius:20px;padding:20px 22px">
+          <div style="position:absolute;right:-60px;top:-80px;width:200px;height:200px;border-radius:50%;background:#2F6FDB;opacity:.28"></div>
+          <div style="position:relative">
+            <div style="font-size:11px;font-weight:800;letter-spacing:.1em;color:#FFD98A">UNLOCK RULE</div>
+            <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px;font-size:14px;line-height:1.5;color:#DCE4F2">
+              <div style="display:flex;gap:10px"><span style="flex:none;width:22px;height:22px;border-radius:7px;background:rgba(255,255,255,.12);display:grid;place-items:center;font-size:11px;font-weight:800">1</span><span>Opens when all {{ ab.lessonCount }} lessons in Module {{ ab.n }} are complete</span></div>
+              <div style="display:flex;gap:10px"><span style="flex:none;width:22px;height:22px;border-radius:7px;background:rgba(255,255,255,.12);display:grid;place-items:center;font-size:11px;font-weight:800">2</span><span>Learners must pass to unlock <b style="color:#fff">{{ ab.next }}</b></span></div>
+              <div style="display:flex;gap:10px"><span style="flex:none;width:22px;height:22px;border-radius:7px;background:rgba(255,255,255,.12);display:grid;place-items:center;font-size:11px;font-weight:800">3</span><span>Unlimited retries · correct answers aren't revealed</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:18px;margin-top:14px;flex-wrap:wrap;align-items:flex-start">
+        <div style="flex:0 1 360px;min-width:270px;background:#fff;border:1px solid #E4EAF2;border-radius:20px;overflow:hidden">
+          <div style="padding:14px 16px;border-bottom:1px solid #EEF2F8;display:flex;justify-content:space-between;align-items:center;gap:4px 8px;flex-wrap:wrap"><span style="font-weight:800;font-size:15px;white-space:nowrap">Questions ({{ ab.count }})</span><span style="font-size:12px;color:#838B99;white-space:nowrap">Recommended 15–25</span></div>
+          <div style="max-height:600px;overflow-y:auto">
+            <sc-for list="{{ abList }}" as="q" hint-placeholder-count="8">
+              <div onClick="{{ q.pick }}" style="display:flex;gap:12px;padding:11px 16px;border-bottom:1px solid #F1F4F9;cursor:pointer;background:{{ q.bg }};border-left:3px solid {{ q.edge }}">
+                <span style="flex:none;width:26px;height:26px;border-radius:8px;background:#fff;border:1px solid #DDE5F0;display:grid;place-items:center;font-size:12px;font-weight:800">{{ q.n }}</span>
+                <div style="min-width:0"><div style="font-size:14px;font-weight:600;line-height:1.35">{{ q.text }}</div><div style="font-size:11px;font-weight:700;color:#626B7A;margin-top:4px;letter-spacing:.04em">{{ q.topic }}</div></div>
+              </div>
+            </sc-for>
+          </div>
+          <div style="padding:12px 16px;font-size:13px;font-weight:700;color:#2F6FDB;cursor:pointer;border-top:1px solid #EEF2F8">+ Add question</div>
+        </div>
+        <div style="flex:1 1 480px;min-width:0;background:#fff;border:1px solid #E4EAF2;box-shadow:inset 0 4px 0 #FFD98A;border-radius:20px;padding:22px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div style="font-weight:800;font-size:17px">Question {{ abq.n }}</div><span style="background:#F3F7FC;border-radius:8px;padding:6px 11px;font-size:12px;font-weight:700;color:#394152">Multiple choice only</span></div>
+          <textarea placeholder="{{ abq.text }}" style="margin-top:14px;width:100%;font-size:15px;padding:12px 14px;border:1.5px solid #DDE5F0;border-radius:12px;outline:none;min-height:76px;resize:vertical"></textarea>
+          <div style="font-size:13px;font-weight:700;margin-top:16px">Answer options <span style="font-weight:500;color:#838B99">— click the circle to mark the correct answer</span></div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+            <sc-for list="{{ abq.options }}" as="o" hint-placeholder-count="4">
+              <div style="display:flex;align-items:center;gap:10px;border:1.5px solid {{ o.border }};background:{{ o.bg }};border-radius:12px;padding:10px 12px">
+                <span onClick="{{ o.pick }}" style="flex:none;width:22px;height:22px;border-radius:50%;border:2px solid {{ o.ring }};background:{{ o.dot }};cursor:pointer;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:800">{{ o.check }}</span>
+                <span style="flex:1;font-size:14px">{{ o.text }}</span><span style="color:#838B99;cursor:pointer">✕</span>
+              </div>
+            </sc-for>
+            <div style="border:1.5px dashed #BFCDE0;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:700;color:#2F6FDB;cursor:pointer">+ Add option</div>
+          </div>
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;margin-top:16px">Lesson this question covers<select value="{{ abq.lessonSel }}" onChange="{{ abq.lessonChange }}" style="font-size:14px;padding:10px 12px;border:1.5px solid #DDE5F0;border-radius:10px;background:#fff"><sc-for list="{{ abq.lessonOpts }}" as="lo" hint-placeholder-count="3"><option value="{{ lo.t }}">{{ lo.t }}</option></sc-for></select><span style="font-size:12px;color:#838B99;font-weight:500">Used to show learners their score by lesson, so they know what to review.</span></label>
+          <div style="display:flex;justify-content:space-between;margin-top:20px;padding-top:16px;border-top:1px solid #EEF2F8"><span style="font-size:13px;font-weight:700;color:#C23B3B;cursor:pointer">Delete question</span><span style="font-size:13px;font-weight:700;color:#626B7A;cursor:pointer">Duplicate</span></div>
         </div>
       </div>
     </div>
@@ -667,6 +743,28 @@ const QTYPE_UP = { mcq: 'MULTIPLE CHOICE', tf: 'TRUE / FALSE', fill: 'FILL IN TH
 const FILL0 = { template: 'Agree the [blank], not the method, and set [blank] points up front so nothing drifts.', answers: [{ a: 'outcome', alt: 'result' }, { a: 'check-in', alt: 'check in, checkin' }] };
 const DND0 = { zones: [{ id: 'd', name: 'Delegate it' }, { id: 'k', name: 'Keep it' }, { id: 'c', name: 'Coach through it' }],
   items: [{ id: 'i1', t: 'Weekly status report', z: 'd' }, { id: 'i2', t: 'Performance review for a direct report', z: 'k' }, { id: 'i3', t: 'First client pitch for a new hire', z: 'c' }, { id: 'i4', t: 'Booking the team offsite', z: 'd' }, { id: 'i5', t: "Setting next year's strategy", z: 'k' }] };
+const ASMT = [
+  ['A decision is urgent but you have incomplete information. What should you do first?', ['Wait until you have every fact', 'Decide on the facts you have and set a point to review', 'Ask the team to vote', 'Escalate it to your manager'], 1, 0],
+  ['Which is the clearest sign a decision should be made by you, not the team?', ['It affects only one person', 'It needs confidential information only you hold', 'It is a routine task', 'Someone on the team has more expertise'], 1, 0],
+  ['What does a "reversible" decision allow you to do?', ['Avoid accountability', 'Move faster and adjust later', 'Skip telling the team', 'Delay indefinitely'], 1, 0],
+  ['Under pressure, which bias makes you favour the first option you hear?', ['Confirmation bias', 'Anchoring bias', 'Survivorship bias', 'Halo effect'], 1, 0],
+  ['After a tough call, what helps the team accept it most?', ['Explaining the reasoning and trade-offs', 'Announcing it by email only', 'Not discussing it again', 'Letting the loudest voice decide next time'], 0, 0],
+  ['A good pre-mortem asks the team to imagine what?', ['The project has already succeeded', 'The project has already failed, and why', 'The budget doubled', 'A competitor copied the plan'], 1, 0],
+  ['Which task is the best candidate to delegate to a developing team member?', ['A stretch task with clear support', 'A crisis only you understand', 'A confidential pay decision', 'A task you will redo anyway'], 0, 1],
+  ['When delegating, what should you hand over along with the task?', ['Only the deadline', 'The authority to make related decisions', 'A full script to follow', 'Nothing — let them figure it out'], 1, 1],
+  ['A delegated task is going off track. What is the best first step?', ['Take it back immediately', 'Ask questions to understand what is happening', 'Report it to HR', 'Wait for the deadline'], 1, 1],
+  ['"Upward delegation" happens when…', ['You give work to your manager', 'A team member hands a problem back to you to solve', 'Work is shared across teams', 'A task is automated'], 1, 1],
+  ['Which statement about accountability is true?', ['It moves to the person you delegate to', 'You stay accountable for the outcome', 'It is shared equally across the team', 'It ends once the task is assigned'], 1, 1],
+  ['How should you match the level of support to the person?', ['Same support for everyone', 'More support for less experience with the task', 'Least support for new starters', 'Support only if they ask'], 1, 1],
+  ['What makes a check-in effective rather than micromanaging?', ['Frequent, unannounced checks', 'Agreed milestones set up front', 'Reviewing every email', 'Only checking at the end'], 1, 1],
+  ['A clear expectation always includes…', ['A motivational quote', 'What good looks like and by when', 'A list of past mistakes', 'Only the task title'], 1, 2],
+  ['Which goal is written most clearly?', ['Improve customer happiness', 'Reply to all support tickets within 24 hours by June', 'Work harder on tickets', 'Be more responsive'], 1, 2],
+  ['When should you confirm a shared understanding of expectations?', ['At the annual review', 'Straight after agreeing them', 'Only if something goes wrong', 'Never — it implies distrust'], 1, 2],
+  ['A team member keeps missing an expectation. What do you do first?', ['Issue a formal warning', 'Check the expectation was clear and resourced', 'Reassign their work silently', 'Lower the standard for everyone'], 1, 2],
+  ['What is the main risk of unclear expectations?', ['People work too fast', 'Effort goes into the wrong things', 'Meetings get shorter', 'Budgets increase'], 1, 2],
+  ['Which question best checks understanding?', ['"Is that clear?"', '"How will you approach this?"', '"Any questions? No? Great."', '"Do you agree?"'], 1, 2],
+  ['Writing expectations down mainly helps to…', ['Create a paper trail for discipline', 'Give everyone the same reference point', 'Make the task longer', 'Replace conversations'], 1, 2]
+];
 const ZC = [{ bg: '#DDF1E6', ink: '#1F7A4E' }, { bg: '#FFF1D6', ink: '#8A5A00' }, { bg: '#E9E4FB', ink: '#4B3AA8' }, { bg: '#DCEAFB', ink: '#2F6FDB' }];
 const PILL = {
   Published: ['#DDF1E6', '#1F7A4E'], Draft: ['#EEF2F8', '#525B6B'], Unpublished: ['#FFF4DF', '#8A5A00'],
@@ -675,7 +773,7 @@ const PILL = {
   Learner: ['#EAF2FC', '#2F6FDB'], Admin: ['#161B26', '#fff'], Finance: ['#E9E4FB', '#4B3AA8']
 };
 const PAGES = [
-  ['dashboard', 'Dashboard', 'Overview'], ['courses', 'Courses', 'Content'], ['courseForm', 'Course form', 'Content'], ['builder', 'Curriculum', 'Content'], ['quiz', 'Quiz builder', 'Content'],
+  ['dashboard', 'Dashboard', 'Overview'], ['courses', 'Courses', 'Content'], ['courseForm', 'Course form', 'Content'], ['builder', 'Curriculum', 'Content'], ['quiz', 'Quiz builder', 'Content'], ['assessment', 'Assessment builder', 'Content'],
   ['categories', 'Categories', 'Content'], ['instructors', 'Instructors', 'Content'], ['reviews', 'Reviews', 'Content'],
   ['enrollments', 'Enrollments', 'Learners'], ['users', 'Users', 'Learners'], ['certificates', 'Certificates', 'Credentials'], ['finance', 'Finance', 'Finance'], ['transactions', 'Transactions', 'Finance']
 ];
@@ -704,7 +802,7 @@ class Component extends DCLogic {
       ['Credentials', [['certificates', 'Certificates', '✓']]],
       ['Finance', [['finance', 'Finance', cur], ['transactions', 'Transactions', '⇄']]]
     ];
-    const activeNav = ['courseForm', 'builder', 'quiz'].includes(page) ? 'courses' : page;
+    const activeNav = ['courseForm', 'builder', 'quiz', 'assessment'].includes(page) ? 'courses' : page;
     const nav = navDef.map(([label, items]) => ({ label: label.toUpperCase(), items: items.map(([k, name, g, count]) => {
       const on = activeNav === k;
       return { name, g, count, hasCount: !!count, go: goTo[k], bg: on ? '#fff' : 'transparent', fg: on ? '#161B26' : '#525B6B', iconBg: on ? '#DCEAFB' : '#E8EEF6', shadow: on ? '0 1px 2px rgba(20,35,70,.08),0 0 0 1px #E2E9F3' : 'none' };
@@ -730,11 +828,24 @@ class Component extends DCLogic {
     let li = 0;
     const tagDef = { v: ['Video', '#EAF2FC', '#2F6FDB'], r: ['Resources', '#FFF1D6', '#8A5A00'], i: ['Interactive', '#E9E4FB', '#4B3AA8'], q: ['Quiz', '#DDF1E6', '#1F7A4E'] };
     const flat = [];
-    const bModules = MODS.map(([t, ls], mi) => ({ n: String(mi + 1).padStart(2, '0'), t, meta: `${ls.length} lessons · ${ls.reduce((a, b) => a + b[1], 0)} min`,
+    const asmtOn = S.asmtOn ?? { 0: true, 1: true, 2: true };
+    const bModules = MODS.map(([t, ls], mi) => ({ n: String(mi + 1).padStart(2, '0'), t, meta: `${ls.length} lessons · ${ls.reduce((a, b) => a + b[1], 0)} min${asmtOn[mi] ? ' · Assessment' : ''}`,
+      hasAsmt: !!asmtOn[mi], noAsmt: !asmtOn[mi], asmtMeta: '20 questions · Pass 80% · 30 min · Required to unlock ' + (mi < MODS.length - 1 ? `Module ${String(mi + 2).padStart(2, '0')}` : 'the certificate'),
+      editAsmt: () => this.go('assessment', { asmtMod: mi, aq: 0 }), addAsmt: () => { this.setState(st => ({ asmtOn: { ...(st.asmtOn ?? { 0: true, 1: true, 2: true }), [mi]: true } })); this.go('assessment', { asmtMod: mi, aq: 0 }); },
       lessons: ls.map(([lt, d, tg]) => { const i = li++; const on = S.lesson === i; const o = { t: lt, d: `${d} min`, min: String(d), hasQuiz: tg.includes('q'),
         tags: tg.split('').map(k => ({ t: tagDef[k][0], bg: tagDef[k][1], fg: tagDef[k][2] })), bg: on ? '#EAF2FC' : '#fff', edge: on ? '#2F6FDB' : 'transparent',
         pick: () => this.setState({ lesson: i }) }; flat.push(o); return o; }) }));
     const bl = flat[S.lesson];
+    const amI = S.asmtMod ?? 2; const am = MODS[amI]; const aqI = S.aq ?? 0; const aqq = ASMT[aqI];
+    const aCorr = (S.aCorrect || {})[aqI] ?? aqq[2];
+    const abVals = {
+      ab: { n: String(amI + 1).padStart(2, '0'), modTitle: am[0], count: ASMT.length, passN: Math.ceil(ASMT.length * 0.8), lessonCount: am[1].length, titlePh: `Module ${String(amI + 1).padStart(2, '0')} assessment`,
+        next: amI < MODS.length - 1 ? `Module ${String(amI + 2).padStart(2, '0')} · ${MODS[amI + 1][0]}` : 'the course certificate' },
+      abList: ASMT.map((x, i) => ({ n: i + 1, text: x[0], topic: (am[1][x[3]] ? am[1][x[3]][0] : '').toUpperCase(), bg: aqI === i ? '#EAF2FC' : '#fff', edge: aqI === i ? '#2F6FDB' : 'transparent', pick: () => this.setState({ aq: i }) })),
+      abq: { n: aqI + 1, text: aqq[0],
+        options: aqq[1].map((o, i) => { const ok = aCorr === i; return { text: o, border: ok ? '#3FB984' : '#DDE5F0', bg: ok ? '#F1FAF5' : '#fff', ring: ok ? '#3FB984' : '#BFCDE0', dot: ok ? '#3FB984' : '#fff', check: ok ? '✓' : '', pick: () => this.setState(st => ({ aCorrect: { ...(st.aCorrect || {}), [aqI]: i } })) }; }),
+        lessonOpts: am[1].map(([t]) => ({ t })), lessonSel: ((S.aLesson || {})[aqI]) ?? (am[1][aqq[3]] || am[1][0])[0], lessonChange: e => { const v = e.target.value; this.setState(st => ({ aLesson: { ...(st.aLesson || {}), [aqI]: v } })); } }
+    };
 
     const qe = QS[S.q];
     const corr = S.correctMap[S.q] ?? qe.correct;
@@ -782,6 +893,7 @@ class Component extends DCLogic {
       feat: { track: S.featured ? '#2F6FDB' : '#DDE5F0', knob: S.featured ? 23 : 3 }, toggleFeatured: () => this.setState(s => ({ featured: !s.featured })),
       contentSeg: Object.entries(contentLists).map(([k, [n, items]]) => ({ name: `${n} (${items.length})`, pick: () => this.setState({ content: k }), bg: S.content === k ? '#161B26' : '#fff', fg: S.content === k ? '#fff' : '#161B26', border: S.content === k ? '#161B26' : '#DDE5F0' })),
       contentItems: contentLists[S.content][1],
+      ...abVals,
       bModules, bLesson: { ...bl, quizLabel: bl.hasQuiz ? 'Quiz attached · 8 questions' : 'No quiz on this lesson', quizSub: bl.hasQuiz ? 'Pass mark 70% · 10 min limit' : 'Learners must pass it to complete the lesson', quizBtn: bl.hasQuiz ? 'Edit quiz' : '+ Add quiz' },
       qList: QS.map((q, i) => ({ n: i + 1, text: q.text, type: QTYPE_UP[(S.typeOv || {})[i] || q.type], bg: S.q === i ? '#EAF2FC' : '#fff', edge: S.q === i ? '#2F6FDB' : 'transparent', pick: () => this.setState({ q: i }) })),
       ...(() => {

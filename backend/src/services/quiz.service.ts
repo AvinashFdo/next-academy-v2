@@ -2,6 +2,7 @@ import { z } from 'zod';
 import prisma from '../utils/prisma';
 import { AppError } from '../utils/errors';
 import { Prisma } from '../generated/prisma';
+import { assertModuleUnlocked } from './moduleProgress.service';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -36,6 +37,10 @@ interface QuestionData {
   expectedAnswer?: string;
   options?: OptionData[];
   config?: TrueFalseConfig | FillBlankConfig | DragDropConfig;
+  // Module assessments only — which lesson in the module this question
+  // covers, for the learner's "score by lesson" result. Ignored for
+  // lesson quizzes.
+  topicLessonId?: string | null;
 }
 
 interface OptionData {
@@ -207,7 +212,7 @@ export const getQuizForLearner = async (
     },
   });
 
-  if (!quiz) throw new AppError('Quiz not found', 404);
+  if (!quiz || !quiz.lesson) throw new AppError('Quiz not found', 404);
 
   // Verify the learner is enrolled in this course
   const enrollment = await prisma.enrollment.findUnique({
@@ -311,6 +316,17 @@ export const addQuestion = async (quizId: string, data: QuestionData) => {
   const quiz = await prisma.quiz.findUnique({ where: { id: quizId } });
   if (!quiz) throw new AppError('Quiz not found', 404);
 
+  const isAssessment = quiz.kind === 'MODULE_ASSESSMENT';
+  if (isAssessment && data.type !== 'MCQ') {
+    throw new AppError('Assessments support multiple choice only', 400);
+  }
+  if (isAssessment && data.topicLessonId) {
+    const topicLesson = await prisma.lesson.findFirst({
+      where: { id: data.topicLessonId, moduleId: quiz.moduleId! },
+    });
+    if (!topicLesson) throw new AppError('Invalid lesson for this module', 400);
+  }
+
   const lastQuestion = await prisma.question.findFirst({
     where: { quizId },
     orderBy: { order: 'desc' },
@@ -331,6 +347,7 @@ export const addQuestion = async (quizId: string, data: QuestionData) => {
         ? data.expectedAnswer
         : null,
       config,
+      topicLessonId: isAssessment ? (data.topicLessonId ?? null) : null,
       options: data.type === 'MCQ' && data.options
         ? {
             create: data.options.map((opt, index) => ({
@@ -355,11 +372,28 @@ export const updateQuestion = async (
 ) => {
   const question = await prisma.question.findUnique({
     where: { id: questionId },
+    include: { quiz: { select: { kind: true, moduleId: true } } },
   });
   if (!question) throw new AppError('Question not found', 404);
 
   const nextType = (data.type ?? question.type) as QuestionTypeValue;
   const typeChanged = data.type !== undefined && data.type !== question.type;
+  const isAssessment = question.quiz.kind === 'MODULE_ASSESSMENT';
+
+  if (isAssessment && nextType !== 'MCQ') {
+    throw new AppError('Assessments support multiple choice only', 400);
+  }
+
+  let topicLessonId: string | null | undefined;
+  if (isAssessment && data.topicLessonId !== undefined) {
+    if (data.topicLessonId) {
+      const topicLesson = await prisma.lesson.findFirst({
+        where: { id: data.topicLessonId, moduleId: question.quiz.moduleId! },
+      });
+      if (!topicLesson) throw new AppError('Invalid lesson for this module', 400);
+    }
+    topicLessonId = data.topicLessonId;
+  }
 
   // Switching away from MCQ drops its now-irrelevant Option rows. Switching
   // type always resets the answer settings (fresh config), per the builder's
@@ -379,6 +413,7 @@ export const updateQuestion = async (
         ? (data.expectedAnswer !== undefined ? data.expectedAnswer : question.expectedAnswer)
         : null,
       config,
+      ...(topicLessonId !== undefined && { topicLessonId }),
     },
     include: {
       options: { orderBy: { order: 'asc' } },
@@ -518,7 +553,7 @@ export const startQuizAttempt = async (
     },
   });
 
-  if (!quiz) throw new AppError('Quiz not found', 404);
+  if (!quiz || !quiz.lesson) throw new AppError('Quiz not found', 404);
 
   // Verify the quiz actually belongs to the claimed course
   if (quiz.lesson.courseId !== courseId) {
@@ -538,6 +573,10 @@ export const startQuizAttempt = async (
       403
     );
   }
+
+  // Server-side gate: the lesson's module must not be locked behind a
+  // previous, unpassed module assessment.
+  await assertModuleUnlocked(userId, quiz.lessonId!);
 
   // Create attempt with startedAt timestamp for server-side timer
   return prisma.quizAttempt.create({

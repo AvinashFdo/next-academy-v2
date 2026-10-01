@@ -24,6 +24,8 @@ import categoryRoutes from './routes/category.routes';
 import instructorRoutes from './routes/instructor.routes';
 import moduleRoutes from './routes/module.routes';
 import reviewRoutes from './routes/review.routes';
+import assessmentRoutes from './routes/assessment.routes';
+import attemptRoutes from './routes/attempt.routes';
 import { AppError } from './utils/errors';
 import { generalRateLimiter } from './middlewares/rateLimiter.middleware';
 
@@ -89,6 +91,8 @@ app.use('/api/categories', categoryRoutes);
 app.use('/api/instructors', instructorRoutes);
 app.use('/api/modules', moduleRoutes);
 app.use('/api/reviews', reviewRoutes);
+app.use('/api/assessments', assessmentRoutes);
+app.use('/api/attempts', attemptRoutes);
 
 // 404 handler
 app.use((req: Request, res: Response) => {
@@ -102,6 +106,8 @@ app.use((error: Error | AppError, req: Request, res: Response, _next: NextFuncti
   if (error instanceof AppError && error.isOperational) {
     return res.status(error.statusCode).json({
       error: error.message,
+      ...(error.code ? { code: error.code } : {}),
+      ...(error.details ?? {}),
     });
   }
 

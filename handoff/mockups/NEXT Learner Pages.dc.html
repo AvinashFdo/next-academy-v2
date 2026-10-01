@@ -362,14 +362,14 @@ input,textarea,select,button{font-family:inherit}
     <aside style="flex:0 1 360px;min-width:300px;position:sticky;top:80px;background:#fff;border:1px solid #E4EAF2;border-radius:22px;overflow:hidden;max-height:calc(100vh - 104px);display:flex;flex-direction:column">
       <div style="padding:18px 20px;border-bottom:1px solid #EEF2F8">
         <div style="font-weight:800;font-size:17px">Course content</div>
-        <div style="font-size:13px;color:#626B7A;margin-top:2px">7 of 12 lessons completed</div>
-        <div style="height:6px;border-radius:9px;background:#E3ECF8;margin-top:12px;overflow:hidden"><div style="width:58%;height:100%;background:#2F6FDB;border-radius:9px"></div></div>
+        <div style="font-size:13px;color:#626B7A;margin-top:2px">{{ side.done }} of 12 lessons completed</div>
+        <div style="height:6px;border-radius:9px;background:#E3ECF8;margin-top:12px;overflow:hidden"><div style="width:{{ side.pct }}%;height:100%;background:#2F6FDB;border-radius:9px"></div></div>
       </div>
       <div style="overflow-y:auto;flex:1">
         <sc-for list="{{ modules }}" as="m" hint-placeholder-count="4">
           <div style="border-bottom:1px solid #EEF2F8">
             <div onClick="{{ m.toggle }}" style="display:flex;align-items:center;gap:12px;padding:14px 20px;cursor:pointer;background:{{ m.bg }}">
-              <div style="flex:1;min-width:0"><div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:#838B99">MODULE {{ m.n }}</div><div style="font-weight:700;font-size:14px;margin-top:2px">{{ m.t }}</div><div style="font-size:12px;color:#626B7A;margin-top:2px">{{ m.meta }}</div></div>
+              <div style="flex:1;min-width:0"><div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:#838B99">MODULE {{ m.n }}</div><div style="font-weight:700;font-size:14px;margin-top:2px">{{ m.t }}</div><div style="font-size:12px;color:{{ m.metaFg }};margin-top:2px;font-weight:{{ m.metaW }}">{{ m.meta }}</div></div>
               <span style="font-size:12px;color:#626B7A">{{ m.chev }}</span>
             </div>
             <sc-if value="{{ m.open }}" hint-placeholder-val="{{ false }}">
@@ -381,6 +381,16 @@ input,textarea,select,button{font-family:inherit}
                     <span style="font-size:12px;color:#838B99;white-space:nowrap">{{ l.d }}</span>
                   </div>
                 </sc-for>
+                <sc-if value="{{ m.asmt.has }}" hint-placeholder-val="{{ false }}">
+                  <div onClick="{{ m.asmt.go }}" style="margin:8px 14px 4px;display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:14px;background:{{ m.asmt.bg }};border:1.5px {{ m.asmt.bs }} {{ m.asmt.border }};cursor:{{ m.asmt.cursor }};opacity:{{ m.asmt.op }}">
+                    <span style="flex:none;width:28px;height:28px;border-radius:9px;background:{{ m.asmt.iconBg }};color:{{ m.asmt.iconFg }};display:grid;place-items:center;font-size:12px;font-weight:800">
+                      <sc-if value="{{ m.asmt.isLocked }}" hint-placeholder-val="{{ false }}"><span style="position:relative;display:block;width:11px;height:9px;border-radius:2px;background:#838B99;margin-top:5px"><span style="position:absolute;left:2px;top:-6px;width:7px;height:7px;box-sizing:border-box;border:2px solid #838B99;border-bottom:none;border-radius:5px 5px 0 0"></span></span></sc-if>
+                      <sc-if value="{{ m.asmt.notLocked }}" hint-placeholder-val="{{ true }}">{{ m.asmt.glyph }}</sc-if>
+                    </span>
+                    <div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:700;color:{{ m.asmt.titleFg }}">Assessment</div><div style="font-size:12px;color:{{ m.asmt.subFg }};margin-top:1px">{{ m.asmt.sub }}</div></div>
+                    <sc-if value="{{ m.asmt.hasTag }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px;background:{{ m.asmt.tagBg }};color:{{ m.asmt.tagFg }};white-space:nowrap">{{ m.asmt.tag }}</span></sc-if>
+                  </div>
+                </sc-if>
               </div>
             </sc-if>
           </div>
@@ -574,6 +584,181 @@ input,textarea,select,button{font-family:inherit}
 </main>
 </sc-if>
 
+<sc-if value="{{ isAssessment }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="Module assessment" style="background:#F7F9FC;min-height:calc(100vh - 56px)">
+  <div style="max-width:1100px;margin:0 auto;padding:28px 24px 80px">
+
+    <sc-if value="{{ aIntro }}" hint-placeholder-val="{{ true }}">
+      <div data-screen-label="Assessment start" style="position:relative;overflow:hidden;background:#161B26;color:#fff;border-radius:32px;padding:14px;display:flex;gap:14px;flex-wrap:wrap">
+        <div style="position:absolute;right:-110px;top:-140px;width:380px;height:380px;border-radius:50%;background:#2F6FDB;opacity:.28"></div>
+        <div style="position:relative;flex:1 1 420px;min-width:0;padding:26px 24px 24px">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <span style="background:#FFD98A;color:#161B26;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;letter-spacing:.08em">MODULE 03 · FINAL CHECK</span>
+            <sc-if value="{{ a.isRetry }}" hint-placeholder-val="{{ false }}"><span style="background:rgba(255,255,255,.12);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;letter-spacing:.08em">ATTEMPT {{ a.attempt }}</span></sc-if>
+          </div>
+          <h1 style="margin:18px 0 0;font-size:clamp(38px,4.6vw,56px);letter-spacing:-0.04em;font-weight:800;line-height:1.02">Module Assessment</h1>
+          <div style="font-size:19px;font-weight:700;color:#BFD7F7;margin-top:10px">Decisions, delegation and accountability</div>
+          <p style="margin:12px 0 0;font-size:15px;line-height:1.6;color:#C9D3E3;max-width:500px;text-wrap:pretty">One final check across every lesson in this module. It's harder than the lesson quizzes, so take your time and read each option carefully.</p>
+          <div style="margin-top:22px;font-size:12px;font-weight:700;letter-spacing:.1em;color:#8FB8F5">COVERS</div>
+          <div style="display:flex;flex-direction:column;gap:9px;margin-top:10px;max-width:460px">
+            <sc-for list="{{ a.covers }}" as="c" hint-placeholder-count="3">
+              <div style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600"><span style="flex:none;width:22px;height:22px;border-radius:50%;background:#3FB984;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:800">✓</span><span style="flex:1;min-width:0">{{ c.t }}</span><span style="color:#8B95A8;font-weight:500;font-size:13px">{{ c.d }}</span></div>
+            </sc-for>
+          </div>
+        </div>
+        <div style="position:relative;flex:1 1 300px;min-height:320px;border-radius:22px;overflow:hidden;background:#24304A">
+          <img src="{{ img.s5 }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+          <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(22,27,38,0) 40%,rgba(22,27,38,.6) 100%)"></div>
+          <div style="position:absolute;left:16px;right:16px;bottom:16px;background:#fff;color:#161B26;border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px">
+            <span style="flex:none;width:38px;height:38px;border-radius:11px;background:#FFF1D6;display:grid;place-items:center"><span style="position:relative;display:block;width:12px;height:10px;border-radius:2px;background:#8A5A00;margin-top:5px"><span style="position:absolute;left:2px;top:-7px;width:8px;height:8px;box-sizing:border-box;border:2px solid #8A5A00;border-bottom:none;border-radius:6px 6px 0 0"></span></span></span>
+            <div style="min-width:0"><div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:#838B99">PASS TO UNLOCK</div><div style="font-weight:800;font-size:15px;margin-top:2px">Module 04 · Difficult conversations and feedback</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:16px">
+        <div style="background:#fff;border:1px solid #E4EAF2;border-radius:20px;padding:18px 20px"><div style="font-size:13px;font-weight:700;color:#626B7A">Questions</div><div style="font-size:34px;font-weight:800;letter-spacing:-0.03em;margin-top:6px">20</div><div style="font-size:13px;color:#626B7A;margin-top:2px">Multiple choice</div></div>
+        <div style="background:#fff;border:1px solid #E4EAF2;border-radius:20px;padding:18px 20px"><div style="font-size:13px;font-weight:700;color:#626B7A">Time limit</div><div style="font-size:34px;font-weight:800;letter-spacing:-0.03em;margin-top:6px">30 min</div><div style="font-size:13px;color:#626B7A;margin-top:2px">Starts when you begin</div></div>
+        <div style="background:#fff;border:1px solid #E4EAF2;border-radius:20px;padding:18px 20px"><div style="font-size:13px;font-weight:700;color:#626B7A">Pass mark</div><div style="font-size:34px;font-weight:800;letter-spacing:-0.03em;margin-top:6px">80%</div><div style="font-size:13px;color:#626B7A;margin-top:2px">16 of 20 correct</div></div>
+      </div>
+
+      <div style="margin-top:12px;background:#FFF4DF;border:1.5px solid #F5D9A0;border-radius:20px;padding:18px 20px;display:flex;gap:14px;align-items:flex-start">
+        <span style="flex:none;width:38px;height:38px;border-radius:11px;background:#FFD98A;color:#161B26;display:grid;place-items:center;font-weight:800;font-size:18px">!</span>
+        <div><div style="font-weight:800;font-size:16px">You must pass to unlock the next module</div><div style="font-size:14px;color:#5A4A22;margin-top:4px;line-height:1.55">Module 04 stays locked until you score 80% or more. You can retry as many times as you need — only your best score counts.</div></div>
+      </div>
+
+      <sc-if value="{{ a.isRetry }}" hint-placeholder-val="{{ false }}">
+        <div style="margin-top:12px;background:#fff;border:1px solid #E4EAF2;border-radius:20px;padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div style="font-weight:800;font-size:15px">Your last attempt</div><span style="font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:#FDECEC;color:#C23B3B">{{ a.last }}% · Not passed</span></div>
+          <div style="position:relative;height:12px;border-radius:9px;background:#EEF2F8;margin-top:22px">
+            <div style="width:{{ a.last }}%;height:100%;border-radius:9px;background:#E06666"></div>
+            <div style="position:absolute;left:80%;top:-6px;bottom:-6px;width:2px;background:#161B26;border-radius:2px"></div>
+            <div style="position:absolute;left:80%;top:-24px;transform:translateX(-50%);font-size:11px;font-weight:800;white-space:nowrap">Pass 80%</div>
+          </div>
+          <div style="font-size:13px;color:#525B6B;margin-top:12px;line-height:1.5">{{ a.gap }}</div>
+        </div>
+      </sc-if>
+
+      <div style="margin-top:12px;background:#fff;border:1px solid #E4EAF2;border-radius:20px;padding:20px 22px;display:flex;gap:24px;flex-wrap:wrap;align-items:center">
+        <div style="flex:1 1 360px;display:flex;flex-direction:column;gap:9px">
+          <div style="font-weight:800;font-size:15px">Before you begin</div>
+          <div style="display:flex;gap:12px;font-size:14px;color:#394152;line-height:1.5"><span style="flex:none;width:24px;height:24px;border-radius:8px;background:#F3F7FC;color:#2F6FDB;display:grid;place-items:center;font-size:12px;font-weight:800">1</span>The 30-minute timer keeps running if you leave the page. It submits automatically at zero.</div>
+          <div style="display:flex;gap:12px;font-size:14px;color:#394152;line-height:1.5"><span style="flex:none;width:24px;height:24px;border-radius:8px;background:#F3F7FC;color:#2F6FDB;display:grid;place-items:center;font-size:12px;font-weight:800">2</span>Questions and options appear in a new order on each attempt.</div>
+          <div style="display:flex;gap:12px;font-size:14px;color:#394152;line-height:1.5"><span style="flex:none;width:24px;height:24px;border-radius:8px;background:#F3F7FC;color:#2F6FDB;display:grid;place-items:center;font-size:12px;font-weight:800">3</span>You'll see your score by lesson afterwards, so you know what to review.</div>
+        </div>
+        <div style="flex:0 1 260px;display:flex;flex-direction:column;gap:10px">
+          <button onClick="{{ aBegin }}" style="border:none;background:#161B26;color:#fff;font-size:16px;font-weight:700;padding:16px 22px;border-radius:12px;cursor:pointer;box-shadow:0 10px 24px -10px rgba(22,27,38,.6)" style-hover="background:#2B3242">{{ a.cta }}</button>
+          <button onClick="{{ goPlayer }}" style="border:1.5px solid #DDE5F0;background:#fff;color:#161B26;font-size:15px;font-weight:700;padding:13px 20px;border-radius:12px;cursor:pointer">Review module lessons</button>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ aActive }}" hint-placeholder-val="{{ false }}">
+      <div data-screen-label="Assessment in progress" style="position:relative;overflow:hidden;background:#161B26;color:#fff;border-radius:22px;padding:20px 24px;display:flex;align-items:center;gap:20px;flex-wrap:wrap">
+        <div style="position:absolute;right:-60px;top:-90px;width:220px;height:220px;border-radius:50%;background:#2F6FDB;opacity:.25"></div>
+        <div style="position:relative;flex:1 1 280px;min-width:0"><div style="font-size:12px;font-weight:800;letter-spacing:.1em;color:#FFD98A">MODULE ASSESSMENT · MODULE 03</div><h1 style="margin:4px 0 0;font-size:24px;letter-spacing:-0.025em;font-weight:800">Decisions, delegation and accountability</h1></div>
+        <div style="position:relative;flex:1 1 220px"><div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:#C9D3E3"><span>Question {{ aq.num }} of 20</span><span>{{ aq.answered }} answered</span></div><div style="height:7px;border-radius:9px;background:rgba(255,255,255,.14);margin-top:8px;overflow:hidden"><div style="width:{{ aq.pct }}%;height:100%;background:#FFD98A;border-radius:9px;transition:width .3s"></div></div></div>
+        <span style="position:relative;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:10px 14px;font-weight:800;font-size:15px;white-space:nowrap">⏱ 24:12 left</span>
+      </div>
+      <div style="display:flex;gap:20px;margin-top:20px;flex-wrap:wrap;align-items:flex-start">
+        <div style="flex:1 1 560px;min-width:0;background:#fff;border:1px solid #E4EAF2;box-shadow:inset 0 4px 0 #FFD98A;border-radius:24px;padding:30px">
+          <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;font-weight:700;color:#626B7A"><span>Question {{ aq.num }} · Multiple choice</span><span style="color:#838B99;font-weight:600">{{ aq.topic }}</span></div>
+          <h2 style="margin:10px 0 0;font-size:24px;line-height:1.35;letter-spacing:-0.02em;font-weight:800;text-wrap:pretty">{{ aq.text }}</h2>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:24px">
+            <sc-for list="{{ aq.options }}" as="o" hint-placeholder-count="4">
+              <button onClick="{{ o.pick }}" style="display:flex;align-items:center;gap:14px;text-align:left;border:1.5px solid {{ o.border }};background:{{ o.bg }};border-radius:16px;padding:14px 16px;cursor:pointer;font-size:16px;color:#161B26">
+                <span style="flex:none;width:32px;height:32px;border-radius:10px;background:{{ o.letterBg }};color:{{ o.letterFg }};display:grid;place-items:center;font-weight:800;font-size:14px">{{ o.letter }}</span>{{ o.text }}
+              </button>
+            </sc-for>
+          </div>
+          <div style="display:flex;justify-content:space-between;gap:10px;margin-top:28px;padding-top:20px;border-top:1px solid #EEF2F8">
+            <button onClick="{{ aPrev }}" style="border:1.5px solid #DDE5F0;background:#fff;font-size:15px;font-weight:700;padding:12px 18px;border-radius:12px;cursor:pointer;opacity:{{ aq.prevOp }}">‹ Previous</button>
+            <sc-if value="{{ aq.notLast }}" hint-placeholder-val="{{ true }}"><button onClick="{{ aNext }}" style="border:none;background:#161B26;color:#fff;font-size:15px;font-weight:700;padding:13px 22px;border-radius:12px;cursor:pointer">Next question ›</button></sc-if>
+            <sc-if value="{{ aq.isLast }}" hint-placeholder-val="{{ false }}"><button onClick="{{ aSubmit }}" style="border:none;background:#161B26;color:#fff;font-size:15px;font-weight:700;padding:13px 22px;border-radius:12px;cursor:pointer">Submit assessment</button></sc-if>
+          </div>
+        </div>
+        <aside style="flex:0 1 280px;min-width:250px;background:#fff;border:1px solid #E4EAF2;border-radius:24px;padding:22px">
+          <div style="font-weight:800;font-size:16px">Questions</div>
+          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:14px">
+            <sc-for list="{{ aNav }}" as="n" hint-placeholder-count="20">
+              <button onClick="{{ n.go }}" style="aspect-ratio:1;border-radius:10px;border:1.5px solid {{ n.border }};background:{{ n.bg }};color:{{ n.fg }};font-weight:800;font-size:13px;cursor:pointer">{{ n.n }}</button>
+            </sc-for>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px;font-size:13px;color:#525B6B">
+            <div style="display:flex;gap:8px;align-items:center"><span style="width:12px;height:12px;border-radius:4px;background:#161B26"></span>Current</div>
+            <div style="display:flex;gap:8px;align-items:center"><span style="width:12px;height:12px;border-radius:4px;background:#FFE7B0"></span>Answered</div>
+            <div style="display:flex;gap:8px;align-items:center"><span style="width:12px;height:12px;border-radius:4px;border:1.5px solid #DDE5F0"></span>Not answered</div>
+          </div>
+          <div style="margin-top:18px;background:#F3F7FC;border-radius:14px;padding:12px 14px;font-size:13px;color:#394152;line-height:1.5">Pass mark is <b>80%</b>. Passing unlocks Module 04.</div>
+          <button onClick="{{ aSubmit }}" style="margin-top:14px;width:100%;border:1.5px solid #161B26;background:#fff;font-size:14px;font-weight:700;padding:11px;border-radius:11px;cursor:pointer">Submit assessment</button>
+          <div style="margin-top:14px;border:1.5px dashed #BFCDE0;border-radius:12px;padding:10px 12px;font-size:12px;color:#626B7A;display:flex;flex-direction:column;gap:6px"><span style="font-weight:700">Mockup only</span><span style="display:flex;gap:10px;flex-wrap:wrap"><span onClick="{{ aDemoPass }}" style="color:#1F7A4E;font-weight:700;cursor:pointer">Fill to pass</span><span onClick="{{ aDemoFail }}" style="color:#C23B3B;font-weight:700;cursor:pointer">Fill to fail</span></span></div>
+        </aside>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ aDone }}" hint-placeholder-val="{{ false }}">
+      <div data-screen-label="Assessment result" style="background:{{ ar.heroBg }};border-radius:28px;padding:32px;display:flex;gap:32px;align-items:center;flex-wrap:wrap">
+        <div style="flex:none;width:180px;height:180px;border-radius:50%;background:conic-gradient({{ ar.ring }} {{ ar.deg }}deg,#FFFFFF 0);display:grid;place-items:center;position:relative">
+          <div style="width:140px;height:140px;border-radius:50%;background:{{ ar.heroBg }};display:grid;place-items:center;text-align:center"><div><div style="font-size:42px;font-weight:800;letter-spacing:-0.03em;line-height:1">{{ ar.score }}%</div><div style="font-size:13px;font-weight:600;color:#394152;margin-top:4px">your score</div></div></div>
+          <div style="position:absolute;left:50%;top:-6px;bottom:-6px;width:0;transform:rotate(288deg);transform-origin:center"><span style="position:absolute;top:0;left:-1.5px;width:3px;height:26px;background:#161B26;border-radius:2px"></span></div>
+        </div>
+        <div style="flex:1 1 380px">
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><span style="background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:800;color:{{ ar.fg }}">{{ ar.badge }}</span><span style="background:#161B26;color:#FFD98A;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;letter-spacing:.08em">MODULE ASSESSMENT</span></div>
+          <h1 style="margin:14px 0 0;font-size:clamp(30px,3.6vw,42px);letter-spacing:-0.035em;font-weight:800;text-wrap:balance">{{ ar.title }}</h1>
+          <p style="margin:8px 0 0;font-size:16px;color:#394152;line-height:1.55;text-wrap:pretty">{{ ar.sub }}</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
+            <span style="background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600">{{ ar.correct }} of 20 correct</span>
+            <span style="background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600">Pass mark 80%</span>
+            <span style="background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600">Time taken 21:48</span>
+            <span style="background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600">Attempt {{ ar.attempt }}</span>
+          </div>
+          <sc-if value="{{ ar.failed }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px">
+              <button onClick="{{ aRetry }}" style="border:none;background:#161B26;color:#fff;font-size:15px;font-weight:700;padding:13px 22px;border-radius:12px;cursor:pointer">↻ Retry assessment</button>
+              <button onClick="{{ goPlayer }}" style="border:1.5px solid #161B26;background:#fff;font-size:15px;font-weight:700;padding:12px 20px;border-radius:12px;cursor:pointer">Back to course</button>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+
+      <sc-if value="{{ ar.passed }}" hint-placeholder-val="{{ true }}">
+        <div style="margin-top:16px;background:#fff;border:1px solid #E4EAF2;border-radius:26px;padding:12px;display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+          <div style="position:relative;flex:0 1 220px;min-width:180px;height:140px;border-radius:18px;overflow:hidden;background:#DCEAFB"><img src="{{ img.s17 }}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+          <div style="flex:1 1 260px;min-width:0;padding:6px 0">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="background:#DDF1E6;color:#1F7A4E;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800;letter-spacing:.06em">UNLOCKED</span><span style="font-size:12px;font-weight:700;letter-spacing:.1em;color:#838B99">MODULE 04</span></div>
+            <div style="font-weight:800;font-size:22px;letter-spacing:-0.02em;margin-top:8px">Difficult conversations and feedback</div>
+            <div style="font-size:14px;color:#626B7A;margin-top:4px">3 lessons · 48 min · Up next: Preparing for tough talks</div>
+          </div>
+          <div style="flex:0 1 240px;display:flex;flex-direction:column;gap:8px;padding:6px 8px">
+            <button onClick="{{ aContinue }}" style="border:none;background:#2F6FDB;color:#fff;font-size:15px;font-weight:700;padding:14px 20px;border-radius:12px;cursor:pointer;box-shadow:0 8px 24px -8px rgba(47,111,219,.5)" style-hover="background:#2458B5">Continue to Module 04 →</button>
+            <button onClick="{{ goDashboard }}" style="border:1.5px solid #DDE5F0;background:#fff;font-size:14px;font-weight:700;padding:11px 18px;border-radius:12px;cursor:pointer">Back to dashboard</button>
+          </div>
+        </div>
+      </sc-if>
+
+      <div style="margin-top:16px;background:{{ ar.reviewBg }};border:1px solid {{ ar.reviewBorder }};border-radius:24px;padding:24px 26px">
+        <div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">
+          <sc-if value="{{ ar.failed }}" hint-placeholder-val="{{ false }}"><span style="flex:none;width:40px;height:40px;border-radius:12px;background:#FFD98A;display:grid;place-items:center;font-weight:800;font-size:16px">↺</span></sc-if>
+          <div style="flex:1 1 300px"><h2 style="margin:0;font-size:22px;letter-spacing:-0.02em;font-weight:800">{{ ar.reviewTitle }}</h2><p style="margin:6px 0 0;font-size:14px;color:#525B6B;line-height:1.55">{{ ar.reviewSub }}</p></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:18px">
+          <sc-for list="{{ ar.byLesson }}" as="b" hint-placeholder-count="3">
+            <div style="background:#fff;border:1px solid #E4EAF2;border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+              <div style="flex:1 1 220px;min-width:0"><div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:#838B99">LESSON {{ b.n }}</div><div style="font-weight:700;font-size:15px;margin-top:2px">{{ b.t }}</div></div>
+              <div style="flex:1 1 200px;display:flex;align-items:center;gap:10px"><span style="flex:1;height:8px;border-radius:9px;background:#EEF2F8;overflow:hidden"><span style="display:block;width:{{ b.pct }}%;height:100%;background:{{ b.bar }};border-radius:9px"></span></span><span style="font-size:13px;font-weight:800;width:72px;text-align:right;color:{{ b.fg }}">{{ b.label }}</span></div>
+              <sc-if value="{{ b.weak }}" hint-placeholder-val="{{ false }}"><button onClick="{{ b.review }}" style="border:1.5px solid #161B26;background:#fff;font-size:13px;font-weight:700;padding:8px 12px;border-radius:10px;cursor:pointer;white-space:nowrap">Review lesson</button></sc-if>
+              <sc-if value="{{ b.strong }}" hint-placeholder-val="{{ true }}"><span style="font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:#DDF1E6;color:#1F7A4E;white-space:nowrap">✓ Strong</span></sc-if>
+            </div>
+          </sc-for>
+        </div>
+        <sc-if value="{{ ar.failed }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:10px;align-items:center;margin-top:16px;font-size:13px;color:#5A4A22"><span style="position:relative;display:block;width:9.600000000000001px;height:8px;border-radius:2px;background:#8A5A00;margin-top:4px"><span style="position:absolute;left:1.6px;top:-5.6000000000000005px;width:6.4px;height:6.4px;box-sizing:border-box;border:2px solid #8A5A00;border-bottom:none;border-radius:6px 6px 0 0"></span></span><span style="margin-left:4px">Module 04 · Difficult conversations and feedback stays locked until you pass.</span></div></sc-if>
+      </div>
+    </sc-if>
+
+  </div>
+</main>
+</sc-if>
+
 <sc-if value="{{ isCertificates }}" hint-placeholder-val="{{ false }}">
 <main data-screen-label="My certificates">
   <section style="position:relative;background:#fff">
@@ -708,7 +893,7 @@ input,textarea,select,button{font-family:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;login&quot;,&quot;register&quot;,&quot;forgot&quot;,&quot;reset&quot;,&quot;dashboard&quot;,&quot;player&quot;,&quot;quiz&quot;,&quot;certificates&quot;,&quot;profile&quot;],&quot;default&quot;:&quot;dashboard&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;googleUser&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;quizAttempt&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;first&quot;,&quot;retake&quot;],&quot;default&quot;:&quot;first&quot;,&quot;tsType&quot;:&quot;'first'|'retake'&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;login&quot;,&quot;register&quot;,&quot;forgot&quot;,&quot;reset&quot;,&quot;dashboard&quot;,&quot;player&quot;,&quot;quiz&quot;,&quot;assessment&quot;,&quot;certificates&quot;,&quot;profile&quot;],&quot;default&quot;:&quot;dashboard&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;googleUser&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;quizAttempt&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;first&quot;,&quot;retake&quot;],&quot;default&quot;:&quot;first&quot;,&quot;tsType&quot;:&quot;'first'|'retake'&quot;},&quot;assessmentState&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;locked&quot;,&quot;unlocked&quot;,&quot;passed&quot;,&quot;failed&quot;],&quot;default&quot;:&quot;unlocked&quot;,&quot;tsType&quot;:&quot;'locked'|'unlocked'|'passed'|'failed'&quot;}}">
 const U = (id, w = 900) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=75`;
 const IMG = {
   p3: U('1494790108377-be9c29b29330', 300), s1: U('1522202176988-66273c2fd55f', 1200), s5: U('1517245386807-bb43f82c33c4'),
@@ -726,6 +911,28 @@ const QUESTIONS = [
     items: [{ id: 'i1', t: 'Weekly status report', z: 'd' }, { id: 'i2', t: 'Performance review for a direct report', z: 'k' }, { id: 'i3', t: 'First client pitch for a new hire', z: 'c' }, { id: 'i4', t: 'Booking the team offsite', z: 'd' }, { id: 'i5', t: "Setting next year's strategy", z: 'k' }], partial: false },
   { type: 'short', text: "In one sentence, what does 'accountability' mean when you delegate?", expected: 'You remain responsible for the outcome' },
   { type: 'mcq', text: 'How often should you check in on delegated work?', options: ['Never — trust completely', 'Every hour', 'At agreed milestones', 'Only when it is late'], correct: 2 }
+];
+const ASMT = [
+  ['A decision is urgent but you have incomplete information. What should you do first?', ['Wait until you have every fact', 'Decide on the facts you have and set a point to review', 'Ask the team to vote', 'Escalate it to your manager'], 1, 0],
+  ['Which is the clearest sign a decision should be made by you, not the team?', ['It affects only one person', 'It needs confidential information only you hold', 'It is a routine task', 'Someone on the team has more expertise'], 1, 0],
+  ['What does a "reversible" decision allow you to do?', ['Avoid accountability', 'Move faster and adjust later', 'Skip telling the team', 'Delay indefinitely'], 1, 0],
+  ['Under pressure, which bias makes you favour the first option you hear?', ['Confirmation bias', 'Anchoring bias', 'Survivorship bias', 'Halo effect'], 1, 0],
+  ['After a tough call, what helps the team accept it most?', ['Explaining the reasoning and trade-offs', 'Announcing it by email only', 'Not discussing it again', 'Letting the loudest voice decide next time'], 0, 0],
+  ['A good pre-mortem asks the team to imagine what?', ['The project has already succeeded', 'The project has already failed, and why', 'The budget doubled', 'A competitor copied the plan'], 1, 0],
+  ['Which task is the best candidate to delegate to a developing team member?', ['A stretch task with clear support', 'A crisis only you understand', 'A confidential pay decision', 'A task you will redo anyway'], 0, 1],
+  ['When delegating, what should you hand over along with the task?', ['Only the deadline', 'The authority to make related decisions', 'A full script to follow', 'Nothing — let them figure it out'], 1, 1],
+  ['A delegated task is going off track. What is the best first step?', ['Take it back immediately', 'Ask questions to understand what is happening', 'Report it to HR', 'Wait for the deadline'], 1, 1],
+  ['"Upward delegation" happens when…', ['You give work to your manager', 'A team member hands a problem back to you to solve', 'Work is shared across teams', 'A task is automated'], 1, 1],
+  ['Which statement about accountability is true?', ['It moves to the person you delegate to', 'You stay accountable for the outcome', 'It is shared equally across the team', 'It ends once the task is assigned'], 1, 1],
+  ['How should you match the level of support to the person?', ['Same support for everyone', 'More support for less experience with the task', 'Least support for new starters', 'Support only if they ask'], 1, 1],
+  ['What makes a check-in effective rather than micromanaging?', ['Frequent, unannounced checks', 'Agreed milestones set up front', 'Reviewing every email', 'Only checking at the end'], 1, 1],
+  ['A clear expectation always includes…', ['A motivational quote', 'What good looks like and by when', 'A list of past mistakes', 'Only the task title'], 1, 2],
+  ['Which goal is written most clearly?', ['Improve customer happiness', 'Reply to all support tickets within 24 hours by June', 'Work harder on tickets', 'Be more responsive'], 1, 2],
+  ['When should you confirm a shared understanding of expectations?', ['At the annual review', 'Straight after agreeing them', 'Only if something goes wrong', 'Never — it implies distrust'], 1, 2],
+  ['A team member keeps missing an expectation. What do you do first?', ['Issue a formal warning', 'Check the expectation was clear and resourced', 'Reassign their work silently', 'Lower the standard for everyone'], 1, 2],
+  ['What is the main risk of unclear expectations?', ['People work too fast', 'Effort goes into the wrong things', 'Meetings get shorter', 'Budgets increase'], 1, 2],
+  ['Which question best checks understanding?', ['"Is that clear?"', '"How will you approach this?"', '"Any questions? No? Great."', '"Do you agree?"'], 1, 2],
+  ['Writing expectations down mainly helps to…', ['Create a paper trail for discipline', 'Give everyone the same reference point', 'Make the task longer', 'Replace conversations'], 1, 2]
 ];
 const ZC = [{ bg: '#DDF1E6', ink: '#1F7A4E' }, { bg: '#FFF1D6', ink: '#8A5A00' }, { bg: '#E9E4FB', ink: '#4B3AA8' }, { bg: '#DCEAFB', ink: '#2F6FDB' }];
 const QLABEL = { mcq: 'Multiple choice', tf: 'True or false', fill: 'Fill in the blanks', dnd: 'Drag and drop', short: 'Short answer' };
@@ -756,7 +963,10 @@ class Component extends DCLogic {
     const page = this.state.page || this.props.startPage || 'dashboard';
     const S = this.state;
     const isAuth = AUTH.includes(page);
-    const focus = page === 'player' || page === 'quiz';
+    const focus = page === 'player' || page === 'quiz' || page === 'assessment';
+    const asmtState = S.asmt ?? (this.props.assessmentState ?? 'unlocked');
+    const m3Done = asmtState !== 'locked';
+    const doneUpTo = m3Done ? 9 : 7;
 
     const course = (title, cat, img, bg, progress, meta, done) => ({ title, cat, img, bg, progress, meta,
       badge: done ? 'Completed' : progress === 0 ? 'Not started' : 'In progress',
@@ -778,7 +988,7 @@ class Component extends DCLogic {
       const lessons = ls.map(([lt, d]) => {
         const i = idx++;
         const st = i < 7 ? 'done' : i === S.active ? 'active' : i === 7 ? 'active' : 'locked';
-        const status = i === S.active ? 'active' : i < 7 ? 'done' : i === 7 ? 'open' : 'locked';
+        const status = i === S.active ? 'active' : i < doneUpTo ? 'done' : (i === 7 || (i === 9 && asmtState === 'passed')) ? 'open' : 'locked';
         const locked = status === 'locked';
         return { t: lt, d: `${d} min`, i,
           icon: status === 'done' ? '✓' : status === 'active' ? '▶' : locked ? '—' : '○',
@@ -788,10 +998,22 @@ class Component extends DCLogic {
           weight: status === 'active' ? 700 : 500, op: locked ? 0.55 : 1, cursor: locked ? 'not-allowed' : 'pointer',
           pick: () => { if (!locked) this.setState({ active: i }); } };
       });
-      const doneN = lessons.filter(l => l.i < 7).length;
+      const doneN = lessons.filter(l => l.i < doneUpTo).length;
       const open = !!S.openMods[mi];
-      return { n: String(mi + 1).padStart(2, '0'), t, open, chev: open ? '▲' : '▼', bg: open ? '#F7F9FC' : '#fff',
-        meta: `${doneN}/${ls.length} lessons · ${ls.reduce((a, b) => a + b[1], 0)} min`, lessons,
+      const aSt = mi === 0 ? 'passed' : mi === 1 ? 'passed' : mi === 2 ? asmtState : null;
+      const aScore = mi === 0 ? 90 : mi === 1 ? 85 : (S.aLast ?? (asmtState === 'passed' ? 90 : 65));
+      const A = {
+        locked: { bg: '#F7F9FC', bs: 'dashed', border: '#DDE5F0', iconBg: '#EEF2F8', iconFg: '#838B99', titleFg: '#525B6B', subFg: '#838B99', sub: 'Complete all lessons to unlock', op: 0.7, cursor: 'not-allowed' },
+        unlocked: { bg: '#EAF2FC', bs: 'solid', border: '#2F6FDB', iconBg: '#2F6FDB', iconFg: '#fff', glyph: '▶', titleFg: '#2F6FDB', subFg: '#394152', sub: '20 questions · 30 min · Pass 80%', tag: 'Start', tagBg: '#2F6FDB', tagFg: '#fff', op: 1, cursor: 'pointer' },
+        passed: { bg: '#fff', bs: 'solid', border: '#DDF1E6', iconBg: '#DDF1E6', iconFg: '#1F7A4E', glyph: '✓', titleFg: '#161B26', subFg: '#1F7A4E', sub: `Passed · ${aScore}%`, op: 1, cursor: 'default' },
+        failed: { bg: '#FDF3F3', bs: 'solid', border: '#F2C9C9', iconBg: '#FDECEC', iconFg: '#C23B3B', glyph: '✕', titleFg: '#161B26', subFg: '#C23B3B', sub: `Not passed · ${aScore}%`, tag: '↻ Retry', tagBg: '#C23B3B', tagFg: '#fff', op: 1, cursor: 'pointer' }
+      };
+      const asmt = aSt ? { has: true, ...A[aSt], isLocked: aSt === 'locked', notLocked: aSt !== 'locked', hasTag: !!A[aSt].tag,
+        go: () => { if (aSt === 'unlocked' || aSt === 'failed') { this.setState({ aMode: 'intro', aAns: {}, aQi: 0 }); this.go('assessment'); } } } : { has: false };
+      const gated = mi === 3 && asmtState !== 'passed';
+      return { n: String(mi + 1).padStart(2, '0'), t, open, chev: open ? '▲' : '▼', bg: open ? '#F7F9FC' : '#fff', asmt,
+        metaFg: gated ? '#8A5A00' : '#626B7A', metaW: gated ? 700 : 400,
+        meta: gated ? 'Locked · Pass the Module 03 assessment' : `${doneN}/${ls.length} lessons · ${ls.reduce((a, b) => a + b[1], 0)} min`, lessons,
         toggle: () => this.setState(s => ({ openMods: { ...s.openMods, [mi]: !s.openMods[mi] } })) };
     });
     const flat = modules.flatMap((m, mi) => m.lessons.map((l, li) => ({ ...l, eyebrow: `MODULE ${m.n} · LESSON ${l.i + 1}` })));
@@ -832,16 +1054,16 @@ class Component extends DCLogic {
       isAuth, hasMainHeader: !isAuth && !focus, hasFocusBar: focus, hasFooter: !isAuth && !focus,
       isLogin: page === 'login', isRegister: page === 'register', isForgot: page === 'forgot', isReset: page === 'reset',
       forgotForm: !S.sent, forgotSent: S.sent, sendReset: () => this.setState({ sent: true }),
-      isDashboard: page === 'dashboard', isPlayer: page === 'player', isQuiz: page === 'quiz', isCertificates: page === 'certificates', isProfile: page === 'profile',
+      isDashboard: page === 'dashboard', isPlayer: page === 'player', isQuiz: page === 'quiz', isAssessment: page === 'assessment', isCertificates: page === 'certificates', isProfile: page === 'profile',
       goLogin: () => this.go('login'), goRegister: () => this.go('register'), goForgot: () => this.go('forgot'), goReset: () => this.go('reset'),
       goDashboard: () => this.go('dashboard'), goPlayer: () => this.go('player'), goQuiz: () => { this.setState({ done: false, intro: true }); this.go('quiz'); },
       goCertificates: () => this.go('certificates'),
       menuOpen: S.menu, toggleMenu: () => this.setState(s => ({ menu: !s.menu })),
       accountLinks: [['My dashboard', 'dashboard'], ['My certificates', 'certificates'], ['Profile & settings', 'profile'], ['Purchase history', 'purchases']].map(([label, k]) => ({ label,
         go: () => { if (k === 'purchases') { this.setState({ prof: 'purchases' }); this.go('profile'); } else this.go(k); } })),
-      pages: [['login', 'Sign in'], ['dashboard', 'Dashboard'], ['player', 'Lesson player'], ['quiz', 'Quiz'], ['certificates', 'Certificates'], ['profile', 'Profile']].map(([k, n]) => {
+      pages: [['login', 'Sign in'], ['dashboard', 'Dashboard'], ['player', 'Lesson player'], ['quiz', 'Quiz'], ['assessment', 'Assessment'], ['certificates', 'Certificates'], ['profile', 'Profile']].map(([k, n]) => {
         const on = page === k || (k === 'login' && isAuth);
-        return { name: n, go: () => { if (k === 'quiz') this.setState({ done: false, intro: true }); this.go(k); }, bg: on ? '#fff' : 'transparent', fg: on ? '#161B26' : '#fff' };
+        return { name: n, go: () => { if (k === 'quiz') this.setState({ done: false, intro: true }); if (k === 'assessment') this.setState(s => ({ aMode: 'intro', aAns: {}, aQi: 0, asmt: (s.asmt ?? (this.props.assessmentState ?? 'unlocked')) === 'locked' ? 'unlocked' : s.asmt })); this.go(k); }, bg: on ? '#fff' : 'transparent', fg: on ? '#161B26' : '#fff' };
       }),
       resume: all[0],
       stats: [
@@ -863,6 +1085,50 @@ class Component extends DCLogic {
         { title: 'Digital Marketing Fundamentals', cat: 'Marketing', img: IMG.s16, bg: '#DDF1E6', rating: '4.8', price: `${cur}79` }
       ],
       lesson, modules,
+      side: { done: doneUpTo, pct: Math.round(doneUpTo / 12 * 100) },
+      ...(() => {
+        const mode = S.aMode || 'intro'; const aA = S.aAns || {}; const aI = S.aQi || 0; const qq = ASMT[aI];
+        const lessonsM3 = MODS[2][1];
+        const attempts = S.aAttempts ?? (asmtState === 'failed' ? 1 : 0);
+        const lastScore = S.aLast ?? 65;
+        const res = S.aRes || { score: lastScore, correct: Math.round(lastScore / 5), by: [0.67, 0.43, 0.86] };
+        const passed = res.score >= 80;
+        const need = Math.max(0, 16 - res.correct);
+        const fill = ok => { const m = {}; ASMT.forEach((x, i) => { m[i] = ok(i) ? x[2] : (x[2] + 1) % x[1].length; }); this.setState({ aAns: m, aQi: 19 }); };
+        const submit = () => {
+          let c = 0; const per = [[0, 0], [0, 0], [0, 0]];
+          ASMT.forEach((x, i) => { per[x[3]][1]++; if (aA[i] === x[2]) { c++; per[x[3]][0]++; } });
+          const score = Math.round(c / 20 * 100);
+          this.setState({ aMode: 'done', aRes: { score, correct: c, by: per.map(([h, t]) => h / t) }, aLast: score, asmt: score >= 80 ? 'passed' : 'failed', aAttempts: attempts + 1 });
+          window.scrollTo(0, 0);
+        };
+        return {
+          aIntro: mode === 'intro', aActive: mode === 'active', aDone: mode === 'done',
+          a: { isRetry: asmtState === 'failed', attempt: attempts + 1, last: lastScore, cta: asmtState === 'failed' ? 'Retry assessment' : 'Start assessment',
+            gap: `You need ${Math.max(1, 16 - Math.round(lastScore / 5))} more correct answers to pass. Review the lessons you scored lowest on first.`,
+            covers: lessonsM3.map(([t, d]) => ({ t, d: `${d} min` })) },
+          aBegin: () => { this.setState({ aMode: 'active', aAns: {}, aQi: 0 }); window.scrollTo(0, 0); },
+          aq: { num: aI + 1, text: qq[0], topic: `Covers: ${lessonsM3[qq[3]][0]}`, answered: Object.keys(aA).length, pct: Math.round((aI + 1) / 20 * 100),
+            prevOp: aI === 0 ? 0.4 : 1, notLast: aI < 19, isLast: aI === 19,
+            options: qq[1].map((o, i) => { const on = aA[aI] === i; return { text: o, letter: letters[i], border: on ? '#2F6FDB' : '#DDE5F0', bg: on ? '#EAF2FC' : '#fff', letterBg: on ? '#2F6FDB' : '#F3F7FC', letterFg: on ? '#fff' : '#394152',
+              pick: () => this.setState(s => ({ aAns: { ...(s.aAns || {}), [aI]: i } })) }; }) },
+          aNav: ASMT.map((_, i) => { const on = i === aI; const ans = aA[i] !== undefined; return { n: i + 1, go: () => this.setState({ aQi: i }), bg: on ? '#161B26' : ans ? '#FFE7B0' : '#fff', fg: on ? '#fff' : '#161B26', border: on ? '#161B26' : ans ? '#FFE7B0' : '#DDE5F0' }; }),
+          aPrev: () => this.setState({ aQi: Math.max(0, aI - 1) }), aNext: () => this.setState({ aQi: Math.min(19, aI + 1) }),
+          aSubmit: submit, aDemoPass: () => fill(i => i % 10 !== 3), aDemoFail: () => fill(i => i % 3 !== 1),
+          aRetry: () => { this.setState({ aMode: 'intro', aAns: {}, aQi: 0 }); window.scrollTo(0, 0); },
+          aContinue: () => { this.setState({ active: 9, openMods: { 3: true } }); this.go('player'); },
+          ar: { score: res.score, deg: Math.round(res.score * 3.6), correct: res.correct, attempt: Math.max(1, attempts), passed, failed: !passed,
+            heroBg: passed ? '#DDF1E6' : '#FDECEC', ring: passed ? '#3FB984' : '#E06666', fg: passed ? '#1F7A4E' : '#C23B3B',
+            badge: passed ? '✓ PASSED · MODULE 03 COMPLETE' : 'NOT PASSED',
+            title: passed ? 'Congratulations — you passed!' : 'Not quite — you can do this',
+            sub: passed ? `You scored ${res.score}% on the Module 03 assessment. Module 04 is now unlocked and ready when you are.` : `You scored ${res.score}%. The pass mark is 80% — that's ${need} more correct answer${need === 1 ? '' : 's'}. Module 04 stays locked until you pass.`,
+            reviewBg: passed ? '#fff' : '#FFF8EA', reviewBorder: passed ? '#E4EAF2' : '#F5D9A0',
+            reviewTitle: passed ? 'How you did by lesson' : 'Review the lessons before retrying',
+            reviewSub: passed ? 'A quick look at your strongest and weakest topics in this module.' : "Start with the lessons below 80% — they'll make the biggest difference on your next attempt. Correct answers aren't shown so the assessment stays fair.",
+            byLesson: lessonsM3.map(([t], j) => { const p = Math.round((res.by[j] ?? 0) * 100); const weak = p < 80; return { n: 7 + j, t, pct: p, label: `${p}%`, weak, strong: !weak,
+              bar: weak ? '#E8962E' : '#3FB984', fg: weak ? '#8A5A00' : '#1F7A4E', review: () => { this.setState({ active: 6 + j, openMods: { 2: true } }); this.go('player'); } }; }) }
+        };
+      })(),
       ptabs: tabBtn([['overview', 'Overview'], ['resources', 'Resources (2)'], ['interactive', 'Interactive'], ['quiz', 'Quiz']], S.ptab, 'ptab'),
       tabOverview: S.ptab === 'overview', tabResources: S.ptab === 'resources', tabInteractive: S.ptab === 'interactive', tabQuiz: S.ptab === 'quiz',
       resources: [{ name: 'Delegation planner worksheet', ext: 'PDF', size: '240 KB' }, { name: 'RACI matrix template', ext: 'XLSX', size: '58 KB' }],
