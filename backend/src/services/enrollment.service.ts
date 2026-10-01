@@ -254,6 +254,7 @@ export const getLearnerDashboardStats = async (userId: string) => {
             select: {
               title: true,
               lesson: { select: { title: true } },
+              module: { select: { title: true } },
             },
           },
         },

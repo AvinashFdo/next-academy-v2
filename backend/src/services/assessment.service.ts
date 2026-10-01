@@ -437,16 +437,19 @@ export const submitAssessmentAttempt = async (attemptId: string, userId: string)
   const moduleIndex = modules.findIndex((m) => m.id === moduleId);
   const nextModule = modules[moduleIndex + 1] ?? null;
 
-  let nextModuleInfo: { id: string; title: string; firstLessonId: string | null; lessonCount: number; minutes: number } | null = null;
+  let nextModuleInfo: {
+    id: string; title: string; firstLessonId: string | null; firstLessonTitle: string | null; lessonCount: number; minutes: number;
+  } | null = null;
   if (passed && nextModule) {
     const [firstLesson, minutesAgg] = await Promise.all([
-      prisma.lesson.findFirst({ where: { moduleId: nextModule.id }, orderBy: { order: 'asc' }, select: { id: true } }),
+      prisma.lesson.findFirst({ where: { moduleId: nextModule.id }, orderBy: { order: 'asc' }, select: { id: true, title: true } }),
       prisma.lesson.aggregate({ where: { moduleId: nextModule.id }, _sum: { durationMinutes: true } }),
     ]);
     nextModuleInfo = {
       id: nextModule.id,
       title: nextModule.title,
       firstLessonId: firstLesson?.id ?? null,
+      firstLessonTitle: firstLesson?.title ?? null,
       lessonCount: nextModule.lessons.length,
       minutes: minutesAgg._sum.durationMinutes ?? 0,
     };

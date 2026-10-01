@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
   Check, Lock, Play, Download, Loader2, AlertCircle,
@@ -147,7 +147,11 @@ function AssessmentRow({ assessment, onNavigate }: {
 
   if (assessment.state === 'passed') {
     return (
-      <div className="mx-3.5 mt-2 mb-1 flex items-center gap-3 rounded-[14px] border-[1.5px] border-mint bg-white px-3 py-2.5">
+      <button
+        type="button"
+        onClick={onNavigate}
+        className="mx-3.5 mt-2 mb-1 flex w-[calc(100%-28px)] items-center gap-3 rounded-[14px] border-[1.5px] border-mint bg-white px-3 py-2.5 text-left hover:bg-off transition-colors"
+      >
         <span className="flex-none size-7 rounded-[9px] bg-mint grid place-items-center text-success-text">
           <Check className="h-3.5 w-3.5" strokeWidth={3} />
         </span>
@@ -155,7 +159,10 @@ function AssessmentRow({ assessment, onNavigate }: {
           <div className="text-sm font-bold text-ink">Assessment</div>
           <div className="text-xs text-success-text font-semibold mt-0.5">Passed · {score}%</div>
         </div>
-      </div>
+        <span className="shrink-0 text-[11px] font-extrabold px-2.5 py-1 rounded-full whitespace-nowrap bg-ink text-white">
+          Review / Retake
+        </span>
+      </button>
     );
   }
 
@@ -320,7 +327,9 @@ function CourseContentSidebar({
 function LearnPageContent() {
   const params = useParams<{ courseId: string }>();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const courseId = params.courseId;
+  const requestedLessonId = searchParams.get('lesson');
 
   const [data, setData] = useState<LearningData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -339,7 +348,11 @@ function LearnPageContent() {
           const updated = fresh.lessons.find((l) => l.id === prev.id);
           return updated ?? fresh.lessons.find((l) => l.isUnlocked) ?? fresh.lessons[0] ?? null;
         }
+        const requested = requestedLessonId
+          ? fresh.lessons.find((l) => l.id === requestedLessonId && (l.isUnlocked || l.isCompleted))
+          : undefined;
         return (
+          requested ??
           fresh.lessons.find((l) => l.isUnlocked && !l.isCompleted) ??
           fresh.lessons.find((l) => l.isUnlocked) ??
           fresh.lessons[0] ??
@@ -357,7 +370,7 @@ function LearnPageContent() {
         setIsLoading(false);
       }
     }
-  }, [courseId, router]);
+  }, [courseId, router, requestedLessonId]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
