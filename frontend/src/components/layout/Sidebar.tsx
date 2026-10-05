@@ -51,7 +51,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
   {
     label: 'Learners',
     items: [
-      { label: 'Enrollments', href: '/admin/enrollments', icon: ClipboardList },
+      { label: 'Enrolments', href: '/admin/enrollments', icon: ClipboardList },
       { label: 'Users', href: '/admin/users', icon: UserCog },
     ],
   },

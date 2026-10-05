@@ -141,7 +141,7 @@ export default function EnrollButton({
     } catch (err: unknown) {
       toast.error(
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
-          'Enrollment failed. Please try again.'
+          'Enrolment failed. Please try again.'
       , { duration: 6000 });
     } finally {
       setIsEnrolling(false);
@@ -157,7 +157,7 @@ export default function EnrollButton({
   if (state === 'staff') {
     return (
       <p className="text-sm text-faint text-center py-3">
-        Staff accounts cannot enroll in courses
+        Staff accounts cannot enrol in courses
       </p>
     );
   }
@@ -183,8 +183,8 @@ export default function EnrollButton({
           : state === 'enrolled'
           ? 'Continue learning'
           : state === 'guest' || state === 'not-enrolled'
-          ? idleLabel ?? (courseType === 'PAID' ? `Buy now - ${formatPrice(price)}` : 'Enroll for free')
-          : 'Enroll for free'}
+          ? idleLabel ?? (courseType === 'PAID' ? `Buy now - ${formatPrice(price)}` : 'Enrol for free')
+          : 'Enrol for free'}
       </button>
 
       {/* Guest enrol modal — split layout: course preview on the left,

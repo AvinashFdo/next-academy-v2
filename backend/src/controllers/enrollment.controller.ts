@@ -34,7 +34,7 @@ export const getAllEnrollments = async (
       const csv = [header, ...rows].map((row) => row.map((cell) => csvEscape(String(cell))).join(',')).join('\n');
 
       res.setHeader('Content-Type', 'text/csv');
-      res.setHeader('Content-Disposition', 'attachment; filename="enrollments.csv"');
+      res.setHeader('Content-Disposition', 'attachment; filename="enrolments.csv"');
       res.status(200).send(csv);
       return;
     }
@@ -85,7 +85,7 @@ export const removeEnrollment = async (
 ): Promise<void> => {
   try {
     await enrollmentService.removeEnrollment(String(req.params.id));
-    res.status(200).json({ message: 'Enrollment removed successfully' });
+    res.status(200).json({ message: 'Enrolment removed successfully' });
   } catch (error) {
     next(error);
   }

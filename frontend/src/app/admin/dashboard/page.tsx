@@ -207,7 +207,7 @@ export default function AdminDashboardPage() {
             />
             <KpiCard
               bg="bg-butter"
-              label="New enrollments"
+              label="New enrolments"
               value={String(kpis.newEnrollments.total)}
               pill={<WhitePill>This month</WhitePill>}
               sub={
@@ -245,7 +245,7 @@ export default function AdminDashboardPage() {
         <div className={cn(CARD, 'flex-[2_1_520px] min-w-0 px-[22px] py-5')}>
           <div className="flex justify-between items-center gap-2.5 flex-wrap">
             <div>
-              <div className="font-extrabold text-[17px]">Enrollments</div>
+              <div className="font-extrabold text-[17px]">Enrolments</div>
               <div className="text-[13px] text-subtle">Last 12 weeks · paid vs free</div>
             </div>
             <div className="flex gap-3.5 text-xs text-muted">
@@ -373,7 +373,7 @@ export default function AdminDashboardPage() {
 
         <div className={cn(CARD, 'flex-[1_1_300px] min-w-0 overflow-hidden')}>
           <div className="flex justify-between items-center px-5 py-[18px]">
-            <div className="font-extrabold text-[17px]">Recent enrollments</div>
+            <div className="font-extrabold text-[17px]">Recent enrolments</div>
             <Link href="/admin/enrollments" className="text-[13px] font-bold text-accent">View all</Link>
           </div>
           {isLoading ? (
@@ -381,7 +381,7 @@ export default function AdminDashboardPage() {
               <div key={i} className="px-5 py-2.5 border-t border-[#EEF2F8]"><Skeleton className="h-9 w-full" /></div>
             ))
           ) : data && data.recentEnrollments.length === 0 ? (
-            <div className="px-5 py-10 text-center text-sm text-subtle border-t border-[#EEF2F8]">No enrollments yet.</div>
+            <div className="px-5 py-10 text-center text-sm text-subtle border-t border-[#EEF2F8]">No enrolments yet.</div>
           ) : (
             data?.recentEnrollments.map((e) => (
               <div key={e.id} className="flex items-center gap-3 px-5 py-2.5 border-t border-[#EEF2F8]">

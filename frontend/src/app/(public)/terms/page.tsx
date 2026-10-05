@@ -27,7 +27,7 @@ export default function TermsPage() {
           <section>
             <h2 className="text-lg font-semibold text-[#0D0F1F] mb-3">Use of the Platform</h2>
             <p className="text-base leading-relaxed">
-              NEXT Academy grants you a personal, non-transferable license to access and use our courses
+              NEXT Academy grants you a personal, non-transferable licence to access and use our courses
               for your own learning. Course content may not be reproduced, distributed, or used commercially
               without prior written consent.
             </p>

@@ -138,7 +138,7 @@ export default function AdminEnrollmentsPage() {
         setTotal(res.data.total);
         setTotalPages(res.data.totalPages);
       } catch {
-        if (active) setError('Failed to load enrollments.');
+        if (active) setError('Failed to load enrolments.');
       } finally {
         if (active) setIsLoading(false);
       }
@@ -185,7 +185,7 @@ export default function AdminEnrollmentsPage() {
       setEnrollOpen(false);
       setFetchKey((k) => k + 1);
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to enroll learner', { duration: 6000 });
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to enrol learner', { duration: 6000 });
     } finally {
       setIsEnrolling(false);
     }
@@ -198,11 +198,11 @@ export default function AdminEnrollmentsPage() {
     setIsDeleting(true);
     try {
       await apiDelete(`/api/enrollments/admin/${deleteTarget.id}`);
-      toast.success('Enrollment removed');
+      toast.success('Enrolment removed');
       setDeleteTarget(null);
       setFetchKey((k) => k + 1);
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to remove enrollment', { duration: 6000 });
+      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to remove enrolment', { duration: 6000 });
     } finally {
       setIsDeleting(false);
     }
@@ -226,9 +226,9 @@ export default function AdminEnrollmentsPage() {
       {/* Header */}
       <div className="flex items-start justify-between mb-6 gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-brand-navy">Enrollments</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-brand-navy">Enrolments</h1>
           <p className="text-sm text-slate-400 mt-0.5">
-            View and manage all course enrollments
+            View and manage all course enrolments
           </p>
         </div>
         <button
@@ -236,7 +236,7 @@ export default function AdminEnrollmentsPage() {
           className="inline-flex items-center gap-2 bg-brand-blue text-white text-sm font-semibold px-4 py-2.5 rounded-lg hover:bg-brand-blue-vivid transition-colors shrink-0"
         >
           <Plus className="h-4 w-4" />
-          Enroll learner
+          Enrol learner
         </button>
       </div>
 
@@ -312,11 +312,11 @@ export default function AdminEnrollmentsPage() {
           ) : enrollments.length === 0 ? (
             <EmptyState
               icon={Users}
-              title="No enrollments yet"
+              title="No enrolments yet"
               description={
                 hasFilters
                   ? 'Try adjusting your filters.'
-                  : 'Enroll a learner in a course to get started.'
+                  : 'Enrol a learner in a course to get started.'
               }
               className="py-16"
             />
@@ -403,7 +403,7 @@ export default function AdminEnrollmentsPage() {
                       <button
                         onClick={() => setDeleteTarget(enrollment)}
                         className="p-1.5 rounded-md text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors"
-                        title="Remove enrollment"
+                        title="Remove enrolment"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -416,7 +416,7 @@ export default function AdminEnrollmentsPage() {
               {totalPages > 1 && (
                 <div className="px-6 py-3.5 flex items-center justify-between border-t border-[#F1F5F9]">
                   <span className="text-xs text-slate-400">
-                    Showing {from} to {to} of {total} enrollments
+                    Showing {from} to {to} of {total} enrolments
                   </span>
                   <div className="flex gap-2">
                     <button
@@ -448,9 +448,9 @@ export default function AdminEnrollmentsPage() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Enroll learner</DialogTitle>
+            <DialogTitle>Enrol learner</DialogTitle>
             <DialogDescription>
-              Select a learner and a published course to create the enrollment.
+              Select a learner and a published course to create the enrolment.
             </DialogDescription>
           </DialogHeader>
           {isLoadingModal ? (
@@ -514,7 +514,7 @@ export default function AdminEnrollmentsPage() {
                   className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-blue text-white text-sm font-semibold hover:bg-brand-blue-vivid transition-colors disabled:opacity-50"
                 >
                   {isEnrolling && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Enroll
+                  Enrol
                 </button>
               </div>
             </form>
@@ -526,10 +526,10 @@ export default function AdminEnrollmentsPage() {
       <ConfirmModal
         open={!!deleteTarget}
         onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}
-        title="Remove enrollment"
+        title="Remove enrolment"
         description={
           deleteTarget
-            ? `Remove ${deleteTarget.user.name}'s enrollment from "${deleteTarget.course.title}"? Their progress will be lost.`
+            ? `Remove ${deleteTarget.user.name}'s enrolment from "${deleteTarget.course.title}"? Their progress will be lost.`
             : undefined
         }
         confirmLabel="Remove"

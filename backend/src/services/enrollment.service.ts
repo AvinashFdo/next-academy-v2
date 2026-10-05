@@ -124,7 +124,7 @@ export const removeEnrollment = async (enrollmentId: string) => {
     where: { id: enrollmentId },
   });
 
-  if (!enrollment) throw new AppError('Enrollment not found', 404);
+  if (!enrollment) throw new AppError('Enrolment not found', 404);
 
   await prisma.enrollment.delete({ where: { id: enrollmentId } });
 };
@@ -136,13 +136,13 @@ export const enrollLearnerInCourse = async (userId: string, courseId: string) =>
   if (!user) throw new AppError('User not found', 404);
 
   if (user.role !== 'LEARNER') {
-    throw new AppError('Only learner accounts can enroll in courses', 403);
+    throw new AppError('Only learner accounts can enrol in courses', 403);
   }
 
   const course = await prisma.course.findUnique({ where: { id: courseId } });
   if (!course) throw new AppError('Course not found', 404);
   if (course.status !== 'PUBLISHED') {
-    throw new AppError('This course is not available for enrollment', 400);
+    throw new AppError('This course is not available for enrolment', 400);
   }
 
   const existing = await prisma.enrollment.findUnique({
@@ -154,7 +154,7 @@ export const enrollLearnerInCourse = async (userId: string, courseId: string) =>
 
   if (course.type === 'PAID') {
     throw new AppError(
-      'Paid course enrollment requires checkout. Please use the purchase flow.',
+      'Paid course enrolment requires checkout. Please use the purchase flow.',
       400
     );
   }

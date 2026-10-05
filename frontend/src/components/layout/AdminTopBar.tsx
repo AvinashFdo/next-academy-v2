@@ -9,7 +9,7 @@ const SECTION_LABELS: Record<string, string> = {
   categories: 'Categories',
   instructors: 'Instructors',
   reviews: 'Reviews',
-  enrollments: 'Enrollments',
+  enrollments: 'Enrolments',
   users: 'Users',
   certificates: 'Certificates',
 };

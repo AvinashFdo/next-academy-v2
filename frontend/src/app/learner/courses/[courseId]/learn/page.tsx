@@ -363,7 +363,7 @@ function LearnPageContent() {
     } catch (err: unknown) {
       const status = (err as { response?: { status?: number } })?.response?.status;
       if (status === 403) {
-        toast.error('You must enroll in this course to access it', { duration: 6000 });
+        toast.error('You must enrol in this course to access it', { duration: 6000 });
         router.push('/catalog');
       } else {
         toast.error('Failed to load course', { duration: 6000 });
