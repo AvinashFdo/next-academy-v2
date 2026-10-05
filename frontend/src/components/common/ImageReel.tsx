@@ -23,9 +23,10 @@ interface ImageReelProps {
   alt?: string;
   intervalMs?: number;
   className?: string;
+  sizes?: string;
 }
 
-export default function ImageReel({ images, alt = '', intervalMs = 4000, className }: ImageReelProps) {
+export default function ImageReel({ images, alt = '', intervalMs = 4000, className, sizes = '100vw' }: ImageReelProps) {
   const [active, setActive] = useState(0);
   const reducedMotion = useReducedMotion();
 
@@ -42,7 +43,7 @@ export default function ImageReel({ images, alt = '', intervalMs = 4000, classNa
   if (reducedMotion) {
     return (
       <div className={cn('relative w-full h-full overflow-hidden', className)}>
-        <Image src={images[0]} alt={alt} fill className="object-cover" sizes="100vw" priority />
+        <Image src={images[0]} alt={alt} fill className="object-cover" sizes={sizes} priority />
       </div>
     );
   }
@@ -63,7 +64,7 @@ export default function ImageReel({ images, alt = '', intervalMs = 4000, classNa
             alt={alt}
             fill
             className="object-cover"
-            sizes="100vw"
+            sizes={sizes}
             priority={i === 0}
           />
         </div>

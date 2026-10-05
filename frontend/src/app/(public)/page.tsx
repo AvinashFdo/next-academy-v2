@@ -21,27 +21,12 @@ async function getFeaturedCourses(): Promise<CourseCardProps[]> {
   }
 }
 
-async function getCategoryNames(): Promise<string[]> {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
-  try {
-    const res = await fetch(`${apiUrl}/api/categories`, { next: { revalidate: 300 } });
-    if (!res.ok) return [];
-    const data = await res.json();
-    return (data.categories || []).map((c: { name: string }) => c.name);
-  } catch {
-    return [];
-  }
-}
-
 export default async function HomePage() {
-  const [featuredCourses, categoryNames] = await Promise.all([
-    getFeaturedCourses(),
-    getCategoryNames(),
-  ]);
+  const featuredCourses = await getFeaturedCourses();
 
   return (
     <main>
-      <HeroSection skillPills={categoryNames} />
+      <HeroSection />
       <FeaturedCourses courses={featuredCourses} />
       <HowItWorks />
       <Reviews />

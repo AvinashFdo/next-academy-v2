@@ -1,15 +1,21 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Award, Check, Play, Star } from 'lucide-react';
 import ImageReel from '@/components/common/ImageReel';
-import VideoModal from './VideoModal';
 import ContinueLearningCard from './ContinueLearningCard';
 
 const HERO_IMAGES = ['/images/marketing/hero-1.jpg', '/images/marketing/hero-2.jpg', '/images/marketing/hero-3.jpg', '/images/marketing/hero-4.jpg'];
 const EXPERT_AVATARS = ['/images/marketing/experts-1.jpg', '/images/marketing/experts-2.jpg', '/images/marketing/experts-3.jpg', '/images/marketing/experts-4.jpg'];
+
+const SKILLS = [
+  'Strategic Thinking', 'Data Analysis', 'Project Management', 'Business Communication',
+  'Digital Marketing', 'Financial Planning', 'Leadership & Management', 'Systems Thinking',
+  'Process Improvement', 'Stakeholder Management', 'Risk Assessment', 'Technology Strategy',
+  'Change Management', 'Business Intelligence', 'Agile Methodology', 'Critical Thinking',
+  'Decision Making', 'Information Systems', 'Organisational Behaviour', 'Digital Transformation',
+];
 
 const STATS = [
   // TODO(data): replace with a public platform-stats endpoint once one exists.
@@ -29,14 +35,8 @@ const FLOAT_TILES = [
   { Icon: Star, bg: '#A9DEC2', style: { left: '80%', top: '360px', rotate: '-6deg' }, delay: '0.6s' },
 ];
 
-interface HeroSectionProps {
-  skillPills: string[];
-}
-
-export default function HeroSection({ skillPills }: HeroSectionProps) {
-  const [videoOpen, setVideoOpen] = useState(false);
-  const tickerPills = skillPills.length > 0 ? skillPills : ['Leadership', 'Data Analysis', 'UX Design', 'Marketing', 'Public Speaking', 'Python'];
-  const loopedPills = [...tickerPills, ...tickerPills];
+export default function HeroSection() {
+  const loopedPills = [...SKILLS, ...SKILLS];
 
   return (
     <section
@@ -87,7 +87,7 @@ export default function HeroSection({ skillPills }: HeroSectionProps) {
           {/* Hero reel card */}
           <div className="flex-[1.5_1_440px] h-[380px] relative rounded-[28px] bg-tint-strong p-3">
             <div className="relative w-full h-full rounded-[20px] overflow-hidden">
-              <ImageReel images={HERO_IMAGES} alt="Learners studying" className="absolute inset-0" />
+              <ImageReel images={HERO_IMAGES} alt="Learners studying" sizes="(max-width: 768px) 100vw, (max-width: 1240px) 60vw, 750px" className="absolute inset-0" />
               <div
                 className="absolute inset-0"
                 style={{ background: 'linear-gradient(180deg, rgba(22,27,38,0) 55%, rgba(22,27,38,.55) 100%)' }}
@@ -95,22 +95,6 @@ export default function HeroSection({ skillPills }: HeroSectionProps) {
               <div className="absolute top-4 left-4 bg-white rounded-full px-3.5 py-1.5 text-[13px] font-bold flex items-center gap-1.5">
                 <Star className="h-3.5 w-3.5 fill-star text-star" /> 4.8/5 average rating
               </div>
-              <button
-                type="button"
-                onClick={() => setVideoOpen(true)}
-                className="absolute left-[18px] bottom-[18px] flex items-center gap-3 text-white text-left"
-              >
-                <span className="relative size-12 shrink-0">
-                  <span className="play-pulse-ring absolute inset-0 rounded-full bg-white" />
-                  <span className="absolute inset-0 rounded-full bg-white text-accent grid place-items-center">
-                    <Play className="h-4 w-4 fill-accent ml-0.5" />
-                  </span>
-                </span>
-                <span>
-                  <span className="block font-bold text-base">See how learning works</span>
-                  <span className="block text-[13px] opacity-85">1:24 · Course tour</span>
-                </span>
-              </button>
             </div>
           </div>
 
@@ -207,7 +191,6 @@ export default function HeroSection({ skillPills }: HeroSectionProps) {
         </div>
       </div>
 
-      <VideoModal open={videoOpen} onOpenChange={setVideoOpen} title="See how learning works" />
     </section>
   );
 }

@@ -1,10 +1,8 @@
 'use client';
 
-import { useState } from 'react';
 import Image from 'next/image';
-import { Play, Search, ClipboardCheck, GraduationCap } from 'lucide-react';
+import { Search, ClipboardCheck, GraduationCap } from 'lucide-react';
 import ImageReel from '@/components/common/ImageReel';
-import VideoModal from './VideoModal';
 
 const HOW_IMAGES = ['/images/marketing/how-1.jpg', '/images/marketing/how-2.jpg', '/images/marketing/how-3.jpg', '/images/marketing/how-4.jpg'];
 
@@ -15,8 +13,6 @@ const STEPS = [
 ];
 
 export default function HowItWorks() {
-  const [videoOpen, setVideoOpen] = useState(false);
-
   return (
     <section className="bg-white">
       <div className="max-w-[1240px] mx-auto px-7 py-[100px] flex gap-14 items-center flex-wrap">
@@ -24,20 +20,7 @@ export default function HowItWorks() {
         <div className="flex-[1_1_480px] relative h-[520px]">
           <div className="absolute right-0 top-0 w-[78%] h-[86%] rounded-[32px] bg-tint-strong" />
           <div className="absolute left-0 bottom-0 w-[86%] h-[88%] rounded-[28px] overflow-hidden shadow-[0_30px_60px_-30px_rgba(30,50,90,.4)]">
-            <ImageReel images={HOW_IMAGES} alt="Learner watching a course" className="absolute inset-0" />
-            <button
-              type="button"
-              onClick={() => setVideoOpen(true)}
-              className="absolute inset-0 grid place-items-center"
-              aria-label="Play how it works video"
-            >
-              <span className="relative size-[84px]">
-                <span className="play-pulse-ring absolute inset-0 rounded-full bg-accent" />
-                <span className="absolute inset-0 rounded-full bg-accent text-white grid place-items-center">
-                  <Play className="h-6 w-6 fill-white ml-1" />
-                </span>
-              </span>
-            </button>
+            <ImageReel images={HOW_IMAGES} alt="Learner watching a course" sizes="(max-width: 768px) 100vw, (max-width: 1240px) 55vw, 700px" className="absolute inset-0" />
           </div>
           <div className="absolute right-1.5 bottom-10 bg-white rounded-[18px] p-3.5 flex items-center gap-3 shadow-[0_16px_40px_-16px_rgba(0,0,0,.3)]">
             <div className="relative size-11 rounded-full overflow-hidden bg-off shrink-0">
@@ -72,7 +55,6 @@ export default function HowItWorks() {
         </div>
       </div>
 
-      <VideoModal open={videoOpen} onOpenChange={setVideoOpen} title="Learning that fits around your life" />
     </section>
   );
 }

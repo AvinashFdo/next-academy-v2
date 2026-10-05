@@ -251,7 +251,7 @@ input[type="password"]::-ms-clear {
   to { transform: translateY(-50%); }
 }
 .ticker-track {
-  animation: ticker-scroll 16s linear infinite;
+  animation: ticker-scroll 24s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

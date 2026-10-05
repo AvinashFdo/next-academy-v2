@@ -46,7 +46,7 @@ export default function CatalogHero({ totalCourses, totalCategories }: CatalogHe
             style={{ background: 'conic-gradient(from 200deg, #2F6FDB 0 50%, transparent 50% 100%)' }}
           />
           <div className="absolute right-[60px] bottom-0 w-[250px] h-[320px] rounded-t-full overflow-hidden bg-[#B9D2F2]">
-            <ImageReel images={REEL_IMAGES} alt="Learners exploring courses" />
+            <ImageReel images={REEL_IMAGES} alt="Learners exploring courses" sizes="250px" />
           </div>
           <div className="absolute left-0 top-[60px] bg-white rounded-2xl px-3.5 py-2.5 text-sm font-bold shadow-[0_12px_30px_-14px_rgba(0,0,0,.3)] flex items-center gap-2">
             <GraduationCap className="h-4 w-4 text-accent" />
