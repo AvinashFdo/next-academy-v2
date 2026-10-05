@@ -136,9 +136,11 @@ export const updateCourse = async (
       ? `/uploads/thumbnails/${req.file.filename}`
       : undefined;
     const courseData = req.body.data ? JSON.parse(req.body.data) : req.body;
+    const removeThumbnail = req.body.removeThumbnail === 'true' && !req.file;
     const course = await courseService.updateCourse(String(req.params.id), {
       ...courseData,
       ...(thumbnailPath && { thumbnail: thumbnailPath }),
+      ...(removeThumbnail && { thumbnail: null }),
     });
     res.status(200).json({ message: 'Course updated successfully', course });
   } catch (error) {

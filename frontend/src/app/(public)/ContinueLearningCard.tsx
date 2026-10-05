@@ -17,6 +17,8 @@ interface Resume {
   progress: number;
 }
 
+const FALLBACK_THUMBNAIL = '/images/marketing/strip-course.jpg';
+
 const SAMPLE_RESUME: Resume = {
   courseId: '',
   courseTitle: 'Advanced Leadership',
@@ -40,7 +42,7 @@ export default function ContinueLearningCard() {
   }, [isLearner]);
 
   const data = isLearner && resume ? resume : SAMPLE_RESUME;
-  const thumbnailUrl = getImageUrl(data.thumbnail);
+  const thumbnailUrl = getImageUrl(data.thumbnail) ?? FALLBACK_THUMBNAIL;
   const href = isLearner && resume ? `/learner/courses/${resume.courseId}/learn` : '/catalog';
 
   return (
@@ -49,7 +51,7 @@ export default function ContinueLearningCard() {
       className="col-span-2 bg-white rounded-[20px] p-3 flex gap-3.5 items-center min-w-0 hover:shadow-[0_22px_40px_-22px_rgba(40,70,120,.3)] transition-shadow"
     >
       <div className="relative w-[108px] shrink-0 self-stretch min-h-[120px] rounded-[14px] overflow-hidden bg-tint-strong">
-        {thumbnailUrl && <Image src={thumbnailUrl} alt="" fill sizes="108px" className="object-cover" />}
+        <Image src={thumbnailUrl} alt="" fill sizes="108px" className="object-cover" />
       </div>
       <div className="flex-1 min-w-0 pr-1.5">
         <div className="text-[11px] font-bold tracking-[.08em] text-accent">CONTINUE LEARNING</div>

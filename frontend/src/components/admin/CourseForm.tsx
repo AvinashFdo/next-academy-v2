@@ -46,7 +46,7 @@ interface CourseFormProps {
   defaultValues?: Partial<CourseFormData>;
   existingThumbnail?: string;
   summary?: { modules: number; lessons: number; minutes: number; quizzes: number };
-  onSubmit: (data: CourseFormData, thumbnail?: File) => Promise<void>;
+  onSubmit: (data: CourseFormData, thumbnail?: File, removeThumbnail?: boolean) => Promise<void>;
   isSubmitting: boolean;
 }
 
@@ -294,6 +294,7 @@ export default function CourseForm({
   const [previewUrl, setPreviewUrl] = useState<string | undefined>(
     getImageUrl(existingThumbnail) ?? undefined
   );
+  const [thumbnailRemoved, setThumbnailRemoved] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -309,6 +310,7 @@ export default function CourseForm({
     if (!file) return;
     if (thumbnailFile && previewUrl) URL.revokeObjectURL(previewUrl);
     setThumbnailFile(file);
+    setThumbnailRemoved(false);
     setPreviewUrl(URL.createObjectURL(file));
   };
 
@@ -316,6 +318,8 @@ export default function CourseForm({
     if (thumbnailFile && previewUrl) URL.revokeObjectURL(previewUrl);
     setThumbnailFile(undefined);
     setPreviewUrl(undefined);
+    // Only meaningful when a saved thumbnail exists; tells the backend to clear it.
+    if (existingThumbnail) setThumbnailRemoved(true);
   };
 
   const submitAs = (status: CourseFormData['status']) => {
@@ -328,7 +332,7 @@ export default function CourseForm({
         compareAtPrice: data.type === 'FREE' ? null : (data.compareAtPrice ?? null),
         instructorId: instructorOn ? (data.instructorId ?? null) : null,
       };
-      await onSubmit(finalData, thumbnailFile);
+      await onSubmit(finalData, thumbnailFile, thumbnailRemoved);
     })();
   };
 

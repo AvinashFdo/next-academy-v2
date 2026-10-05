@@ -2,6 +2,8 @@ import prisma from '../utils/prisma';
 import { AppError } from '../utils/errors';
 import { CourseStatus, CourseLevel, CourseType, Prisma } from '../generated/prisma';
 import { slugify } from '../utils/slugify';
+import { safeResolvePath, UPLOAD_DIRS } from '../utils/files';
+import fs from 'fs';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -31,7 +33,7 @@ interface CourseData {
   price?: number;
   compareAtPrice?: number | null;
   duration: string;
-  thumbnail?: string;
+  thumbnail?: string | null;
   isFeatured?: boolean;
   featuredOrder?: number | null;
   learningOutcomes?: string[];
@@ -452,7 +454,7 @@ export const updateCourse = async (id: string, data: Partial<CourseData>) => {
 
   const { categoryId, instructorId } = await resolveCategoryAndInstructor(data);
 
-  return prisma.course.update({
+  const updated = await prisma.course.update({
     where: { id },
     data: {
       ...data,
@@ -471,6 +473,18 @@ export const updateCourse = async (id: string, data: Partial<CourseData>) => {
       ...(data.faqs !== undefined && { faqs: data.faqs }),
     },
   });
+
+  // Thumbnail explicitly cleared — remove the orphaned file from disk too.
+  if (data.thumbnail === null && course.thumbnail) {
+    try {
+      const filePath = safeResolvePath(course.thumbnail, UPLOAD_DIRS.thumbnails);
+      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+    } catch {
+      // DB is already updated; a leftover file is harmless.
+    }
+  }
+
+  return updated;
 };
 
 // ─── Admin: delete course ─────────────────────────────────────────────────────

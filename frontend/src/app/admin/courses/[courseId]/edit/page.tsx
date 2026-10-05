@@ -75,12 +75,13 @@ export default function EditCoursePage() {
     return () => { active = false; };
   }, [courseId, fetchKey]);
 
-  const handleSubmit = async (data: CourseFormData, thumbnail?: File) => {
+  const handleSubmit = async (data: CourseFormData, thumbnail?: File, removeThumbnail?: boolean) => {
     setIsSubmitting(true);
     try {
       const formData = new FormData();
       formData.append('data', JSON.stringify(data));
       if (thumbnail) formData.append('thumbnail', thumbnail);
+      else if (removeThumbnail) formData.append('removeThumbnail', 'true');
 
       await api.put(`/api/courses/${courseId}`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
