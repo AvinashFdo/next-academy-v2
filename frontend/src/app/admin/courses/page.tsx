@@ -71,7 +71,12 @@ export default function AdminCoursesPage() {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [category, setCategory] = useState('');
   const [type, setType] = useState('');
-  const [status, setStatus] = useState<StatusFilter>('ALL');
+  // Deep links such as /admin/courses?status=Draft (dashboard "Needs attention")
+  const [status, setStatus] = useState<StatusFilter>(() => {
+    if (typeof window === 'undefined') return 'ALL';
+    const requested = new URLSearchParams(window.location.search).get('status')?.toUpperCase();
+    return requested === 'DRAFT' || requested === 'PUBLISHED' || requested === 'UNPUBLISHED' ? requested : 'ALL';
+  });
 
   const [categories, setCategories] = useState<CategoryOption[]>([]);
 

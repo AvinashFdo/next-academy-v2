@@ -25,6 +25,7 @@ import instructorRoutes from './routes/instructor.routes';
 import moduleRoutes from './routes/module.routes';
 import reviewRoutes from './routes/review.routes';
 import assessmentRoutes from './routes/assessment.routes';
+import adminRoutes from './routes/admin.routes';
 import attemptRoutes from './routes/attempt.routes';
 import { AppError } from './utils/errors';
 import { generalRateLimiter } from './middlewares/rateLimiter.middleware';
@@ -92,6 +93,7 @@ app.use('/api/instructors', instructorRoutes);
 app.use('/api/modules', moduleRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/assessments', assessmentRoutes);
+app.use('/api/admin', adminRoutes);
 app.use('/api/attempts', attemptRoutes);
 
 // 404 handler
