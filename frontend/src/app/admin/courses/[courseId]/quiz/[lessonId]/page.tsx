@@ -65,13 +65,22 @@ interface DragDropConfig {
   partialCredit: boolean;
 }
 
+// SHORT_ANSWER: acceptedAnswers[0] is the primary answer (also stored as
+// expectedAnswer for backward compatibility); the rest are alternatives.
+interface ShortAnswerConfig {
+  acceptedAnswers: string[];
+  caseSensitive: boolean;
+}
+
+type QuestionConfig = TrueFalseConfig | FillBlankConfig | DragDropConfig | ShortAnswerConfig;
+
 interface QuestionItem {
   id: string;
   text: string;
   type: QuestionTypeValue;
   order: number;
   expectedAnswer: string | null;
-  config: TrueFalseConfig | FillBlankConfig | DragDropConfig | null;
+  config: QuestionConfig | null;
   options: OptionItem[];
 }
 
@@ -165,7 +174,7 @@ interface QuestionEditorPanelProps {
     type: QuestionTypeValue;
     options?: { text: string; isCorrect: boolean }[];
     expectedAnswer?: string;
-    config?: TrueFalseConfig | FillBlankConfig | DragDropConfig;
+    config?: QuestionConfig;
   }) => void;
   onUpdate: (
     questionId: string,
@@ -174,7 +183,7 @@ interface QuestionEditorPanelProps {
     options: EditorOption[],
     originalOptionIds: string[],
     expectedAnswer: string,
-    config?: TrueFalseConfig | FillBlankConfig | DragDropConfig,
+    config?: QuestionConfig,
   ) => void;
   onDelete: (question: QuestionItem) => void;
   onDuplicate: (question: QuestionItem) => void;
@@ -297,6 +306,8 @@ function QuestionEditorPanel({
   const [text, setText] = useState('');
   const [options, setOptions] = useState<EditorOption[]>(DEFAULT_OPTIONS);
   const [expectedAnswer, setExpectedAnswer] = useState('');
+  const [shortAlsoAccept, setShortAlsoAccept] = useState('');
+  const [shortCaseSensitive, setShortCaseSensitive] = useState(false);
   const [tfCorrect, setTfCorrect] = useState(true);
   const [fillTemplate, setFillTemplate] = useState('');
   const [fillBlanks, setFillBlanks] = useState<FillBlankRow[]>([]);
@@ -317,6 +328,15 @@ function QuestionEditorPanel({
     setType(question?.type ?? 'MCQ');
     setText(question?.text ?? '');
     setExpectedAnswer(question?.expectedAnswer ?? '');
+    if (question?.type === 'SHORT_ANSWER' && question.config) {
+      const cfg = question.config as ShortAnswerConfig;
+      const primary = (question.expectedAnswer ?? '').trim();
+      setShortAlsoAccept(cfg.acceptedAnswers.filter((a) => a.trim() && a.trim() !== primary).join(', '));
+      setShortCaseSensitive(cfg.caseSensitive);
+    } else {
+      setShortAlsoAccept('');
+      setShortCaseSensitive(false);
+    }
     setTfCorrect(question?.type === 'TRUE_FALSE' ? (question.config as TrueFalseConfig)?.correct ?? true : true);
     setOptions(
       question
@@ -352,7 +372,7 @@ function QuestionEditorPanel({
   // warning about before it's reset by a type switch.
   const hasAnswerData = () => {
     if (type === 'MCQ') return options.some((o) => o.text.trim() || o.isCorrect);
-    if (type === 'SHORT_ANSWER') return !!expectedAnswer.trim();
+    if (type === 'SHORT_ANSWER') return !!expectedAnswer.trim() || !!shortAlsoAccept.trim();
     if (type === 'TRUE_FALSE') return true; // always encodes a concrete answer once saved
     if (type === 'FILL_BLANK') return !!fillTemplate.trim() || fillBlanks.some((b) => b.answer.trim());
     if (type === 'DRAG_DROP') return dndItems.some((it) => it.text.trim() || it.zoneId) || dndZones.some((z) => z.label.trim());
@@ -362,7 +382,11 @@ function QuestionEditorPanel({
   const applyTypeChange = (newType: QuestionTypeValue) => {
     setType(newType);
     if (newType === 'MCQ') setOptions(DEFAULT_OPTIONS);
-    if (newType === 'SHORT_ANSWER') setExpectedAnswer('');
+    if (newType === 'SHORT_ANSWER') {
+      setExpectedAnswer('');
+      setShortAlsoAccept('');
+      setShortCaseSensitive(false);
+    }
     if (newType === 'TRUE_FALSE') setTfCorrect(true);
     if (newType === 'FILL_BLANK') {
       setFillTemplate('');
@@ -468,7 +492,7 @@ function QuestionEditorPanel({
       if (filled.length < 2) { toast.error('Multiple choice questions need at least 2 options', { duration: 6000 }); return; }
       if (!filled.some((o) => o.isCorrect)) { toast.error('Mark at least one option as correct', { duration: 6000 }); return; }
     } else if (type === 'SHORT_ANSWER' && !expectedAnswer.trim()) {
-      toast.error('Expected answer is required', { duration: 6000 });
+      toast.error('Correct answer is required', { duration: 6000 });
       return;
     } else if (type === 'FILL_BLANK') {
       if (fillBlanks.length === 0) { toast.error('Add at least one [blank] to the sentence', { duration: 6000 }); return; }
@@ -482,9 +506,15 @@ function QuestionEditorPanel({
       if (dndError) { toast.error(dndError, { duration: 6000 }); return; }
     }
 
-    const config: TrueFalseConfig | FillBlankConfig | DragDropConfig | undefined =
+    const config: QuestionConfig | undefined =
       type === 'TRUE_FALSE'
         ? { correct: tfCorrect }
+        : type === 'SHORT_ANSWER'
+          ? {
+              // Primary first, then alternatives; the backend de-duplicates.
+              acceptedAnswers: [expectedAnswer.trim(), ...shortAlsoAccept.split(',').map((s) => s.trim()).filter(Boolean)],
+              caseSensitive: shortCaseSensitive,
+            }
         : type === 'FILL_BLANK'
           ? {
               template: fillTemplate.trim(),
@@ -598,15 +628,38 @@ function QuestionEditorPanel({
       )}
 
       {type === 'SHORT_ANSWER' && (
-        <label className="flex flex-col gap-1.5 text-[13px] font-bold mt-4">
-          Expected answer
-          <input
-            value={expectedAnswer}
-            onChange={(e) => setExpectedAnswer(e.target.value)}
-            className="text-sm px-3 py-2.5 border-[1.5px] border-border-strong rounded-[10px] outline-none focus:border-accent font-normal"
-          />
-          <span className="text-xs text-faint font-medium">Learner answers are compared against this when marking.</span>
-        </label>
+        <>
+          <div className="text-[13px] font-bold mt-4">
+            Correct answer <span className="font-medium text-faint">— learners can answer with any of these</span>
+          </div>
+          <div className="grid gap-2 items-center mt-2" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.2fr)' }}>
+            <input
+              value={expectedAnswer}
+              onChange={(e) => setExpectedAnswer(e.target.value)}
+              placeholder="Answer"
+              className={cn(
+                'text-sm px-2.5 py-2 border-[1.5px] rounded-[10px] outline-none focus:border-accent min-w-0',
+                expectedAnswer.trim() ? 'border-border-strong' : 'border-danger',
+              )}
+            />
+            <input
+              value={shortAlsoAccept}
+              onChange={(e) => setShortAlsoAccept(e.target.value)}
+              placeholder="Also accept (comma separated)"
+              className="text-sm px-2.5 py-2 border-[1.5px] border-border-strong rounded-[10px] outline-none focus:border-accent min-w-0"
+            />
+          </div>
+
+          <div className="flex items-center gap-3 mt-3.5 px-3.5 py-3 border border-border rounded-xl">
+            <div className="flex-1">
+              <div className="font-bold text-sm">Case-sensitive</div>
+              <div className="text-xs text-subtle">
+                {shortCaseSensitive ? '"Outcome" and "outcome" are marked differently.' : 'Capital letters are ignored when marking.'}
+              </div>
+            </div>
+            <Toggle checked={shortCaseSensitive} onChange={setShortCaseSensitive} label="Case-sensitive" />
+          </div>
+        </>
       )}
 
       {type === 'TRUE_FALSE' && (
@@ -1035,7 +1088,7 @@ export default function AdminQuizBuilderPage() {
     type: QuestionTypeValue;
     options?: { text: string; isCorrect: boolean }[];
     expectedAnswer?: string;
-    config?: TrueFalseConfig | FillBlankConfig | DragDropConfig;
+    config?: QuestionConfig;
   }) => {
     if (!quiz) return;
     setIsSavingQuestion(true);
@@ -1058,12 +1111,12 @@ export default function AdminQuizBuilderPage() {
     options: EditorOption[],
     originalOptionIds: string[],
     expectedAnswer: string,
-    config?: TrueFalseConfig | FillBlankConfig | DragDropConfig,
+    config?: QuestionConfig,
   ) => {
     setIsSavingQuestion(true);
     try {
       if (type === 'SHORT_ANSWER') {
-        await apiPut(`/api/quizzes/questions/${questionId}`, { text, type, expectedAnswer });
+        await apiPut(`/api/quizzes/questions/${questionId}`, { text, type, expectedAnswer, config });
       } else if (type === 'TRUE_FALSE' || type === 'FILL_BLANK' || type === 'DRAG_DROP') {
         await apiPut(`/api/quizzes/questions/${questionId}`, { text, type, config });
       } else {
@@ -1112,6 +1165,7 @@ export default function AdminQuizBuilderPage() {
         payload.config = question.config;
       } else {
         payload.expectedAnswer = question.expectedAnswer;
+        if (question.type === 'SHORT_ANSWER' && question.config) payload.config = question.config;
       }
       const res = await apiPost<{ question: QuestionItem }>(`/api/quizzes/${quiz.id}/questions`, payload);
       toast.success('Question duplicated');

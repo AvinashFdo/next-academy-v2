@@ -5,7 +5,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
   Check, Lock, Play, Download, Loader2, AlertCircle,
-  ChevronDown, Menu, Clock, FileQuestion, HelpCircle, X as XIcon,
+  ChevronDown, Menu, FileQuestion, HelpCircle, X as XIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import RequireAuth from '@/components/auth/RequireAuth';
@@ -115,9 +115,33 @@ function fileExtLabel(filename: string, mimeType: string): string {
   return mimeSegment.toUpperCase().slice(0, 5);
 }
 
-function getVideoEmbed(url: string): { type: 'youtube' | 'vimeo' | 'native'; src: string } {
+// SharePoint / OneDrive-for-work "Anyone with the link" share URLs, e.g.
+// https://tenant.sharepoint.com/:v:/s/site/<id>?e=<token>. The host is parsed
+// (not substring-matched) so a lookalike such as evil.com/?sharepoint.com
+// is never treated as SharePoint.
+function buildSharePointEmbedUrl(url: string): string | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== 'https:' || !parsed.hostname.endsWith('.sharepoint.com')) return null;
+
+  // Already an embed link — leave untouched.
+  if (parsed.pathname.includes('/embed') || parsed.searchParams.get('action') === 'embedview') {
+    return url;
+  }
+
+  parsed.searchParams.set('action', 'embedview');
+  return parsed.toString();
+}
+
+function getVideoEmbed(url: string): { type: 'youtube' | 'vimeo' | 'sharepoint' | 'native'; src: string } {
   const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]+)/);
   if (ytMatch) return { type: 'youtube', src: `https://www.youtube.com/embed/${ytMatch[1]}` };
+  const sharePointUrl = buildSharePointEmbedUrl(url);
+  if (sharePointUrl) return { type: 'sharepoint', src: sharePointUrl };
   const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
   if (vimeoMatch) return { type: 'vimeo', src: `https://player.vimeo.com/video/${vimeoMatch[1]}` };
   return { type: 'native', src: url };
@@ -255,7 +279,7 @@ function CourseContentSidebar({
                     </div>
                   ) : (
                     <div className="text-xs text-subtle mt-0.5">
-                      {doneCount}/{mod.lessons.length} · {formatMinutes(minutes) || '0m'}
+                      {doneCount}/{mod.lessons.length}{minutes > 0 && ` · ${formatMinutes(minutes)}`}
                     </div>
                   )}
                 </div>
@@ -300,7 +324,7 @@ function CourseContentSidebar({
                         <span className={`flex-1 min-w-0 text-sm leading-snug ${isActive || lesson.isCompleted ? 'font-bold' : 'font-medium'}`}>
                           {lesson.title}
                         </span>
-                        {lesson.durationMinutes != null && (
+                        {(lesson.durationMinutes ?? 0) > 0 && (
                           <span className="text-xs text-faint whitespace-nowrap">{formatMinutes(lesson.durationMinutes)}</span>
                         )}
                       </button>
@@ -533,7 +557,7 @@ function LearnPageContent() {
                   return (
                     <iframe
                       src={embed.src}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
                       allowFullScreen
                       className="absolute inset-0 w-full h-full"
                       title="Lesson video"
@@ -553,25 +577,6 @@ function LearnPageContent() {
               <h1 className="mt-1.5 text-[clamp(26px,3vw,34px)] tracking-[-0.03em] font-extrabold leading-tight">
                 {activeLesson.title}
               </h1>
-              <div className="flex gap-2 flex-wrap mt-2.5">
-                {activeLesson.durationMinutes != null && (
-                  <span className="inline-flex items-center gap-1.5 bg-white border border-border rounded-full px-2.5 py-1.5 text-[13px] text-body">
-                    <Clock className="h-3.5 w-3.5" />
-                    {formatMinutes(activeLesson.durationMinutes)}
-                  </span>
-                )}
-                {hasVideo && (
-                  <span className="bg-white border border-border rounded-full px-2.5 py-1.5 text-[13px] text-body">Video</span>
-                )}
-                {activeLesson.resources.length > 0 && (
-                  <span className="bg-white border border-border rounded-full px-2.5 py-1.5 text-[13px] text-body">
-                    {activeLesson.resources.length} resource{activeLesson.resources.length !== 1 ? 's' : ''}
-                  </span>
-                )}
-                {activeLesson.quiz && (
-                  <span className="bg-white border border-border rounded-full px-2.5 py-1.5 text-[13px] text-body">Quiz</span>
-                )}
-              </div>
             </div>
 
             <div className="flex gap-2 shrink-0">

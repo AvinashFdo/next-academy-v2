@@ -302,12 +302,7 @@ export default function CourseDetailTabs({
                   <div className="pt-1.5 pb-4 pl-[68px] pr-5 flex flex-col">
                     {module.lessons.map((lesson) => (
                       <div key={lesson.id} className="flex justify-between gap-3 py-2.5 border-b border-dashed border-border last:border-b-0 text-sm text-body">
-                        <span className="flex items-center gap-2">
-                          {lesson.title}
-                          {lesson.quiz && (
-                            <span className="bg-success-bg text-success-text rounded-full px-2 py-0.5 text-xs font-semibold">Quiz</span>
-                          )}
-                        </span>
+                        <span>{lesson.title}</span>
                         {lesson.durationMinutes != null && (
                           <span className="text-faint shrink-0">{lesson.durationMinutes} min</span>
                         )}

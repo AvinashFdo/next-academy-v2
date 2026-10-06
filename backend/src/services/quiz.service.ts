@@ -31,12 +31,21 @@ interface DragDropConfig {
   partialCredit: boolean;
 }
 
+// SHORT_ANSWER: every acceptable answer (primary first). `expectedAnswer`
+// on the Question row stays as the primary for backward compatibility —
+// questions created before this existed have config: null and still grade
+// against expectedAnswer alone.
+interface ShortAnswerConfig {
+  acceptedAnswers: string[];
+  caseSensitive: boolean;
+}
+
 interface QuestionData {
   text: string;
   type: QuestionTypeValue;
   expectedAnswer?: string;
   options?: OptionData[];
-  config?: TrueFalseConfig | FillBlankConfig | DragDropConfig;
+  config?: TrueFalseConfig | FillBlankConfig | DragDropConfig | ShortAnswerConfig;
   // Module assessments only — which lesson in the module this question
   // covers, for the learner's "score by lesson" result. Ignored for
   // lesson quizzes.
@@ -72,6 +81,11 @@ const fillBlankConfigSchema = z
     });
   });
 
+const shortAnswerConfigSchema = z.object({
+  acceptedAnswers: z.array(z.string()).default([]),
+  caseSensitive: z.boolean().default(false),
+});
+
 const dragDropConfigSchema = z
   .object({
     zones: z
@@ -94,12 +108,31 @@ const dragDropConfigSchema = z
   });
 
 // Builds the `config` value to persist for a question of the given type.
-// Returns Prisma.DbNull for types that don't use config (MCQ/SHORT_ANSWER),
-// so switching a question's type away from one that used config clears it.
+// Returns Prisma.DbNull for types that don't use config (MCQ, or a
+// SHORT_ANSWER sent without one), so switching a question's type away from
+// one that used config clears it.
 function buildQuestionConfig(
   type: QuestionTypeValue,
   config: unknown
 ): Prisma.InputJsonValue | typeof Prisma.DbNull {
+  if (type === 'SHORT_ANSWER') {
+    if (config === undefined || config === null) return Prisma.DbNull;
+    const parsed = shortAnswerConfigSchema.safeParse(config);
+    if (!parsed.success) throw new AppError('Invalid short answer configuration', 400);
+    // Trim, drop blanks, and drop duplicates (case-insensitively unless the
+    // question is case sensitive) while keeping the first one as the primary.
+    const seen = new Set<string>();
+    const acceptedAnswers = parsed.data.acceptedAnswers
+      .map((a) => a.trim())
+      .filter((a) => {
+        const key = parsed.data.caseSensitive ? a : a.toLowerCase();
+        if (!a || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    if (acceptedAnswers.length === 0) throw new AppError('Add at least one correct answer', 400);
+    return { acceptedAnswers, caseSensitive: parsed.data.caseSensitive };
+  }
   if (type === 'TRUE_FALSE') {
     const correct = (config as { correct?: unknown } | undefined)?.correct;
     if (typeof correct !== 'boolean') {
@@ -135,6 +168,14 @@ function buildQuestionConfig(
     };
   }
   return Prisma.DbNull;
+}
+
+// The primary answer of a built SHORT_ANSWER config (its first entry), or
+// undefined when the question has no config.
+function primaryShortAnswer(config: Prisma.InputJsonValue | typeof Prisma.DbNull): string | undefined {
+  if (config === Prisma.DbNull || typeof config !== 'object' || config === null || Array.isArray(config)) return undefined;
+  const accepted = (config as { acceptedAnswers?: unknown }).acceptedAnswers;
+  return Array.isArray(accepted) && typeof accepted[0] === 'string' ? accepted[0] : undefined;
 }
 
 // Small seeded PRNG (xorshift32) so a given learner always sees the same
@@ -344,7 +385,7 @@ export const addQuestion = async (quizId: string, data: QuestionData) => {
       type: data.type,
       order,
       expectedAnswer: data.type === 'SHORT_ANSWER'
-        ? data.expectedAnswer
+        ? primaryShortAnswer(config) ?? data.expectedAnswer
         : null,
       config,
       topicLessonId: isAssessment ? (data.topicLessonId ?? null) : null,
@@ -410,9 +451,11 @@ export const updateQuestion = async (
       ...(data.text !== undefined && { text: data.text }),
       ...(data.type !== undefined && { type: data.type }),
       expectedAnswer: nextType === 'SHORT_ANSWER'
-        ? (data.expectedAnswer !== undefined ? data.expectedAnswer : question.expectedAnswer)
+        ? primaryShortAnswer(config) ?? (data.expectedAnswer !== undefined ? data.expectedAnswer : question.expectedAnswer)
         : null,
-      config,
+      // A short-answer edit that sends no config (older client) keeps the
+      // stored alternatives instead of wiping them.
+      ...(nextType === 'SHORT_ANSWER' && data.config === undefined && !typeChanged ? {} : { config }),
       ...(topicLessonId !== undefined && { topicLessonId }),
     },
     include: {
@@ -659,15 +702,19 @@ export const submitQuizAttempt = async (
         if (correctOption && answer.selectedOptionId === correctOption.id) isCorrect = true;
       }
     } else if (question.type === 'SHORT_ANSWER') {
+      const config = question.config as ShortAnswerConfig | null;
       correctAnswer = question.expectedAnswer ?? undefined;
+      // Primary answer plus any alternatives. Legacy questions (config null)
+      // grade against expectedAnswer alone, case-insensitively as before.
+      const accepted = [question.expectedAnswer, ...(config?.acceptedAnswers ?? [])]
+        .filter((a): a is string => typeof a === 'string' && a.trim() !== '');
+      const caseSensitive = config?.caseSensitive ?? false;
       if (answer?.textAnswer) {
         yourAnswer = answer.textAnswer;
-        if (
-          question.expectedAnswer &&
-          answer.textAnswer.trim().toLowerCase() === question.expectedAnswer.trim().toLowerCase()
-        ) {
-          isCorrect = true;
-        }
+        const given = answer.textAnswer.trim();
+        isCorrect = accepted.some((a) =>
+          caseSensitive ? a.trim() === given : a.trim().toLowerCase() === given.toLowerCase()
+        );
       }
     } else if (question.type === 'TRUE_FALSE') {
       const config = question.config as { correct?: boolean } | null;
