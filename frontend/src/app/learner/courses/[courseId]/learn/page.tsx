@@ -480,7 +480,10 @@ function LearnPageContent() {
   const lessonNumber = lessonIndex + 1;
   const totalLessons = data.lessons.length;
   const completedCount = data.lessons.filter((l) => l.isCompleted).length;
-  const progressPercent = totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0;
+  // Overall progress comes from the server: lessons AND module assessments
+  // both count, so this matches the dashboard (a lessons-only figure would
+  // read 100% while an assessment is still outstanding).
+  const progressPercent = data.enrollment.progress;
   const quizPassed = activeLesson.quiz ? data.passedQuizIds.includes(activeLesson.quiz.id) : true;
   const hasVideo = !!(activeLesson.videoUrl || activeLesson.embedCode);
   const isBlockedByQuiz = !!activeLesson.quiz && !quizPassed;

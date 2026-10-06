@@ -12,7 +12,8 @@
     "prisma:studio": "npx prisma studio",
     "prisma:seed": "npx ts-node --transpile-only prisma/seed.ts",
     "seed:test-course": "ts-node --transpile-only scripts/seed-test-course.ts",
-    "reset:demo": "ts-node scripts/reset-for-demo.ts"
+    "reset:demo": "ts-node scripts/reset-for-demo.ts",
+    "repair:progress": "ts-node scripts/repair-progress.ts"
   },
   "keywords": [],
   "author": "",

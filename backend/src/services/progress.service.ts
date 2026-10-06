@@ -4,6 +4,7 @@ import {
   assertModuleUnlocked,
   computeModuleStates,
   getModuleProgressMap,
+  recomputeEnrollmentProgress,
   recomputeLessonsDoneAt,
 } from './moduleProgress.service';
 
@@ -205,11 +206,6 @@ export const markLessonComplete = async (
   }
 
   // Wrap lesson progress upsert and enrollment progress update in a transaction
-  const allLessons = await prisma.lesson.findMany({
-    where: { courseId: lesson.courseId },
-    select: { id: true },
-  });
-
   const result = await prisma.$transaction(async (tx) => {
     await tx.lessonProgress.upsert({
       where: { userId_lessonId: { userId, lessonId } },
@@ -226,25 +222,8 @@ export const markLessonComplete = async (
       },
     });
 
-    const completedCount = await tx.lessonProgress.count({
-      where: { userId, courseId: lesson.courseId, completed: true },
-    });
-
-    const progressPercent = Math.round(
-      (completedCount / allLessons.length) * 100
-    );
-
-    const updatedEnrollment = await tx.enrollment.update({
-      where: { userId_courseId: { userId, courseId: lesson.courseId } },
-      data: {
-        progress: progressPercent,
-        ...(progressPercent >= 100 && !enrollment.completedAt
-          ? { completedAt: new Date() }
-          : {}),
-      },
-    });
-
-    return updatedEnrollment;
+    // Lessons AND module assessments both count — see recomputeEnrollmentProgress.
+    return recomputeEnrollmentProgress(tx, userId, lesson.courseId);
   });
 
   // Fire-and-forget — certificate PDF generation shouldn't block the

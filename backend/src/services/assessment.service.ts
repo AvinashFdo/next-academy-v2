@@ -5,6 +5,7 @@ import {
   getOrderedModulesWithAssessment,
   getModuleProgressMap,
   computeModuleStates,
+  recomputeEnrollmentProgress,
 } from './moduleProgress.service';
 
 // ─── Small Fisher-Yates shuffle (true-random — a new order every attempt, ────
@@ -434,7 +435,11 @@ const finalizeAttempt = async (attempt: AttemptWithQuiz) => {
       update: { attempts: { increment: 1 }, bestScore, assessmentPassedAt },
     });
 
-    return updatedAttempt;
+    // Passing an assessment is part of overall progress — recompute it in the
+    // same transaction so progress can reach 100 only when everything is done.
+    const updatedEnrollment = await recomputeEnrollmentProgress(tx, userId, courseId);
+
+    return { ...updatedAttempt, courseProgress: updatedEnrollment.progress };
   });
 
   const modules = await getOrderedModulesWithAssessment(courseId);
@@ -459,9 +464,9 @@ const finalizeAttempt = async (attempt: AttemptWithQuiz) => {
     };
   }
 
-  // Last module passed → this is what gates the certificate, not lesson
-  // completion alone (see certificate.service.issueCertificateIfEligible).
-  if (passed && !nextModule) {
+  // The certificate is issued once overall progress (lessons + assessments)
+  // reaches 100 — issueCertificateIfEligible re-checks and is a no-op otherwise.
+  if (passed && result.courseProgress >= 100) {
     const { issueCertificateIfEligible } = await import('./certificate.service');
     issueCertificateIfEligible(userId, courseId).catch((err) =>
       console.error('[submitAssessmentAttempt] certificate issuance failed:', err)

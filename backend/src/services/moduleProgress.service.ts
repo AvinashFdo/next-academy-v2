@@ -1,5 +1,6 @@
 import prisma from '../utils/prisma';
 import { AppError } from '../utils/errors';
+import type { Prisma } from '../generated/prisma';
 
 // ─── Shared module-gating logic ────────────────────────────────────────────────
 // A module (after the first) is gated until the PREVIOUS module's assessment
@@ -149,6 +150,60 @@ export const assertModuleUnlocked = async (userId: string, lessonId: string) => 
 // Unlocks the module's assessment (lessonsDoneAt) the moment every lesson in
 // it is complete. Returns assessmentUnlocked: true only on the transition
 // (so the caller can show a one-time toast), not on every subsequent call.
+
+// ─── Overall course progress (lessons + module assessments) ──────────────────
+// Every lesson AND every visible module assessment is one "item". A module's
+// assessment counts as done once passed or waived (grandfathered learners).
+// So 4 lessons + 1 assessment = 5 items: all lessons done but the assessment
+// outstanding is 80%, never 100%. enrollment.progress is only 100 when every
+// requirement is met — the certificate and "completed" state both key off it.
+// Accepts a transaction client so callers can keep it atomic with the write
+// that triggered it (lesson completion / assessment submission).
+
+export const recomputeEnrollmentProgress = async (
+  db: Prisma.TransactionClient,
+  userId: string,
+  courseId: string
+) => {
+  const enrollment = await db.enrollment.findUnique({
+    where: { userId_courseId: { userId, courseId } },
+  });
+  if (!enrollment) throw new AppError('You are not enrolled in this course', 403);
+
+  const [totalLessons, completedLessons, modules, moduleProgress] = await Promise.all([
+    db.lesson.count({ where: { courseId } }),
+    db.lessonProgress.count({ where: { userId, courseId, completed: true } }),
+    db.module.findMany({
+      where: { courseId, assessment: { is: { isHidden: false } } },
+      select: { id: true },
+    }),
+    db.moduleProgress.findMany({ where: { enrollmentId: enrollment.id } }),
+  ]);
+
+  const assessmentIds = new Set(modules.map((m) => m.id));
+  const assessmentsDone = moduleProgress.filter(
+    (p) => assessmentIds.has(p.moduleId) && (p.assessmentPassedAt || p.waivedAt)
+  ).length;
+
+  const totalItems = totalLessons + assessmentIds.size;
+  const doneItems = completedLessons + assessmentsDone;
+
+  // Rounding must never round an unfinished course UP to 100.
+  const progress =
+    totalItems === 0
+      ? 0
+      : doneItems >= totalItems
+        ? 100
+        : Math.min(99, Math.round((doneItems / totalItems) * 100));
+
+  return db.enrollment.update({
+    where: { id: enrollment.id },
+    data: {
+      progress,
+      ...(progress >= 100 && !enrollment.completedAt ? { completedAt: new Date() } : {}),
+    },
+  });
+};
 
 export const recomputeLessonsDoneAt = async (
   userId: string,

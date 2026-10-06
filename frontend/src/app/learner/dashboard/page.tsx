@@ -492,8 +492,10 @@ function MyCourseCard({ enrollment: e }: { enrollment: EnrollmentWithCounts }) {
   const badgeClass = isCompleted ? 'bg-success-bg text-success-text' : isStarted ? 'bg-tint text-accent-deep' : 'bg-header text-subtle';
   const barClass = isCompleted ? 'bg-success' : 'bg-accent';
 
-  const cta = isCompleted ? 'View certificate' : isStarted ? 'Continue' : 'Start course';
-  const ctaHref = isCompleted ? '/learner/certificates' : `/learner/courses/${e.courseId}/learn`;
+  // A finished course stays fully accessible: "Review course" re-opens the
+  // player, and the certificate is a secondary link beneath it.
+  const cta = isCompleted ? 'Review course' : isStarted ? 'Continue' : 'Start course';
+  const ctaHref = `/learner/courses/${e.courseId}/learn`;
   const ctaClass = isCompleted
     ? 'bg-ink text-white hover:bg-ink-soft'
     : 'border-[1.5px] border-accent text-accent hover:bg-tint';
@@ -522,6 +524,14 @@ function MyCourseCard({ enrollment: e }: { enrollment: EnrollmentWithCounts }) {
         >
           {cta}
         </Link>
+        {isCompleted && (
+          <Link
+            href="/learner/certificates"
+            className="mt-2 text-center text-xs font-bold text-accent hover:underline"
+          >
+            View certificate
+          </Link>
+        )}
       </div>
     </article>
   );
