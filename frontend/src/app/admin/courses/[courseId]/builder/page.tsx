@@ -61,6 +61,7 @@ interface RawQuiz {
   title: string;
   passMark: number;
   timeLimitMinutes: number | null;
+  isHidden?: boolean;
   questions?: unknown[];
 }
 
@@ -69,6 +70,7 @@ interface QuizSummary {
   title: string;
   passMark: number;
   timeLimitMinutes: number | null;
+  isHidden: boolean;
   questionsCount: number;
 }
 
@@ -147,6 +149,7 @@ function normalizeQuiz(quiz: RawQuiz | null): QuizSummary | null {
     title: quiz.title,
     passMark: quiz.passMark,
     timeLimitMinutes: quiz.timeLimitMinutes,
+    isHidden: quiz.isHidden ?? false,
     questionsCount: quiz.questions?.length ?? 0,
   };
 }
@@ -219,7 +222,13 @@ function LessonRow({ lesson, selected, onSelect }: LessonRowProps) {
   if (lesson.videoUrl || lesson.embedCode) tags.push({ label: 'Video', className: 'bg-tint text-accent' });
   if (lesson.resources.length > 0) tags.push({ label: 'Resources', className: 'bg-butter text-[#8A5A00]' });
   if (lesson.interactiveUrl) tags.push({ label: 'Interactive', className: 'bg-lavender text-[#4B3AA8]' });
-  if (lesson.quiz) tags.push({ label: 'Quiz', className: 'bg-mint text-success-text' });
+  if (lesson.quiz) {
+    tags.push(
+      lesson.quiz.isHidden
+        ? { label: 'Quiz · Hidden', className: 'bg-[#EEF2F8] text-faint opacity-70' }
+        : { label: 'Quiz', className: 'bg-mint text-success-text' },
+    );
+  }
 
   return (
     <div
@@ -763,7 +772,7 @@ function LessonEditorPanel({
             <div className="font-bold text-sm">{lesson.quiz ? lesson.quiz.title : 'No quiz yet'}</div>
             <div className="text-xs text-[#2F4A3B]">
               {lesson.quiz
-                ? `${lesson.quiz.questionsCount} question${lesson.quiz.questionsCount === 1 ? '' : 's'} · ${lesson.quiz.passMark}% pass`
+                ? `${lesson.quiz.questionsCount} question${lesson.quiz.questionsCount === 1 ? '' : 's'} · ${lesson.quiz.passMark}% pass${lesson.quiz.isHidden ? ' · Hidden from learners' : ''}`
                 : 'Add a quiz to test understanding'}
             </div>
           </div>

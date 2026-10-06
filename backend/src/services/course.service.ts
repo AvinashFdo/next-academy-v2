@@ -215,7 +215,7 @@ const COURSE_DETAIL_INCLUDE = {
           order: true,
           durationMinutes: true,
           moduleId: true,
-          quiz: { select: { id: true, title: true } },
+          quiz: { select: { id: true, title: true, isHidden: true } },
           // interactiveUrl and the resources count are selected only to
           // derive the hasInteractiveContent/hasDownloadableResources
           // flags below — both are stripped before the response goes
@@ -236,14 +236,18 @@ function shapeCourseDetail(course: Prisma.CourseGetPayload<{ include: typeof COU
 
   const rawLessons = modules.flatMap((m) => m.lessons);
   const totalMinutes = rawLessons.reduce((sum, l) => sum + (l.durationMinutes ?? 0), 0);
-  const hasQuiz = rawLessons.some((l) => !!l.quiz);
+  // Hidden quizzes are not part of the public / preview outline.
+  const hasQuiz = rawLessons.some((l) => !!l.quiz && !l.quiz.isHidden);
   const hasInteractiveContent = rawLessons.some((l) => !!l.interactiveUrl);
   const hasDownloadableResources = rawLessons.some((l) => l._count.resources > 0);
 
   // Strip the derivation-only fields before this reaches the client.
   const cleanModules = modules.map((m) => ({
     ...m,
-    lessons: m.lessons.map(({ interactiveUrl, _count, ...lesson }) => lesson),
+    lessons: m.lessons.map(({ interactiveUrl, _count, quiz, ...lesson }) => ({
+      ...lesson,
+      quiz: quiz && !quiz.isHidden ? { id: quiz.id, title: quiz.title } : null,
+    })),
   }));
 
   // Flattened, ordered lesson list — kept alongside `modules` so the

@@ -10,6 +10,7 @@ interface QuizData {
   title: string;
   passMark?: number;
   timeLimitMinutes?: number | null;
+  isHidden?: boolean;
 }
 
 type QuestionTypeValue = 'MCQ' | 'SHORT_ANSWER' | 'TRUE_FALSE' | 'FILL_BLANK' | 'DRAG_DROP';
@@ -226,8 +227,9 @@ export const getQuizForLearner = async (
   userId: string
 ) => {
   // Get the quiz and its lesson's courseId
+  // Hidden quizzes are treated as if they do not exist for learners.
   const quiz = await prisma.quiz.findUnique({
-    where: { lessonId },
+    where: { lessonId, isHidden: false },
     include: {
       lesson: { select: { courseId: true } },
       questions: {
@@ -338,6 +340,7 @@ export const updateQuiz = async (quizId: string, data: Partial<QuizData>) => {
       ...(data.timeLimitMinutes !== undefined && {
         timeLimitMinutes: data.timeLimitMinutes,
       }),
+      ...(typeof data.isHidden === 'boolean' && { isHidden: data.isHidden }),
     },
   });
 };
@@ -596,7 +599,7 @@ export const startQuizAttempt = async (
     },
   });
 
-  if (!quiz || !quiz.lesson) throw new AppError('Quiz not found', 404);
+  if (!quiz || !quiz.lesson || quiz.isHidden) throw new AppError('Quiz not found', 404);
 
   // Verify the quiz actually belongs to the claimed course
   if (quiz.lesson.courseId !== courseId) {

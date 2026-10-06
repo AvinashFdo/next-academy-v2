@@ -89,6 +89,7 @@ interface QuizDetail {
   title: string;
   passMark: number;
   timeLimitMinutes: number | null;
+  isHidden: boolean;
   questions: QuestionItem[];
 }
 
@@ -960,6 +961,7 @@ export default function AdminQuizBuilderPage() {
   const [settingsPassMark, setSettingsPassMark] = useState('');
   const [settingsTimeLimit, setSettingsTimeLimit] = useState('');
   const [isSavingSettings, setIsSavingSettings] = useState(false);
+  const [isTogglingHidden, setIsTogglingHidden] = useState(false);
 
   const [selectedQuestionId, setSelectedQuestionId] = useState<string | null>(null);
   const [isSavingQuestion, setIsSavingQuestion] = useState(false);
@@ -1052,6 +1054,22 @@ export default function AdminQuizBuilderPage() {
       toast.error(extractError(err, 'Failed to save quiz'), { duration: 6000 });
     } finally {
       setIsSavingSettings(false);
+    }
+  };
+
+  // Saves immediately (like the other quiz settings endpoints) and updates the
+  // local quiz in place so an in-progress question edit isn't thrown away.
+  const handleToggleHidden = async (next: boolean) => {
+    if (!quiz) return;
+    setIsTogglingHidden(true);
+    try {
+      await apiPut(`/api/quizzes/${quiz.id}`, { isHidden: next });
+      setQuiz((q) => (q ? { ...q, isHidden: next } : q));
+      toast.success(next ? 'Quiz hidden from learners' : 'Quiz visible to learners');
+    } catch (err: unknown) {
+      toast.error(extractError(err, 'Failed to update quiz visibility'), { duration: 6000 });
+    } finally {
+      setIsTogglingHidden(false);
     }
   };
 
@@ -1214,6 +1232,26 @@ export default function AdminQuizBuilderPage() {
           </Button>
         )}
       </div>
+
+      {/* ── Visibility ── */}
+      {quiz && (
+        <div className="mt-4">
+          {quiz.isHidden && (
+            <div className="bg-warning-bg text-[#8A5A00] rounded-xl px-3.5 py-2.5 text-[13px] font-semibold mb-2.5">
+              This quiz is hidden — learners cannot see it
+            </div>
+          )}
+          <div className="flex items-center gap-3 px-3.5 py-3 border border-border rounded-xl bg-white">
+            <div className="flex-1">
+              <div className="font-bold text-sm">Hide from learners</div>
+              <div className="text-xs text-subtle">
+                {quiz.isHidden ? 'The quiz is kept and editable here, but learners never see it.' : 'Learners see this quiz in the lesson player.'}
+              </div>
+            </div>
+            <Toggle checked={quiz.isHidden} onChange={handleToggleHidden} disabled={isTogglingHidden} label="Hide from learners" />
+          </div>
+        </div>
+      )}
 
       {/* ── No quiz yet ── */}
       {!quiz && (

@@ -279,6 +279,9 @@ model Quiz {
   title            String
   passMark         Int      @default(70)
   timeLimitMinutes Int?
+  // Hidden quizzes stay in the database and stay editable by admins, but are
+  // never shown to learners.
+  isHidden         Boolean  @default(false)
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 

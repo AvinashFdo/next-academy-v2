@@ -42,6 +42,7 @@ export const getCourseLearningData = async (
                 title: true,
                 passMark: true,
                 timeLimitMinutes: true,
+                isHidden: true,
                 _count: { select: { questions: true } },
               },
             },
@@ -101,8 +102,15 @@ export const getCourseLearningData = async (
       index === 0 || completedLessonIds.has(course.lessons[index - 1].id);
     const isUnlocked = sequentiallyUnlocked && !gatedModuleIds.has(lessonModuleId.get(lesson.id)!);
 
+    // A hidden quiz is invisible to learners — treat the lesson as quiz-free.
+    const { quiz, ...lessonRest } = lesson;
+    const visibleQuiz = quiz && !quiz.isHidden
+      ? { id: quiz.id, title: quiz.title, passMark: quiz.passMark, timeLimitMinutes: quiz.timeLimitMinutes, _count: quiz._count }
+      : null;
+
     return {
-      ...lesson,
+      ...lessonRest,
+      quiz: visibleQuiz,
       isCompleted,
       isUnlocked,
     };
@@ -177,8 +185,9 @@ export const markLessonComplete = async (
   // behind an unpassed previous-module assessment.
   await assertModuleUnlocked(userId, lessonId);
 
-  // If the lesson has a quiz, the learner must have passed it
-  if (lesson.quiz) {
+  // If the lesson has a (visible) quiz, the learner must have passed it —
+  // a hidden quiz can't be taken, so it must not block completion either.
+  if (lesson.quiz && !lesson.quiz.isHidden) {
     const passedAttempt = await prisma.quizAttempt.findFirst({
       where: {
         userId,
