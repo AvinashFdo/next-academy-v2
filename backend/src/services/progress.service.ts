@@ -109,8 +109,16 @@ export const getCourseLearningData = async (
       ? { id: quiz.id, title: quiz.title, passMark: quiz.passMark, timeLimitMinutes: quiz.timeLimitMinutes, _count: quiz._count }
       : null;
 
+    // A lesson the learner can't open yet (not unlocked, not already done)
+    // must not carry its content. The locked state is enforced by the server,
+    // not just by greying it out in the UI — otherwise the video/embed/
+    // interactive URLs could be read straight out of this response. Title,
+    // order and description stay so the curriculum still renders.
+    const contentLocked = !isUnlocked && !isCompleted;
+
     return {
       ...lessonRest,
+      ...(contentLocked && { videoUrl: null, embedCode: null, interactiveUrl: null }),
       quiz: visibleQuiz,
       isCompleted,
       isUnlocked,

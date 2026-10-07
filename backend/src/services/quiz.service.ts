@@ -274,6 +274,10 @@ export const getQuizForLearner = async (
     );
   }
 
+  // Server-side module lock: questions of a lesson in a module that is still
+  // gated behind an unpassed assessment are not served (403 MODULE_GATED).
+  await assertModuleUnlocked(userId, lessonId);
+
   // `config` is fetched above only so it can be redacted per type below —
   // every type is allowlisted explicitly, so a new config-bearing type
   // defaults to leaking nothing rather than everything.
@@ -656,6 +660,17 @@ export const submitQuizAttempt = async (
 
   if (!attempt) throw new AppError('Quiz attempt not found', 404);
   if (attempt.userId !== userId) throw new AppError('Unauthorized', 403);
+
+  // Module assessments have their own submit endpoint. This one builds a
+  // per-question review that includes the correct answers, so it must never
+  // run for an assessment attempt (it would reveal the answer key).
+  if (attempt.quiz.kind !== 'LESSON_QUIZ') {
+    throw new AppError(
+      'Module assessments must be submitted through the assessment endpoint',
+      400
+    );
+  }
+
   if (attempt.submittedAt) throw new AppError('Quiz already submitted', 400);
 
   // Server-side timer enforcement

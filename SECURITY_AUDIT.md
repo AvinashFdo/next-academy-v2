@@ -9,6 +9,7 @@ and outstanding issues. Updated after each audit round.
 - [x] Round 2: User Data Isolation and Authorization
 - [x] Round 3: File Upload Security
 - [x] Round 4: Pre-Stripe Payment Security
+- [x] Post-Phase 5 notes: Phases 6-8 read-only pass (findings F12-F17; F12 and F14 fixed 2026-10-07, F13 and F15-F17 open)
 
 ## Round 1 - Secrets, Data Exposure, API Response Leakage
 **Status:** Complete
@@ -362,3 +363,70 @@ Phase 2 added the categories/instructors/modules/reviews backend, filled in the 
 - **Legacy free-text `category`/`instructor` course fields**: `course.service.ts`'s `createCourse`/`updateCourse` now resolve a plain-text `category`/`instructor` string (still sent by the unmodified admin `CourseForm`) into a `Category`/`Instructor` record via case-insensitive find-or-create. This is admin-only (`authorizeRoles('ADMIN')` on both routes) so it isn't attacker-reachable, but note for a future audit: there's no rate limit or length cap on category/instructor name creation beyond the general API rate limiter, so a malicious admin account could spam empty-ish category rows. Not treated as a finding since it requires an already-privileged account.
 - Reviews (`POST /api/courses/:courseId/reviews`) require an active enrollment and are created as `PENDING`, never visible publicly until an ADMIN sets `status: PUBLISHED` — verified live.
 - No new secrets, env vars, or third-party credentials were introduced this round (pdfkit is a local rendering library, no network calls).
+
+## Post-Phase 5 Security Notes
+**Date:** 2026-10-07
+**Scope:** Read-only audit pass over the endpoints added in Phases 6, 7 and 8 (admin dashboard, the DRAG_DROP / FILL_BLANK / TRUE_FALSE / SHORT_ANSWER question types, module assessments with module gating). **The audit pass itself changed no code. F12 and F14 were fixed immediately afterwards (see their entries); F13 and F15-F17 remain Open.** Findings come from code reading of the route, controller and service files; items marked "verified live" were also exercised against the running API.
+
+### Findings
+
+### F12 - Lesson-quiz submit endpoint accepts module-assessment attempts and returns the correct answers
+**Status:** Fixed (2026-10-07)
+**Severity:** High
+**Location:** backend/src/routes/quiz.routes.ts:117-122 (`POST /api/quizzes/attempts/:attemptId/submit`), backend/src/services/quiz.service.ts `submitQuizAttempt` (~638-800)
+**Description:** `submitQuizAttempt` loads the attempt, checks `attempt.userId === userId` and `submittedAt`, but never checks `attempt.quiz.kind`. The assessment-side endpoint (`submitAssessmentAttempt`) does reject non-`MODULE_ASSESSMENT` attempts, but the reverse direction is not enforced: an attempt created by `POST /api/assessments/:id/attempts` can be submitted through the lesson-quiz route. That path scores every MCQ and builds a per-question `review`, which includes `correctAnswer` for every question the learner got wrong (`...(isCorrect ? {} : { correctAnswer })`).
+**Risk:** An enrolled learner can start an assessment attempt, immediately submit it through the lesson-quiz route with an empty `answers` array, and receive the correct answer text for every question. They then start a fresh attempt and answer perfectly — defeating the point of a gated, pass-mark assessment (and the module gate that depends on it). The abused attempt does not update `ModuleProgress`, so it grants no pass by itself; the damage is the answer disclosure. The route is `authenticate` + `authorizeRoles('LEARNER')`, so this needs a learner account enrolled in the course, but no special knowledge. Not exercised live in this read-only pass; the missing check is unambiguous in the code.
+**Recommended fix:** In `submitQuizAttempt`, reject any attempt whose quiz is not a `LESSON_QUIZ` (404, same as the other direction). Consider a second guard in `startQuizAttempt`/`getMyAttempts` so the two attempt types can never cross routes.
+**Fix applied:** `submitQuizAttempt` (backend/src/services/quiz.service.ts) now rejects any attempt whose quiz `kind` is not `LESSON_QUIZ` with a 400 ("Module assessments must be submitted through the assessment endpoint"). The check runs right after the ownership check and before anything is scored, so no review (and no `correctAnswer`) is ever built for an assessment attempt, and the attempt is left open rather than consumed. This rejection fully closes the leak, so no separate per-field `correctAnswer` filtering was added — there is no assessment path left that reaches the review code. Lesson quizzes are unaffected. Verified: starting a module assessment attempt and posting it to `POST /api/quizzes/attempts/:id/submit` returns 400 (via the service and over HTTP) and the attempt stays open; the proper assessment submit still passes and its response contains no per-question correctness; a lesson quiz still returns its review (with `correctAnswer` for a wrong answer) and can be passed.
+
+### F13 - DRAG_DROP shuffle protection is partly defeated by time-ordered item ids that are sent to the learner
+**Status:** Open (documented only)
+**Severity:** Low
+**Location:** frontend/src/app/admin/courses/[courseId]/quiz/[lessonId]/page.tsx:225-235 (`makeShortId`), backend/src/services/quiz.service.ts `seededShuffle` and `getQuizForLearner`
+**Description:** The learner quiz response correctly strips `zoneId` from items and shuffles them, so the answer key is not sent. However (1) item and zone ids are generated as `prefix + Date.now().toString(36) + random(4)`, so sorting the ids the learner receives reproduces the order the admin created the items in, and admins naturally enter items grouped by zone; and (2) the shuffle is seeded with `${userId}:${questionId}` — deterministic, 32-bit, and identical on every retake, so it neither varies per attempt nor depends on a secret.
+**Risk:** A learner who sorts the item ids can recover the author's entry order, which often correlates with zone grouping — a hint, not a full key. The fixed per-learner order also lets a learner memorise positions across retakes. Low impact; no direct disclosure of `zoneId`.
+**Recommended fix:** Generate opaque random ids (e.g. `crypto.randomUUID()`) for items/zones, and/or re-map item ids server-side before sending. If a fresh order per attempt is wanted, seed with the attempt id.
+
+### F14 - Locked lessons' content URLs are sent to the learner; `MODULE_GATED` only protects view/complete/quiz-start
+**Status:** Fixed (2026-10-07)
+**Severity:** Medium
+**Location:** backend/src/services/progress.service.ts `getCourseLearningData` (lessons loaded with `include: { resources: true, quiz: {...} }`), backend/src/services/quiz.service.ts `getQuizForLearner`
+**Description:** `getCourseLearningData` returns every lesson in the course with all scalar columns (`videoUrl`, `embedCode`, `interactiveUrl`, key takeaways) regardless of `isUnlocked` or whether the module is gated; the locked state is a flag the frontend honours. `assertModuleUnlocked` (the server-side `MODULE_GATED` 403) is called from `trackLessonView`, `markLessonComplete` and `startQuizAttempt` only. `getQuizForLearner` does not call it, so the questions (not the answers) of a gated module's lesson quiz can be fetched directly.
+**Risk:** An enrolled learner can read video/embed URLs for lessons beyond their unlock point by inspecting the response. This is the same exposure the sequential-unlock rule has always had (pre-Phase 8), but Phase 8 described module gating as server-enforced, which is only true for progress mutations, not for content delivery. Enrolled learners only — no exposure to unenrolled users. Not exercised live; established from the query shape.
+**Recommended fix:** Null out content fields for lessons that are neither unlocked nor completed (and for gated modules) in `getCourseLearningData`, serve them only from an unlock-checked per-lesson endpoint, and add `assertModuleUnlocked` to `getQuizForLearner`.
+**Fix applied:** Two changes. (1) `getCourseLearningData` (backend/src/services/progress.service.ts) now nulls `videoUrl`, `embedCode` and `interactiveUrl` for any lesson that is neither unlocked nor already completed — covering both sequentially locked lessons and lessons in a gated module, in the flat `lessons` list and the `modules[].lessons` grouping alike. Title, order, description and duration stay so the curriculum still renders, and the unlock/completed flags are unchanged. A completed lesson keeps its content so finished lessons can still be re-watched. (2) `getQuizForLearner` (backend/src/services/quiz.service.ts) now calls `assertModuleUnlocked(userId, lessonId)` after the enrollment check, so a lesson quiz in a gated module returns 403 `MODULE_GATED`. (The fix spec passed a module id to `assertModuleUnlocked`; that function takes a lesson id, so the lesson id is used.) Verified with a two-module course: before the assessment is passed, the locked lesson and the module-2 lesson return null content and the module-2 quiz returns 403 `MODULE_GATED`; after finishing and passing, module 2 returns its content and quiz normally. **Not covered:** lesson *resources* (file names and sizes) are still listed for locked lessons — downloads remain behind the authenticated, enrollment-checked download endpoint — and the video/interactive content endpoints themselves were not changed.
+
+### F15 - `isHidden` and `passMark` rules are not enforced consistently for assessment quizzes
+**Status:** Open (documented only)
+**Severity:** Low
+**Location:** backend/src/services/quiz.service.ts `updateQuiz` (`PUT /api/quizzes/:quizId`, ADMIN only), backend/src/services/assessment.service.ts, backend/src/services/moduleProgress.service.ts `recomputeEnrollmentProgress`
+**Description:** `updateQuiz` is not `kind`-aware, so an admin can point it at a module-assessment quiz id and (a) set `isHidden` — the learner assessment endpoints never look at `isHidden`, while `recomputeEnrollmentProgress` excludes hidden assessments from the progress total, and module gating still waits for the assessment; or (b) set a `passMark` outside the 50-100 range that `updateAssessment` enforces. There is no UI for either, so this requires a hand-crafted admin request.
+**Risk:** Admin-only; the realistic outcome is a learner stuck below 100% or a trivially passable assessment from a mistaken/odd request, not an attacker path. Recorded because the two code paths disagree.
+**Recommended fix:** Make `updateQuiz`/`deleteQuiz` reject `MODULE_ASSESSMENT` quizzes (assessments already have their own endpoints), and decide whether a hidden assessment should also be skipped by gating.
+
+### F16 - Assessment start/submit are check-then-act without a guard (double submit, duplicate open attempts)
+**Status:** Open (documented only)
+**Severity:** Low
+**Location:** backend/src/services/assessment.service.ts `startAssessmentAttempt`, `submitAssessmentAttempt` / `finalizeAttempt`
+**Description:** Submit reads `submittedAt`, then grades and writes in a later transaction without conditioning the update on `submittedAt IS NULL`. Two concurrent submit requests for one attempt can both pass the check and both run the `ModuleProgress` upsert, double-incrementing `attempts`. Likewise two concurrent `POST /attempts` can each find no open attempt and create two. `autoExpireOpenAttempt` only finalises one expired attempt per call.
+**Risk:** Integrity only (inflated attempt counters, orphaned open attempts). No access or score advantage was found — a repeated submit grades the same stored answers.
+**Recommended fix:** Make the finalise step conditional (`updateMany where submittedAt: null` and bail out if 0 rows) or take a row lock; consider a partial unique index on one open attempt per learner per assessment.
+
+### F17 - Assessment autosave accepts arbitrary `questionId` / `optionId` values
+**Status:** Open (documented only)
+**Severity:** Low
+**Location:** backend/src/services/assessment.service.ts `saveAssessmentAnswer`; backend/src/controllers/assessment.controller.ts `saveAnswer`
+**Description:** The attempt owner, submitted state and expiry are all checked correctly, but the `questionId` is not verified to belong to the attempt's quiz, nor the `optionId` to that question. Unknown ids are appended to the attempt's `answers` JSON and ignored at grading.
+**Risk:** A learner can bloat their own attempt's JSON one entry per request; bounded by the 100kb body limit and the general rate limiter. No cross-user effect.
+**Recommended fix:** Validate membership against the attempt's `questionOrder` and cap the array length.
+
+### Clean - verified
+- **Phase 6 - `GET /api/admin/dashboard`:** Clean — verified. Route is `authenticate` + `authorizeRoles('ADMIN')` (backend/src/routes/admin.routes.ts); verified live: no token → 401, learner token → 403, admin → 200. Returns learner names/emails/avatars, which is appropriate for an admin-only view.
+- **Phase 7 - admin question endpoints:** Clean — verified. Every create/update/delete/move/option route in `quiz.routes.ts` carries `authenticate` + `authorizeRoles('ADMIN')`; the learner routes carry `authorizeRoles('LEARNER')`.
+- **Phase 7 - learner quiz fetch excludes answers:** Clean — verified in `getQuizForLearner`. MCQ options are selected without `isCorrect`; `expectedAnswer` is excluded; `config` is redacted to `null` for TRUE_FALSE and SHORT_ANSWER (so `correct` and `acceptedAnswers` never leave the server); FILL_BLANK returns only `template`, `blankCount`, `caseSensitive`; DRAG_DROP returns `zones` and shuffled `{id, text}` items with `zoneId` stripped. See F13 for the shuffle caveat. Hidden quizzes (`isHidden`) return 404 to learners.
+- **Phase 8 - `GET/POST /api/modules/:moduleId/assessment`:** Clean — verified. Both `authenticate` + `authorizeRoles('ADMIN')` (module.routes.ts:13-14); `PATCH/DELETE /api/assessments/:id` likewise.
+- **Phase 8 - `POST /api/assessments/:id/attempts`:** Clean — verified. `authorizeRoles('LEARNER')`, then the service checks the enrollment for the assessment's course, then module gating, before any attempt is created. Options are selected as `{id, text}` only (no `isCorrect`).
+- **Phase 8 - `POST /api/attempts/:attemptId/submit`:** Clean — verified. Rejects non-assessment attempts (404) and attempts owned by another user (403); the grade comes only from server-stored autosaved answers, which `saveAssessmentAnswer` refuses to write after `expiresAt`, so the time limit is effectively enforced even though submit itself has no expiry check.
+- **Phase 8 - answer leakage on the assessment path:** Clean on the assessment endpoints. The submit response carries score, pass/fail, correct count, per-lesson topic tallies and next-module info — no per-question correctness. The leak is the cross-route one in F12.
+- **Phase 8 - `MODULE_GATED` leaking structure to unenrolled users:** Clean — verified. In `assertModuleUnlocked`, `getAssessmentIntro` and `startAssessmentAttempt` the enrollment check runs before the gating check, so an unenrolled user gets "You must be enrolled" with no `moduleId`. The error carries only the learner's own module id. (Distinguishing 404 from 403 does reveal whether an assessment id exists, but ids are unguessable cuids.)
+- **Security rules re-checked:** No regression found against the standing rules — `editLesson` whitelist, upload MIME/size limits, `authenticate`+`authorizeRoles` on lesson/resource routes, helmet/CORS/global handler, and `express.json()` ordering relative to the future Stripe webhook route were not touched by Phases 6-8 (the only `server.ts` changes were additive route mounts).
