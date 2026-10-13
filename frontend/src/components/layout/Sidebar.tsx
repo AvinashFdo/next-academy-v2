@@ -68,28 +68,41 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
   },
 ];
 
-function useNavCounts() {
+function useNavCounts(enabled: boolean) {
   const [pendingReviews, setPendingReviews] = useState<number | null>(null);
 
   useEffect(() => {
+    // Finance users can't read the reviews endpoint (ADMIN only).
+    if (!enabled) return;
     let active = true;
-    apiGet<{ reviews: unknown[] }>('/api/reviews/admin?status=PENDING')
-      .then((res) => { if (active) setPendingReviews(res.data.reviews.length); })
-      .catch(() => { if (active) setPendingReviews(null); });
-    return () => { active = false; };
-  }, []);
+    const load = () =>
+      apiGet<{ summary: { pending: number } }>('/api/reviews/admin?limit=1')
+        .then((res) => { if (active) setPendingReviews(res.data.summary.pending); })
+        .catch(() => { if (active) setPendingReviews(null); });
+    load();
+    // The reviews page fires this after approving or hiding a review.
+    window.addEventListener('reviews:changed', load);
+    return () => {
+      active = false;
+      window.removeEventListener('reviews:changed', load);
+    };
+  }, [enabled]);
 
   return { pendingReviews };
 }
 
 function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
-  const { pendingReviews } = useNavCounts();
+  const { user } = useAuth();
+  const isFinanceOnly = user?.role === 'FINANCE';
+  const { pendingReviews } = useNavCounts(!!user && !isFinanceOnly);
   const counts = { pendingReviews };
+  // Finance users only get the Finance section; admins see everything.
+  const sections = isFinanceOnly ? NAV_SECTIONS.filter((s) => s.label === 'Finance') : NAV_SECTIONS;
 
   return (
     <nav className="flex-1 overflow-y-auto py-1.5 px-3 flex flex-col gap-4">
-      {NAV_SECTIONS.map((section) => (
+      {sections.map((section) => (
         <div key={section.label}>
           <p className="px-2.5 pb-1.5 text-[11px] font-bold uppercase tracking-[.1em] text-faint">
             {section.label}
@@ -155,6 +168,8 @@ function SidebarFooter({ user, onLogout }: { user: StoredUser; onLogout: () => v
   );
 }
 
+const homeFor = (user: StoredUser | null) => (user?.role === 'FINANCE' ? '/finance/dashboard' : '/admin/dashboard');
+
 function SidebarInner({
   user,
   onNavigate,
@@ -167,7 +182,7 @@ function SidebarInner({
   return (
     <div className="flex flex-col h-full bg-header">
       <div className="px-5 pt-5 pb-4 shrink-0">
-        <Logo variant="horizontal" href="/admin/dashboard" onClick={onNavigate} />
+        <Logo variant="horizontal" href={homeFor(user)} onClick={onNavigate} />
       </div>
       <SidebarNav onNavigate={onNavigate} />
       {user && <SidebarFooter user={user} onLogout={onLogout} />}
@@ -203,7 +218,7 @@ export default function Sidebar() {
             />
           </SheetContent>
         </Sheet>
-        <Logo variant="horizontal" href="/admin/dashboard" className="h-8" />
+        <Logo variant="horizontal" href={homeFor(user)} className="h-8" />
       </div>
     </>
   );

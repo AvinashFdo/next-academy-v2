@@ -17,6 +17,9 @@ const SECTION_LABELS: Record<string, string> = {
 function useBreadcrumb(): string {
   const pathname = usePathname();
   const segments = pathname.split('/').filter(Boolean); // ["admin", "courses", ...]
+  if (segments[0] === 'finance') {
+    return `Finance / ${segments[1] === 'transactions' ? 'Transactions' : 'Overview'}`;
+  }
   const section = segments[1];
   const label = SECTION_LABELS[section] ?? 'Admin';
   return `Content / ${label}`;
