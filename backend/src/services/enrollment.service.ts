@@ -1,7 +1,7 @@
 import prisma from '../utils/prisma';
 import { AppError } from '../utils/errors';
 import { Prisma, PaymentStatus } from '../generated/prisma';
-import { recomputeEnrollmentProgress } from './moduleProgress.service';
+import { restoreEnrollmentProgress } from './moduleProgress.service';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -117,8 +117,8 @@ export const adminEnrollLearner = async (userId: string, courseId: string, grant
         grantedById,
       },
     });
-    // Lesson progress is kept when an enrolment is removed, so count it again.
-    await recomputeEnrollmentProgress(tx, userId, courseId);
+    // Lesson progress is kept when an enrolment is removed: rebuild from it.
+    await restoreEnrollmentProgress(tx, created.id, userId, courseId);
     return tx.enrollment.findUniqueOrThrow({
       where: { id: created.id },
       include: {
@@ -179,8 +179,8 @@ export const enrollLearnerInCourse = async (userId: string, courseId: string) =>
         paymentStatus: 'FREE',
       },
     });
-    // Lesson progress is kept when an enrolment is removed, so count it again.
-    await recomputeEnrollmentProgress(tx, userId, courseId);
+    // Lesson progress is kept when an enrolment is removed: rebuild from it.
+    await restoreEnrollmentProgress(tx, created.id, userId, courseId);
     return tx.enrollment.findUniqueOrThrow({ where: { id: created.id }, include: { course: true } });
   });
 };

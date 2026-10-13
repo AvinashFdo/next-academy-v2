@@ -205,6 +205,41 @@ export const recomputeEnrollmentProgress = async (
   });
 };
 
+// ─── After an enrolment is created: rebuild what removal deleted ─────────────
+// Removing an enrolment deletes its module progress but keeps lesson progress.
+// When the learner is enrolled again, rebuild each assessed module's "all
+// lessons done" marker from the kept lesson progress, so an assessment whose
+// lessons are all complete is unlocked straight away, then recalculate overall
+// progress. Assessment passes are NOT restored: they must be retaken. Runs in
+// the caller's transaction, so it is atomic with creating the enrolment.
+
+export const restoreEnrollmentProgress = async (
+  db: Prisma.TransactionClient,
+  enrollmentId: string,
+  userId: string,
+  courseId: string
+) => {
+  const [modules, completed] = await Promise.all([
+    db.module.findMany({
+      where: { courseId, assessment: { isNot: null } },
+      select: { id: true, lessons: { select: { id: true } } },
+    }),
+    db.lessonProgress.findMany({ where: { userId, courseId, completed: true }, select: { lessonId: true } }),
+  ]);
+  const done = new Set(completed.map((l) => l.lessonId));
+
+  for (const mod of modules) {
+    if (mod.lessons.length === 0 || !mod.lessons.every((l) => done.has(l.id))) continue;
+    await db.moduleProgress.upsert({
+      where: { enrollmentId_moduleId: { enrollmentId, moduleId: mod.id } },
+      create: { enrollmentId, moduleId: mod.id, lessonsDoneAt: new Date() },
+      update: { lessonsDoneAt: new Date() },
+    });
+  }
+
+  return recomputeEnrollmentProgress(db, userId, courseId);
+};
+
 export const recomputeLessonsDoneAt = async (
   userId: string,
   lessonId: string

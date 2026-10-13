@@ -4,7 +4,7 @@ import prisma from '../utils/prisma';
 import { AppError } from '../utils/errors';
 import { Prisma } from '../generated/prisma';
 import { getStripe } from '../utils/stripe';
-import { recomputeEnrollmentProgress } from './moduleProgress.service';
+import { restoreEnrollmentProgress } from './moduleProgress.service';
 import { fromMinorUnits, paymentCurrency, toMinorUnits, toNumber } from '../utils/money';
 
 // ─── Payment rules (Phase 9) ──────────────────────────────────────────────────
@@ -501,7 +501,7 @@ const processCheckoutCompleted = async (event: Stripe.CheckoutSessionCompletedEv
           ...(existing ? { reviewReason: 'DUPLICATE_PAYMENT' as const } : {}),
         },
       });
-      await db.enrollment.upsert({
+      const enrolment = await db.enrollment.upsert({
         where: { userId_courseId: { userId: tx.userId, courseId: tx.courseId } },
         create: {
           userId: tx.userId,
@@ -510,9 +510,10 @@ const processCheckoutCompleted = async (event: Stripe.CheckoutSessionCompletedEv
           stripePaymentIntentId: paymentIntent.id,
         },
         update: {},
+        select: { id: true },
       });
-      // A returning learner keeps their lesson progress, so count it again.
-      if (!existing) await recomputeEnrollmentProgress(db, tx.userId, tx.courseId);
+      // A returning learner keeps their lesson progress: rebuild from it.
+      if (!existing) await restoreEnrollmentProgress(db, enrolment.id, tx.userId, tx.courseId);
     });
     return 'processed';
   } catch (err) {
