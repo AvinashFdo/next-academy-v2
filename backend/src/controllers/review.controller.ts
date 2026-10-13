@@ -43,8 +43,10 @@ export const createReview = async (req: Request, res: Response, next: NextFuncti
 export const getAdminReviews = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const status = req.query.status as ReviewStatus | undefined;
-    const reviews = await reviewService.getAdminReviews(status);
-    res.status(200).json({ reviews });
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 25));
+    const result = await reviewService.getAdminReviews(status, page, limit);
+    res.status(200).json(result);
   } catch (error) {
     next(error);
   }

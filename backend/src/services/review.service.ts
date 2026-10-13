@@ -82,20 +82,50 @@ export const createReview = async (
 
 // ─── Admin: list reviews, optionally filtered by status ───────────────────────
 
-export const getAdminReviews = async (status?: ReviewStatus) => {
-  return prisma.review.findMany({
-    where: status ? { status } : undefined,
-    include: {
-      user: { select: { id: true, name: true, email: true } },
-      course: { select: { id: true, title: true, slug: true } },
+const REVIEW_STATUSES: ReviewStatus[] = ['PENDING', 'PUBLISHED', 'HIDDEN'];
+
+export const getAdminReviews = async (status?: ReviewStatus, page = 1, limit = 25) => {
+  if (status && !REVIEW_STATUSES.includes(status)) {
+    throw new AppError(`Status must be one of: ${REVIEW_STATUSES.join(', ')}`, 400);
+  }
+  const where = status ? { status } : undefined;
+
+  const [reviews, total, publishedAgg, pending] = await Promise.all([
+    prisma.review.findMany({
+      where,
+      include: {
+        user: { select: { id: true, name: true, email: true, profileImage: true } },
+        course: { select: { id: true, title: true, slug: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+    prisma.review.count({ where }),
+    // Header summary: average and count of what learners can see (published only).
+    prisma.review.aggregate({ where: { status: 'PUBLISHED' }, _avg: { rating: true }, _count: { rating: true } }),
+    prisma.review.count({ where: { status: 'PENDING' } }),
+  ]);
+
+  return {
+    reviews,
+    total,
+    page,
+    limit,
+    summary: {
+      ratingAvg: publishedAgg._avg.rating ? Math.round(publishedAgg._avg.rating * 10) / 10 : 0,
+      published: publishedAgg._count.rating,
+      pending,
     },
-    orderBy: { createdAt: 'desc' },
-  });
+  };
 };
 
 // ─── Admin: change status — recomputes the course's cached rating ────────────
 
 export const updateReviewStatus = async (reviewId: string, status: ReviewStatus) => {
+  if (!REVIEW_STATUSES.includes(status)) {
+    throw new AppError(`Status must be one of: ${REVIEW_STATUSES.join(', ')}`, 400);
+  }
   const review = await prisma.review.findUnique({ where: { id: reviewId } });
   if (!review) throw new AppError('Review not found', 404);
 
