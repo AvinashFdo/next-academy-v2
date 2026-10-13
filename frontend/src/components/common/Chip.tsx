@@ -14,7 +14,7 @@ export default function Chip({ label, active, onClick, className }: ChipProps) {
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        'inline-flex items-center justify-center rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors',
+        'box-border inline-flex h-10 items-center justify-center rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-colors',
         active
           ? 'bg-ink text-white'
           : 'bg-transparent text-ink border-[1.5px] border-border-strong hover:bg-off',
