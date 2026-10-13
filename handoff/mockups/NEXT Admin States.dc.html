@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F7F9FC;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26;-webkit-font-smoothing:antialiased}
+a{color:#2F6FDB;text-decoration:none}a:hover{color:#2458B5}
+*{box-sizing:border-box}
+input,textarea,select,button{font-family:inherit}
+</style>
+</helmet>
+
+<div style="min-height:100vh;display:flex;background:#F7F9FC">
+
+<aside style="flex:none;width:248px;height:100vh;position:sticky;top:0;background:#F3F7FC;border-right:1px solid #E2E9F3;display:flex;flex-direction:column">
+  <div style="padding:20px 20px 16px;display:flex;align-items:center;gap:9px">
+    <img src="assets/brand/altitude-horizontal.png" alt="Altitude Learning Lab" style="height:44px;width:auto;display:block">
+  </div>
+  <nav style="flex:1;overflow-y:auto;padding:6px 12px 12px;display:flex;flex-direction:column;gap:16px">
+    <sc-for list="{{ nav }}" as="s" hint-placeholder-count="5">
+      <div>
+        <div style="padding:0 10px 6px;font-size:11px;font-weight:700;letter-spacing:.1em;color:#838B99">{{ s.label }}</div>
+        <div style="display:flex;flex-direction:column;gap:2px">
+          <sc-for list="{{ s.items }}" as="i" hint-placeholder-count="2">
+            <div onClick="{{ i.go }}" style="display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;cursor:pointer;font-size:14px;font-weight:600;background:{{ i.bg }};color:{{ i.fg }};box-shadow:{{ i.shadow }}">
+              <span style="width:26px;height:26px;border-radius:8px;background:{{ i.iconBg }};display:grid;place-items:center;font-size:12px;font-weight:800">{{ i.g }}</span>{{ i.name }}
+              <sc-if value="{{ i.hasCount }}" hint-placeholder-val="{{ false }}"><span style="margin-left:auto;background:#2F6FDB;color:#fff;border-radius:999px;font-size:11px;font-weight:700;padding:2px 7px">{{ i.count }}</span></sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-for>
+  </nav>
+  <div style="margin:12px;background:#fff;border:1px solid #E2E9F3;border-radius:16px;padding:12px;display:flex;align-items:center;gap:10px">
+    <span style="width:36px;height:36px;border-radius:50%;background:#161B26;color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px">A</span>
+    <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px">Avinash F.</div><div style="font-size:12px;color:#626B7A">Administrator</div></div>
+    <span style="font-size:13px;color:#626B7A;cursor:pointer">⎋</span>
+  </div>
+</aside>
+
+<div style="flex:1;min-width:0;display:flex;flex-direction:column">
+  <div style="position:sticky;top:0;z-index:20;background:rgba(247,249,252,.92);backdrop-filter:blur(8px);border-bottom:1px solid #E2E9F3">
+    <div style="padding:12px 28px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+      <div style="font-size:13px;color:#626B7A;font-weight:600;white-space:nowrap">{{ crumb }}</div>
+      <div style="flex:1"></div>
+      <div style="flex:0 1 320px;min-width:0;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #E2E9F3;border-radius:11px;height:40px;box-sizing:border-box;padding:0 12px"><span style="color:#838B99">⌕</span><span style="color:#838B99;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Search courses, learners, transactions…</span><span style="margin-left:auto;font-size:11px;color:#838B99;border:1px solid #E2E9F3;border-radius:6px;padding:1px 6px">⌘K</span></div>
+      <span style="width:40px;height:40px;box-sizing:border-box;border-radius:11px;background:#fff;border:1px solid #E2E9F3;display:grid;place-items:center;position:relative">🔔︎<span style="position:absolute;top:8px;right:9px;width:7px;height:7px;border-radius:50%;background:#2F6FDB"></span></span>
+    </div>
+  </div>
+
+  <main style="flex:1;padding:22px 28px 100px;max-width:1360px;width:100%">
+
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 8px;border:1.5px dashed #BFCDE0;border-radius:14px;margin-bottom:22px;background:#fff">
+      <span style="font-size:11px;font-weight:800;letter-spacing:.1em;color:#838B99;padding:0 6px">MOCKUP STATES</span>
+      <sc-for list="{{ chips }}" as="c" hint-placeholder-count="5">
+        <button onClick="{{ c.pick }}" style="border:1.5px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;cursor:pointer;white-space:nowrap">{{ c.name }}</button>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{ pg.transactions }}" hint-placeholder-val="{{ true }}">
+    <div data-screen-label="Finance transactions">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap"><div><h1 style="margin:0;font-size:30px;letter-spacing:-0.03em;font-weight:800">Transactions</h1><div style="font-size:14px;color:#626B7A;margin-top:4px">1,982 transactions this year · payments via Stripe</div></div><button style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;border:1.5px solid #161B26;background:#fff;font-size:14px;font-weight:700;border-radius:11px;cursor:pointer;white-space:nowrap">Export CSV</button></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center">
+        <div style="display:flex;flex-wrap:wrap;gap:4px;background:#fff;border:1px solid #DDE5F0;border-radius:11px;padding:3px">
+          <sc-for list="{{ txSeg }}" as="t" hint-placeholder-count="6"><button onClick="{{ t.pick }}" style="height:32px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1;padding:0 12px;border:none;background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;border-radius:8px;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:6px">{{ t.name }}<sc-if value="{{ t.hasCount }}" hint-placeholder-val="{{ false }}"><span style="background:#FFD98A;color:#5C3D00;border-radius:999px;font-size:11px;font-weight:800;padding:1px 7px">{{ t.count }}</span></sc-if></button></sc-for>
+        </div>
+        <div style="flex:1 1 220px;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #DDE5F0;border-radius:11px;height:40px;box-sizing:border-box;padding:0 12px"><span style="color:#838B99">⌕</span><input placeholder="Search by learner, course, order or Stripe ID…" style="border:none;outline:none;font-size:14px;flex:1;min-width:0;background:transparent"></div>
+        <div style="position:relative">
+          <button onClick="{{ dp.toggle }}" style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;display:flex;align-items:center;gap:8px;border:1.5px solid {{ dp.triggerBd }};background:#fff;font-size:14px;font-weight:600;border-radius:11px;cursor:pointer;white-space:nowrap;color:#161B26"><span style="color:#626B7A">▦</span><b style="font-weight:700">{{ dp.appliedPreset }}</b><span style="color:#626B7A">{{ dp.appliedRange }}</span><span style="color:#838B99">▾</span></button>
+          <sc-if value="{{ dp.open }}" hint-placeholder-val="{{ false }}">
+            <div style="position:absolute;top:calc(100% + 8px);right:0;z-index:30;width:700px;max-width:calc(100vw - 320px);background:#fff;border:1px solid #E4EAF2;border-radius:18px;box-shadow:0 24px 60px -20px rgba(20,35,70,.35);overflow:hidden">
+              <div style="display:flex">
+                <div style="flex:0 0 168px;padding:12px;border-right:1px solid #EEF2F8;display:flex;flex-direction:column;gap:2px;background:#FAFBFD">
+                  <sc-for list="{{ dp.presets }}" as="p" hint-placeholder-count="4">
+                    <button onClick="{{ p.pick }}" style="display:flex;justify-content:space-between;align-items:center;text-align:left;border:none;background:{{ p.bg }};color:{{ p.fg }};font-size:14px;font-weight:700;padding:9px 11px;border-radius:10px;cursor:pointer">{{ p.name }}<span>{{ p.check }}</span></button>
+                  </sc-for>
+                </div>
+                <div style="flex:1;min-width:0;padding:14px 18px">
+                  <sc-if value="{{ dp.isCustom }}" hint-placeholder-val="{{ false }}">
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+                      <div style="display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;color:#525B6B">Start date<span style="font-size:14px;font-weight:600;color:#161B26;height:40px;box-sizing:border-box;display:flex;align-items:center;padding:0 12px;border:1.5px solid {{ dp.startBd }};border-radius:11px;box-shadow:{{ dp.startRing }}">{{ dp.startTxt }}</span></div>
+                      <div style="display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;color:#525B6B">End date<span style="font-size:14px;font-weight:600;color:{{ dp.endFg }};height:40px;box-sizing:border-box;display:flex;align-items:center;padding:0 12px;border:1.5px solid {{ dp.endBd }};border-radius:11px;box-shadow:{{ dp.endRing }}">{{ dp.endTxt }}</span></div>
+                    </div>
+                  </sc-if>
+                  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px">
+                    <sc-for list="{{ dp.months }}" as="mo" hint-placeholder-count="2">
+                      <div>
+                        <div style="display:flex;align-items:center;justify-content:space-between;height:30px">
+                          <span onClick="{{ mo.prev }}" style="width:28px;height:28px;border-radius:8px;display:grid;place-items:center;cursor:pointer;color:#394152;font-weight:800;visibility:{{ mo.prevVis }}" style-hover="background:#F3F7FC">‹</span>
+                          <span style="font-size:14px;font-weight:800">{{ mo.title }}</span>
+                          <span onClick="{{ mo.next }}" style="width:28px;height:28px;border-radius:8px;display:grid;place-items:center;cursor:pointer;color:{{ mo.nextFg }};font-weight:800;visibility:{{ mo.nextVis }}" style-hover="background:#F3F7FC">›</span>
+                        </div>
+                        <div style="display:grid;grid-template-columns:repeat(7,1fr);margin-top:8px;font-size:11px;font-weight:700;color:#838B99;text-align:center"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
+                        <div style="display:grid;grid-template-columns:repeat(7,1fr);row-gap:2px;margin-top:4px">
+                          <sc-for list="{{ mo.cells }}" as="c" hint-placeholder-count="35">
+                            <span onClick="{{ c.pick }}" style="height:34px;display:grid;place-items:center;font-size:13px;font-weight:600;background:{{ c.band }};border-radius:{{ c.bandR }}"><span style="width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:{{ c.bg }};color:{{ c.fg }};box-shadow:{{ c.ring }};cursor:{{ c.cur }}">{{ c.d }}</span></span>
+                          </sc-for>
+                        </div>
+                      </div>
+                    </sc-for>
+                  </div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid #EEF2F8;flex-wrap:wrap">
+                <div style="flex:1;font-size:13px;color:#525B6B">Showing <b style="color:#161B26">{{ dp.draftTxt }}</b></div>
+                <button onClick="{{ dp.cancel }}" style="height:32px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1;padding:0 12px;border:1.5px solid #DDE5F0;background:#fff;font-size:13px;font-weight:700;border-radius:9px;cursor:pointer">Cancel</button>
+                <button onClick="{{ dp.apply }}" style="height:32px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1;padding:0 12px;border:none;background:{{ dp.applyBg }};color:#fff;font-size:13px;font-weight:700;border-radius:9px;cursor:{{ dp.applyCur }}">Apply</button>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+
+      <div style="margin-top:14px;background:#fff;border:1px solid #E4EAF2;border-radius:20px;overflow:hidden;overflow-x:auto">
+        <div style="display:grid;grid-template-columns:76px 130px minmax(170px,1fr) minmax(170px,1fr) 90px 210px;gap:12px;padding:10px 18px;background:#F7F9FC;font-size:11px;font-weight:700;letter-spacing:.08em;color:#838B99;min-width:960px"><span>DATE</span><span>ORDER</span><span>LEARNER</span><span>COURSE</span><span>AMOUNT</span><span>STATUS</span></div>
+        <sc-if value="{{ txHasRows }}" hint-placeholder-val="{{ true }}">
+          <sc-for list="{{ txRows }}" as="t" hint-placeholder-count="8">
+            <div onClick="{{ t.open }}" style="display:grid;grid-template-columns:76px 130px minmax(170px,1fr) minmax(170px,1fr) 90px 210px;gap:12px;padding:11px 18px;border-top:1px solid #EEF2F8;align-items:center;font-size:14px;min-width:960px;cursor:pointer;background:{{ t.bg }};box-shadow:{{ t.edge }}" style-hover="background:#F7FAFE">
+              <span style="color:#626B7A">{{ t.dateShort }}</span>
+              <span style="font-family:ui-monospace,monospace;font-size:12px;color:#394152">{{ t.ref }}</span>
+              <div style="min-width:0"><div style="font-weight:700">{{ t.name }}</div><div style="font-size:12px;color:#626B7A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.email }}</div></div>
+              <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.course }}</span>
+              <span style="font-weight:700;color:{{ t.amtFg }}">{{ t.amount }}</span>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+                <span style="font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:{{ t.sbg }};color:{{ t.sfg }};box-shadow:inset 0 0 0 1px {{ t.sbd }}">{{ t.status }}</span>
+                <sc-if value="{{ t.isFlag }}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:#FFD98A;color:#5C3D00;white-space:nowrap">⚠ Needs review</span></sc-if>
+              </div>
+            </div>
+          </sc-for>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-top:1px solid #EEF2F8;font-size:13px;color:#626B7A;min-width:960px"><span>{{ txFoot }}</span><div style="display:flex;gap:6px"><span style="padding:6px 12px;border:1px solid #E2E9F3;border-radius:8px">Previous</span><span style="padding:6px 12px;border:1px solid #E2E9F3;border-radius:8px;color:#161B26;font-weight:700">Next</span></div></div>
+        </sc-if>
+        <sc-if value="{{ txNoRows }}" hint-placeholder-val="{{ false }}">
+          <div style="border-top:1px solid #EEF2F8;padding:60px 24px;display:flex;flex-direction:column;align-items:center;text-align:center;min-width:960px">
+            <span style="width:56px;height:56px;border-radius:18px;background:{{ txEmpty.bg }};display:grid;place-items:center;font-size:22px;font-weight:800;color:#161B26">{{ txEmpty.g }}</span>
+            <div style="font-size:18px;font-weight:800;margin-top:16px">{{ txEmpty.title }}</div>
+            <div style="font-size:14px;color:#626B7A;margin-top:6px;max-width:420px;line-height:1.55;text-wrap:pretty">{{ txEmpty.desc }}</div>
+            <div style="font-size:12px;color:#838B99;margin-top:12px">{{ dp.appliedPreset }} · {{ dp.appliedRange }}</div>
+            <sc-if value="{{ txEmpty.hasCta }}" hint-placeholder-val="{{ false }}"><button onClick="{{ txEmpty.cta }}" style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;margin-top:16px;border:1.5px solid #161B26;background:#fff;font-size:14px;font-weight:700;border-radius:11px;cursor:pointer">Show this year</button></sc-if>
+          </div>
+        </sc-if>
+      </div>
+
+      <sc-if value="{{ dr.open }}" hint-placeholder-val="{{ false }}">
+        <div onClick="{{ dr.close }}" style="position:fixed;inset:0;z-index:200;background:rgba(22,27,38,.32);display:flex;justify-content:flex-end">
+          <div onClick="{{ stop }}" data-screen-label="Transaction detail drawer" style="width:100%;max-width:470px;height:100%;background:#fff;box-shadow:-30px 0 80px -30px rgba(20,35,70,.45);display:flex;flex-direction:column">
+            <div style="display:flex;align-items:flex-start;gap:12px;padding:20px 22px;border-bottom:1px solid #EEF2F8">
+              <div style="flex:1;min-width:0">
+                <div style="font-size:12px;font-weight:700;letter-spacing:.1em;color:#838B99">ORDER</div>
+                <div style="display:flex;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap"><span style="font-size:20px;font-weight:800;font-family:ui-monospace,monospace;letter-spacing:-0.02em">{{ dr.ref }}</span><span style="font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:{{ dr.sbg }};color:{{ dr.sfg }};box-shadow:inset 0 0 0 1px {{ dr.sbd }}">{{ dr.status }}</span></div>
+              </div>
+              <button onClick="{{ dr.close }}" style="flex:none;width:32px;height:32px;display:inline-grid;place-items:center;border-radius:10px;border:1px solid #E2E9F3;background:#fff;cursor:pointer;font-size:14px;color:#525B6B">✕</button>
+            </div>
+            <div style="flex:1;overflow-y:auto;padding:18px 22px;display:flex;flex-direction:column;gap:14px">
+              <sc-if value="{{ dr.isFlag }}" hint-placeholder-val="{{ false }}">
+                <div style="background:#FFF4DF;border:1px solid #F5D9A8;border-radius:14px;padding:14px 16px">
+                  <div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;color:#5C3D00"><span style="width:22px;height:22px;border-radius:7px;background:#FFD98A;display:grid;place-items:center;font-size:12px">⚠</span>Needs review · {{ dr.flagTitle }}</div>
+                  <div style="font-size:13px;color:#5C3D00;line-height:1.55;margin-top:6px;text-wrap:pretty">{{ dr.flagText }}</div>
+                  <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button onClick="{{ dr.resolve }}" style="height:32px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1;padding:0 12px;border:none;background:#161B26;color:#fff;font-size:13px;font-weight:700;border-radius:9px;cursor:pointer">Mark as reviewed</button><button style="height:32px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1;padding:0 12px;border:1.5px solid #E9C98E;background:transparent;color:#5C3D00;font-size:13px;font-weight:700;border-radius:9px;cursor:pointer">Open in Stripe ↗</button></div>
+                </div>
+              </sc-if>
+              <sc-if value="{{ dr.justResolved }}" hint-placeholder-val="{{ false }}">
+                <div style="background:#DDF1E6;border-radius:14px;padding:12px 14px;font-size:13px;font-weight:600;color:#1F5A3B">✓ Marked as reviewed by Avinash F. just now</div>
+              </sc-if>
+              <div style="background:#F7F9FC;border-radius:16px;padding:16px">
+                <div style="font-size:13px;font-weight:700;color:#525B6B">Amount paid</div>
+                <div style="font-size:32px;font-weight:800;letter-spacing:-0.02em;margin-top:2px">{{ dr.paid }}</div>
+                <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid #E4EAF2;font-size:14px">
+                  <div style="display:flex;justify-content:space-between"><span style="color:#525B6B">Original price</span><span>{{ dr.orig }}</span></div>
+                  <div style="display:flex;justify-content:space-between"><span style="color:#525B6B">Discount <span style="color:#838B99">{{ dr.discNote }}</span></span><span>{{ dr.disc }}</span></div>
+                  <sc-if value="{{ dr.mismatch }}" hint-placeholder-val="{{ false }}"><div style="display:flex;justify-content:space-between;color:#8A5A00;font-weight:700"><span>Expected</span><span>{{ dr.expected }}</span></div></sc-if>
+                  <div style="display:flex;justify-content:space-between;font-weight:800"><span>Amount paid</span><span>{{ dr.paid }}</span></div>
+                </div>
+              </div>
+              <div style="border:1px solid #E4EAF2;border-radius:16px">
+                <sc-for list="{{ dr.ids }}" as="x" hint-placeholder-count="3">
+                  <div style="display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid #EEF2F8">
+                    <div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:700;color:#838B99">{{ x.label }}</div><div style="font-family:ui-monospace,monospace;font-size:13px;color:#161B26;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ x.v }}</div></div>
+                    <sc-if value="{{ x.canCopy }}" hint-placeholder-val="{{ true }}"><button onClick="{{ x.copy }}" style="height:32px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1;padding:0 12px;flex:none;border:1.5px solid #DDE5F0;background:{{ x.btnBg }};color:{{ x.btnFg }};font-size:13px;font-weight:700;border-radius:9px;cursor:pointer;min-width:66px">{{ x.btn }}</button></sc-if>
+                  </div>
+                </sc-for>
+                <div style="display:grid;grid-template-columns:110px minmax(0,1fr);row-gap:12px;column-gap:10px;padding:14px;font-size:14px;align-items:center">
+                  <span style="color:#626B7A">Learner</span><div style="display:flex;align-items:center;gap:10px;min-width:0"><span style="flex:none;width:30px;height:30px;border-radius:50%;background:{{ dr.av }};display:grid;place-items:center;font-weight:800;font-size:12px">{{ dr.ini }}</span><div style="min-width:0"><div style="font-weight:700">{{ dr.name }}</div><div style="font-size:12px;color:#626B7A;overflow:hidden;text-overflow:ellipsis">{{ dr.email }}</div></div></div>
+                  <span style="color:#626B7A">Course</span><div style="display:flex;align-items:center;gap:10px;min-width:0"><span style="display:block;flex:none;width:40px;height:30px;border-radius:8px;object-fit:cover;background:#DCEAFB;background:#DCEAFB center/cover no-repeat;background-image:{{ dr.imgBg }}"></span><span style="font-weight:700">{{ dr.course }}</span></div>
+                  <span style="color:#626B7A">Card</span><div style="display:flex;align-items:center;gap:8px"><sc-if value="{{ dr.hasCard }}" hint-placeholder-val="{{ true }}"><span style="font-size:10px;font-weight:800;letter-spacing:.06em;padding:3px 6px;border-radius:5px;background:#161B26;color:#fff">{{ dr.brand }}</span><span style="font-weight:600">•••• {{ dr.last4 }}</span></sc-if><sc-if value="{{ dr.noCard }}" hint-placeholder-val="{{ false }}"><span style="color:#838B99">—</span></sc-if></div>
+                  <span style="color:#626B7A">Paid on</span><span style="font-weight:600;color:{{ dr.dateFg }}">{{ dr.paidAt }}</span>
+                  <span style="color:#626B7A">Status</span><span style="font-size:13px;color:#394152">{{ dr.statusNote }}</span>
+                </div>
+              </div>
+            </div>
+            <div style="padding:16px 22px;border-top:1px solid #EEF2F8;display:flex;flex-direction:column;gap:10px">
+              <button style="height:40px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;border:none;background:{{ dr.rcBg }};color:{{ dr.rcFg }};font-size:14px;font-weight:700;border-radius:11px;cursor:{{ dr.rcCur }}">↓ Download receipt</button>
+              <sc-if value="{{ dr.noReceipt }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px;color:#838B99;text-align:center;margin-top:-4px">A receipt is available once payment completes.</div></sc-if>
+              <div style="display:flex;align-items:center;gap:12px">
+                <button disabled style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;flex:none;border:1.5px solid #E2E9F3;background:#F7F9FC;color:#969DAA;font-size:14px;font-weight:700;border-radius:11px;cursor:not-allowed">Refund</button>
+                <span style="font-size:13px;color:#626B7A"><b style="color:#394152">Available soon.</b> For now, issue refunds in the Stripe dashboard.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ pg.finance }}" hint-placeholder-val="{{ false }}">
+    <div data-screen-label="Finance overview">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap"><div><h1 style="margin:0;font-size:30px;letter-spacing:-0.03em;font-weight:800">Finance overview</h1><div style="font-size:14px;color:#626B7A;margin-top:4px">Read-only for Finance users · payments via Stripe</div></div><div style="display:flex;gap:8px"><button style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;border:1.5px solid #DDE5F0;background:#fff;font-size:14px;font-weight:700;border-radius:11px;cursor:pointer;white-space:nowrap">2026 ▾</button><button onClick="{{ openExport }}" style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;border:1.5px solid #161B26;background:#fff;font-size:14px;font-weight:700;border-radius:11px;cursor:pointer;white-space:nowrap">↓ Export report</button></div></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:20px">
+        <sc-for list="{{ finKpis }}" as="k" hint-placeholder-count="4">
+          <div style="background:{{ k.bg }};border-radius:22px;padding:18px 20px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-size:13px;font-weight:700;color:#394152;min-width:0">{{ k.l }}</span><span style="background:#fff;border-radius:999px;padding:3px 8px;font-size:12px;font-weight:700;white-space:nowrap;flex:none;color:{{ k.dfg }}">{{ k.d }}</span></div><div style="font-size:30px;font-weight:800;letter-spacing:-0.02em;margin-top:14px">{{ k.v }}</div></div>
+        </sc-for>
+      </div>
+      <div style="margin-top:14px;background:#fff;border:1px solid #E4EAF2;border-radius:22px;padding:20px 22px">
+        <div style="font-weight:800;font-size:17px">Monthly revenue</div><div style="font-size:13px;color:#626B7A">Net of refunds</div>
+        <div style="height:220px;display:flex;align-items:flex-end;gap:12px;margin-top:18px;border-bottom:1px solid #EEF2F8">
+          <sc-for list="{{ months }}" as="m" hint-placeholder-count="9">
+            <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:6px"><span style="font-size:11px;font-weight:700;color:#394152">{{ m.label }}</span><div style="width:100%;height:{{ m.h }}%;background:{{ m.bg }};border-radius:8px 8px 3px 3px"></div></div>
+          </sc-for>
+        </div>
+        <div style="display:flex;gap:12px;margin-top:8px"><sc-for list="{{ months }}" as="m" hint-placeholder-count="9"><span style="flex:1;text-align:center;font-size:11px;color:#838B99">{{ m.m }}</span></sc-for></div>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ pg.certificates }}" hint-placeholder-val="{{ false }}">
+    <div data-screen-label="Admin certificates">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap"><div><h1 style="margin:0;font-size:30px;letter-spacing:-0.03em;font-weight:800">Certificates</h1><div style="font-size:14px;color:#626B7A;margin-top:4px">1,204 issued · 86 this month · issued automatically on course completion</div></div><div style="display:flex;gap:8px"><button style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;border:1.5px solid #161B26;background:#fff;font-size:14px;font-weight:700;border-radius:11px;cursor:pointer;white-space:nowrap">Certificate template</button><button onClick="{{ openIssue }}" style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;border:none;background:#2F6FDB;color:#fff;font-size:14px;font-weight:700;border-radius:11px;cursor:pointer;white-space:nowrap">Issue manually</button></div></div>
+      <div style="display:flex;gap:18px;margin-top:18px;flex-wrap:wrap;align-items:flex-start">
+        <div style="flex:1 1 560px;min-width:0;background:#fff;border:1px solid #E4EAF2;border-radius:20px;overflow:hidden;overflow-x:auto">
+          <div style="padding:12px 16px;border-bottom:1px solid #EEF2F8"><div style="display:flex;align-items:center;gap:8px;background:#F7F9FC;border:1px solid #E2E9F3;border-radius:11px;height:40px;box-sizing:border-box;padding:0 12px"><span style="color:#838B99">⌕</span><input placeholder="Search by certificate number, learner or course…" style="border:none;outline:none;font-size:14px;flex:1;min-width:0;background:transparent"></div></div>
+          <div style="display:grid;grid-template-columns:150px minmax(150px,1fr) minmax(160px,1fr) 100px 80px;gap:12px;padding:10px 18px;background:#F7F9FC;font-size:11px;font-weight:700;letter-spacing:.08em;color:#838B99;min-width:720px"><span>NUMBER</span><span>LEARNER</span><span>COURSE</span><span>ISSUED</span><span>STATUS</span></div>
+          <sc-for list="{{ certRows }}" as="c" hint-placeholder-count="7">
+            <div onClick="{{ c.pick }}" style="display:grid;grid-template-columns:150px minmax(150px,1fr) minmax(160px,1fr) 100px 80px;gap:12px;padding:11px 18px;border-top:1px solid #EEF2F8;align-items:center;font-size:14px;cursor:pointer;background:{{ c.bg }};min-width:720px">
+              <span style="font-family:ui-monospace,monospace;font-size:12px;color:#394152">{{ c.number }}</span><span style="font-weight:700">{{ c.name }}</span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.course }}</span><span style="color:#626B7A">{{ c.date }}</span><span><span style="font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:{{ c.sbg }};color:{{ c.sfg }}">{{ c.status }}</span></span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="flex:0 1 360px;min-width:300px;background:#fff;border:1px solid #E4EAF2;border-radius:20px;padding:16px;position:sticky;top:78px">
+          <div style="background:#DDF1E6;border-radius:16px;padding:16px;opacity:{{ certSel.op }}">
+            <div style="background:#fff;border-radius:10px;padding:18px;box-shadow:inset 0 0 0 5px #fff,inset 0 0 0 6px #DCEAFB">
+              <div style="display:flex;justify-content:space-between"><img src="assets/brand/altitude-horizontal.png" alt="Altitude Learning Lab" style="height:22px;width:auto;display:block;margin-left:-4px"><span style="font-size:9px;font-weight:700;color:#838B99">{{ certSel.number }}</span></div>
+              <div style="font-size:9px;font-weight:700;letter-spacing:.16em;color:#2F6FDB;margin-top:14px">CERTIFICATE OF COMPLETION</div>
+              <div style="font-size:20px;font-weight:800;margin-top:4px">{{ certSel.name }}</div>
+              <div style="font-size:11px;color:#626B7A;margin-top:4px">has successfully completed</div>
+              <div style="font-size:14px;font-weight:700">{{ certSel.course }}</div>
+              <div style="font-size:10px;color:#626B7A;margin-top:12px">Issued {{ certSel.date }}</div>
+            </div>
+          </div>
+          <sc-if value="{{ certSel.revoked }}" hint-placeholder-val="{{ false }}">
+            <div style="margin-top:14px;background:#FDECEC;border-radius:14px;padding:12px 14px;font-size:13px;color:#8F2626;line-height:1.5"><b>Revoked {{ certSel.revokedOn }}</b> by Avinash F.<br>Reason: {{ certSel.reason }}<br><span style="color:#A33">The verify link now shows this certificate as revoked.</span></div>
+          </sc-if>
+          <sc-if value="{{ certSel.valid }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
+              <button style="height:40px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;border:none;background:#2F6FDB;color:#fff;font-size:14px;font-weight:700;border-radius:11px;cursor:pointer">↓ Download PDF</button>
+              <button onClick="{{ openResend }}" style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;border:1.5px solid #161B26;background:#fff;font-size:14px;font-weight:700;border-radius:11px;cursor:pointer">Resend to learner</button>
+              <button onClick="{{ openRevoke }}" style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;border:1.5px solid #F2C9C9;background:#fff;color:#C23B3B;font-size:14px;font-weight:700;border-radius:11px;cursor:pointer">Revoke certificate</button>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ pg.users }}" hint-placeholder-val="{{ false }}">
+    <div data-screen-label="Admin users">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap"><div><h1 style="margin:0;font-size:30px;letter-spacing:-0.03em;font-weight:800">Users</h1><div style="font-size:14px;color:#626B7A;margin-top:4px">2,418 learners · 4 staff</div></div><button onClick="{{ openStaff }}" style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;border:none;background:#2F6FDB;color:#fff;font-size:14px;font-weight:700;border-radius:11px;cursor:pointer;white-space:nowrap">+ Add staff user</button></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center">
+        <div style="display:flex;gap:4px;background:#fff;border:1px solid #DDE5F0;border-radius:11px;padding:3px"><sc-for list="{{ roleSeg }}" as="t" hint-placeholder-count="4"><button style="height:32px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1;padding:0 12px;border:none;background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;border-radius:8px;cursor:pointer;white-space:nowrap">{{ t.name }}</button></sc-for></div>
+        <div style="flex:1 1 240px;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #DDE5F0;border-radius:11px;height:40px;box-sizing:border-box;padding:0 12px"><span style="color:#838B99">⌕</span><input placeholder="Search by name or email…" style="border:none;outline:none;font-size:14px;flex:1;min-width:0;background:transparent"></div>
+        <select style="font-size:14px;height:40px;box-sizing:border-box;padding:0 12px;border-radius:11px;border:1px solid #DDE5F0;background:#fff"><option>All statuses</option><option>Active</option><option>Inactive</option></select>
+      </div>
+      <div style="margin-top:14px;background:#fff;border:1px solid #E4EAF2;border-radius:20px">
+        <div style="display:grid;grid-template-columns:minmax(240px,1.2fr) 100px 100px 100px 90px 100px 50px;gap:12px;padding:10px 18px;background:#F7F9FC;font-size:11px;font-weight:700;letter-spacing:.08em;color:#838B99;border-radius:20px 20px 0 0"><span>USER</span><span>ROLE</span><span>SIGN-IN</span><span>STATUS</span><span>COURSES</span><span>JOINED</span><span></span></div>
+        <sc-for list="{{ userRows }}" as="u" hint-placeholder-count="8">
+          <div style="position:relative;display:grid;grid-template-columns:minmax(240px,1.2fr) 100px 100px 100px 90px 100px 50px;gap:12px;padding:10px 18px;border-top:1px solid #EEF2F8;align-items:center;font-size:14px;background:{{ u.bg }}">
+            <div style="display:flex;gap:10px;align-items:center;min-width:0"><span style="width:32px;height:32px;border-radius:50%;background:{{ u.av }};display:grid;place-items:center;font-weight:800;font-size:12px;flex:none">{{ u.ini }}</span><div style="min-width:0"><div style="font-weight:700;display:flex;gap:6px;align-items:center">{{ u.name }}<sc-if value="{{ u.self }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;font-weight:700;color:#626B7A;background:#EEF2F8;border-radius:6px;padding:1px 6px">You</span></sc-if></div><div style="font-size:12px;color:#626B7A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ u.email }}</div></div></div>
+            <span><span style="font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:{{ u.rbg }};color:{{ u.rfg }}">{{ u.role }}</span></span>
+            <span style="color:#394152">{{ u.provider }}</span>
+            <span style="display:flex;align-items:center;gap:6px;color:#394152"><span style="width:8px;height:8px;border-radius:50%;background:{{ u.dot }}"></span>{{ u.status }}</span>
+            <span>{{ u.courses }}</span><span style="color:#626B7A">{{ u.joined }}</span>
+            <span onClick="{{ u.toggle }}" style="justify-self:end;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;cursor:pointer;color:#525B6B;font-weight:800;background:{{ u.dotsBg }};box-shadow:{{ u.dotsRing }}" style-hover="background:#EEF2F8">⋯</span>
+            <sc-if value="{{ u.menuOpen }}" hint-placeholder-val="{{ false }}">
+              <div onClick="{{ closeMenus }}" style="position:fixed;inset:0;z-index:40"></div>
+              <div style="position:absolute;right:14px;top:calc(100% - 4px);z-index:41;width:290px;background:#fff;border:1px solid #E4EAF2;border-radius:14px;box-shadow:0 20px 50px -18px rgba(20,35,70,.35);padding:6px">
+                <sc-for list="{{ u.menu }}" as="m" hint-placeholder-count="4">
+                  <div onClick="{{ m.click }}" style="padding:9px 11px;border-radius:9px;cursor:{{ m.cur }};border-top:{{ m.bt }};margin-top:{{ m.mt }}" style-hover="background:{{ m.hov }}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700;color:{{ m.fg }}">{{ m.label }}<span style="color:#838B99;font-weight:600">{{ m.chev }}</span></div>
+                    <sc-if value="{{ m.hasSub }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px;color:#626B7A;margin-top:2px;font-weight:500">{{ m.sub }}</div></sc-if>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ pg.enrollments }}" hint-placeholder-val="{{ false }}">
+    <div data-screen-label="Admin enrolments">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap"><div><h1 style="margin:0;font-size:30px;letter-spacing:-0.03em;font-weight:800">Enrolments</h1><div style="font-size:14px;color:#626B7A;margin-top:4px">3,812 total · 68% average completion</div></div><div style="display:flex;gap:8px"><button style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;border:1.5px solid #161B26;background:#fff;font-size:14px;font-weight:700;border-radius:11px;cursor:pointer;white-space:nowrap">Export CSV</button><button onClick="{{ openEnrol }}" style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;border:none;background:#2F6FDB;color:#fff;font-size:14px;font-weight:700;border-radius:11px;cursor:pointer;white-space:nowrap">+ Enrol a learner</button></div></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
+        <div style="flex:1 1 260px;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #DDE5F0;border-radius:11px;height:40px;box-sizing:border-box;padding:0 12px"><span style="color:#838B99">⌕</span><input placeholder="Search by learner or course…" style="border:none;outline:none;font-size:14px;flex:1;min-width:0;background:transparent"></div>
+        <select style="font-size:14px;height:40px;box-sizing:border-box;padding:0 12px;border-radius:11px;border:1px solid #DDE5F0;background:#fff"><option>All courses</option></select>
+        <select style="font-size:14px;height:40px;box-sizing:border-box;padding:0 12px;border-radius:11px;border:1px solid #DDE5F0;background:#fff"><option>All payment types</option><option>Paid</option><option>Free</option><option>Complimentary</option><option>Pending</option><option>Refunded</option></select>
+      </div>
+      <div style="margin-top:14px;background:#fff;border:1px solid #E4EAF2;border-radius:20px">
+        <div style="display:grid;grid-template-columns:minmax(200px,1.1fr) minmax(180px,1fr) 130px 150px 100px 50px;gap:12px;padding:10px 18px;background:#F7F9FC;font-size:11px;font-weight:700;letter-spacing:.08em;color:#838B99;border-radius:20px 20px 0 0"><span>LEARNER</span><span>COURSE</span><span>PAYMENT</span><span>PROGRESS</span><span>ENROLLED</span><span></span></div>
+        <sc-for list="{{ enrollRows }}" as="e" hint-placeholder-count="8">
+          <div style="position:relative;display:grid;grid-template-columns:minmax(200px,1.1fr) minmax(180px,1fr) 130px 150px 100px 50px;gap:12px;padding:10px 18px;border-top:1px solid #EEF2F8;align-items:center;font-size:14px;background:{{ e.bg }}">
+            <div style="display:flex;gap:10px;align-items:center;min-width:0"><span style="width:32px;height:32px;border-radius:50%;background:{{ e.av }};display:grid;place-items:center;font-weight:800;font-size:12px;flex:none">{{ e.ini }}</span><div style="min-width:0"><div style="font-weight:700">{{ e.name }}</div><div style="font-size:12px;color:#626B7A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ e.email }}</div></div></div>
+            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ e.course }}</span>
+            <div><span style="font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:{{ e.pbg }};color:{{ e.pfg }}">{{ e.pay }}</span><sc-if value="{{ e.isComp }}" hint-placeholder-val="{{ false }}"><div style="font-size:11px;color:#626B7A;margin-top:4px">Added by Avinash F.</div></sc-if></div>
+            <div style="display:flex;align-items:center;gap:8px"><span style="flex:1;height:6px;border-radius:9px;background:#E3ECF8;overflow:hidden"><span style="display:block;width:{{ e.progress }}%;height:100%;background:{{ e.bar }}"></span></span><span style="font-size:12px;color:#626B7A;width:32px">{{ e.progress }}%</span></div>
+            <span style="color:#626B7A">{{ e.date }}</span>
+            <span onClick="{{ e.toggle }}" style="justify-self:end;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;cursor:pointer;color:#525B6B;font-weight:800;background:{{ e.dotsBg }}" style-hover="background:#EEF2F8">⋯</span>
+            <sc-if value="{{ e.menuOpen }}" hint-placeholder-val="{{ false }}">
+              <div onClick="{{ closeMenus }}" style="position:fixed;inset:0;z-index:40"></div>
+              <div style="position:absolute;right:14px;top:calc(100% - 4px);z-index:41;width:220px;background:#fff;border:1px solid #E4EAF2;border-radius:14px;box-shadow:0 20px 50px -18px rgba(20,35,70,.35);padding:6px">
+                <div style="padding:9px 11px;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer" style-hover="background:#F3F7FC">View learner</div>
+                <div style="padding:9px 11px;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer" style-hover="background:#F3F7FC">View progress</div>
+                <div onClick="{{ e.remove }}" style="padding:9px 11px;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer;color:#C23B3B;border-top:1px solid #EEF2F8;margin-top:4px" style-hover="background:#FDECEC">Remove enrolment</div>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;padding:12px 18px;border-top:1px solid #EEF2F8;font-size:12px;color:#626B7A">
+          <span style="font-weight:700;letter-spacing:.08em;color:#838B99">PAYMENT TYPES</span>
+          <span style="display:flex;gap:6px;align-items:center"><span style="font-weight:700;padding:2px 8px;border-radius:999px;background:#DDF1E6;color:#1F7A4E">Paid</span>Bought through Stripe</span>
+          <span style="display:flex;gap:6px;align-items:center"><span style="font-weight:700;padding:2px 8px;border-radius:999px;background:#EAF2FC;color:#2F6FDB">Free</span>Free course</span>
+          <span style="display:flex;gap:6px;align-items:center"><span style="font-weight:700;padding:2px 8px;border-radius:999px;background:#E9E4FB;color:#4B3AA8">Complimentary</span>Paid course, enrolled by an admin — no payment recorded</span>
+        </div>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ pg.reviews }}" hint-placeholder-val="{{ false }}">
+    <div data-screen-label="Admin reviews">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap"><div><h1 style="margin:0;font-size:30px;letter-spacing:-0.03em;font-weight:800">Reviews</h1><div style="font-size:14px;color:#626B7A;margin-top:4px">{{ rvSub }}</div></div>
+        <div style="display:flex;gap:4px;background:#fff;border:1px solid #DDE5F0;border-radius:11px;padding:3px"><sc-for list="{{ reviewSeg }}" as="t" hint-placeholder-count="4"><button onClick="{{ t.pick }}" style="height:32px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1;padding:0 12px;border:none;background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;border-radius:8px;cursor:pointer;white-space:nowrap;display:flex;gap:6px;align-items:center">{{ t.name }}<span style="font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:{{ t.cbg }};color:{{ t.cfg }}">{{ t.count }}</span></button></sc-for></div></div>
+      <sc-if value="{{ rvHasRows }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:18px">
+          <sc-for list="{{ reviews }}" as="r" hint-placeholder-count="5">
+            <div style="background:#fff;border:1px solid #E4EAF2;border-radius:18px;padding:16px 18px;display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">
+              <span style="width:40px;height:40px;border-radius:50%;background:{{ r.av }};display:grid;place-items:center;font-weight:800;font-size:14px;flex:none">{{ r.ini }}</span>
+              <div style="flex:1 1 340px;min-width:0"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:14px">{{ r.name }}</b><span style="color:#E8962E;letter-spacing:1px;font-size:13px">{{ r.stars }}</span><span style="font-size:12px;color:#838B99">{{ r.course }} · {{ r.date }}</span></div><p style="margin:6px 0 0;font-size:14px;line-height:1.55;color:#394152">{{ r.text }}</p></div>
+              <div style="display:flex;gap:6px;align-items:center"><span style="font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:{{ r.sbg }};color:{{ r.sfg }}">{{ r.status }}</span><button style="height:32px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1;padding:0 12px;border:1.5px solid #DDE5F0;background:#fff;font-size:13px;font-weight:700;border-radius:9px;cursor:pointer">{{ r.action }}</button></div>
+            </div>
+          </sc-for>
+          <sc-if value="{{ rvFoot.loading }}" hint-placeholder-val="{{ false }}">
+            <sc-for list="{{ rvSkeleton }}" as="k" hint-placeholder-count="2">
+              <div style="background:#fff;border:1px solid #E4EAF2;border-radius:18px;padding:16px 18px;display:flex;gap:16px;align-items:flex-start;opacity:{{ k.op }}">
+                <span style="width:40px;height:40px;border-radius:50%;background:#EEF2F8;flex:none"></span>
+                <div style="flex:1;display:flex;flex-direction:column;gap:8px;padding-top:4px"><span style="width:38%;height:12px;border-radius:6px;background:#EEF2F8"></span><span style="width:86%;height:10px;border-radius:6px;background:#F3F6FA"></span><span style="width:64%;height:10px;border-radius:6px;background:#F3F6FA"></span></div>
+              </div>
+            </sc-for>
+          </sc-if>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 0 4px">
+            <sc-if value="{{ rvFoot.more }}" hint-placeholder-val="{{ true }}">
+              <button onClick="{{ rvFoot.showMore }}" style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;border:1.5px solid #161B26;background:#fff;font-size:14px;font-weight:700;border-radius:11px;cursor:pointer">Show more reviews</button>
+              <div style="font-size:13px;color:#626B7A">Showing {{ rvFoot.shown }} of {{ rvFoot.total }}</div>
+            </sc-if>
+            <sc-if value="{{ rvFoot.loading }}" hint-placeholder-val="{{ false }}">
+              <button disabled style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;border:1.5px solid #DDE5F0;background:#F7F9FC;color:#838B99;font-size:14px;font-weight:700;border-radius:11px;cursor:default">Loading…</button>
+              <div style="font-size:13px;color:#626B7A">Showing {{ rvFoot.shown }} of {{ rvFoot.total }}</div>
+            </sc-if>
+            <sc-if value="{{ rvFoot.end }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;align-items:center;gap:12px;width:100%;max-width:440px;font-size:13px;color:#626B7A"><span style="flex:1;height:1px;background:#E2E9F3"></span>{{ rvFoot.endTxt }}<span style="flex:1;height:1px;background:#E2E9F3"></span></div>
+            </sc-if>
+          </div>
+        </div>
+      </sc-if>
+      <sc-if value="{{ rvNoRows }}" hint-placeholder-val="{{ false }}">
+        <div style="margin-top:18px;background:#fff;border:1px solid #E4EAF2;border-radius:20px;padding:64px 24px;display:flex;flex-direction:column;align-items:center;text-align:center">
+          <span style="width:56px;height:56px;border-radius:18px;background:{{ rvEmpty.bg }};display:grid;place-items:center;font-size:22px;font-weight:800;color:#161B26">{{ rvEmpty.g }}</span>
+          <div style="font-size:18px;font-weight:800;margin-top:16px">{{ rvEmpty.title }}</div>
+          <div style="font-size:14px;color:#626B7A;margin-top:6px;max-width:400px;line-height:1.55;text-wrap:pretty">{{ rvEmpty.desc }}</div>
+        </div>
+      </sc-if>
+    </div>
+    </sc-if>
+
+  </main>
+</div>
+
+<sc-if value="{{ dlg.issue }}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{ closeDlg }}" style="position:fixed;inset:0;z-index:200;background:rgba(22,27,38,.42);display:flex;align-items:center;justify-content:center;padding:24px">
+    <div onClick="{{ stop }}" data-screen-label="Issue certificate dialog" style="width:100%;max-width:520px;max-height:calc(100vh - 48px);overflow:auto;background:#fff;border-radius:22px;box-shadow:0 30px 80px -20px rgba(20,35,70,.45)">
+      <div style="display:flex;gap:12px;align-items:flex-start;padding:22px 24px 0"><div style="flex:1"><h2 style="margin:0;font-size:20px;font-weight:800;letter-spacing:-0.02em">Issue certificate</h2><div style="font-size:14px;color:#626B7A;margin-top:4px">Create a certificate for a learner manually.</div></div><button onClick="{{ closeDlg }}" style="width:32px;height:32px;display:inline-grid;place-items:center;border-radius:10px;border:1px solid #E2E9F3;background:#fff;cursor:pointer;color:#525B6B">✕</button></div>
+      <div style="padding:18px 24px;display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;position:relative">Learner
+          <div onClick="{{ pk.toggleL }}" style="display:flex;align-items:center;gap:10px;height:40px;box-sizing:border-box;padding:0 12px;border:1.5px solid {{ pk.lBd }};border-radius:11px;cursor:pointer;box-shadow:{{ pk.lRing }}">
+            <sc-if value="{{ pk.hasL }}" hint-placeholder-val="{{ false }}"><span style="width:26px;height:26px;border-radius:50%;background:{{ pk.l.av }};display:grid;place-items:center;font-weight:800;font-size:11px">{{ pk.l.ini }}</span><span style="font-size:14px;font-weight:700">{{ pk.l.name }}</span><span style="font-size:13px;color:#626B7A;font-weight:500">{{ pk.l.email }}</span></sc-if>
+            <sc-if value="{{ pk.noL }}" hint-placeholder-val="{{ false }}"><span style="color:#838B99">⌕</span><span style="font-size:14px;color:#838B99;font-weight:500">Search learners by name or email</span></sc-if>
+            <span style="margin-left:auto;color:#838B99">▾</span>
+          </div>
+          <sc-if value="{{ pk.openL }}" hint-placeholder-val="{{ false }}">
+            <div style="position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:5;background:#fff;border:1px solid #E4EAF2;border-radius:14px;box-shadow:0 20px 50px -18px rgba(20,35,70,.35);padding:6px;font-weight:500">
+              <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #EEF2F8;margin-bottom:4px"><span style="color:#838B99">⌕</span><input placeholder="Type a name or email…" style="border:none;outline:none;font-size:14px;flex:1;min-width:0"></div>
+              <sc-for list="{{ pk.learners }}" as="o" hint-placeholder-count="5">
+                <div onClick="{{ o.pick }}" style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;cursor:pointer;background:{{ o.bg }}" style-hover="background:#F3F7FC"><span style="width:28px;height:28px;border-radius:50%;background:{{ o.av }};display:grid;place-items:center;font-weight:800;font-size:11px">{{ o.ini }}</span><div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:700">{{ o.name }}</div><div style="font-size:12px;color:#626B7A">{{ o.email }}</div></div><span style="color:#2F6FDB;font-weight:800">{{ o.check }}</span></div>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;position:relative">Course
+          <div onClick="{{ pk.toggleC }}" style="display:flex;align-items:center;gap:10px;height:40px;box-sizing:border-box;padding:0 12px;border:1.5px solid {{ pk.cBd }};border-radius:11px;cursor:pointer;box-shadow:{{ pk.cRing }}">
+            <sc-if value="{{ pk.hasC }}" hint-placeholder-val="{{ false }}"><span style="display:block;width:34px;height:26px;border-radius:6px;object-fit:cover;background:#DCEAFB center/cover no-repeat;background-image:{{ pk.c.imgBg }}"></span><span style="font-size:14px;font-weight:700">{{ pk.c.title }}</span></sc-if>
+            <sc-if value="{{ pk.noC }}" hint-placeholder-val="{{ false }}"><span style="font-size:14px;color:#838B99;font-weight:500">Choose a course</span></sc-if>
+            <span style="margin-left:auto;color:#838B99">▾</span>
+          </div>
+          <sc-if value="{{ pk.openC }}" hint-placeholder-val="{{ false }}">
+            <div style="position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:5;background:#fff;border:1px solid #E4EAF2;border-radius:14px;box-shadow:0 20px 50px -18px rgba(20,35,70,.35);padding:6px;font-weight:500">
+              <sc-for list="{{ pk.coursesIssue }}" as="o" hint-placeholder-count="0">
+                <div onClick="{{ o.pick }}" style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;cursor:pointer;background:{{ o.bg }}" style-hover="background:#F3F7FC"><span style="display:block;width:36px;height:27px;border-radius:6px;object-fit:cover;background:#DCEAFB center/cover no-repeat;background-image:{{ o.imgBg }}"></span><div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:700">{{ o.title }}</div><div style="font-size:12px;color:#626B7A">{{ o.meta }}</div></div><span style="color:#2F6FDB;font-weight:800">{{ o.check }}</span></div>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div>
+        <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700">Issue date<div style="display:flex;align-items:center;gap:10px;height:40px;box-sizing:border-box;padding:0 13px;border:1.5px solid #DDE5F0;border-radius:11px;font-size:14px;font-weight:600"><span style="color:#626B7A">▦</span>24 Sep 2026<span style="margin-left:auto;font-size:12px;color:#838B99;font-weight:500">Today</span></div><span style="font-size:12px;color:#838B99;font-weight:500">Printed on the certificate. Can't be in the future.</span></label>
+        <div style="display:flex;gap:10px;background:#FFF4DF;border-radius:12px;padding:12px 14px;font-size:13px;color:#5C3D00;line-height:1.5"><span style="flex:none;width:20px;height:20px;border-radius:6px;background:#FFD98A;display:grid;place-items:center;font-size:11px;font-weight:800">!</span><div><b>This bypasses completion rules.</b> The certificate is issued even if the learner hasn't finished the lessons or passed the assessments. It's emailed to them straight away.</div></div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;padding:16px 24px;border-top:1px solid #EEF2F8"><button onClick="{{ closeDlg }}" style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;border:1.5px solid #DDE5F0;background:#fff;font-size:14px;font-weight:700;border-radius:11px;cursor:pointer">Cancel</button><button style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;border:none;background:{{ pk.issueBg }};color:#fff;font-size:14px;font-weight:700;border-radius:11px;cursor:{{ pk.issueCur }}">Issue certificate</button></div>
+    </div>
+  </div>
+</sc-if>
+
+<sc-if value="{{ dlg.revoke }}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{ closeDlg }}" style="position:fixed;inset:0;z-index:200;background:rgba(22,27,38,.42);display:flex;align-items:center;justify-content:center;padding:24px">
+    <div onClick="{{ stop }}" data-screen-label="Revoke certificate dialog" style="width:100%;max-width:500px;max-height:calc(100vh - 48px);overflow:auto;background:#fff;border-radius:22px;box-shadow:0 30px 80px -20px rgba(20,35,70,.45)">
+      <div style="display:flex;gap:12px;align-items:flex-start;padding:22px 24px 0"><div style="flex:1"><h2 style="margin:0;font-size:20px;font-weight:800;letter-spacing:-0.02em">Revoke certificate?</h2><div style="font-size:14px;color:#626B7A;margin-top:4px">This can't be undone. You can issue a new one later.</div></div><button onClick="{{ closeDlg }}" style="width:32px;height:32px;display:inline-grid;place-items:center;border-radius:10px;border:1px solid #E2E9F3;background:#fff;cursor:pointer;color:#525B6B">✕</button></div>
+      <div style="padding:18px 24px;display:flex;flex-direction:column;gap:14px">
+        <div style="display:grid;grid-template-columns:90px minmax(0,1fr);row-gap:8px;background:#F7F9FC;border-radius:14px;padding:14px 16px;font-size:14px"><span style="color:#626B7A">Certificate</span><span style="font-family:ui-monospace,monospace;font-size:13px">{{ certSel.number }}</span><span style="color:#626B7A">Learner</span><b>{{ certSel.name }}</b><span style="color:#626B7A">Course</span><span>{{ certSel.course }}</span></div>
+        <div style="display:flex;gap:10px;background:#FDECEC;border-radius:12px;padding:12px 14px;font-size:13px;color:#8F2626;line-height:1.5"><span style="flex:none;width:20px;height:20px;border-radius:6px;background:#F7C6C6;display:grid;place-items:center;font-size:11px;font-weight:800">!</span><div>{{ certSel.first }} will lose access to this certificate, and the verify link <b style="font-family:ui-monospace,monospace;font-weight:600;word-break:break-all">altitudelearninglab.com/verify/{{ certSel.number }}</b> will stop working. Anyone who checks it will see "Revoked".</div></div>
+        <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700">Reason <span style="font-weight:500;color:#838B99;font-size:12px;margin-top:-4px">Required · kept in the audit log, not shown to the learner</span>
+          <textarea value="{{ rv.reason }}" onChange="{{ rv.change }}" placeholder="e.g. Issued to the wrong learner" style="font-size:14px;padding:11px 13px;border:1.5px solid {{ rv.bd }};border-radius:11px;outline:none;min-height:84px;resize:vertical;box-shadow:{{ rv.ring }}"></textarea>
+          <sc-if value="{{ rv.err }}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;color:#C23B3B;font-weight:600">Add a reason before revoking.</span></sc-if>
+        </label>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;padding:16px 24px;border-top:1px solid #EEF2F8"><button onClick="{{ closeDlg }}" style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;border:1.5px solid #DDE5F0;background:#fff;font-size:14px;font-weight:700;border-radius:11px;cursor:pointer">Cancel</button><button onClick="{{ rv.submit }}" style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;border:none;background:#C23B3B;color:#fff;font-size:14px;font-weight:700;border-radius:11px;cursor:pointer">Revoke certificate</button></div>
+    </div>
+  </div>
+</sc-if>
+
+<sc-if value="{{ dlg.resend }}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{ closeDlg }}" style="position:fixed;inset:0;z-index:200;background:rgba(22,27,38,.42);display:flex;align-items:center;justify-content:center;padding:24px">
+    <div onClick="{{ stop }}" data-screen-label="Resend certificate dialog" style="width:100%;max-width:460px;background:#fff;border-radius:22px;box-shadow:0 30px 80px -20px rgba(20,35,70,.45)">
+      <div style="display:flex;gap:12px;align-items:flex-start;padding:22px 24px 0"><div style="flex:1"><h2 style="margin:0;font-size:20px;font-weight:800;letter-spacing:-0.02em">Resend certificate</h2><div style="font-size:14px;color:#626B7A;margin-top:4px">{{ certSel.course }} · {{ certSel.number }}</div></div><button onClick="{{ closeDlg }}" style="width:32px;height:32px;display:inline-grid;place-items:center;border-radius:10px;border:1px solid #E2E9F3;background:#fff;cursor:pointer;color:#525B6B">✕</button></div>
+      <div style="padding:18px 24px;display:flex;flex-direction:column;gap:12px">
+        <div style="font-size:14px;color:#394152">We'll email the certificate PDF and verify link to:</div>
+        <div style="display:flex;align-items:center;gap:12px;border:1.5px solid #DDE5F0;border-radius:14px;padding:12px 14px"><span style="width:36px;height:36px;border-radius:50%;background:{{ certSel.av }};display:grid;place-items:center;font-weight:800;font-size:13px">{{ certSel.ini }}</span><div style="min-width:0"><div style="font-weight:700;font-size:14px">{{ certSel.name }}</div><div style="font-size:14px;color:#2F6FDB;font-weight:600">{{ certSel.email }}</div></div></div>
+        <div style="font-size:12px;color:#626B7A;line-height:1.5">Wrong address? Update the learner's email in <a href="#" onClick="{{ go.users }}" style="font-weight:700">Users</a> first. Last sent {{ certSel.date }}.</div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;padding:16px 24px;border-top:1px solid #EEF2F8"><button onClick="{{ closeDlg }}" style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;border:1.5px solid #DDE5F0;background:#fff;font-size:14px;font-weight:700;border-radius:11px;cursor:pointer">Cancel</button><button onClick="{{ closeDlg }}" style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;border:none;background:#2F6FDB;color:#fff;font-size:14px;font-weight:700;border-radius:11px;cursor:pointer">Send email</button></div>
+    </div>
+  </div>
+</sc-if>
+
+<sc-if value="{{ dlg.addStaff }}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{ closeDlg }}" style="position:fixed;inset:0;z-index:200;background:rgba(22,27,38,.42);display:flex;align-items:center;justify-content:center;padding:24px">
+    <div onClick="{{ stop }}" data-screen-label="Add staff dialog" style="width:100%;max-width:540px;max-height:calc(100vh - 48px);overflow:auto;background:#fff;border-radius:22px;box-shadow:0 30px 80px -20px rgba(20,35,70,.45)">
+      <div style="display:flex;gap:12px;align-items:flex-start;padding:22px 24px 0"><div style="flex:1"><h2 style="margin:0;font-size:20px;font-weight:800;letter-spacing:-0.02em">Add staff user</h2><div style="font-size:14px;color:#626B7A;margin-top:4px">They'll get an email invite to set a password.</div></div><button onClick="{{ closeDlg }}" style="width:32px;height:32px;display:inline-grid;place-items:center;border-radius:10px;border:1px solid #E2E9F3;background:#fff;cursor:pointer;color:#525B6B">✕</button></div>
+      <div style="padding:18px 24px;display:flex;flex-direction:column;gap:14px">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700">Full name<input placeholder="Rachel Green" style="font-size:14px;height:40px;box-sizing:border-box;padding:0 13px;border:1.5px solid #DDE5F0;border-radius:11px;outline:none" style-focus="border-color:#2F6FDB;box-shadow:0 0 0 4px #DCEAFB"></label>
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700">Work email<input placeholder="name@altitudelearninglab.com" style="font-size:14px;height:40px;box-sizing:border-box;padding:0 13px;border:1.5px solid #DDE5F0;border-radius:11px;outline:none" style-focus="border-color:#2F6FDB;box-shadow:0 0 0 4px #DCEAFB"></label>
+        </div>
+        <div style="font-size:13px;font-weight:700">Role</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:-6px">
+          <sc-for list="{{ staffRoles }}" as="r" hint-placeholder-count="3">
+            <div onClick="{{ r.pick }}" style="display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1.5px solid {{ r.bd }};background:{{ r.bg }};border-radius:14px;cursor:{{ r.cur }};opacity:{{ r.op }}">
+              <span style="flex:none;margin-top:2px;width:18px;height:18px;border-radius:50%;border:2px solid {{ r.ring }};display:grid;place-items:center"><span style="width:8px;height:8px;border-radius:50%;background:{{ r.dot }}"></span></span>
+              <div style="flex:1"><div style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:800">{{ r.name }}<sc-if value="{{ r.soon }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;font-weight:700;color:#626B7A;background:#EEF2F8;border-radius:6px;padding:1px 6px">Not available yet</span></sc-if></div><div style="font-size:13px;color:#626B7A;margin-top:2px;line-height:1.45">{{ r.desc }}</div></div>
+            </div>
+          </sc-for>
+        </div>
+        <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700">Invite note <span style="font-weight:500;color:#838B99;font-size:12px;margin-top:-4px">Optional · added to the invite email</span><textarea placeholder="Hi Rachel — you'll use this to check monthly revenue and Stripe payments." style="font-size:14px;padding:11px 13px;border:1.5px solid #DDE5F0;border-radius:11px;outline:none;min-height:72px;resize:vertical" style-focus="border-color:#2F6FDB;box-shadow:0 0 0 4px #DCEAFB"></textarea></label>
+        <div style="font-size:12px;color:#626B7A">The invite link expires after 7 days. You can resend it from the user's menu.</div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;padding:16px 24px;border-top:1px solid #EEF2F8"><button onClick="{{ closeDlg }}" style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;border:1.5px solid #DDE5F0;background:#fff;font-size:14px;font-weight:700;border-radius:11px;cursor:pointer">Cancel</button><button onClick="{{ closeDlg }}" style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;border:none;background:#2F6FDB;color:#fff;font-size:14px;font-weight:700;border-radius:11px;cursor:pointer">Send invite</button></div>
+    </div>
+  </div>
+</sc-if>
+
+<sc-if value="{{ dlg.enrol }}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{ closeDlg }}" style="position:fixed;inset:0;z-index:200;background:rgba(22,27,38,.42);display:flex;align-items:center;justify-content:center;padding:24px">
+    <div onClick="{{ stop }}" data-screen-label="Enrol a learner dialog" style="width:100%;max-width:520px;max-height:calc(100vh - 48px);overflow:auto;background:#fff;border-radius:22px;box-shadow:0 30px 80px -20px rgba(20,35,70,.45)">
+      <div style="display:flex;gap:12px;align-items:flex-start;padding:22px 24px 0"><div style="flex:1"><h2 style="margin:0;font-size:20px;font-weight:800;letter-spacing:-0.02em">Enrol a learner</h2><div style="font-size:14px;color:#626B7A;margin-top:4px">Give a learner access to a course.</div></div><button onClick="{{ closeDlg }}" style="width:32px;height:32px;display:inline-grid;place-items:center;border-radius:10px;border:1px solid #E2E9F3;background:#fff;cursor:pointer;color:#525B6B">✕</button></div>
+      <div style="padding:18px 24px;display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;position:relative">Learner
+          <div onClick="{{ pk.toggleL }}" style="display:flex;align-items:center;gap:10px;height:40px;box-sizing:border-box;padding:0 12px;border:1.5px solid {{ pk.lBd }};border-radius:11px;cursor:pointer;box-shadow:{{ pk.lRing }}">
+            <sc-if value="{{ pk.hasL }}" hint-placeholder-val="{{ false }}"><span style="width:26px;height:26px;border-radius:50%;background:{{ pk.l.av }};display:grid;place-items:center;font-weight:800;font-size:11px">{{ pk.l.ini }}</span><span style="font-size:14px;font-weight:700">{{ pk.l.name }}</span><span style="font-size:13px;color:#626B7A;font-weight:500">{{ pk.l.email }}</span></sc-if>
+            <sc-if value="{{ pk.noL }}" hint-placeholder-val="{{ false }}"><span style="color:#838B99">⌕</span><span style="font-size:14px;color:#838B99;font-weight:500">Search learners by name or email</span></sc-if>
+            <span style="margin-left:auto;color:#838B99">▾</span>
+          </div>
+          <sc-if value="{{ pk.openL }}" hint-placeholder-val="{{ false }}">
+            <div style="position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:5;background:#fff;border:1px solid #E4EAF2;border-radius:14px;box-shadow:0 20px 50px -18px rgba(20,35,70,.35);padding:6px;font-weight:500">
+              <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #EEF2F8;margin-bottom:4px"><span style="color:#838B99">⌕</span><input placeholder="Type a name or email…" style="border:none;outline:none;font-size:14px;flex:1;min-width:0"></div>
+              <sc-for list="{{ pk.learners }}" as="o" hint-placeholder-count="5">
+                <div onClick="{{ o.pick }}" style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;cursor:pointer;background:{{ o.bg }}" style-hover="background:#F3F7FC"><span style="width:28px;height:28px;border-radius:50%;background:{{ o.av }};display:grid;place-items:center;font-weight:800;font-size:11px">{{ o.ini }}</span><div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:700">{{ o.name }}</div><div style="font-size:12px;color:#626B7A">{{ o.email }}</div></div><span style="color:#2F6FDB;font-weight:800">{{ o.check }}</span></div>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;position:relative">Course
+          <div onClick="{{ pk.toggleC }}" style="display:flex;align-items:center;gap:10px;height:40px;box-sizing:border-box;padding:0 12px;border:1.5px solid {{ pk.cBd }};border-radius:11px;cursor:pointer;box-shadow:{{ pk.cRing }}">
+            <sc-if value="{{ pk.hasC }}" hint-placeholder-val="{{ false }}"><span style="display:block;width:34px;height:26px;border-radius:6px;object-fit:cover;background:#DCEAFB center/cover no-repeat;background-image:{{ pk.c.imgBg }}"></span><span style="font-size:14px;font-weight:700">{{ pk.c.title }}</span><span style="font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:{{ pk.c.pbg }};color:{{ pk.c.pfg }}">{{ pk.c.price }}</span></sc-if>
+            <sc-if value="{{ pk.noC }}" hint-placeholder-val="{{ false }}"><span style="font-size:14px;color:#838B99;font-weight:500">Choose a course</span></sc-if>
+            <span style="margin-left:auto;color:#838B99">▾</span>
+          </div>
+          <sc-if value="{{ pk.openC }}" hint-placeholder-val="{{ false }}">
+            <div style="position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:5;background:#fff;border:1px solid #E4EAF2;border-radius:14px;box-shadow:0 20px 50px -18px rgba(20,35,70,.35);padding:6px;font-weight:500">
+              <sc-for list="{{ pk.coursesEnrol }}" as="o" hint-placeholder-count="0">
+                <div onClick="{{ o.pick }}" style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;cursor:{{ o.cur }};background:{{ o.bg }};opacity:{{ o.op }}" style-hover="background:{{ o.hov }}"><span style="display:block;width:36px;height:27px;border-radius:6px;object-fit:cover;background:#DCEAFB center/cover no-repeat;background-image:{{ o.imgBg }}"></span><div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:700">{{ o.title }}</div><div style="font-size:12px;color:#626B7A">{{ o.meta }}</div></div><span style="font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:{{ o.pbg }};color:{{ o.pfg }}">{{ o.price }}</span></div>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div>
+        <sc-if value="{{ pk.paidNote }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;gap:10px;background:#EAF2FC;border-radius:12px;padding:12px 14px;font-size:13px;color:#1E4F9E;line-height:1.5"><span style="flex:none;width:20px;height:20px;border-radius:6px;background:#BFD7F7;display:grid;place-items:center;font-size:11px;font-weight:800">i</span><div><b>This enrolment will be complimentary — no payment is recorded.</b> It shows as <span style="font-weight:700;padding:1px 7px;border-radius:999px;background:#E9E4FB;color:#4B3AA8">Complimentary</span> in Enrolments and isn't counted in revenue.</div></div>
+        </sc-if>
+        <sc-if value="{{ pk.freeNote }}" hint-placeholder-val="{{ false }}">
+          <div style="font-size:13px;color:#525B6B">This is a free course. It shows as <span style="font-weight:700;padding:1px 7px;border-radius:999px;background:#EAF2FC;color:#2F6FDB">Free</span> in Enrolments.</div>
+        </sc-if>
+        <div style="font-size:12px;color:#626B7A">{{ pk.first }} gets an email and the course appears in My learning straight away.</div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;padding:16px 24px;border-top:1px solid #EEF2F8"><button onClick="{{ closeDlg }}" style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;border:1.5px solid #DDE5F0;background:#fff;font-size:14px;font-weight:700;border-radius:11px;cursor:pointer">Cancel</button><button style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;border:none;background:{{ pk.enrolBg }};color:#fff;font-size:14px;font-weight:700;border-radius:11px;cursor:{{ pk.enrolCur }}">Enrol learner</button></div>
+    </div>
+  </div>
+</sc-if>
+
+<sc-if value="{{ dlg.remove }}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{ closeDlg }}" style="position:fixed;inset:0;z-index:200;background:rgba(22,27,38,.42);display:flex;align-items:center;justify-content:center;padding:24px">
+    <div onClick="{{ stop }}" data-screen-label="Remove enrolment dialog" style="width:100%;max-width:480px;background:#fff;border-radius:22px;box-shadow:0 30px 80px -20px rgba(20,35,70,.45)">
+      <div style="display:flex;gap:12px;align-items:flex-start;padding:22px 24px 0"><div style="flex:1"><h2 style="margin:0;font-size:20px;font-weight:800;letter-spacing:-0.02em">Remove enrolment?</h2><div style="font-size:14px;color:#626B7A;margin-top:4px">The learner loses access to this course straight away.</div></div><button onClick="{{ closeDlg }}" style="width:32px;height:32px;display:inline-grid;place-items:center;border-radius:10px;border:1px solid #E2E9F3;background:#fff;cursor:pointer;color:#525B6B">✕</button></div>
+      <div style="padding:18px 24px;display:flex;flex-direction:column;gap:12px">
+        <div style="background:#F7F9FC;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;align-items:center;gap:10px"><span style="width:34px;height:34px;border-radius:50%;background:{{ rm.av }};display:grid;place-items:center;font-weight:800;font-size:12px">{{ rm.ini }}</span><div><div style="font-weight:700;font-size:14px">{{ rm.name }}</div><div style="font-size:12px;color:#626B7A">{{ rm.email }}</div></div></div>
+          <div style="display:grid;grid-template-columns:80px minmax(0,1fr);row-gap:10px;font-size:14px;align-items:center">
+            <span style="color:#626B7A">Course</span><b>{{ rm.course }}</b>
+            <span style="color:#626B7A">Progress</span><div style="display:flex;align-items:center;gap:10px"><span style="flex:1;height:6px;border-radius:9px;background:#E3ECF8;overflow:hidden"><span style="display:block;width:{{ rm.progress }}%;height:100%;background:#2F6FDB"></span></span><span style="font-size:13px;color:#394152">{{ rm.progress }}% · {{ rm.lessons }}</span></div>
+            <span style="color:#626B7A">Payment</span><span><span style="font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:{{ rm.pbg }};color:{{ rm.pfg }}">{{ rm.pay }}</span> <span style="font-size:13px;color:#626B7A">{{ rm.payMeta }}</span></span>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;background:#EAF2FC;border-radius:12px;padding:12px 14px;font-size:13px;color:#1E4F9E;line-height:1.5"><span style="flex:none;width:20px;height:20px;border-radius:6px;background:#BFD7F7;display:grid;place-items:center;font-size:11px;font-weight:800">i</span><div><b>{{ rm.note }}</b> Their progress is saved, so it comes back if you enrol them again.</div></div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;padding:16px 24px;border-top:1px solid #EEF2F8"><button onClick="{{ closeDlg }}" style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;border:1.5px solid #DDE5F0;background:#fff;font-size:14px;font-weight:700;border-radius:11px;cursor:pointer">Cancel</button><button onClick="{{ closeDlg }}" style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;border:none;background:#C23B3B;color:#fff;font-size:14px;font-weight:700;border-radius:11px;cursor:pointer">Remove enrolment</button></div>
+    </div>
+  </div>
+</sc-if>
+
+<sc-if value="{{ dlg.export }}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{ closeDlg }}" style="position:fixed;inset:0;z-index:200;background:rgba(22,27,38,.42);display:flex;align-items:center;justify-content:center;padding:24px">
+    <div onClick="{{ stop }}" data-screen-label="Export report dialog" style="width:100%;max-width:500px;max-height:calc(100vh - 48px);overflow:auto;background:#fff;border-radius:22px;box-shadow:0 30px 80px -20px rgba(20,35,70,.45)">
+      <div style="display:flex;gap:12px;align-items:flex-start;padding:22px 24px 0"><div style="flex:1"><h2 style="margin:0;font-size:20px;font-weight:800;letter-spacing:-0.02em">Export report</h2><div style="font-size:14px;color:#626B7A;margin-top:4px">Download finance data for your records.</div></div><button onClick="{{ closeDlg }}" style="width:32px;height:32px;display:inline-grid;place-items:center;border-radius:10px;border:1px solid #E2E9F3;background:#fff;cursor:pointer;color:#525B6B">✕</button></div>
+      <div style="padding:18px 24px;display:flex;flex-direction:column;gap:16px">
+        <div><div style="font-size:13px;font-weight:700">Period</div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px;background:#F3F7FC;border-radius:12px;padding:4px;margin-top:8px">
+            <sc-for list="{{ ex.periods }}" as="p" hint-placeholder-count="4"><button onClick="{{ p.pick }}" style="height:32px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1;padding:0 12px;flex:1;border:none;background:{{ p.bg }};color:{{ p.fg }};box-shadow:{{ p.shadow }};font-size:13px;font-weight:700;border-radius:9px;cursor:pointer;white-space:nowrap">{{ p.name }}</button></sc-for>
+          </div>
+          <sc-if value="{{ ex.isCustom }}" hint-placeholder-val="{{ false }}">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+              <label style="display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;color:#525B6B">From<span style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600;color:#161B26;height:40px;box-sizing:border-box;padding:0 12px;border:1.5px solid #DDE5F0;border-radius:11px"><span style="color:#626B7A">▦</span>1 Jan 2026</span></label>
+              <label style="display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;color:#525B6B">To<span style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600;color:#161B26;height:40px;box-sizing:border-box;padding:0 12px;border:1.5px solid #DDE5F0;border-radius:11px"><span style="color:#626B7A">▦</span>30 Jun 2026</span></label>
+            </div>
+          </sc-if>
+          <div style="font-size:12px;color:#626B7A;margin-top:8px">{{ ex.range }}</div>
+        </div>
+        <div><div style="font-size:13px;font-weight:700">Sections</div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+            <sc-for list="{{ ex.sections }}" as="s" hint-placeholder-count="3">
+              <div onClick="{{ s.toggle }}" style="display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1.5px solid {{ s.bd }};background:{{ s.bg }};border-radius:14px;cursor:pointer">
+                <span style="flex:none;margin-top:1px;width:20px;height:20px;border-radius:6px;border:2px solid {{ s.ring }};background:{{ s.fill }};display:grid;place-items:center;color:#fff;font-size:12px;font-weight:800">{{ s.check }}</span>
+                <div style="flex:1"><div style="font-size:14px;font-weight:800">{{ s.name }}</div><div style="font-size:13px;color:#626B7A;margin-top:2px">{{ s.desc }}</div></div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px"><div style="font-size:13px;font-weight:700">Format</div><span style="font-size:12px;font-weight:800;padding:4px 10px;border-radius:8px;background:#161B26;color:#fff">CSV</span><span style="font-size:12px;color:#626B7A">Opens in Excel, Numbers and Google Sheets</span></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;padding:16px 24px;border-top:1px solid #EEF2F8;flex-wrap:wrap"><div style="flex:1 1 180px;font-size:12px;color:{{ ex.noteFg }};font-weight:600;word-break:break-all">{{ ex.note }}</div><button onClick="{{ closeDlg }}" style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;border:1.5px solid #DDE5F0;background:#fff;font-size:14px;font-weight:700;border-radius:11px;cursor:pointer">Cancel</button><button style="height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;padding:0 16px;border:none;background:{{ ex.btnBg }};color:#fff;font-size:14px;font-weight:700;border-radius:11px;cursor:{{ ex.btnCur }}">↓ Download</button></div>
+    </div>
+  </div>
+</sc-if>
+
+<div style="position:fixed;left:calc(50% + 124px);bottom:18px;transform:translateX(-50%);z-index:100;display:flex;gap:4px;background:#161B26;border-radius:999px;padding:5px;box-shadow:0 12px 30px -10px rgba(0,0,0,.4);max-width:calc(100vw - 280px);overflow-x:auto">
+  <sc-for list="{{ switcher }}" as="p" hint-placeholder-count="6">
+    <button onClick="{{ p.go }}" style="border:none;font-size:12px;font-weight:700;padding:7px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;background:{{ p.bg }};color:{{ p.fg }}">{{ p.name }}</button>
+  </sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;transactions&quot;,&quot;finance&quot;,&quot;certificates&quot;,&quot;users&quot;,&quot;enrollments&quot;,&quot;reviews&quot;],&quot;default&quot;:&quot;transactions&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+const U = (id, w = 400) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=75`;
+const IMG = { s5: U('1517245386807-bb43f82c33c4'), s8: U('1498050108023-c5249f4df085'), s9: U('1460925895917-afdab827c52f'), s15: U('1561070791-2526d30994b5'), s16: U('1557804506-669a67965ba0'), s18: U('1542744173-8e7e53415bb0') };
+const AV = ['#DCEAFB', '#FFF1D6', '#E9E4FB', '#DDF1E6', '#FDE2E2'];
+const PEOPLE = [['Sarah Mitchell', 'sarah.mitchell@email.com'], ['James Okafor', 'james.o@email.com'], ['Mei Lin', 'mei.lin@email.com'], ['Daniel Kovac', 'd.kovac@email.com'], ['Priya Nair', 'priya.nair@email.com'], ['Tom Hughes', 'tom.h@email.com'], ['Aisha Khan', 'aisha.k@email.com'], ['Lucas Ferreira', 'lucas.f@email.com']];
+const ini = n => n.split(' ').map(x => x[0]).join('');
+const COURSES = [['Advanced Leadership', IMG.s18, 149, 199, 12], ['Project Management Essentials', IMG.s5, 99, 139, 10], ['Data Analysis with Excel', IMG.s9, 89, 120, 14], ['Digital Marketing Fundamentals', IMG.s16, 79, null, 11], ['UX Design Foundations', IMG.s15, 129, 179, 16], ['Python for Beginners', IMG.s8, 0, null, 20]];
+const PILL = {
+  Completed: ['#DDF1E6', '#1F7A4E'], Paid: ['#DDF1E6', '#1F7A4E'], Free: ['#EAF2FC', '#2F6FDB'], Complimentary: ['#E9E4FB', '#4B3AA8'], Pending: ['#FFF4DF', '#8A5A00'],
+  Refunded: ['#EEF2F8', '#525B6B'], Abandoned: ['#fff', '#626B7A', '#DDE5F0'], Valid: ['#DDF1E6', '#1F7A4E'], Revoked: ['#FDECEC', '#C23B3B'],
+  Published: ['#DDF1E6', '#1F7A4E'], Hidden: ['#EEF2F8', '#525B6B'], Learner: ['#EAF2FC', '#2F6FDB'], Admin: ['#161B26', '#fff'], Finance: ['#E9E4FB', '#4B3AA8']
+};
+const pl = s => { const p = PILL[s] || PILL.Refunded; return { bg: p[0], fg: p[1], bd: p[2] || 'transparent' }; };
+const m2 = n => `$${n.toFixed(2)}`;
+const TODAY = new Date(2026, 8, 24).getTime();
+const D = (m, d, y = 2026) => new Date(y, m, d).getTime();
+const MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const fmt = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const fmtS = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const fmtR = r => r[1] ? (new Date(r[0]).getFullYear() === new Date(r[1]).getFullYear() ? `${fmtS(r[0])} – ${fmt(r[1])}` : `${fmt(r[0])} – ${fmt(r[1])}`) : `${fmt(r[0])} – …`;
+const PRESETS = { 'This month': [D(8, 1), TODAY], 'Last 30 days': [D(7, 26), TODAY], 'This year': [D(0, 1), TODAY] };
+
+const TX = [
+  { p: 0, c: 0, orig: 199, price: 149, paid: 149, st: 'Completed', brand: 'VISA', last4: '4242', at: '24 Sep 2026, 10:42', ref: 'ALL-ORD-10488', pi: 'pi_3Q8fK2LkT9wXa1b7', cs: 'cs_live_b1Fq9XmR2tKv8ZpL4wN' },
+  { p: 1, c: 1, orig: 139, price: 99, paid: 99, st: 'Completed', brand: 'MC', last4: '5100', at: '24 Sep 2026, 09:15', ref: 'ALL-ORD-10487', pi: 'pi_3Q8eT7LkT9wXa0Qm', cs: 'cs_live_a7Hd2PqL0sWc3YbR9tK' },
+  { p: 3, c: 2, orig: 120, price: 89, paid: 8.9, st: 'Completed', brand: 'VISA', last4: '1881', at: '23 Sep 2026, 16:03', ref: 'ALL-ORD-10485', pi: 'pi_3Q8b11LkT9wXa9Zr', cs: 'cs_live_c3Kd8WmN1pQx5TzV2hJ',
+    flag: ['Amount mismatch', 'Stripe reports $8.90 paid, but the course price at checkout was $89.00. Check the price or any coupon set up in Stripe before marking this as reviewed.'] },
+  { p: 2, c: 3, orig: 79, price: 79, paid: null, st: 'Pending', at: null, ref: 'ALL-ORD-10484', pi: 'pi_3Q8aZ4LkT9wXa6Dc', cs: 'cs_live_d9Lm4XrB7kTq2WsP6yF' },
+  { p: 4, c: 4, orig: 179, price: 129, paid: 129, st: 'Completed', brand: 'AMEX', last4: '0005', at: '22 Sep 2026, 11:58', ref: 'ALL-ORD-10479', pi: 'pi_3Q7wQ9LkT9wXa2Hn', cs: 'cs_live_e2Rt6YpC8mVw1QaL3zD',
+    flag: ['Duplicate payment', 'Priya paid twice for this course — this payment came 2 minutes after order ALL-ORD-10478. She was enrolled once. Refund the duplicate in Stripe, then mark this as reviewed.'] },
+  { p: 5, c: 0, orig: 199, price: 149, paid: 149, st: 'Refunded', brand: 'VISA', last4: '3184', at: '21 Sep 2026, 08:30', ref: 'ALL-ORD-10471', pi: 'pi_3Q7mR2LkT9wXa8Kp', cs: 'cs_live_f6Wz1TqD4nXe8RbM5cG' },
+  { p: 6, c: 1, orig: 139, price: 99, paid: null, st: 'Abandoned', at: null, ref: 'ALL-ORD-10466', pi: null, cs: 'cs_live_g4Yb7UrF2pZt6SdN8eH' },
+  { p: 7, c: 4, orig: 129, price: 129, paid: 129, st: 'Completed', brand: 'MC', last4: '4444', at: '19 Sep 2026, 19:47', ref: 'ALL-ORD-10460', pi: 'pi_3Q7cE5LkT9wXa4Ys', cs: 'cs_live_h8Ac3VsG6qAu4TfP1gJ' }
+];
+const ST_NOTE = { Completed: 'Paid and enrolled', Pending: 'Waiting for Stripe to confirm', Refunded: 'Refunded on 22 Sep 2026 · access removed', Abandoned: 'Checkout opened, not paid. Session expired after 24 hours.' };
+const TX_EMPTY = {
+  'All': ['⇄', '#DCEAFB', 'No transactions in this period', 'Nothing was bought between these dates. Try a wider date range.', true],
+  'Completed': ['✓', '#DDF1E6', 'No completed payments', 'Paid orders in the selected dates will show here.'],
+  'Pending': ['◷', '#FFF1D6', 'Nothing pending', 'Payments waiting for Stripe to confirm appear here. Most confirm within a few seconds.'],
+  'Refunded': ['↺', '#EEF2F8', 'No refunds', 'Refunded orders in the selected dates will show here.'],
+  'Abandoned': ['…', '#E9E4FB', 'No abandoned checkouts', "Learners who opened Stripe Checkout but didn't pay within 24 hours appear here."],
+  'Needs review': ['⚠', '#FFF1D6', 'Nothing needs review', "We flag a payment when the amount doesn't match the course price, or a learner pays twice for the same course."]
+};
+const CERTS = PEOPLE.slice(0, 7).map((p, i) => ({ number: `ALL-2026-00${4817 - i * 311}`, name: p[0], email: p[1], first: p[0].split(' ')[0], ini: ini(p[0]), av: AV[i % 5], course: COURSES[i % 6][0], date: `${22 - i * 2} Sep 2026` }));
+const USERS = [
+  { p: ['Avinash F.', 'avinash@altitudelearninglab.com'], r: 'Admin', prov: 'Email', st: 'Active', self: true, joined: 'Jan 2026' },
+  { p: ['Rachel Green', 'finance@altitudelearninglab.com'], r: 'Finance', prov: 'Email', st: 'Active', joined: 'Feb 2026' },
+  { p: PEOPLE[0], r: 'Learner', prov: 'Google', st: 'Active', c: 3, joined: 'Mar 2026' },
+  { p: PEOPLE[1], r: 'Learner', prov: 'Email', st: 'Active', c: 2, joined: 'Apr 2026' },
+  { p: PEOPLE[2], r: 'Learner', prov: 'Email', st: 'Active', c: 1, joined: 'May 2026' },
+  { p: PEOPLE[3], r: 'Learner', prov: 'Google', st: 'Active', c: 4, joined: 'Jun 2026' },
+  { p: PEOPLE[4], r: 'Learner', prov: 'Email', st: 'Inactive', c: 1, joined: 'Jul 2026' },
+  { p: PEOPLE[5], r: 'Learner', prov: 'Email', st: 'Active', c: 2, joined: 'Aug 2026' }
+];
+const ENR = [[0, 0, 'Paid', 58], [1, 5, 'Free', 100], [2, 4, 'Complimentary', 30], [3, 2, 'Paid', 0], [4, 4, 'Paid', 82], [5, 0, 'Refunded', 12], [6, 5, 'Free', 100], [7, 1, 'Complimentary', 44]];
+const REV = [
+  ['Sarah Mitchell', 5, 'Advanced Leadership', '22 Sep', 'The lessons are short enough to fit in my lunch break, and I used the frameworks with my team the same week.', 'Published'],
+  ['James Okafor', 4, 'Data Analysis with Excel', '21 Sep', 'Clear and practical. Would love a few more advanced exercises at the end.', 'Pending'],
+  ['Mei Lin', 5, 'UX Design Foundations', '20 Sep', 'I switched careers into UX six months after finishing. The portfolio project made the difference.', 'Published'],
+  ['Lucas Ferreira', 2, 'Python for Beginners', '19 Sep', 'Video in lesson 6 would not load for me on mobile.', 'Pending'],
+  ['Aisha Khan', 5, 'Project Management Essentials', '18 Sep', 'Excellent structure, templates are genuinely useful.', 'Hidden'],
+  ['Tom Hughes', 4, 'Advanced Leadership', '17 Sep', 'Good pace. The delegation module was the most useful part for me.', 'Published'],
+  ['Priya Nair', 5, 'UX Design Foundations', '16 Sep', 'Loved the critique sessions — really practical feedback.', 'Pending'],
+  ['Daniel Kovac', 4, 'Data Analysis with Excel', '15 Sep', 'Pivot tables finally make sense. Thank you!', 'Published'],
+  ['Mei Lin', 3, 'Digital Marketing Fundamentals', '14 Sep', 'Solid basics, though some screenshots look a little dated.', 'Pending'],
+  ['James Okafor', 5, 'Project Management Essentials', '13 Sep', 'The risk register template alone was worth it.', 'Pending']
+];
+const RV_TOT = { All: 1126, Pending: 5, Published: 1098, Hidden: 23 };
+const RV_EMPTY = {
+  All: ['★', '#FFF1D6', 'No reviews yet', 'Reviews appear here once learners rate a course they’ve finished.'],
+  Pending: ['✓', '#DDF1E6', "You're all caught up", 'New reviews waiting for approval will show here.'],
+  Published: ['★', '#DCEAFB', 'Nothing published yet', 'Approve a pending review to show it on the course page.'],
+  Hidden: ['◌', '#EEF2F8', 'No hidden reviews', 'Reviews you hide from course pages will show here, so you can restore them.']
+};
+const PAGES = [['transactions', 'Transactions', 'Finance'], ['finance', 'Finance overview', 'Finance'], ['certificates', 'Certificates', 'Credentials'], ['users', 'Users', 'Learners'], ['enrollments', 'Enrolments', 'Learners'], ['reviews', 'Reviews', 'Content']];
+const ALLSEC = { summary: true, monthly: true, course: true };
+const RESET = { drawer: null, dp: false, txEmpty: false, tx: 'All', dlg: null, pick: null, selL: null, selC: null, reason: '', tried: false, umenu: null, emenu: null, rm: 0, rv: 'All', rvN: 5, rvLoading: false, rvEmpty: false, exPeriod: 'This month', exSec: ALLSEC, staffRole: 'Admin', cert: 0 };
+const CHIPS = {
+  transactions: [['Table', {}], ['Row detail', { drawer: 0 }], ['Row detail · needs review', { drawer: 2 }], ['Needs review tab', { tx: 'Needs review' }], ['Date range picker', { dp: true, dpPreset: 'Last 30 days', dpDraft: PRESETS['Last 30 days'] }], ['Date picker · custom', { dp: true, dpPreset: 'Custom', dpDraft: [D(8, 8), D(8, 18)] }], ['Empty states', { txEmpty: true, tx: 'Completed' }]],
+  finance: [['Overview', {}], ['Export report', { dlg: 'export' }], ['Export · custom period', { dlg: 'export', exPeriod: 'Custom' }], ['Export · nothing selected', { dlg: 'export', exSec: {} }]],
+  certificates: [['Table', {}], ['Issue certificate', { dlg: 'issue', selL: 2, selC: 0 }], ['Issue · learner picker', { dlg: 'issue', pick: 'learner' }], ['Revoke', { dlg: 'revoke' }], ['Revoke · reason missing', { dlg: 'revoke', tried: true }], ['Resend', { dlg: 'resend' }], ['Revoked certificate', { cert: 5 }]],
+  users: [['Table', {}], ['Menu · learner', { umenu: 3 }], ['Menu · Google sign-in', { umenu: 2 }], ['Menu · inactive', { umenu: 6 }], ['Menu · yourself', { umenu: 0 }], ['Add staff', { dlg: 'addStaff' }]],
+  enrollments: [['Table', {}], ['Row menu', { emenu: 0 }], ['Enrol · free course', { dlg: 'enrol', selL: 3, selC: 5 }], ['Enrol · paid course', { dlg: 'enrol', selL: 3, selC: 0 }], ['Enrol · course picker', { dlg: 'enrol', selL: 3, pick: 'course' }], ['Remove · paid', { dlg: 'remove', rm: 0 }], ['Remove · complimentary', { dlg: 'remove', rm: 2 }]],
+  reviews: [['List', {}], ['Loading more', { rvLoading: true }], ['End of list', { rv: 'Pending' }], ['Empty states', { rvEmpty: true, rv: 'Pending' }]]
+};
+
+class Component extends DCLogic {
+  state = { page: null, chip: {}, resolved: {}, justResolved: null, revoked: { 5: { on: '18 Sep 2026', reason: 'Issued to the wrong learner' } }, dpPreset: 'This month', dpDraft: PRESETS['This month'], dpApplied: ['This month', PRESETS['This month']], dpView: 7, copied: null, ...RESET };
+  componentDidMount() { try { const p = localStorage.getItem('nextAdminStatesPage'); if (p && PAGES.some(x => x[0] === p)) this.setState({ page: p }); } catch (e) {} }
+  componentWillUnmount() { clearTimeout(this._ct); clearTimeout(this._rt); }
+  go(p) { this.setState({ page: p, ...RESET }); try { localStorage.setItem('nextAdminStatesPage', p); } catch (e) {} window.scrollTo(0, 0); }
+
+  renderVals() {
+    const S = this.state;
+    const page = S.page || this.props.startPage || 'transactions';
+    const goTo = {}; PAGES.forEach(([k]) => { goTo[k] = () => this.go(k); });
+    const noop = () => {};
+    const pg = {}; PAGES.forEach(([k]) => { pg[k] = page === k; });
+    const pdef = PAGES.find(p => p[0] === page);
+
+    const navDef = [
+      ['Overview', [['dashboard', 'Dashboard', '◧']]],
+      ['Content', [['courses', 'Courses', '▤'], ['categories', 'Categories', '#'], ['instructors', 'Instructors', '☺'], ['reviews', 'Reviews', '★', 5]]],
+      ['Learners', [['enrollments', 'Enrolments', '↗'], ['users', 'Users', '◎']]],
+      ['Credentials', [['certificates', 'Certificates', '✓']]],
+      ['Finance', [['finance', 'Finance', '$'], ['transactions', 'Transactions', '⇄']]]
+    ];
+    const nav = navDef.map(([label, items]) => ({ label: label.toUpperCase(), items: items.map(([k, name, g, count]) => { const on = page === k;
+      return { name, g, count, hasCount: !!count, go: goTo[k] || noop, bg: on ? '#fff' : 'transparent', fg: on ? '#161B26' : (goTo[k] ? '#525B6B' : '#969DAA'), iconBg: on ? '#DCEAFB' : '#E8EEF6', shadow: on ? '0 1px 2px rgba(20,35,70,.08),0 0 0 1px #E2E9F3' : 'none' }; }) }));
+
+    const activeChip = S.chip[page] || CHIPS[page][0][0];
+    const chips = CHIPS[page].map(([name, patch]) => { const on = activeChip === name;
+      return { name, bg: on ? '#161B26' : '#fff', fg: on ? '#fff' : '#394152', bd: on ? '#161B26' : '#DDE5F0', pick: () => this.setState(s => ({ ...RESET, ...patch, chip: { ...s.chip, [page]: name } })) }; });
+    const closeDlg = () => this.setState({ dlg: null, pick: null });
+    const stop = e => e.stopPropagation();
+
+    // Transactions
+    const flagOf = i => TX[i].flag && !S.resolved[i] ? TX[i].flag : null;
+    const nrCount = TX.filter((_, i) => flagOf(i)).length;
+    const inTab = (t, i) => S.tx === 'All' || (S.tx === 'Needs review' ? !!flagOf(i) : t.st === S.tx);
+    const txSeg = ['All', 'Completed', 'Pending', 'Refunded', 'Abandoned', 'Needs review'].map(n => { const on = S.tx === n;
+      return { name: n, pick: () => this.setState({ tx: n }), bg: on ? '#EAF2FC' : 'transparent', fg: on ? '#2F6FDB' : '#525B6B', hasCount: n === 'Needs review' && nrCount > 0, count: nrCount }; });
+    const txRows = S.txEmpty ? [] : TX.map((t, i) => ({ t, i })).filter(({ t, i }) => inTab(t, i)).map(({ t, i }) => { const p = PEOPLE[t.p]; const c = COURSES[t.c]; const sp = pl(t.st); const sel = S.drawer === i;
+      return { dateShort: t.ref === 'ALL-ORD-10466' ? '20 Sep' : (t.at ? t.at.slice(0, 6) : '23 Sep'), ref: t.ref, name: p[0], email: p[1], course: c[0], amount: m2(t.paid ?? t.price), amtFg: t.paid == null || t.st === 'Refunded' ? '#838B99' : '#161B26',
+        status: t.st, sbg: sp.bg, sfg: sp.fg, sbd: sp.bd, isFlag: !!flagOf(i), bg: sel ? '#EAF2FC' : (flagOf(i) ? '#FFFBF2' : '#fff'), edge: sel ? 'inset 3px 0 0 #2F6FDB' : (flagOf(i) ? 'inset 3px 0 0 #F2A93B' : 'none'),
+        open: () => this.setState({ drawer: i, justResolved: null }) }; });
+    const te = TX_EMPTY[S.tx];
+    const txEmpty = { g: te[0], bg: te[1], title: te[2], desc: te[3], hasCta: !!te[4], cta: () => this.setState({ txEmpty: false, dpApplied: ['This year', PRESETS['This year']] }) };
+
+    let dr = { open: false };
+    if (S.drawer != null) {
+      const i = S.drawer, t = TX[i], p = PEOPLE[t.p], c = COURSES[t.c], sp = pl(t.st), f = flagOf(i);
+      const copy = (k, v) => () => { try { navigator.clipboard && navigator.clipboard.writeText(v).catch(noop); } catch (e) {} this.setState({ copied: k }); clearTimeout(this._ct); this._ct = setTimeout(() => this.setState({ copied: null }), 1400); };
+      const idRow = (k, label, v) => ({ label, v: v || '—', canCopy: !!v, copy: v ? copy(k, v) : noop, btn: S.copied === k ? '✓ Copied' : 'Copy', btnBg: S.copied === k ? '#DDF1E6' : '#fff', btnFg: S.copied === k ? '#1F7A4E' : '#161B26' });
+      const paidish = t.st === 'Completed' || t.st === 'Refunded';
+      dr = { open: true, close: () => this.setState({ drawer: null }), ref: t.ref, status: t.st, sbg: sp.bg, sfg: sp.fg, sbd: sp.bd,
+        isFlag: !!f, flagTitle: f ? f[0] : '', flagText: f ? f[1] : '', justResolved: S.justResolved === i,
+        resolve: () => this.setState(s => ({ resolved: { ...s.resolved, [i]: true }, justResolved: i })),
+        paid: t.paid == null ? '$0.00' : m2(t.paid), orig: m2(t.orig), disc: t.orig > t.price ? `−${m2(t.orig - t.price)}` : '—', discNote: t.orig > t.price ? `${Math.round((1 - t.price / t.orig) * 100)}% off` : '',
+        mismatch: t.paid != null && t.paid !== t.price, expected: m2(t.price),
+        ids: [idRow('ref', 'Order reference', t.ref), idRow('pi', 'Stripe payment intent', t.pi), idRow('cs', 'Stripe checkout session', t.cs)],
+        name: p[0], email: p[1], ini: ini(p[0]), av: AV[t.p % 5], course: c[0], img: c[1], imgBg: `url(${c[1]})`,
+        hasCard: !!t.last4, noCard: !t.last4, brand: t.brand, last4: t.last4, paidAt: t.at || 'Not paid', dateFg: t.at ? '#161B26' : '#838B99', statusNote: ST_NOTE[t.st],
+        rcBg: paidish ? '#2F6FDB' : '#E2E9F3', rcFg: paidish ? '#fff' : '#838B99', rcCur: paidish ? 'pointer' : 'not-allowed', noReceipt: !paidish };
+    }
+
+    // Date picker
+    const draft = S.dpDraft;
+    const pickDay = t => this.setState(s => { const [a, b] = s.dpDraft; const nd = (!a || b) ? [t, null] : (t < a ? [t, null] : [a, t]); return { dpDraft: nd, dpPreset: 'Custom' }; });
+    const cal = (y, m, first, last) => {
+      const lead = (new Date(y, m, 1).getDay() + 6) % 7; const n = new Date(y, m + 1, 0).getDate(); const cells = [];
+      for (let i = 0; i < lead; i++) cells.push({ d: '', bg: 'transparent', fg: '#161B26', ring: 'none', cur: 'default', band: 'transparent', bandR: '0', pick: noop });
+      for (let d = 1; d <= n; d++) { const t = D(m, d, y); const [s, e] = draft; const isS = t === s, isE = e && t === e; const inR = e && t > s && t < e; const fut = t > TODAY; const end = isS || isE;
+        const band = e && s !== e && (inR || isS || isE) ? '#EAF2FC' : 'transparent';
+        cells.push({ d, bg: end ? '#2F6FDB' : 'transparent', fg: fut ? '#BFCDE0' : end ? '#fff' : '#161B26', ring: t === TODAY && !end ? 'inset 0 0 0 1.5px #2F6FDB' : 'none', cur: fut ? 'default' : 'pointer',
+          band, bandR: isS && isE ? '10px' : isS ? '10px 0 0 10px' : isE ? '0 10px 10px 0' : '0', pick: fut ? noop : () => pickDay(t) }); }
+      return { title: `${MN[m]} ${y}`, cells, prevVis: first ? 'visible' : 'hidden', nextVis: last ? 'visible' : 'hidden', nextFg: S.dpView + 1 >= 8 ? '#DDE5F0' : '#394152',
+        prev: () => this.setState(s => ({ dpView: Math.max(0, s.dpView - 1) })), next: () => this.setState(s => ({ dpView: Math.min(7, s.dpView + 1) })) };
+    };
+    const isCustom = S.dpPreset === 'Custom';
+    const dp = { open: S.dp, toggle: () => this.setState(s => ({ dp: !s.dp, dpDraft: s.dpApplied[1], dpPreset: s.dpApplied[0], dpView: 7 })), triggerBd: S.dp ? '#2F6FDB' : '#DDE5F0',
+      appliedPreset: S.dpApplied[0], appliedRange: fmtR(S.dpApplied[1]),
+      presets: ['This month', 'Last 30 days', 'This year', 'Custom'].map(n => { const on = S.dpPreset === n; return { name: n, bg: on ? '#EAF2FC' : 'transparent', fg: on ? '#2F6FDB' : '#394152', check: on ? '✓' : '',
+        pick: () => this.setState(n === 'Custom' ? { dpPreset: 'Custom' } : { dpPreset: n, dpDraft: PRESETS[n], dpView: 7 }) }; }),
+      isCustom, startTxt: fmt(draft[0]), endTxt: draft[1] ? fmt(draft[1]) : 'Choose an end date', endFg: draft[1] ? '#161B26' : '#838B99',
+      startBd: isCustom && draft[1] ? '#2F6FDB' : '#DDE5F0', startRing: 'none', endBd: !draft[1] ? '#2F6FDB' : '#DDE5F0', endRing: !draft[1] ? '0 0 0 4px #DCEAFB' : 'none',
+      months: [cal(2026, S.dpView, true, false), cal(2026, S.dpView + 1, false, true)],
+      draftTxt: draft[1] ? fmtR(draft) : `${fmt(draft[0])} – pick an end date`,
+      cancel: () => this.setState({ dp: false }), apply: draft[1] ? () => this.setState({ dp: false, dpApplied: [S.dpPreset, draft] }) : noop,
+      applyBg: draft[1] ? '#2F6FDB' : '#BFCDE0', applyCur: draft[1] ? 'pointer' : 'not-allowed' };
+
+    // Certificates
+    const certRows = CERTS.map((c, i) => { const rvk = S.revoked[i]; const st = rvk ? 'Revoked' : 'Valid';
+      return { ...c, status: st, sbg: pl(st).bg, sfg: pl(st).fg, bg: S.cert === i ? '#EAF2FC' : '#fff', pick: () => this.setState({ cert: i }) }; });
+    const cs = CERTS[S.cert]; const csr = S.revoked[S.cert];
+    const certSel = { ...cs, revoked: !!csr, valid: !csr, op: csr ? 0.55 : 1, revokedOn: csr ? csr.on : '', reason: csr ? csr.reason : '' };
+    const rv = { reason: S.reason, change: e => this.setState({ reason: e.target.value }), err: S.tried && !S.reason.trim(), bd: S.tried && !S.reason.trim() ? '#E08A8A' : '#DDE5F0', ring: S.tried && !S.reason.trim() ? '0 0 0 4px #FDECEC' : 'none',
+      submit: () => { if (!S.reason.trim()) { this.setState({ tried: true }); return; } this.setState(s => ({ dlg: null, revoked: { ...s.revoked, [s.cert]: { on: '24 Sep 2026', reason: s.reason.trim() } }, reason: '', tried: false })); } };
+
+    // Pickers (shared by issue + enrol)
+    const enrolledC = S.selL != null ? ENR[S.selL][1] : null;
+    const lp = S.selL != null ? PEOPLE[S.selL] : null; const cp = S.selC != null ? COURSES[S.selC] : null;
+    const pricePill = c => c[2] === 0 ? { price: 'Free', pbg: '#EAF2FC', pfg: '#2F6FDB' } : { price: `$${c[2]}`, pbg: '#F3F7FC', pfg: '#394152' };
+    const pk = {
+      toggleL: () => this.setState(s => ({ pick: s.pick === 'learner' ? null : 'learner' })), toggleC: () => this.setState(s => ({ pick: s.pick === 'course' ? null : 'course' })),
+      openL: S.pick === 'learner', openC: S.pick === 'course', hasL: !!lp, noL: !lp, hasC: !!cp, noC: !cp,
+      lBd: S.pick === 'learner' ? '#2F6FDB' : '#DDE5F0', lRing: S.pick === 'learner' ? '0 0 0 4px #DCEAFB' : 'none', cBd: S.pick === 'course' ? '#2F6FDB' : '#DDE5F0', cRing: S.pick === 'course' ? '0 0 0 4px #DCEAFB' : 'none',
+      l: lp ? { name: lp[0], email: lp[1], ini: ini(lp[0]), av: AV[S.selL % 5] } : {}, c: cp ? { title: cp[0], img: cp[1], imgBg: `url(${cp[1]})`, ...pricePill(cp) } : {},
+      first: lp ? lp[0].split(' ')[0] : 'The learner',
+      learners: PEOPLE.slice(0, 6).map((p, i) => ({ name: p[0], email: p[1], ini: ini(p[0]), av: AV[i % 5], bg: S.selL === i ? '#EAF2FC' : 'transparent', check: S.selL === i ? '✓' : '', pick: () => this.setState({ selL: i, pick: null }) })),
+      coursesIssue: COURSES.map((c, i) => ({ title: c[0], img: c[1], imgBg: `url(${c[1]})`, meta: enrolledC === i ? `Enrolled · ${ENR[S.selL][3]}% complete` : 'Not enrolled', bg: S.selC === i ? '#EAF2FC' : 'transparent', check: S.selC === i ? '✓' : '', pick: () => this.setState({ selC: i, pick: null }) })),
+      coursesEnrol: COURSES.map((c, i) => { const dis = enrolledC === i; return { title: c[0], img: c[1], imgBg: `url(${c[1]})`, meta: dis ? 'Already enrolled' : `${c[4]} lessons`, ...pricePill(c), op: dis ? 0.5 : 1, cur: dis ? 'not-allowed' : 'pointer', hov: dis ? 'transparent' : '#F3F7FC',
+        bg: S.selC === i ? '#EAF2FC' : 'transparent', pick: dis ? noop : () => this.setState({ selC: i, pick: null }) }; }),
+      paidNote: !!cp && cp[2] > 0, freeNote: !!cp && cp[2] === 0,
+      issueBg: lp && cp ? '#2F6FDB' : '#BFCDE0', issueCur: lp && cp ? 'pointer' : 'not-allowed', enrolBg: lp && cp ? '#2F6FDB' : '#BFCDE0', enrolCur: lp && cp ? 'pointer' : 'not-allowed'
+    };
+
+    // Users
+    const userRows = USERS.map((u, i) => { const open = S.umenu === i; const g = u.prov === 'Google'; const inact = u.st === 'Inactive';
+      const item = (label, o = {}) => ({ label, sub: o.sub || '', hasSub: !!o.sub, chev: o.chev || '', fg: o.dis ? '#969DAA' : (o.fg || '#161B26'), cur: o.dis ? 'not-allowed' : 'pointer', hov: o.dis ? 'transparent' : (o.hov || '#F3F7FC'), bt: o.sep ? '1px solid #EEF2F8' : 'none', mt: o.sep ? '4px' : '0', click: o.dis ? stop : () => this.setState({ umenu: null }) });
+      const menu = [
+        item('Edit details'),
+        item('Change role', u.self ? { dis: true, sub: "You can't change your own role" } : { chev: '›', sub: `Currently ${u.r}` }),
+        item('Send password reset email', g ? { dis: true, sub: 'Signs in with Google — no password to reset' } : inact ? { dis: true, sub: 'Reactivate the account first' } : {}),
+        inact ? item('Reactivate', { fg: '#1F7A4E', hov: '#F1FAF5', sep: true, sub: 'They can sign in and learn again' })
+          : item('Deactivate', u.self ? { dis: true, sep: true, sub: "You can't deactivate yourself" } : { fg: '#C23B3B', hov: '#FDECEC', sep: true, sub: "They can't sign in. Progress and payments are kept." })
+      ];
+      return { name: u.p[0], email: u.p[1], ini: ini(u.p[0]), av: AV[i % 5], self: !!u.self, role: u.r, rbg: pl(u.r).bg, rfg: pl(u.r).fg, provider: u.prov, status: u.st, dot: inact ? '#BFCDE0' : '#3FB984',
+        courses: u.r === 'Learner' ? u.c : '—', joined: u.joined, menuOpen: open, menu, bg: open ? '#F7FAFE' : '#fff', dotsBg: open ? '#EEF2F8' : 'transparent', dotsRing: open ? 'inset 0 0 0 1.5px #DDE5F0' : 'none',
+        toggle: () => this.setState(s => ({ umenu: s.umenu === i ? null : i })) }; });
+    const staffRoles = [['Admin', 'Full access: courses, learners, certificates, finance and settings.'], ['Finance', 'Finance overview and transactions only. Read-only.'], ['Instructor', 'Instructors are profiles shown on course pages, not sign-ins.', true]]
+      .map(([name, desc, soon]) => { const on = S.staffRole === name && !soon; return { name, desc, soon: !!soon, bd: on ? '#2F6FDB' : '#DDE5F0', bg: on ? '#F5F9FF' : '#fff', ring: on ? '#2F6FDB' : '#BFCDE0', dot: on ? '#2F6FDB' : 'transparent', op: soon ? 0.6 : 1, cur: soon ? 'not-allowed' : 'pointer', pick: soon ? noop : () => this.setState({ staffRole: name }) }; });
+
+    // Enrolments
+    const enrollRows = ENR.map(([pi, ci, pay, pr], i) => { const p = PEOPLE[pi]; const open = S.emenu === i;
+      return { name: p[0], email: p[1], ini: ini(p[0]), av: AV[i % 5], course: COURSES[ci][0], pay, pbg: pl(pay).bg, pfg: pl(pay).fg, isComp: pay === 'Complimentary', progress: pr, bar: pr === 100 ? '#3FB984' : '#2F6FDB', date: `${20 - i} Sep 2026`,
+        menuOpen: open, bg: open ? '#F7FAFE' : '#fff', dotsBg: open ? '#EEF2F8' : 'transparent', toggle: () => this.setState(s => ({ emenu: s.emenu === i ? null : i })), remove: () => this.setState({ emenu: null, dlg: 'remove', rm: i }) }; });
+    const r0 = ENR[S.rm]; const rp = PEOPLE[r0[0]]; const rc = COURSES[r0[1]];
+    const rm = { name: rp[0], email: rp[1], ini: ini(rp[0]), av: AV[S.rm % 5], course: rc[0], progress: r0[3], lessons: `${Math.round(rc[4] * r0[3] / 100)} of ${rc[4]} lessons`, pay: r0[2], pbg: pl(r0[2]).bg, pfg: pl(r0[2]).fg,
+      payMeta: r0[2] === 'Paid' || r0[2] === 'Refunded' ? `$${rc[2]}.00 · ALL-ORD-10${452 + S.rm}` : r0[2] === 'Complimentary' ? 'Added by Avinash F.' : '',
+      note: r0[2] === 'Paid' || r0[2] === 'Refunded' ? 'Their payment record is kept, and no refund is issued.' : r0[2] === 'Complimentary' ? 'This was complimentary, so there’s no payment record to keep.' : 'This is a free course, so there’s no payment record.' };
+
+    // Reviews
+    const rvList = REV.filter(r => S.rv === 'All' || r[5] === S.rv);
+    const shown = S.rvEmpty ? [] : rvList.slice(0, S.rvN);
+    const tot = RV_TOT[S.rv];
+    const reviewSeg = ['All', 'Pending', 'Published', 'Hidden'].map(n => { const on = S.rv === n; const c = S.rvEmpty ? 0 : RV_TOT[n];
+      return { name: n, count: c.toLocaleString(), pick: () => this.setState({ rv: n, rvN: 5, rvLoading: false }), bg: on ? '#EAF2FC' : 'transparent', fg: on ? '#2F6FDB' : '#525B6B', cbg: on ? '#fff' : '#EEF2F8', cfg: on ? '#2F6FDB' : '#626B7A' }; });
+    const isEnd = !S.rvLoading && shown.length >= tot;
+    const ree = RV_EMPTY[S.rv];
+    const rvFoot = { loading: S.rvLoading, end: isEnd, more: !S.rvLoading && !isEnd, shown: shown.length, total: tot.toLocaleString(),
+      endTxt: S.rv === 'All' ? `That's all ${tot.toLocaleString()} reviews` : `That's all ${tot.toLocaleString()} ${S.rv.toLowerCase()} reviews`,
+      showMore: () => { this.setState({ rvLoading: true }); clearTimeout(this._rt); this._rt = setTimeout(() => this.setState(s => ({ rvLoading: false, rvN: s.rvN + 5 })), 900); } };
+
+    // Export
+    const exSecDef = [['summary', 'Summary', 'Revenue, transactions, refunds and average order value'], ['monthly', 'Monthly revenue', 'One row per month, net of refunds'], ['course', 'Revenue by course', 'One row per course: sales, refunds and net revenue']];
+    const nSec = exSecDef.filter(([k]) => S.exSec[k]).length;
+    const exRange = { 'This month': '1 Sep – 24 Sep 2026', 'Last 30 days': '26 Aug – 24 Sep 2026', 'This year': '1 Jan – 24 Sep 2026', 'Custom': '1 Jan – 30 Jun 2026' }[S.exPeriod];
+    const slug = { 'This month': '2026-09', 'Last 30 days': 'last-30-days', 'This year': '2026', 'Custom': '2026-01-01-to-2026-06-30' }[S.exPeriod];
+    const oneKey = exSecDef.find(([k]) => S.exSec[k]);
+    const ex = { isCustom: S.exPeriod === 'Custom', range: S.exPeriod === 'Custom' ? 'Dates are inclusive.' : exRange,
+      periods: ['This month', 'Last 30 days', 'This year', 'Custom'].map(n => { const on = S.exPeriod === n; return { name: n, bg: on ? '#fff' : 'transparent', fg: on ? '#161B26' : '#626B7A', shadow: on ? '0 1px 2px rgba(20,35,70,.12)' : 'none', pick: () => this.setState({ exPeriod: n }) }; }),
+      sections: exSecDef.map(([k, name, desc]) => { const on = !!S.exSec[k]; return { name, desc, bd: on ? '#2F6FDB' : '#DDE5F0', bg: on ? '#F5F9FF' : '#fff', ring: on ? '#2F6FDB' : '#BFCDE0', fill: on ? '#2F6FDB' : '#fff', check: on ? '✓' : '', toggle: () => this.setState(s => ({ exSec: { ...s.exSec, [k]: !s.exSec[k] } })) }; }),
+      note: nSec === 0 ? 'Choose at least one section.' : nSec === 1 ? `altitude-finance-${slug}-${oneKey[0]}.csv` : `altitude-finance-${slug}.zip · ${nSec} CSV files`,
+      noteFg: nSec === 0 ? '#C23B3B' : '#626B7A', btnBg: nSec ? '#2F6FDB' : '#BFCDE0', btnCur: nSec ? 'pointer' : 'not-allowed' };
+
+    return {
+      go: goTo, nav, pg, chips, stop, closeDlg, crumb: `${pdef[2]} / ${pdef[1]}`,
+      switcher: PAGES.map(([k, n]) => ({ name: n, go: goTo[k], bg: page === k ? '#fff' : 'transparent', fg: page === k ? '#161B26' : '#fff' })),
+      dlg: { issue: S.dlg === 'issue', revoke: S.dlg === 'revoke', resend: S.dlg === 'resend', addStaff: S.dlg === 'addStaff', enrol: S.dlg === 'enrol', remove: S.dlg === 'remove', export: S.dlg === 'export' },
+      closeMenus: () => this.setState({ umenu: null, emenu: null }),
+      txSeg, txRows, txHasRows: txRows.length > 0, txNoRows: txRows.length === 0, txEmpty, txFoot: `Showing 1–${txRows.length} of ${S.tx === 'All' ? '1,982' : txRows.length}`, dr, dp,
+      openExport: () => this.setState({ dlg: 'export' }),
+      finKpis: [
+        { l: 'Revenue · Sep', v: '$12,480', d: '+18%', dfg: '#1F7A4E', bg: '#DCEAFB' }, { l: 'Revenue · 2026', v: '$94,210', d: '+42% YoY', dfg: '#1F7A4E', bg: '#DDF1E6' },
+        { l: 'Transactions · Sep', v: '118', d: '+11%', dfg: '#1F7A4E', bg: '#FFF1D6' }, { l: 'Refunds · Sep', v: '$298', d: '2 refunds', dfg: '#525B6B', bg: '#E9E4FB' }
+      ],
+      months: [['Jan', 6.1], ['Feb', 7.4], ['Mar', 8.2], ['Apr', 9.0], ['May', 10.8], ['Jun', 11.2], ['Jul', 9.9], ['Aug', 10.6], ['Sep', 12.5]].map(([m, v], i, a) => ({ m, label: `$${v}k`, h: v / 12.5 * 85, bg: i === a.length - 1 ? '#2F6FDB' : '#BFD7F7' })),
+      certRows, certSel, rv, pk,
+      openIssue: () => this.setState({ dlg: 'issue', selL: null, selC: null, pick: null }), openRevoke: () => this.setState({ dlg: 'revoke', reason: '', tried: false }), openResend: () => this.setState({ dlg: 'resend' }),
+      userRows, staffRoles, openStaff: () => this.setState({ dlg: 'addStaff' }),
+      roleSeg: ['All', 'Learners', 'Admins', 'Finance'].map((n, i) => ({ name: n, bg: i === 0 ? '#EAF2FC' : 'transparent', fg: i === 0 ? '#2F6FDB' : '#525B6B' })),
+      enrollRows, rm, openEnrol: () => this.setState({ dlg: 'enrol', selL: null, selC: null, pick: null }),
+      reviewSeg, reviews: shown.map((r, i) => ({ name: r[0], ini: ini(r[0]), av: AV[i % 5], stars: '★'.repeat(r[1]) + '☆'.repeat(5 - r[1]), course: r[2], date: r[3], text: r[4], status: r[5], sbg: pl(r[5]).bg, sfg: pl(r[5]).fg, action: r[5] === 'Published' ? 'Hide' : r[5] === 'Pending' ? 'Approve' : 'Restore' })),
+      rvHasRows: shown.length > 0, rvNoRows: shown.length === 0, rvFoot, rvSkeleton: [{ op: 1 }, { op: 0.6 }],
+      rvEmpty: { g: ree[0], bg: ree[1], title: ree[2], desc: ree[3] }, rvSub: S.rvEmpty ? 'No reviews yet' : 'Average rating 4.8 · 1,126 reviews',
+      ex
+    };
+  }
+}
+</script>
+</body>
+</html>

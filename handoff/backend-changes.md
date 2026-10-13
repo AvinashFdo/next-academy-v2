@@ -197,6 +197,15 @@ Scope for 9b:
 - **Email HTML is escaped.** Every value interpolated into an email template (names, course titles, certificate numbers, the reset link) goes through the single `escapeHtml` helper in `utils/html.ts`. Any new email template must do the same.
 - Phase 9b note: the shared access helper should treat `COMPLIMENTARY` (like `PAID`) as having access.
 
+## Phase 6b — Admin states
+- `Transaction`: `reviewReason` enum `AMOUNT_MISMATCH | DUPLICATE_PAYMENT` (nullable), `reviewedAt`, `reviewedById`. Status gains `ABANDONED` (set on `checkout.session.expired`). `FAILED` is no longer shown.
+- `Enrollment`: `source` enum `PURCHASE | FREE | COMPLIMENTARY`, `grantedById`. Backfill: paid course + completed transaction → `PURCHASE`, free course → `FREE`.
+- `Certificate`: `revokedAt`, `revokedById`, `revokeReason` (required when revoking).
+- `User`: `isActive` (if not already present). Staff invites: `inviteToken` + `inviteExpiresAt` (7 days).
+- Endpoints: `PATCH /api/finance/transactions/:id/review`, `GET /api/finance/export?from&to&sections[]=summary|monthly|course` (CSV or ZIP), `POST /api/enrollments/admin` (complimentary), `DELETE /api/enrollments/admin/:id` (keeps the Transaction and progress), `POST /api/users/staff` (invite), `PATCH /api/users/:id/role`, `PATCH /api/users/:id/active`, `POST /api/users/:id/password-reset` (400 for Google users), guard: you can't change your own role or deactivate yourself.
+- `GET /api/reviews/admin` and `GET /api/finance/transactions` accept `status=needs_review` and return per-status counts.
+- Full detail: `phases/phase-6b-admin-states.md`.
+
 ## Known issues (tracked, not fixed)
 - **Financial records still cascade on user delete.** `Transaction.course`, `Enrollment.course` and `Certificate.course` are now `onDelete: Restrict` (see Course archive & delete), so a course can no longer wipe payment records. `Transaction.user` is still `Cascade`: deleting a user permanently deletes their transactions, including paid ones. Before go-live consider `onDelete: Restrict` or soft-deleting users.
 - **Currency display is USD-only.** `PAYMENT_CURRENCY` controls what Stripe charges, but `formatPrice()` on the frontend is hard-coded to USD. Changing the currency needs a matching frontend change.

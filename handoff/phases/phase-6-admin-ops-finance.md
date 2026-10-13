@@ -1,5 +1,7 @@
 # Phase 6 — Admin operations & finance
 
+> Drawers, dialogs, row menus, empty states and the date range picker for these pages are in **phase 6b** (`NEXT Admin States.dc.html`). Phase 6b also replaces the Transactions "Failed" tab with Abandoned + Needs review.
+
 **Mockup:** `NEXT Admin Pages.dc.html` → Dashboard, Reviews, Enrollments, Users, Certificates, Finance, Transactions. Tweak `role = finance` shows the Finance-user sidebar (Finance section only).
 
 ## Pages
