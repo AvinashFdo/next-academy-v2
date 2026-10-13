@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs';
 import prisma from '../utils/prisma';
 import { toNumber } from '../utils/money';
 import { AppError } from '../utils/errors';
-import { UserRole, UserStatus } from '../generated/prisma';
+import { Prisma, UserRole, UserStatus } from '../generated/prisma';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -200,27 +200,61 @@ export const updateUser = async (
 
 // ─── Change user role ─────────────────────────────────────────────────────────
 
-export const changeUserRole = async (userId: string, role: UserRole) => {
-  const user = await prisma.user.findUnique({ where: { id: userId } });
-  if (!user) throw new AppError('User not found', 404);
+const USER_ROLES: UserRole[] = ['LEARNER', 'ADMIN', 'FINANCE'];
+const USER_STATUSES: UserStatus[] = ['ACTIVE', 'INACTIVE'];
 
-  if ((role === 'ADMIN' || role === 'FINANCE') && user.authProvider === 'GOOGLE') {
-    throw new AppError(
-      'Google sign-in accounts cannot be promoted to staff roles',
-      400
-    );
+// Locking every admin out of the admin area can't be undone from the app, so
+// the last active admin can't be demoted or deactivated. The count only
+// includes ACTIVE users with the ADMIN role, excludes the user being changed,
+// and runs on the same transaction client as the update that follows it.
+const assertNotLastActiveAdmin = async (
+  tx: Prisma.TransactionClient,
+  user: { id: string; role: UserRole; status: UserStatus }
+) => {
+  if (user.role !== 'ADMIN' || user.status !== 'ACTIVE') return;
+  const otherAdmins = await tx.user.count({
+    where: { role: 'ADMIN', status: 'ACTIVE', id: { not: user.id } },
+  });
+  if (otherAdmins === 0) {
+    throw new AppError("This is the only active admin account, so it can't be demoted or deactivated", 400);
+  }
+};
+
+// Reads, checks and update happen in one Serializable transaction, so two admins
+// demoting or deactivating each other at the same moment can't both pass the
+// "another admin exists" check. The loser gets a retryable 409.
+const runSerializable = async <T>(work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> => {
+  try {
+    return await prisma.$transaction(work, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  } catch (error) {
+    if ((error as { code?: string }).code === 'P2034') {
+      throw new AppError('Another change was made at the same time. Please try again.', 409);
+    }
+    throw error;
+  }
+};
+
+const STAFF_SELECT = { id: true, name: true, email: true, role: true, status: true } as const;
+
+export const changeUserRole = async (userId: string, role: UserRole, actorId?: string) => {
+  if (!USER_ROLES.includes(role)) {
+    throw new AppError(`Role must be one of: ${USER_ROLES.join(', ')}`, 400);
   }
 
-  return prisma.user.update({
-    where: { id: userId },
-    data: { role },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      role: true,
-      status: true,
-    },
+  return runSerializable(async (tx) => {
+    const user = await tx.user.findUnique({ where: { id: userId } });
+    if (!user) throw new AppError('User not found', 404);
+
+    if (actorId && actorId === userId && role !== user.role) {
+      throw new AppError("You can't change your own role", 400);
+    }
+    if (role !== 'ADMIN') await assertNotLastActiveAdmin(tx, user);
+
+    if ((role === 'ADMIN' || role === 'FINANCE') && user.authProvider === 'GOOGLE') {
+      throw new AppError('Google sign-in accounts cannot be promoted to staff roles', 400);
+    }
+
+    return tx.user.update({ where: { id: userId }, data: { role }, select: STAFF_SELECT });
   });
 };
 
@@ -329,20 +363,22 @@ export const getMyTransactions = async (userId: string) => {
 
 export const changeUserStatus = async (
   userId: string,
-  status: UserStatus
+  status: UserStatus,
+  actorId?: string
 ) => {
-  const user = await prisma.user.findUnique({ where: { id: userId } });
-  if (!user) throw new AppError('User not found', 404);
+  if (!USER_STATUSES.includes(status)) {
+    throw new AppError(`Status must be one of: ${USER_STATUSES.join(', ')}`, 400);
+  }
 
-  return prisma.user.update({
-    where: { id: userId },
-    data: { status },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      role: true,
-      status: true,
-    },
+  return runSerializable(async (tx) => {
+    const user = await tx.user.findUnique({ where: { id: userId } });
+    if (!user) throw new AppError('User not found', 404);
+
+    if (status === 'INACTIVE') {
+      if (actorId && actorId === userId) throw new AppError("You can't deactivate your own account", 400);
+      await assertNotLastActiveAdmin(tx, user);
+    }
+
+    return tx.user.update({ where: { id: userId }, data: { status }, select: STAFF_SELECT });
   });
 };

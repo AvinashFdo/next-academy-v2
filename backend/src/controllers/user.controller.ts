@@ -102,7 +102,8 @@ export const changeUserRole = async (
 
     const user = await userService.changeUserRole(
       String(req.params.id),
-      role as UserRole
+      role as UserRole,
+      req.user!.id
     );
 
     res.status(200).json({
@@ -190,7 +191,8 @@ export const changeUserStatus = async (
 
     const user = await userService.changeUserStatus(
       String(req.params.id),
-      status as UserStatus
+      status as UserStatus,
+      req.user!.id
     );
 
     res.status(200).json({

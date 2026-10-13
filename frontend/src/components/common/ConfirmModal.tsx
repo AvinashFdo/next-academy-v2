@@ -1,5 +1,6 @@
 'use client';
 
+import { Loader2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -8,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 interface ConfirmModalProps {
@@ -43,25 +45,24 @@ export default function ConfirmModal({
           )}
         </DialogHeader>
         <DialogFooter className="gap-2 sm:gap-0">
-          <button
+          <Button
+            type="button"
+            variant="outline-light"
             onClick={() => onOpenChange(false)}
             disabled={isLoading}
-            className="inline-flex items-center justify-center px-4 py-2 rounded-lg border border-[#E2E8F0] text-sm font-medium text-[#475569] hover:bg-[#F8FAFC] transition-colors disabled:opacity-50"
           >
             {cancelLabel}
-          </button>
-          <button
+          </Button>
+          <Button
+            type="button"
+            variant={variant === 'danger' ? 'default' : 'primary'}
             onClick={onConfirm}
             disabled={isLoading}
-            className={cn(
-              'inline-flex items-center justify-center px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors disabled:opacity-50',
-              variant === 'danger'
-                ? 'bg-[#DC2626] hover:bg-[#B91C1C]'
-                : 'bg-[#2563EB] hover:bg-[#1D4ED8]'
-            )}
+            className={cn(variant === 'danger' && 'bg-danger text-white shadow-none hover:bg-danger/90')}
           >
-            {isLoading ? 'Loading...' : confirmLabel}
-          </button>
+            {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+            {confirmLabel}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

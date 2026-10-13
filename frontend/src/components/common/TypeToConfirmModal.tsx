@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useOpenSession } from '@/hooks/useOpenSession';
 import { Loader2 } from 'lucide-react';
 import {
   Dialog,
@@ -37,14 +38,7 @@ export default function TypeToConfirmModal({
   onConfirm,
   isLoading = false,
 }: TypeToConfirmModalProps) {
-  const [typed, setTyped] = useState('');
-
-  // Start empty every time the dialog opens.
-  useEffect(() => {
-    if (open) setTyped('');
-  }, [open]);
-
-  const matches = typed.trim() === confirmPhrase.trim();
+  const session = useOpenSession(open);
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!isLoading) onOpenChange(next); }}>
@@ -53,41 +47,69 @@ export default function TypeToConfirmModal({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (matches && !isLoading) onConfirm();
-          }}
-          className="grid gap-2"
-        >
-          <label htmlFor="type-to-confirm" className="text-sm text-body">
-            Type <strong className="font-bold text-ink break-words">{confirmPhrase}</strong> to confirm.
-          </label>
-          <Input
-            id="type-to-confirm"
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
-            autoComplete="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            disabled={isLoading}
-          />
-          <DialogFooter className="gap-2 sm:gap-0 mt-2">
-            <Button type="button" variant="outline-light" onClick={() => onOpenChange(false)} disabled={isLoading}>
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              disabled={!matches || isLoading}
-              className="bg-danger text-white hover:bg-danger/90 disabled:opacity-40"
-            >
-              {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-              {confirmLabel}
-            </Button>
-          </DialogFooter>
-        </form>
+        {/* The input state lives here so it resets each time the dialog opens. */}
+        <ConfirmForm
+          key={session}
+          confirmPhrase={confirmPhrase}
+          confirmLabel={confirmLabel}
+          onConfirm={onConfirm}
+          onCancel={() => onOpenChange(false)}
+          isLoading={isLoading}
+        />
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ConfirmForm({
+  confirmPhrase,
+  confirmLabel,
+  onConfirm,
+  onCancel,
+  isLoading,
+}: {
+  confirmPhrase: string;
+  confirmLabel: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+  isLoading: boolean;
+}) {
+  const [typed, setTyped] = useState('');
+  const matches = typed.trim() === confirmPhrase.trim();
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (matches && !isLoading) onConfirm();
+      }}
+      className="grid gap-2"
+    >
+      <label htmlFor="type-to-confirm" className="text-sm text-body">
+        Type <strong className="font-bold text-ink break-words">{confirmPhrase}</strong> to confirm.
+      </label>
+      <Input
+        id="type-to-confirm"
+        value={typed}
+        onChange={(e) => setTyped(e.target.value)}
+        autoComplete="off"
+        autoCapitalize="off"
+        spellCheck={false}
+        disabled={isLoading}
+      />
+      <DialogFooter className="gap-2 sm:gap-0 mt-2">
+        <Button type="button" variant="outline-light" onClick={onCancel} disabled={isLoading}>
+          Cancel
+        </Button>
+        <Button
+          type="submit"
+          disabled={!matches || isLoading}
+          className="bg-danger text-white hover:bg-danger/90 disabled:opacity-40"
+        >
+          {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+          {confirmLabel}
+        </Button>
+      </DialogFooter>
+    </form>
   );
 }
