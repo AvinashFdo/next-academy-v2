@@ -126,7 +126,7 @@ function StringListEditor({
       <div className="space-y-2">
         {items.map((item, index) => (
           <div key={index} className="flex items-center gap-2 rounded-xl border border-border px-3 py-1">
-            <div className="flex flex-col shrink-0">
+            <div className="flex shrink-0">
               <Button type="button" variant="ghost" size="icon-sm" aria-label="Move up" onClick={() => move(index, -1)} disabled={index === 0} className="text-faint hover:text-ink disabled:opacity-30">
                 <ArrowUp className="h-3.5 w-3.5" />
               </Button>

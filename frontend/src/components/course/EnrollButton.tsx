@@ -213,7 +213,7 @@ export default function EnrollButton({
                 <button
                   onClick={() => setShowGuestModal(false)}
                   aria-label="Close"
-                  className="size-10 rounded-full border border-border grid place-items-center text-muted hover:bg-off transition-colors"
+                  className="touch-target size-10 rounded-full border border-border grid place-items-center text-muted hover:bg-off transition-colors"
                 >
                   <X className="h-4 w-4" />
                 </button>

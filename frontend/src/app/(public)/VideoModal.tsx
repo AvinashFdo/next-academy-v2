@@ -24,7 +24,7 @@ export default function VideoModal({ open, onOpenChange, title }: VideoModalProp
         <button
           type="button"
           onClick={() => onOpenChange(false)}
-          className="absolute top-3 right-3 z-10 flex size-9 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors"
+          className="touch-target absolute top-3 right-3 z-10 flex size-9 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors"
           aria-label="Close video"
         >
           <X className="h-4 w-4" />

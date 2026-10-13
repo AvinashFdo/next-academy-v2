@@ -92,6 +92,7 @@ export default function CoursePreviewPage() {
               size="icon-sm"
               onClick={() => setBannerDismissed(true)}
               aria-label="Dismiss preview banner"
+              className="touch-target"
             >
               <X className="h-4 w-4" />
             </Button>

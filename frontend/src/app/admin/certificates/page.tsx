@@ -291,7 +291,7 @@ function PreviewCard({
           size="icon-sm"
           onClick={onClose}
           aria-label="Close preview"
-          className="absolute top-2.5 right-2.5 lg:hidden"
+          className="touch-target absolute top-2.5 right-2.5 lg:hidden"
         >
           <X aria-hidden="true" />
         </Button>

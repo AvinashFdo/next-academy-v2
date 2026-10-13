@@ -134,7 +134,7 @@ export default function ReceiptModal({ paymentId, onClose }: ReceiptModalProps) 
             size="icon-sm"
             onClick={onClose}
             aria-label="Close"
-            className="rounded-full border bg-white text-muted"
+            className="touch-target rounded-full border bg-white text-muted"
           >
             <X className="h-4 w-4" />
           </Button>

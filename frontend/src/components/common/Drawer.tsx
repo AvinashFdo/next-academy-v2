@@ -34,7 +34,7 @@ export default function Drawer({ open, onOpenChange, eyebrow, title, description
             <SheetTitle className="mt-1 text-xl font-extrabold tracking-[-0.02em] text-ink">{title}</SheetTitle>
             <SheetDescription className="sr-only">{description}</SheetDescription>
           </div>
-          <SheetClose render={<Button variant="outline-light" size="icon-sm" aria-label="Close" className="shrink-0" />}>
+          <SheetClose render={<Button variant="outline-light" size="icon-sm" aria-label="Close" className="touch-target shrink-0" />}>
             <X aria-hidden="true" />
           </SheetClose>
         </div>

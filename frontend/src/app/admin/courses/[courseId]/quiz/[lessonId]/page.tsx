@@ -133,7 +133,7 @@ function QuestionListItem({ question, index, selected, isFirst, isLast, isMoving
         selected ? 'bg-tint border-l-accent' : 'bg-white border-l-transparent hover:bg-off',
       )}
     >
-      <div className="flex flex-col shrink-0" onClick={(e) => e.stopPropagation()}>
+      <div className="flex shrink-0" onClick={(e) => e.stopPropagation()}>
         <Button
           type="button"
           variant="ghost"

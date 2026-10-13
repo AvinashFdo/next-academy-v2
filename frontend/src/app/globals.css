@@ -324,3 +324,16 @@ input[type="password"]::-ms-clear {
 .rdp-root .rdp-months {
   flex-wrap: nowrap;
 }
+
+/* Small icon-only buttons (close, dismiss) keep their visual size, but on touch
+   screens their tappable area grows to 44px with a transparent pseudo-element. */
+@media (pointer: coarse) {
+  .touch-target {
+    position: relative;
+  }
+  .touch-target::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+}
