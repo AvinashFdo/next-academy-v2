@@ -1,5 +1,6 @@
 import prisma from '../utils/prisma';
 import { toNumber } from '../utils/money';
+import { getRevenueBetween } from './finance.service';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -18,14 +19,9 @@ export const getAdminDashboard = async () => {
     pendingReviews, coursesWithoutThumbnail,
     chartEnrollments, topCoursesRaw, recentRaw,
   ] = await Promise.all([
-    prisma.transaction.aggregate({
-      where: { status: 'COMPLETED', createdAt: { gte: startOfThisMonth } },
-      _sum: { amount: true },
-    }),
-    prisma.transaction.aggregate({
-      where: { status: 'COMPLETED', createdAt: { gte: startOfLastMonth, lt: startOfThisMonth } },
-      _sum: { amount: true },
-    }),
+    // Net of refunds, counted by paid date (see finance.service).
+    getRevenueBetween(startOfThisMonth),
+    getRevenueBetween(startOfLastMonth, startOfThisMonth),
     prisma.enrollment.count({ where: { paymentStatus: 'PAID', enrolledAt: { gte: startOfThisMonth } } }),
     prisma.enrollment.count({ where: { paymentStatus: { not: 'PAID' }, enrolledAt: { gte: startOfThisMonth } } }),
     prisma.lessonProgress.findMany({
@@ -67,8 +63,8 @@ export const getAdminDashboard = async () => {
     }),
   ]);
 
-  const revenueNow = toNumber(revenueThisMonth._sum.amount);
-  const revenuePrev = toNumber(revenueLastMonth._sum.amount);
+  const revenueNow = revenueThisMonth.net;
+  const revenuePrev = revenueLastMonth.net;
   const activeLearners = new Set([
     ...lessonActors.map((a) => a.userId),
     ...quizActors.map((a) => a.userId),

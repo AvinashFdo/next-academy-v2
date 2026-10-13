@@ -2,7 +2,18 @@ import { Request, Response, NextFunction } from 'express';
 import * as financeService from '../services/finance.service';
 import { TransactionStatus } from '../generated/prisma';
 
-const csvEscape = (value: string): string => `"${value.replace(/"/g, '""')}"`;
+import { toCsv } from '../utils/csv';
+
+// A bare date from the date pickers (YYYY-MM-DD) means the whole day, so the
+// "to" end is pushed to the last millisecond of that day.
+const parseDate = (value: unknown, endOfDay = false): Date | undefined => {
+  if (!value) return undefined;
+  const text = String(value);
+  const date = new Date(text);
+  if (Number.isNaN(date.getTime())) return undefined;
+  if (endOfDay && /^\d{4}-\d{2}-\d{2}$/.test(text)) date.setUTCHours(23, 59, 59, 999);
+  return date;
+};
 
 export const getFinanceSummary = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -41,23 +52,19 @@ export const getTransactions = async (req: Request, res: Response, next: NextFun
     const filters = {
       status: status as TransactionStatus | undefined,
       search: search as string | undefined,
-      from: from ? new Date(String(from)) : undefined,
-      to: to ? new Date(String(to)) : undefined,
+      from: parseDate(from),
+      to: parseDate(to, true),
     };
 
     if (format === 'csv') {
       const transactions = await financeService.getTransactionsForExport(filters);
-      const header = ['Date', 'Learner', 'Email', 'Course', 'Amount', 'Currency', 'Status'];
-      const rows = transactions.map((t) => [
-        t.createdAt.toISOString(),
-        t.user.name,
-        t.user.email,
-        t.course.title,
-        t.amount.toFixed(2),
-        t.currency,
-        t.status,
-      ]);
-      const csv = [header, ...rows].map((row) => row.map((cell) => csvEscape(String(cell))).join(',')).join('\n');
+      const csv = toCsv(
+        ['Date', 'Order reference', 'Stripe ID', 'Learner', 'Email', 'Course', 'Amount', 'Currency', 'Status'],
+        transactions.map((t) => [
+          t.date.toISOString(), t.orderRef, t.stripeId ?? '', t.learner, t.email, t.course,
+          t.amount.toFixed(2), t.currency, t.status,
+        ])
+      );
 
       res.setHeader('Content-Type', 'text/csv');
       res.setHeader('Content-Disposition', 'attachment; filename="transactions.csv"');

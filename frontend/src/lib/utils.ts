@@ -15,6 +15,16 @@ export function formatPrice(amount: number, options?: { cents?: boolean }): stri
   }).format(amount);
 }
 
+// Short form for chart labels, e.g. "$12.4k".
+export function formatPriceCompact(amount: number): string {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).format(amount);
+}
+
 export function formatDate(date: string | Date): string {
   return new Intl.DateTimeFormat('en-US', {
     year: 'numeric',

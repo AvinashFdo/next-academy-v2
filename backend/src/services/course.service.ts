@@ -3,6 +3,7 @@ import { AppError } from '../utils/errors';
 import { CourseStatus, CourseLevel, CourseType, Prisma } from '../generated/prisma';
 import { slugify } from '../utils/slugify';
 import { toNumber } from '../utils/money';
+import { getRevenueBetween } from './finance.service';
 import { safeResolvePath, UPLOAD_DIRS } from '../utils/files';
 import fs from 'fs';
 
@@ -660,9 +661,9 @@ export const getAdminStats = async () => {
 
   const [
     totalCourses, publishedCourses, totalEnrollments, totalLearners, recentCourses,
-    revenueThisMonthAgg, revenueLastMonthAgg,
+    revenueThisMonth, revenueLastMonth,
     newEnrollmentsPaid, newEnrollmentsFree, activeLearners30d,
-    draftCourses, pendingReviews, failedPayments, coursesWithoutImage,
+    draftCourses, pendingReviews, coursesWithoutImage,
     topCoursesRaw, recentEnrollments,
   ] = await Promise.all([
     prisma.course.count(),
@@ -678,16 +679,11 @@ export const getAdminStats = async () => {
         _count: { select: { enrollments: true } },
       },
     }),
-    prisma.transaction.aggregate({
-      where: { status: 'COMPLETED', createdAt: { gte: startOfThisMonth } },
-      _sum: { amount: true },
-    }),
-    prisma.transaction.aggregate({
-      where: { status: 'COMPLETED', createdAt: { gte: startOfLastMonth, lt: startOfThisMonth } },
-      _sum: { amount: true },
-    }),
+    // Net of refunds, counted by paid date (see finance.service).
+    getRevenueBetween(startOfThisMonth),
+    getRevenueBetween(startOfLastMonth, startOfThisMonth),
     prisma.enrollment.count({ where: { paymentStatus: 'PAID', enrolledAt: { gte: startOfThisMonth } } }),
-    prisma.enrollment.count({ where: { paymentStatus: 'FREE', enrolledAt: { gte: startOfThisMonth } } }),
+    prisma.enrollment.count({ where: { paymentStatus: { not: 'PAID' }, enrolledAt: { gte: startOfThisMonth } } }),
     prisma.enrollment.findMany({
       where: { updatedAt: { gte: thirtyDaysAgo } },
       distinct: ['userId'],
@@ -695,7 +691,6 @@ export const getAdminStats = async () => {
     }),
     prisma.course.count({ where: { status: 'DRAFT' } }),
     prisma.review.count({ where: { status: 'PENDING' } }),
-    prisma.transaction.count({ where: { status: 'FAILED' } }),
     prisma.course.count({ where: { thumbnail: null } }),
     prisma.course.findMany({
       take: 5,
@@ -756,12 +751,12 @@ export const getAdminStats = async () => {
     // Flatten category back to a string — matches the shape the admin
     // dashboard page (pre-Phase-2) expects.
     recentCourses: recentCourses.map((c) => ({ ...c, category: c.category?.name ?? '' })),
-    revenueThisMonth: toNumber(revenueThisMonthAgg._sum.amount),
-    revenueLastMonth: toNumber(revenueLastMonthAgg._sum.amount),
+    revenueThisMonth: revenueThisMonth.net,
+    revenueLastMonth: revenueLastMonth.net,
     newEnrollments: { paid: newEnrollmentsPaid, free: newEnrollmentsFree },
     activeLearners30d: activeLearners30d.length,
     weeklyEnrollments,
-    attention: { draftCourses, pendingReviews, failedPayments, coursesWithoutImage },
+    attention: { draftCourses, pendingReviews, coursesWithoutImage },
     topCourses,
     recentEnrollments,
   };
