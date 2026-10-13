@@ -51,6 +51,9 @@ enum PaymentStatus {
   PAID
   FAILED
   REFUNDED
+  // Enrolled by an admin in a paid course without payment. Has no Transaction
+  // and never counts as revenue.
+  COMPLIMENTARY
 }
 
 enum TransactionStatus {

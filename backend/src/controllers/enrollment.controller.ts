@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import * as enrollmentService from '../services/enrollment.service';
 import { PaymentStatus } from '../generated/prisma';
 
-const csvEscape = (value: string): string => `"${value.replace(/"/g, '""')}"`;
+import { toCsv } from '../utils/csv';
 
 // Admin
 export const getAllEnrollments = async (
@@ -21,17 +21,18 @@ export const getAllEnrollments = async (
 
     if (format === 'csv') {
       const enrollments = await enrollmentService.getAllEnrollmentsForExport(filters);
-      const header = ['Learner', 'Email', 'Course', 'Payment status', 'Progress', 'Enrolled at', 'Completed at'];
-      const rows = enrollments.map((e) => [
-        e.user.name,
-        e.user.email,
-        e.course.title,
-        e.paymentStatus,
-        `${e.progress}%`,
-        e.enrolledAt.toISOString(),
-        e.completedAt ? e.completedAt.toISOString() : '',
-      ]);
-      const csv = [header, ...rows].map((row) => row.map((cell) => csvEscape(String(cell))).join(',')).join('\n');
+      const csv = toCsv(
+        ['Learner', 'Email', 'Course', 'Payment status', 'Progress', 'Enrolled at', 'Completed at'],
+        enrollments.map((e) => [
+          e.user.name,
+          e.user.email,
+          e.course.title,
+          e.paymentStatus,
+          `${Math.round(e.progress)}%`,
+          e.enrolledAt.toISOString(),
+          e.completedAt ? e.completedAt.toISOString() : '',
+        ])
+      );
 
       res.setHeader('Content-Type', 'text/csv');
       res.setHeader('Content-Disposition', 'attachment; filename="enrolments.csv"');

@@ -14,14 +14,16 @@ interface EnrollmentFilters {
 
 // ─── Get all enrollments (admin view) ─────────────────────────────────────────
 
-export const getAllEnrollments = async (filters: EnrollmentFilters = {}) => {
-  const { search, courseId, paymentStatus, page = 1, limit = 20 } = filters;
+const PAYMENT_STATUSES: PaymentStatus[] = ['FREE', 'PENDING', 'PAID', 'FAILED', 'REFUNDED', 'COMPLIMENTARY'];
+
+const buildEnrollmentWhere = ({ search, courseId, paymentStatus }: EnrollmentFilters): Prisma.EnrollmentWhereInput => {
+  if (paymentStatus && !PAYMENT_STATUSES.includes(paymentStatus)) {
+    throw new AppError(`Payment status must be one of: ${PAYMENT_STATUSES.join(', ')}`, 400);
+  }
 
   const where: Prisma.EnrollmentWhereInput = {};
-
   if (courseId) where.courseId = courseId;
   if (paymentStatus) where.paymentStatus = paymentStatus;
-
   if (search) {
     where.OR = [
       { user: { name: { contains: search, mode: 'insensitive' } } },
@@ -29,10 +31,15 @@ export const getAllEnrollments = async (filters: EnrollmentFilters = {}) => {
       { course: { title: { contains: search, mode: 'insensitive' } } },
     ];
   }
+  return where;
+};
 
+export const getAllEnrollments = async (filters: EnrollmentFilters = {}) => {
+  const { page = 1, limit = 20 } = filters;
+  const where = buildEnrollmentWhere(filters);
   const skip = (page - 1) * limit;
 
-  const [enrollments, total] = await Promise.all([
+  const [enrollments, total, progressAgg] = await Promise.all([
     prisma.enrollment.findMany({
       where,
       include: {
@@ -48,11 +55,14 @@ export const getAllEnrollments = async (filters: EnrollmentFilters = {}) => {
       take: limit,
     }),
     prisma.enrollment.count({ where }),
+    // Header summary: average completion across everything that matches.
+    prisma.enrollment.aggregate({ where, _avg: { progress: true } }),
   ]);
 
   return {
     enrollments,
     total,
+    averageProgress: Math.round(progressAgg._avg.progress ?? 0),
     page,
     limit,
     totalPages: Math.ceil(total / limit),
@@ -60,21 +70,8 @@ export const getAllEnrollments = async (filters: EnrollmentFilters = {}) => {
 };
 
 export const getAllEnrollmentsForExport = async (filters: Omit<EnrollmentFilters, 'page' | 'limit'> = {}) => {
-  const { search, courseId, paymentStatus } = filters;
-
-  const where: Prisma.EnrollmentWhereInput = {};
-  if (courseId) where.courseId = courseId;
-  if (paymentStatus) where.paymentStatus = paymentStatus;
-  if (search) {
-    where.OR = [
-      { user: { name: { contains: search, mode: 'insensitive' } } },
-      { user: { email: { contains: search, mode: 'insensitive' } } },
-      { course: { title: { contains: search, mode: 'insensitive' } } },
-    ];
-  }
-
   return prisma.enrollment.findMany({
-    where,
+    where: buildEnrollmentWhere(filters),
     include: {
       user: { select: { name: true, email: true } },
       course: { select: { title: true } },
@@ -108,7 +105,9 @@ export const adminEnrollLearner = async (userId: string, courseId: string) => {
     data: {
       userId,
       courseId,
-      paymentStatus: course.type === 'FREE' ? 'FREE' : 'PAID',
+      // Enrolling someone in a paid course by hand takes no payment, so it is
+      // COMPLIMENTARY (no Transaction, never counted as revenue), not PAID.
+      paymentStatus: course.type === 'FREE' ? 'FREE' : 'COMPLIMENTARY',
     },
     include: {
       user: { select: { id: true, name: true, email: true } },

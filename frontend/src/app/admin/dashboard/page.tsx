@@ -394,7 +394,7 @@ export default function AdminDashboardPage() {
                   <div className="text-xs text-muted truncate">{e.course.title}</div>
                 </div>
                 <div className="text-right shrink-0">
-                  <StatusPill status={e.paymentStatus === 'PAID' ? 'PAID' : 'FREE'} className="px-2 py-0.5 text-[11px] font-bold" />
+                  <StatusPill status={e.paymentStatus === 'PAID' ? 'PAID' : e.paymentStatus === 'COMPLIMENTARY' ? 'COMPLIMENTARY' : 'FREE'} className="px-2 py-0.5 text-[11px] font-bold" />
                   <div className="text-[11px] text-faint mt-[3px]">{timeAgo(e.enrolledAt)}</div>
                 </div>
               </div>
