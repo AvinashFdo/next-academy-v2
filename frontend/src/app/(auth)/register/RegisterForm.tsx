@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import axios from 'axios';
 import { apiPost } from '@/lib/api';
 import { setAuth, type StoredUser } from '@/lib/auth';
+import { getSafeRedirectFromLocation, withRedirect } from '@/lib/redirect';
 import { registerSchema, type RegisterFormData } from '@/lib/validations';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -82,9 +83,9 @@ export default function RegisterForm() {
       const { user, token } = res.data;
       setAuth(token, user);
 
-      const searchParams = new URLSearchParams(window.location.search);
-      const redirect = searchParams.get('redirect');
-      if (redirect && redirect.startsWith('/')) {
+      // Only same-site relative paths (no // or / open redirects).
+      const redirect = getSafeRedirectFromLocation();
+      if (redirect) {
         router.push(redirect);
       } else {
         router.push('/learner/dashboard');
@@ -236,7 +237,18 @@ export default function RegisterForm() {
 
       <p className="mt-[22px] text-center text-sm text-body">
         Already have an account?{' '}
-        <Link href="/login" className="text-accent font-bold hover:underline">
+        <Link
+          href="/login"
+          className="text-accent font-bold hover:underline"
+          onClick={(e) => {
+            // Keep a pending ?redirect= (e.g. back to checkout) across the switch.
+            const redirect = getSafeRedirectFromLocation();
+            if (redirect) {
+              e.preventDefault();
+              router.push(withRedirect('/login', redirect));
+            }
+          }}
+        >
           Sign in
         </Link>
       </p>

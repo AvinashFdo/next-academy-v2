@@ -9,6 +9,7 @@ import { Eye, EyeOff, AlertCircle } from 'lucide-react';
 import axios from 'axios';
 import { apiPost } from '@/lib/api';
 import { setAuth, type StoredUser } from '@/lib/auth';
+import { getSafeRedirectFromLocation, withRedirect } from '@/lib/redirect';
 import { loginSchema, type LoginFormData } from '@/lib/validations';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -68,9 +69,9 @@ export default function LoginForm() {
       const { user, token } = res.data;
       setAuth(token, user);
 
-      const searchParams = new URLSearchParams(window.location.search);
-      const redirect = searchParams.get('redirect');
-      if (redirect && redirect.startsWith('/')) {
+      // Only same-site relative paths (no // or / open redirects).
+      const redirect = getSafeRedirectFromLocation();
+      if (redirect) {
         router.push(redirect);
       } else {
         redirectByRole(user.role);
@@ -177,7 +178,18 @@ export default function LoginForm() {
 
       <p className="mt-[22px] text-center text-sm text-body">
         New to Altitude Learning Lab?{' '}
-        <Link href="/register" className="text-accent font-bold hover:underline">
+        <Link
+          href="/register"
+          className="text-accent font-bold hover:underline"
+          onClick={(e) => {
+            // Keep a pending ?redirect= (e.g. back to checkout) across the switch.
+            const redirect = getSafeRedirectFromLocation();
+            if (redirect) {
+              e.preventDefault();
+              router.push(withRedirect('/register', redirect));
+            }
+          }}
+        >
           Create an account
         </Link>
       </p>

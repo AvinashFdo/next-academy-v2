@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import axios from 'axios';
 import { apiPost } from '@/lib/api';
 import { setAuth, type StoredUser } from '@/lib/auth';
+import { getSafeRedirectFromLocation } from '@/lib/redirect';
 
 interface AuthResponse {
   message: string;
@@ -37,7 +38,10 @@ export default function GoogleLoginButton({ label = 'Continue with Google' }: Go
         });
         const { user, token } = res.data;
         setAuth(token, user);
-        redirectByRole(user.role);
+        // Honour ?redirect= (e.g. back to checkout), same-site paths only.
+        const redirect = getSafeRedirectFromLocation();
+        if (redirect) router.push(redirect);
+        else redirectByRole(user.role);
       } catch (err: unknown) {
         if (axios.isAxiosError(err) && err.response?.data?.error) {
           toast.error(err.response.data.error, { duration: 6000 });
