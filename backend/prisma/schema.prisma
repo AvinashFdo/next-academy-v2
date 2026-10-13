@@ -446,15 +446,28 @@ model Certificate {
 }
 
 model Transaction {
-  id                    String            @id @default(cuid())
-  userId                String
-  courseId              String
-  stripePaymentIntentId String            @unique
-  amount                Float
-  currency              String            @default("USD")
-  status                TransactionStatus @default(PENDING)
-  createdAt             DateTime          @default(now())
-  updatedAt             DateTime          @updatedAt
+  id                      String            @id @default(cuid())
+  userId                  String
+  courseId                String
+  // Human-readable reference, e.g. ALL-7Q4K-2918 (generated server-side)
+  orderRef                String            @unique
+  stripeCheckoutSessionId String            @unique
+  // Not known until the payment completes
+  stripePaymentIntentId   String?           @unique
+  // Money is exact decimal, never float. Prices are snapshotted here so a
+  // receipt can't change if the course price changes later.
+  originalAmount          Decimal           @db.Decimal(10, 2)
+  discountAmount          Decimal           @default(0) @db.Decimal(10, 2)
+  amount                  Decimal           @db.Decimal(10, 2)
+  currency                String            @default("USD")
+  status                  TransactionStatus @default(PENDING)
+  receiptEmail            String
+  cardBrand               String?
+  cardLast4               String?
+  paidAt                  DateTime?
+  refundedAt              DateTime?
+  createdAt               DateTime          @default(now())
+  updatedAt               DateTime          @updatedAt
 
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
@@ -463,4 +476,15 @@ model Transaction {
   @@index([courseId])
   @@index([status])
   @@map("transactions")
+}
+
+// Stripe webhook events already applied. The row is inserted inside the same
+// database transaction as the payment/enrolment writes, so an event is either
+// fully applied and recorded, or not applied at all (Stripe then retries).
+model StripeEvent {
+  id          String   @id
+  type        String
+  processedAt DateTime @default(now())
+
+  @@map("stripe_events")
 }

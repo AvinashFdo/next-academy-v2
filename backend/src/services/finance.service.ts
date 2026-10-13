@@ -1,5 +1,6 @@
 import prisma from '../utils/prisma';
 import { Prisma, TransactionStatus } from '../generated/prisma';
+import { toNumber } from '../utils/money';
 
 // ─── Summary: revenue this month / YTD / YoY, transaction count, refunds ─────
 
@@ -36,18 +37,18 @@ export const getFinanceSummary = async (year?: number) => {
     }),
   ]);
 
-  const ytd = revenueYtd._sum.amount ?? 0;
-  const prevYtd = revenuePrevYtd._sum.amount ?? 0;
+  const ytd = toNumber(revenueYtd._sum.amount);
+  const prevYtd = toNumber(revenuePrevYtd._sum.amount);
   const yoyChangePercent = prevYtd > 0 ? Math.round(((ytd - prevYtd) / prevYtd) * 100) : null;
 
   return {
-    revenueThisMonth: revenueThisMonth._sum.amount ?? 0,
+    revenueThisMonth: toNumber(revenueThisMonth._sum.amount),
     revenueYtd: ytd,
     revenuePrevYtd: prevYtd,
     yoyChangePercent,
     transactionCount,
     refundCount,
-    refundAmount: refundAmount._sum.amount ?? 0,
+    refundAmount: toNumber(refundAmount._sum.amount),
   };
 };
 
@@ -65,7 +66,7 @@ export const getMonthlyRevenue = async (year?: number) => {
 
   const months = Array.from({ length: 12 }).map((_, i) => ({ month: i + 1, revenue: 0 }));
   for (const t of transactions) {
-    months[t.createdAt.getMonth()].revenue += t.amount;
+    months[t.createdAt.getMonth()].revenue += toNumber(t.amount);
   }
 
   return months;
@@ -87,10 +88,10 @@ export const getRevenueByCourse = async (year?: number) => {
   for (const t of transactions) {
     const existing = byCourse.get(t.course.id);
     if (existing) {
-      existing.revenue += t.amount;
+      existing.revenue += toNumber(t.amount);
       existing.count += 1;
     } else {
-      byCourse.set(t.course.id, { courseId: t.course.id, courseTitle: t.course.title, revenue: t.amount, count: 1 });
+      byCourse.set(t.course.id, { courseId: t.course.id, courseTitle: t.course.title, revenue: toNumber(t.amount), count: 1 });
     }
   }
 
@@ -141,7 +142,15 @@ export const getTransactions = async (filters: TransactionFilters = {}) => {
     prisma.transaction.count({ where }),
   ]);
 
-  return { transactions, total, page, limit, totalPages: Math.ceil(total / limit) };
+  // Decimal columns would serialise as strings — hand the frontend numbers.
+  const rows = transactions.map((t) => ({
+    ...t,
+    amount: toNumber(t.amount),
+    originalAmount: toNumber(t.originalAmount),
+    discountAmount: toNumber(t.discountAmount),
+  }));
+
+  return { transactions: rows, total, page, limit, totalPages: Math.ceil(total / limit) };
 };
 
 export const getTransactionsForExport = async (filters: Omit<TransactionFilters, 'page' | 'limit'> = {}) => {

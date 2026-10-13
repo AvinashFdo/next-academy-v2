@@ -19,6 +19,7 @@ import resourceRoutes from './routes/resource.routes';
 import userRoutes from './routes/user.routes';
 import certificateRoutes from './routes/certificate.routes';
 import paymentRoutes from './routes/payment.routes';
+import { stripeWebhook } from './controllers/payment.controller';
 import financeRoutes from './routes/finance.routes';
 import categoryRoutes from './routes/category.routes';
 import instructorRoutes from './routes/instructor.routes';
@@ -58,6 +59,12 @@ app.use('/uploads/thumbnails', (req: Request, res: Response, next: NextFunction)
   }
   next();
 }, express.static(path.join(__dirname, '..', 'uploads', 'thumbnails')));
+
+// Stripe webhook — MUST be registered before express.json() (and before the
+// /api rate limiter below): signature verification needs the untouched raw
+// bytes, and Stripe deliveries shouldn't compete with the per-IP request
+// budget. Not authenticated — the Stripe signature is the only credential.
+app.post('/api/payments/webhook', express.raw({ type: 'application/json' }), stripeWebhook);
 
 // Body parsing
 app.use(express.json());

@@ -21,3 +21,15 @@ export const generalRateLimiter = rateLimit({
   // actually guarding against brute-force login/reset attempts.
   skip: () => process.env.NODE_ENV === 'development',
 });
+
+// Starting a Stripe Checkout Session creates a real object at Stripe, so it
+// gets its own tight per-USER budget (not per IP) on top of the general limiter.
+export const checkoutRateLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  message: { error: 'Too many checkout attempts, please try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => req.user?.id ?? 'anonymous',
+  validate: { keyGeneratorIpFallback: false },
+});

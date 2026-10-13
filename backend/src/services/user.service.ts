@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import prisma from '../utils/prisma';
+import { toNumber } from '../utils/money';
 import { AppError } from '../utils/errors';
 import { UserRole, UserStatus } from '../generated/prisma';
 
@@ -306,12 +307,22 @@ export const updateMyNotificationPreferences = async (
 
 // ─── Learner: purchase history ─────────────────────────────────────────────────
 
+// Purchase history shows real purchases only (paid / refunded) — pending and
+// failed checkout attempts are internal. Prefer GET /api/payments/me; this
+// older route is kept for compatibility and returns the same rows, with money
+// as numbers (the DB columns are Decimal).
 export const getMyTransactions = async (userId: string) => {
-  return prisma.transaction.findMany({
-    where: { userId },
+  const rows = await prisma.transaction.findMany({
+    where: { userId, status: { in: ['COMPLETED', 'REFUNDED'] } },
     include: { course: { select: { id: true, title: true, slug: true, thumbnail: true } } },
     orderBy: { createdAt: 'desc' },
   });
+  return rows.map((t) => ({
+    ...t,
+    amount: toNumber(t.amount),
+    originalAmount: toNumber(t.originalAmount),
+    discountAmount: toNumber(t.discountAmount),
+  }));
 };
 
 // ─── Change user status (activate / deactivate) ───────────────────────────────

@@ -1,4 +1,5 @@
 import prisma from '../utils/prisma';
+import { toNumber } from '../utils/money';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -66,8 +67,8 @@ export const getAdminDashboard = async () => {
     }),
   ]);
 
-  const revenueNow = revenueThisMonth._sum.amount ?? 0;
-  const revenuePrev = revenueLastMonth._sum.amount ?? 0;
+  const revenueNow = toNumber(revenueThisMonth._sum.amount);
+  const revenuePrev = toNumber(revenueLastMonth._sum.amount);
   const activeLearners = new Set([
     ...lessonActors.map((a) => a.userId),
     ...quizActors.map((a) => a.userId),
@@ -99,7 +100,7 @@ export const getAdminDashboard = async () => {
       title: c.title,
       thumbnail: c.thumbnail,
       enrolled: c._count.enrollments,
-      revenue: c.transactions.reduce((sum, t) => sum + t.amount, 0),
+      revenue: c.transactions.reduce((sum, t) => sum + toNumber(t.amount), 0),
       ratingAvg: c.ratingAvg,
       ratingCount: c.ratingCount,
       completionRate: c.enrollments.length

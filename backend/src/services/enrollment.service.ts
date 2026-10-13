@@ -212,7 +212,13 @@ export const checkEnrollment = async (userId: string, courseId: string) => {
     where: { userId_courseId: { userId, courseId } },
   });
 
-  return { isEnrolled: !!enrollment, enrollment };
+  // Lessons the learner has finished — the course page's enrolled card shows
+  // "N of M lessons to go" from this (progress % also counts assessments).
+  const lessonsCompleted = enrollment
+    ? await prisma.lessonProgress.count({ where: { userId, courseId, completed: true } })
+    : 0;
+
+  return { isEnrolled: !!enrollment, enrollment, lessonsCompleted };
 };
 
 // ─── Learner dashboard stats ───────────────────────────────────────────────────

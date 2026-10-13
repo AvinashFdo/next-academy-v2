@@ -2,6 +2,7 @@ import prisma from '../utils/prisma';
 import { AppError } from '../utils/errors';
 import { CourseStatus, CourseLevel, CourseType, Prisma } from '../generated/prisma';
 import { slugify } from '../utils/slugify';
+import { toNumber } from '../utils/money';
 import { safeResolvePath, UPLOAD_DIRS } from '../utils/files';
 import fs from 'fs';
 
@@ -607,7 +608,7 @@ export const getAdminStats = async () => {
     title: c.title,
     ratingAvg: c.ratingAvg,
     enrolled: c._count.enrollments,
-    revenue: c.transactions.reduce((sum, t) => sum + t.amount, 0),
+    revenue: c.transactions.reduce((sum, t) => sum + toNumber(t.amount), 0),
     completionRate:
       c.enrollments.length > 0
         ? Math.round(
@@ -621,8 +622,8 @@ export const getAdminStats = async () => {
     // Flatten category back to a string — matches the shape the admin
     // dashboard page (pre-Phase-2) expects.
     recentCourses: recentCourses.map((c) => ({ ...c, category: c.category?.name ?? '' })),
-    revenueThisMonth: revenueThisMonthAgg._sum.amount ?? 0,
-    revenueLastMonth: revenueLastMonthAgg._sum.amount ?? 0,
+    revenueThisMonth: toNumber(revenueThisMonthAgg._sum.amount),
+    revenueLastMonth: toNumber(revenueLastMonthAgg._sum.amount),
     newEnrollments: { paid: newEnrollmentsPaid, free: newEnrollmentsFree },
     activeLearners30d: activeLearners30d.length,
     weeklyEnrollments,
