@@ -318,14 +318,20 @@ export const getAllCoursesAdmin = async (filters: CourseFilters = {}) => {
   if (category) where.category = { slug: category };
   if (level) where.level = level;
   if (type) where.type = type;
-  if (status) where.status = status;
+  // "All" excludes archived courses; ask for status=ARCHIVED to see them.
+  where.status = status ?? { not: 'ARCHIVED' };
 
   const skip = (page - 1) * limit;
 
   const [courses, total] = await Promise.all([
     prisma.course.findMany({
       where,
-      select: { ...COURSE_CARD_SELECT, updatedAt: true },
+      select: {
+        ...COURSE_CARD_SELECT,
+        updatedAt: true,
+        // Lets the admin list explain why Delete is disabled.
+        _count: { select: { enrollments: true, lessons: true, transactions: true, certificates: true } },
+      },
       orderBy: { createdAt: 'desc' },
       skip,
       take: limit,
@@ -393,7 +399,7 @@ export const getCourseById = async (id: string) => {
         },
         orderBy: { order: 'asc' },
       },
-      _count: { select: { enrollments: true } },
+      _count: { select: { enrollments: true, transactions: true, certificates: true } },
     },
   });
 
@@ -446,6 +452,11 @@ export const updateCourse = async (id: string, data: Partial<CourseData>) => {
   const course = await prisma.course.findUnique({ where: { id } });
   if (!course) throw new AppError('Course not found', 404);
 
+  // Archiving and restoring go through the status endpoint, not the edit form.
+  if (data.status && data.status !== course.status && (data.status === 'ARCHIVED' || course.status === 'ARCHIVED')) {
+    throw new AppError('Use Archive or Unarchive to change an archived course\'s status', 400);
+  }
+
   let slug = course.slug;
   if (data.title && data.title !== course.title) {
     const baseSlug = slugify(data.title);
@@ -494,18 +505,141 @@ export const updateCourse = async (id: string, data: Partial<CourseData>) => {
 
 // ─── Admin: delete course ─────────────────────────────────────────────────────
 
-export const deleteCourse = async (id: string) => {
-  const course = await prisma.course.findUnique({ where: { id } });
-  if (!course) throw new AppError('Course not found', 404);
-  await prisma.course.delete({ where: { id } });
+// Hard delete is only for courses nothing depends on: no enrolments, no
+// transactions (any status) and no certificates. Anything else must be archived.
+// The checks run inside the same Serializable transaction as the deletes so an
+// enrolment arriving mid-delete can't be wiped, and the Restrict foreign keys on
+// enrollments/transactions/certificates are the last line of defence.
+const deleteUploadedFiles = (
+  thumbnail: string | null,
+  lessons: { interactiveUrl: string | null; resources: { fileUrl: string }[] }[]
+) => {
+  // The DB rows are already gone; a failure here only leaves an orphaned file,
+  // so it is logged and never rethrown.
+  const attempt = (label: string, run: () => void) => {
+    try {
+      run();
+    } catch (error) {
+      console.error(`Course delete: could not remove ${label}`, error);
+    }
+  };
+
+  if (thumbnail) {
+    attempt(`thumbnail ${thumbnail}`, () => {
+      const filePath = safeResolvePath(thumbnail, UPLOAD_DIRS.thumbnails);
+      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+    });
+  }
+
+  for (const lesson of lessons) {
+    for (const resource of lesson.resources) {
+      attempt(`resource ${resource.fileUrl}`, () => {
+        const filePath = safeResolvePath(resource.fileUrl, UPLOAD_DIRS.resources);
+        if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+      });
+    }
+    if (lesson.interactiveUrl) {
+      const interactiveUrl = lesson.interactiveUrl;
+      attempt(`interactive content ${interactiveUrl}`, () => {
+        const dir = safeResolvePath(interactiveUrl, UPLOAD_DIRS.interactive);
+        // Never recursively remove the uploads root itself.
+        if (dir === UPLOAD_DIRS.interactive) return;
+        if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
+      });
+    }
+  }
 };
 
-// ─── Admin: publish / unpublish ───────────────────────────────────────────────
+export const deleteCourse = async (id: string) => {
+  const course = await prisma.course.findUnique({ where: { id }, select: { id: true, thumbnail: true } });
+  if (!course) throw new AppError('Course not found', 404);
+
+  // Gathered before the transaction: once the rows are gone we can't look the paths up.
+  const lessons = await prisma.lesson.findMany({
+    where: { courseId: id },
+    select: { id: true, interactiveUrl: true, resources: { select: { fileUrl: true } } },
+  });
+
+  try {
+    await prisma.$transaction(
+      async (tx) => {
+        const [enrolments, transactions, certificates] = [
+          await tx.enrollment.count({ where: { courseId: id } }),
+          await tx.transaction.count({ where: { courseId: id } }),
+          await tx.certificate.count({ where: { courseId: id } }),
+        ];
+        if (enrolments + transactions + certificates > 0) {
+          const parts = [
+            enrolments > 0 && `${enrolments} enrolment${enrolments !== 1 ? 's' : ''}`,
+            transactions > 0 && `${transactions} payment${transactions !== 1 ? 's' : ''}`,
+            certificates > 0 && `${certificates} certificate${certificates !== 1 ? 's' : ''}`,
+          ].filter(Boolean);
+          throw new AppError(
+            `This course has ${parts.join(', ')} and can't be deleted. Archive it instead.`,
+            409,
+            { code: 'COURSE_HAS_ACTIVITY', details: { enrolments, transactions, certificates } }
+          );
+        }
+
+        const modules = await tx.module.findMany({ where: { courseId: id }, select: { id: true } });
+        const moduleIds = modules.map((m) => m.id);
+        const lessonIds = lessons.map((l) => l.id);
+        const quizWhere: Prisma.QuizWhereInput = {
+          OR: [{ lessonId: { in: lessonIds } }, { moduleId: { in: moduleIds } }],
+        };
+
+        // Children before parents, so nothing depends on the cascade rules.
+        await tx.quizAttempt.deleteMany({ where: { courseId: id } });
+        await tx.option.deleteMany({ where: { question: { quiz: quizWhere } } });
+        await tx.question.deleteMany({ where: { quiz: quizWhere } });
+        await tx.quiz.deleteMany({ where: quizWhere }); // lesson quizzes + module assessments
+        await tx.lessonResource.deleteMany({ where: { lessonId: { in: lessonIds } } });
+        await tx.lessonProgress.deleteMany({ where: { courseId: id } });
+        await tx.lesson.deleteMany({ where: { courseId: id } });
+        await tx.moduleProgress.deleteMany({ where: { moduleId: { in: moduleIds } } });
+        await tx.module.deleteMany({ where: { courseId: id } });
+        await tx.review.deleteMany({ where: { courseId: id } });
+        await tx.course.delete({ where: { id } });
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 30000 }
+    );
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    const code = (error as { code?: string }).code;
+    if (code === 'P2003') {
+      throw new AppError("This course has enrolments, payments or certificates and can't be deleted. Archive it instead.", 409, { code: 'COURSE_HAS_ACTIVITY' });
+    }
+    if (code === 'P2034') {
+      throw new AppError('The course changed while it was being deleted. Please try again.', 409);
+    }
+    throw error;
+  }
+
+  // Only after the DB delete has committed.
+  deleteUploadedFiles(course.thumbnail, lessons);
+};
+
+// ─── Admin: publish / unpublish / archive ─────────────────────────────────────
+
+const COURSE_STATUSES: CourseStatus[] = ['DRAFT', 'PUBLISHED', 'UNPUBLISHED', 'ARCHIVED'];
 
 export const updateCourseStatus = async (id: string, status: CourseStatus) => {
+  if (!COURSE_STATUSES.includes(status)) {
+    throw new AppError(`Status must be one of: ${COURSE_STATUSES.join(', ')}`, 400);
+  }
   const course = await prisma.course.findUnique({ where: { id } });
   if (!course) throw new AppError('Course not found', 404);
-  return prisma.course.update({ where: { id }, data: { status } });
+
+  // An archived course can only be restored to Draft or Published.
+  if (course.status === 'ARCHIVED' && status !== 'ARCHIVED' && status !== 'DRAFT' && status !== 'PUBLISHED') {
+    throw new AppError('An archived course can only be restored as Draft or Published', 400);
+  }
+
+  return prisma.course.update({
+    where: { id },
+    // Archived courses are hidden, so they shouldn't hold a featured slot.
+    data: { status, ...(status === 'ARCHIVED' && { isFeatured: false, featuredOrder: null }) },
+  });
 };
 
 // ─── Admin: toggle featured ────────────────────────────────────────────────────

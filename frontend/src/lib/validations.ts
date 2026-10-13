@@ -44,7 +44,7 @@ export const courseSchema = z.object({
   // null = instructor toggled off (hidden on the course page)
   instructorId: z.string().nullable().optional(),
   isFeatured: z.boolean().optional(),
-  status: z.enum(['DRAFT', 'PUBLISHED', 'UNPUBLISHED']),
+  status: z.enum(['DRAFT', 'PUBLISHED', 'UNPUBLISHED', 'ARCHIVED']),
   learningOutcomes: z.array(z.string()).optional(),
   highlights: z.array(z.string()).optional(),
   whoIsItFor: z.array(z.string()).optional(),

@@ -129,7 +129,7 @@ interface CourseAdminDetail {
   id: string;
   title: string;
   slug: string;
-  status: 'DRAFT' | 'PUBLISHED' | 'UNPUBLISHED';
+  status: 'DRAFT' | 'PUBLISHED' | 'UNPUBLISHED' | 'ARCHIVED';
   modules: (RawModule & { lessons: RawLesson[] })[];
 }
 
@@ -137,7 +137,7 @@ interface CourseHeader {
   id: string;
   title: string;
   slug: string;
-  status: 'DRAFT' | 'PUBLISHED' | 'UNPUBLISHED';
+  status: 'DRAFT' | 'PUBLISHED' | 'UNPUBLISHED' | 'ARCHIVED';
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────

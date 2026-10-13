@@ -48,6 +48,8 @@ interface CourseFormProps {
   summary?: { modules: number; lessons: number; minutes: number; quizzes: number };
   onSubmit: (data: CourseFormData, thumbnail?: File, removeThumbnail?: boolean) => Promise<void>;
   isSubmitting: boolean;
+  /** Extra card(s) rendered under "Publishing" in the sidebar (e.g. archive / delete). */
+  sidebarExtra?: React.ReactNode;
 }
 
 const LEVELS = [
@@ -224,6 +226,7 @@ export default function CourseForm({
   summary,
   onSubmit,
   isSubmitting,
+  sidebarExtra,
 }: CourseFormProps) {
   const form = useForm<CourseFormData>({
     resolver: zodResolver(courseSchema),
@@ -322,6 +325,8 @@ export default function CourseForm({
     if (existingThumbnail) setThumbnailRemoved(true);
   };
 
+  const isArchived = defaultValues?.status === 'ARCHIVED';
+
   const submitAs = (status: CourseFormData['status']) => {
     setValue('status', status);
     form.handleSubmit(async (data) => {
@@ -383,24 +388,39 @@ export default function CourseForm({
                 </Tooltip>
               </TooltipProvider>
             )}
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isSubmitting}
-              onClick={() => submitAs('DRAFT')}
-            >
-              {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-              Save draft
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              disabled={isSubmitting}
-              onClick={() => submitAs('PUBLISHED')}
-            >
-              {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-              Save &amp; publish
-            </Button>
+            {isArchived ? (
+              // An archived course keeps its status; unarchive it to publish or draft it.
+              <Button
+                type="button"
+                variant="primary"
+                disabled={isSubmitting}
+                onClick={() => submitAs('ARCHIVED')}
+              >
+                {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                Save changes
+              </Button>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isSubmitting}
+                  onClick={() => submitAs('DRAFT')}
+                >
+                  {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Save draft
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  disabled={isSubmitting}
+                  onClick={() => submitAs('PUBLISHED')}
+                >
+                  {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Save &amp; publish
+                </Button>
+              </>
+            )}
           </div>
         </div>
 
@@ -749,11 +769,13 @@ export default function CourseForm({
                     <FormLabel>Status</FormLabel>
                     <Select
                       value={field.value}
+                      disabled={isArchived}
                       onValueChange={(v) => v && field.onChange(v)}
                       items={[
                         { value: 'PUBLISHED', label: 'Published' },
                         { value: 'DRAFT', label: 'Draft' },
                         { value: 'UNPUBLISHED', label: 'Unpublished' },
+                        ...(isArchived ? [{ value: 'ARCHIVED', label: 'Archived' }] : []),
                       ]}
                     >
                       <SelectTrigger className="w-full bg-white">
@@ -763,8 +785,14 @@ export default function CourseForm({
                         <SelectItem value="PUBLISHED">Published</SelectItem>
                         <SelectItem value="DRAFT">Draft</SelectItem>
                         <SelectItem value="UNPUBLISHED">Unpublished</SelectItem>
+                        {isArchived && <SelectItem value="ARCHIVED">Archived</SelectItem>}
                       </SelectContent>
                     </Select>
+                    {isArchived && (
+                      <p className="text-xs text-subtle mt-1.5">
+                        Archived courses are hidden from learners who haven&apos;t enrolled. Use Unarchive below to change the status.
+                      </p>
+                    )}
                   </FormItem>
                 )}
               />
@@ -776,6 +804,8 @@ export default function CourseForm({
                 <Toggle checked={watchIsFeatured} onChange={(v) => setValue('isFeatured', v)} />
               </div>
             </div>
+
+            {sidebarExtra}
 
             {/* Course image */}
             <div className="bg-white border border-border rounded-2xl p-5">

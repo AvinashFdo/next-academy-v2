@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 export type StatusPillStatus =
   | 'PUBLISHED' | 'PAID' | 'COMPLETED' | 'PASSED'
   | 'DRAFT' | 'REFUNDED' | 'HIDDEN'
-  | 'UNPUBLISHED' | 'PENDING'
+  | 'UNPUBLISHED' | 'PENDING' | 'ARCHIVED'
   | 'FAILED'
   | 'FREE'
   | 'ADMIN'
@@ -18,6 +18,7 @@ const STYLES: Record<StatusPillStatus, string> = {
   DRAFT: 'bg-[#EEF2F8] text-muted',
   REFUNDED: 'bg-[#EEF2F8] text-muted',
   HIDDEN: 'bg-[#EEF2F8] text-muted',
+  ARCHIVED: 'bg-[#EEF2F8] text-muted',
 
   UNPUBLISHED: 'bg-warning-bg text-warning-text',
   PENDING: 'bg-warning-bg text-warning-text',
@@ -38,6 +39,7 @@ const LABELS: Record<StatusPillStatus, string> = {
   DRAFT: 'Draft',
   REFUNDED: 'Refunded',
   HIDDEN: 'Hidden',
+  ARCHIVED: 'Archived',
   UNPUBLISHED: 'Unpublished',
   PENDING: 'Pending',
   FAILED: 'Failed',

@@ -21,6 +21,7 @@ const STATUS_COPY: Record<string, string> = {
   DRAFT: 'DRAFT',
   UNPUBLISHED: 'UNPUBLISHED',
   PUBLISHED: 'PUBLISHED',
+  ARCHIVED: 'ARCHIVED',
 };
 
 export default function CoursePreviewPage() {

@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { CourseFormData } from '@/lib/validations';
 import CourseForm from '@/components/admin/CourseForm';
+import CourseLifecycleActions from '@/components/admin/CourseLifecycleActions';
 import ErrorMessage from '@/components/common/ErrorMessage';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
 import { apiGet } from '@/lib/api';
@@ -32,7 +33,7 @@ interface CourseDetail {
   duration: string;
   isFeatured: boolean;
   thumbnail: string | null;
-  status: 'DRAFT' | 'PUBLISHED' | 'UNPUBLISHED';
+  status: 'DRAFT' | 'PUBLISHED' | 'UNPUBLISHED' | 'ARCHIVED';
   updatedAt: string;
   learningOutcomes: string[];
   highlights: string[];
@@ -42,10 +43,12 @@ interface CourseDetail {
   faqs: { question: string; answer: string }[];
   modules: { id: string }[];
   lessons: LessonDetail[];
+  _count: { enrollments: number; transactions: number; certificates: number };
 }
 
 export default function EditCoursePage() {
   const params = useParams();
+  const router = useRouter();
   const courseId = String(params.courseId);
 
   const [course, setCourse] = useState<CourseDetail | null>(null);
@@ -154,6 +157,29 @@ export default function EditCoursePage() {
       }}
       onSubmit={handleSubmit}
       isSubmitting={isSubmitting}
+      sidebarExtra={
+        <div className="bg-white border border-border rounded-2xl p-5">
+          <h2 className="text-base font-extrabold text-ink">Archive or delete</h2>
+          <p className="text-xs text-subtle mt-1 mb-3.5">
+            Archiving hides the course from new learners; current learners keep access. Deleting is permanent.
+          </p>
+          <CourseLifecycleActions
+            variant="panel"
+            course={{
+              id: course.id,
+              title: course.title,
+              status: course.status,
+              counts: {
+                enrollments: course._count.enrollments,
+                transactions: course._count.transactions,
+                certificates: course._count.certificates,
+              },
+            }}
+            onChanged={() => setFetchKey((k) => k + 1)}
+            onDeleted={() => router.push('/admin/courses')}
+          />
+        </div>
+      }
     />
   );
 }

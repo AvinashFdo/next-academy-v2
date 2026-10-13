@@ -1,7 +1,7 @@
 export type UserRole = 'LEARNER' | 'ADMIN' | 'FINANCE';
 export type UserStatus = 'ACTIVE' | 'INACTIVE';
 export type AuthProvider = 'LOCAL' | 'GOOGLE';
-export type CourseStatus = 'DRAFT' | 'PUBLISHED' | 'UNPUBLISHED';
+export type CourseStatus = 'DRAFT' | 'PUBLISHED' | 'UNPUBLISHED' | 'ARCHIVED';
 export type CourseType = 'FREE' | 'PAID';
 export type CourseLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
 export type PaymentStatus = 'FREE' | 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED';

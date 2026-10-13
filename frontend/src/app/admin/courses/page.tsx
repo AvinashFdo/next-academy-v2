@@ -8,6 +8,7 @@ import { Plus, Search, Star, BookOpen, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiGet, apiPatch } from '@/lib/api';
 import { getImageUrl, formatPrice, cn } from '@/lib/utils';
+import CourseLifecycleActions from '@/components/admin/CourseLifecycleActions';
 import DataTable, { type DataTableColumn } from '@/components/admin/DataTable';
 import StatusPill from '@/components/common/StatusPill';
 import SegmentedControl from '@/components/common/SegmentedControl';
@@ -30,14 +31,14 @@ interface Course {
   type: 'FREE' | 'PAID';
   price: number;
   compareAtPrice: number | null;
-  status: 'DRAFT' | 'PUBLISHED' | 'UNPUBLISHED';
+  status: 'DRAFT' | 'PUBLISHED' | 'UNPUBLISHED' | 'ARCHIVED';
   isFeatured: boolean;
   thumbnail: string | null;
   ratingAvg: number;
   ratingCount: number;
   categoryDetail: { id: string; name: string; slug: string } | null;
   subCategoryDetail: { id: string; name: string; slug: string } | null;
-  _count: { enrollments: number; lessons: number };
+  _count: { enrollments: number; lessons: number; transactions: number; certificates: number };
 }
 
 interface CoursesResponse {
@@ -54,7 +55,7 @@ interface CategoryOption {
   slug: string;
 }
 
-type StatusFilter = 'ALL' | 'PUBLISHED' | 'DRAFT' | 'UNPUBLISHED';
+type StatusFilter = 'ALL' | 'PUBLISHED' | 'DRAFT' | 'UNPUBLISHED' | 'ARCHIVED';
 
 export default function AdminCoursesPage() {
   const router = useRouter();
@@ -75,7 +76,7 @@ export default function AdminCoursesPage() {
   const [status, setStatus] = useState<StatusFilter>(() => {
     if (typeof window === 'undefined') return 'ALL';
     const requested = new URLSearchParams(window.location.search).get('status')?.toUpperCase();
-    return requested === 'DRAFT' || requested === 'PUBLISHED' || requested === 'UNPUBLISHED' ? requested : 'ALL';
+    return requested === 'DRAFT' || requested === 'PUBLISHED' || requested === 'UNPUBLISHED' || requested === 'ARCHIVED' ? requested : 'ALL';
   });
 
   const [categories, setCategories] = useState<CategoryOption[]>([]);
@@ -238,7 +239,7 @@ export default function AdminCoursesPage() {
     {
       key: 'actions',
       header: '',
-      widthClassName: 'w-32',
+      widthClassName: 'w-52',
       align: 'right',
       render: (c) => (
         <div className="flex items-center justify-end gap-1.5">
@@ -254,6 +255,25 @@ export default function AdminCoursesPage() {
           >
             Curriculum
           </Link>
+          <CourseLifecycleActions
+            variant="menu"
+            course={{
+              id: c.id,
+              title: c.title,
+              status: c.status,
+              counts: {
+                enrollments: c._count.enrollments,
+                transactions: c._count.transactions,
+                certificates: c._count.certificates,
+              },
+            }}
+            onChanged={() => setFetchKey((k) => k + 1)}
+            onDeleted={() => {
+              // Deleting the last row on a page would leave an empty page behind.
+              if (courses.length === 1 && page > 1) setPage((p) => p - 1);
+              setFetchKey((k) => k + 1);
+            }}
+          />
         </div>
       ),
     },
@@ -342,6 +362,7 @@ export default function AdminCoursesPage() {
             { value: 'PUBLISHED', label: 'Published' },
             { value: 'DRAFT', label: 'Draft' },
             { value: 'UNPUBLISHED', label: 'Unpublished' },
+            { value: 'ARCHIVED', label: 'Archived' },
           ]}
           value={status}
           onChange={(v) => { setStatus(v); setPage(1); }}
