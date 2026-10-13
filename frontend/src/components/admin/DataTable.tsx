@@ -17,6 +17,8 @@ interface DataTableProps<T> {
   emptyState?: ReactNode;
   isLoading?: boolean;
   onRowClick?: (row: T) => void;
+  /** Extra classes for a row, e.g. to highlight the selected one. */
+  rowClassName?: (row: T) => string | undefined;
   /** Minimum row width in px before the table scrolls horizontally instead of squashing columns. */
   minWidth?: number;
 }
@@ -28,6 +30,7 @@ export default function DataTable<T>({
   emptyState,
   isLoading,
   onRowClick,
+  rowClassName,
   minWidth = 720,
 }: DataTableProps<T>) {
   // Flexible (no widthClassName) columns get a real minimum track size —
@@ -86,9 +89,22 @@ export default function DataTable<T>({
               <div
                 key={rowKey(row)}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
+                // Clickable rows are reachable and operable from the keyboard too.
+                tabIndex={onRowClick ? 0 : undefined}
+                onKeyDown={
+                  onRowClick
+                    ? (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onRowClick(row);
+                        }
+                      }
+                    : undefined
+                }
                 className={cn(
                   'grid gap-x-3 border-t border-[#EEF2F8] text-sm text-body transition-colors',
-                  onRowClick && 'cursor-pointer hover:bg-[#FAFBFD]',
+                  onRowClick && 'cursor-pointer hover:bg-[#FAFBFD] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
+                  rowClassName?.(row),
                 )}
                 style={rowStyle}
               >

@@ -34,8 +34,11 @@ export const verifyCertificate = async (req: Request, res: Response, next: NextF
 
 export const getAdminCertificates = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const certificates = await certificateService.getAdminCertificates(req.query.search as string | undefined);
-    res.status(200).json({ certificates });
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
+    const search = typeof req.query.search === 'string' && req.query.search.trim() ? req.query.search.trim() : undefined;
+    const result = await certificateService.getAdminCertificates(search, page, limit);
+    res.status(200).json(result);
   } catch (error) {
     next(error);
   }

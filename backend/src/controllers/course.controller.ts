@@ -86,7 +86,8 @@ export const getAllCoursesAdmin = async (
       category: qs(req.query.category),
       level: qs(req.query.level) as CourseLevel | undefined,
       type: qs(req.query.type) as CourseType | undefined,
-      status: qs(req.query.status) as CourseStatus | undefined,
+      status: qs(req.query.status) === 'ALL' ? undefined : (qs(req.query.status) as CourseStatus | undefined),
+      includeArchived: qs(req.query.status) === 'ALL',
       page: page ? Number(page) : undefined,
       limit: limit ? Number(limit) : undefined,
     });

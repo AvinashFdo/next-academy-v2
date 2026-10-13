@@ -3,6 +3,7 @@ import path from 'path';
 import crypto from 'crypto';
 import PDFDocument from 'pdfkit';
 import prisma from '../utils/prisma';
+import { Prisma } from '../generated/prisma';
 import { AppError } from '../utils/errors';
 import { UPLOAD_DIRS, safeResolvePath } from '../utils/files';
 import { sendEmail } from '../utils/email';
@@ -175,7 +176,8 @@ export const issueCertificateIfEligible = async (userId: string, courseId: strin
 
 export const getMyCertificates = async (userId: string) => {
   return prisma.certificate.findMany({
-    where: { userId },
+    // A revoked certificate is no longer the learner's to show or download.
+    where: { userId, revokedAt: null },
     include: { course: { select: { id: true, title: true, slug: true, thumbnail: true } } },
     orderBy: { issuedAt: 'desc' },
   });
@@ -194,6 +196,9 @@ export const getCertificateForDownload = async (
     throw new AppError('You do not have permission to access this certificate', 403);
   }
   if (!certificate.fileUrl) throw new AppError('Certificate file is not ready yet', 404);
+  // Revoked certificates look as if they don't exist to the learner. Admins
+  // can still fetch the file (e.g. to see what was revoked).
+  if (certificate.revokedAt && requesterRole !== 'ADMIN') throw new AppError('Certificate not found', 404);
 
   return safeResolvePath(certificate.fileUrl, UPLOAD_DIRS.certificates);
 };
@@ -223,24 +228,40 @@ export const verifyCertificate = async (number: string) => {
 
 // ─── Admin ──────────────────────────────────────────────────────────────────────
 
-export const getAdminCertificates = async (search?: string) => {
-  return prisma.certificate.findMany({
-    where: search
-      ? {
-          OR: [
-            { certificateNumber: { contains: search, mode: 'insensitive' } },
-            { user: { name: { contains: search, mode: 'insensitive' } } },
-            { user: { email: { contains: search, mode: 'insensitive' } } },
-            { course: { title: { contains: search, mode: 'insensitive' } } },
-          ],
-        }
-      : undefined,
-    include: {
-      user: { select: { id: true, name: true, email: true } },
-      course: { select: { id: true, title: true } },
-    },
-    orderBy: { issuedAt: 'desc' },
-  });
+export const getAdminCertificates = async (search?: string, page = 1, limit = 20) => {
+  const where: Prisma.CertificateWhereInput | undefined = search
+    ? {
+        OR: [
+          { certificateNumber: { contains: search, mode: 'insensitive' } },
+          { user: { name: { contains: search, mode: 'insensitive' } } },
+          { user: { email: { contains: search, mode: 'insensitive' } } },
+          { course: { title: { contains: search, mode: 'insensitive' } } },
+        ],
+      }
+    : undefined;
+
+  const now = new Date();
+  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+  const [certificates, total, issued, issuedThisMonth, revoked] = await Promise.all([
+    prisma.certificate.findMany({
+      where,
+      include: {
+        user: { select: { id: true, name: true, email: true } },
+        course: { select: { id: true, title: true } },
+      },
+      orderBy: { issuedAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+    prisma.certificate.count({ where }),
+    // Header summary: certificates currently valid (not revoked).
+    prisma.certificate.count({ where: { revokedAt: null } }),
+    prisma.certificate.count({ where: { revokedAt: null, issuedAt: { gte: startOfMonth } } }),
+    prisma.certificate.count({ where: { revokedAt: { not: null } } }),
+  ]);
+
+  return { certificates, total, page, limit, summary: { issued, issuedThisMonth, revoked } };
 };
 
 export const manuallyIssueCertificate = async (userId: string, courseId: string) => {
@@ -293,12 +314,16 @@ export const resendCertificate = async (certificateId: string) => {
   });
 };
 
-export const revokeCertificate = async (certificateId: string, reason?: string) => {
+export const revokeCertificate = async (certificateId: string, reason?: unknown) => {
   const certificate = await prisma.certificate.findUnique({ where: { id: certificateId } });
   if (!certificate) throw new AppError('Certificate not found', 404);
 
+  if (certificate.revokedAt) throw new AppError('This certificate has already been revoked', 400);
+
+  const trimmed = typeof reason === 'string' ? reason.trim() : '';
+  if (trimmed.length > 500) throw new AppError('The reason must be 500 characters or fewer', 400);
   return prisma.certificate.update({
     where: { id: certificateId },
-    data: { revokedAt: new Date(), revokedReason: reason ?? null },
+    data: { revokedAt: new Date(), revokedReason: trimmed || null },
   });
 };

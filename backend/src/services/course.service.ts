@@ -18,6 +18,8 @@ interface CourseFilters {
   level?: CourseLevel;
   type?: CourseType;
   status?: CourseStatus;
+  /** Admin list only: include ARCHIVED courses even when no status is chosen (for pickers). */
+  includeArchived?: boolean;
   featured?: boolean;
   minPrice?: number;
   maxPrice?: number;
@@ -304,7 +306,7 @@ export const getCoursePreviewById = async (id: string) => {
 // ─── Admin: get all courses regardless of status ──────────────────────────────
 
 export const getAllCoursesAdmin = async (filters: CourseFilters = {}) => {
-  const { search, category, level, type, status, page = 1, limit = 20 } = filters;
+  const { search, category, level, type, status, includeArchived, page = 1, limit = 20 } = filters;
 
   const where: Prisma.CourseWhereInput = {};
 
@@ -319,8 +321,10 @@ export const getAllCoursesAdmin = async (filters: CourseFilters = {}) => {
   if (category) where.category = { slug: category };
   if (level) where.level = level;
   if (type) where.type = type;
-  // "All" excludes archived courses; ask for status=ARCHIVED to see them.
-  where.status = status ?? { not: 'ARCHIVED' };
+  // "All" excludes archived courses; ask for status=ARCHIVED to see them, or
+  // status=ALL (pickers) to get every course including archived ones.
+  if (status) where.status = status;
+  else if (!includeArchived) where.status = { not: 'ARCHIVED' };
 
   const skip = (page - 1) * limit;
 
