@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { Button } from '@/components/ui/button';
 import Logo from '@/components/common/Logo';
 
 const LEARN_LINKS = [
@@ -57,12 +58,9 @@ export default function Footer() {
                 placeholder="Your email"
                 className="flex-1 min-w-0 text-sm bg-transparent outline-none text-ink placeholder:text-faint"
               />
-              <button
-                type="submit"
-                className="shrink-0 bg-accent text-white text-sm font-bold px-4 py-2.5 rounded-lg hover:bg-accent-hover transition-colors"
-              >
+              <Button type="submit" variant="primary" size="md" className="shadow-none">
                 Subscribe
-              </button>
+              </Button>
             </form>
           </div>
 

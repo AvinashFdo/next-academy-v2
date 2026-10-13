@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { Award, Check, Play, Star } from 'lucide-react';
+import { buttonVariants } from '@/components/ui/button';
 import ImageReel from '@/components/common/ImageReel';
 import ContinueLearningCard from './ContinueLearningCard';
 
@@ -73,7 +74,7 @@ export default function HeroSection() {
         <div className="flex justify-center mt-7">
           <Link
             href="/catalog"
-            className="inline-flex items-center justify-center rounded-xl bg-accent text-white font-bold text-base px-7 py-[15px] shadow-[0_8px_24px_-8px_rgba(47,111,219,.5)] hover:bg-accent-hover transition-colors"
+            className={buttonVariants({ variant: 'primary', size: 'lg' })}
           >
             Browse courses
           </Link>

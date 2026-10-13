@@ -3,6 +3,8 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import CourseCard, { type CourseCardProps } from '@/components/course/CourseCard';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import Chip from '@/components/common/Chip';
 import SectionDivider from '@/components/common/SectionDivider';
 
@@ -53,7 +55,7 @@ export default function FeaturedCourses({ courses }: FeaturedCoursesProps) {
         <div className="text-center mt-9">
           <Link
             href="/catalog"
-            className="inline-flex items-center justify-center rounded-xl border-[1.5px] border-ink font-bold text-[15px] px-6 py-3 hover:bg-ink hover:text-white transition-colors"
+            className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'hover:bg-ink hover:text-white')}
           >
             Browse all courses
           </Link>

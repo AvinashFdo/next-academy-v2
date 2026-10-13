@@ -2,6 +2,7 @@ import { cache } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BadgeCheck, SearchX, ShieldOff } from 'lucide-react';
+import { buttonVariants } from '@/components/ui/button';
 import Logo from '@/components/common/Logo';
 
 // Public, server-rendered certificate check — the target of the learner's
@@ -204,7 +205,7 @@ export default async function VerifyCertificatePage({ params }: PageProps) {
             <div className="mt-6 flex flex-wrap justify-center gap-2.5">
               <Link
                 href="/"
-                className="min-h-12 inline-flex items-center justify-center px-6 rounded-xl bg-accent hover:bg-accent-hover text-white text-base font-bold shadow-[0_8px_24px_-8px_rgba(47,111,219,.5)] transition-colors"
+                className={buttonVariants({ variant: 'primary', size: 'lg' })}
               >
                 Go to the homepage
               </Link>

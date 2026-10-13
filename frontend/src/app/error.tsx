@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { Button } from '@/components/ui/button';
 
 export default function Error({
   error,
@@ -23,12 +24,9 @@ export default function Error({
         <p className="text-[#475569] mb-8">
           An unexpected error occurred. Please try again.
         </p>
-        <button
-          onClick={reset}
-          className="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-[#2563EB] text-white font-medium text-sm hover:bg-[#1D4ED8] transition-colors"
-        >
+        <Button variant="primary" onClick={reset}>
           Try again
-        </button>
+        </Button>
       </div>
     </div>
   );

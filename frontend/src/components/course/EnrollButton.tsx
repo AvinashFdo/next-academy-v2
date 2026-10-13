@@ -7,7 +7,8 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Loader2, X } from 'lucide-react';
 import { apiPost } from '@/lib/api';
-import { getImageUrl, formatPrice } from '@/lib/utils';
+import { cn, getImageUrl, formatPrice } from '@/lib/utils';
+import { Button, buttonVariants } from '@/components/ui/button';
 import Logo from '@/components/common/Logo';
 import { toast } from 'sonner';
 import { useEnrolmentStatus, type EnrolmentStatus } from './useEnrolmentStatus';
@@ -35,7 +36,6 @@ interface EnrollButtonProps {
   status?: EnrolmentStatus;
 }
 
-const GLOW = 'shadow-[0_8px_24px_-8px_rgba(47,111,219,.5)]';
 
 const GoogleMark = () => (
   <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" aria-hidden="true">
@@ -145,7 +145,7 @@ export default function EnrollButton({
   if (state === 'loading') {
     return layout === 'bar'
       ? <div className="h-12 w-32 rounded-xl bg-off animate-pulse" />
-      : <div className="w-full mt-[18px] h-[52px] rounded-xl bg-off animate-pulse" />;
+      : <div className="w-full mt-[18px] h-12 rounded-xl bg-off animate-pulse" />;
   }
 
   if (state === 'staff') {
@@ -163,19 +163,20 @@ export default function EnrollButton({
     ? 'Go to course'
     : idleLabel ?? (isPaid ? 'Enrol now' : 'Enrol for free');
 
-  const tone = variant === 'dark' ? 'bg-ink hover:bg-ink-soft text-white' : `bg-accent hover:bg-accent-hover text-white ${GLOW}`;
-  const size = layout === 'bar' ? 'shrink-0 px-6 min-h-12 py-3' : 'w-full mt-[18px] py-[15px]';
+  const layoutClass = layout === 'bar' ? 'shrink-0' : 'w-full mt-[18px]';
 
   return (
     <>
-      <button
+      <Button
+        variant={variant === 'dark' ? 'dark' : 'primary'}
+        size="lg"
         onClick={handleEnroll}
         disabled={isEnrolling}
-        className={`flex items-center justify-center gap-2 rounded-xl font-bold text-base transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${size} ${tone}`}
+        className={layoutClass}
       >
         {isEnrolling && <Loader2 className="h-4 w-4 animate-spin" />}
         {label}
-      </button>
+      </Button>
 
       {/* Guest enrol modal — split layout on desktop (course preview left,
           sign-in right), a bottom sheet below 640px. Backdrop click, Esc and
@@ -212,7 +213,7 @@ export default function EnrollButton({
                 <button
                   onClick={() => setShowGuestModal(false)}
                   aria-label="Close"
-                  className="size-11 rounded-full border border-border grid place-items-center text-muted hover:bg-off transition-colors"
+                  className="size-10 rounded-full border border-border grid place-items-center text-muted hover:bg-off transition-colors"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -244,7 +245,7 @@ export default function EnrollButton({
 
               <Link
                 href={`/register${redirectQuery}`}
-                className="mt-4 flex items-center justify-center gap-2.5 w-full min-h-12 rounded-xl border-[1.5px] border-border-strong bg-white font-bold text-[15px] text-ink hover:bg-off transition-colors"
+                className={cn(buttonVariants({ variant: 'outline-light', size: 'lg' }), 'mt-4 w-full bg-white')}
                 onClick={() => setShowGuestModal(false)}
               >
                 <GoogleMark />
@@ -257,14 +258,14 @@ export default function EnrollButton({
               </div>
               <Link
                 href={`/register${redirectQuery}`}
-                className="flex items-center justify-center w-full min-h-12 rounded-xl bg-accent text-white font-bold text-[15px] hover:bg-accent-hover transition-colors"
+                className={cn(buttonVariants({ variant: 'primary', size: 'lg' }), 'w-full')}
                 onClick={() => setShowGuestModal(false)}
               >
                 Create free account
               </Link>
               <Link
                 href={`/login${redirectQuery}`}
-                className="mt-2.5 flex items-center justify-center w-full min-h-12 rounded-xl border-[1.5px] border-ink text-ink font-bold text-[15px] hover:bg-off transition-colors"
+                className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'mt-2.5 w-full')}
                 onClick={() => setShowGuestModal(false)}
               >
                 Sign in
@@ -304,7 +305,7 @@ export default function EnrollButton({
                 <button
                   onClick={() => setShowGuestModal(false)}
                   aria-label="Close"
-                  className="absolute top-4 right-4 size-11 rounded-full border border-border grid place-items-center text-muted hover:bg-off transition-colors"
+                  className="absolute top-4 right-4 size-10 rounded-full border border-border grid place-items-center text-muted hover:bg-off transition-colors"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -326,7 +327,7 @@ export default function EnrollButton({
                     sign-in without reshuffling the layout. */}
                 <Link
                   href={`/register${redirectQuery}`}
-                  className="mt-[22px] flex items-center justify-center gap-2.5 w-full py-3 rounded-xl border-[1.5px] border-border-strong bg-white font-bold text-[15px] text-ink hover:bg-off transition-colors"
+                  className={cn(buttonVariants({ variant: 'outline-light', size: 'lg' }), 'mt-[22px] w-full bg-white')}
                   onClick={() => setShowGuestModal(false)}
                 >
                   <GoogleMark />
@@ -342,14 +343,14 @@ export default function EnrollButton({
                 <div className="flex flex-col gap-2.5">
                   <Link
                     href={`/register${redirectQuery}`}
-                    className={`flex items-center justify-center w-full py-3.5 rounded-xl bg-accent text-white font-bold text-[15px] ${GLOW} hover:bg-accent-hover transition-colors`}
+                    className={cn(buttonVariants({ variant: 'primary', size: 'lg' }), 'w-full')}
                     onClick={() => setShowGuestModal(false)}
                   >
                     Create free account
                   </Link>
                   <Link
                     href={`/login${redirectQuery}`}
-                    className="flex items-center justify-center w-full py-3 rounded-xl border-[1.5px] border-ink text-ink font-bold text-[15px] hover:bg-off transition-colors"
+                    className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'w-full')}
                     onClick={() => setShowGuestModal(false)}
                   >
                     Sign in

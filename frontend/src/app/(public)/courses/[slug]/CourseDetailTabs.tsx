@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { Check, ChevronDown, ChevronUp, Minus, Plus, Star } from 'lucide-react';
 import { getImageUrl } from '@/lib/utils';
 import { apiGet } from '@/lib/api';
+import { Button } from '@/components/ui/button';
 import Avatar from '@/components/common/Avatar';
 import EnrollButton from '@/components/course/EnrollButton';
 import type { CourseDetail, CourseReview, ReviewBreakdownBar } from './page';
@@ -360,13 +361,15 @@ export default function CourseDetailTabs({
           </div>
           <div className="max-w-[280px]">
             {previewMode ? (
-              <button
+              <Button
                 type="button"
+                variant="dark"
+                size="lg"
                 disabled
-                className="w-full mt-[18px] py-3.5 rounded-xl font-bold text-base bg-ink/40 text-white cursor-not-allowed"
+                className="w-full mt-[18px] bg-ink/40 disabled:opacity-100"
               >
                 Enrol now (preview)
-              </button>
+              </Button>
             ) : (
               <EnrollButton
                 courseId={course.id}
@@ -506,7 +509,7 @@ function ReviewsSection({
         <select
           value={sort}
           onChange={(e) => handleSortChange(e.target.value as ReviewSort)}
-          className="text-sm font-semibold px-3 py-2.5 rounded-[11px] border border-border-strong bg-white text-ink outline-none focus-visible:border-slate-400"
+          className="h-10 box-border text-sm font-semibold px-3 rounded-[11px] border border-border-strong bg-white text-ink outline-none focus-visible:border-slate-400"
         >
           <option value="recent">Most recent</option>
           <option value="highest">Highest rated</option>
@@ -563,13 +566,15 @@ function ReviewsSection({
 
       {page < totalPages && (
         <div className="flex justify-center mt-[18px]">
-          <button
+          <Button
+            variant="outline"
+            size="lg"
             onClick={handleShowMore}
             disabled={isLoading}
-            className="border-[1.5px] border-ink bg-white text-ink font-bold text-[15px] px-[22px] py-3 rounded-xl hover:bg-off transition-colors disabled:opacity-50"
+            className="bg-white"
           >
             {isLoading ? 'Loading...' : 'Show more reviews'}
-          </button>
+          </Button>
         </div>
       )}
     </section>

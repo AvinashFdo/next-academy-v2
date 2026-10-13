@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 export default function FinalCTA() {
   return (
@@ -16,13 +18,13 @@ export default function FinalCTA() {
           <div className="flex gap-3 mt-6 flex-wrap">
             <Link
               href="/register"
-              className="inline-flex items-center justify-center rounded-xl bg-ink text-white font-bold text-[15px] px-6 py-3.5 hover:bg-ink-soft transition-colors"
+              className={buttonVariants({ variant: 'dark', size: 'lg' })}
             >
               Create your account
             </Link>
             <Link
               href="/catalog"
-              className="inline-flex items-center justify-center rounded-xl border-[1.5px] border-ink font-bold text-[15px] px-[22px] py-[13px] hover:bg-white/50 transition-colors"
+              className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'hover:bg-white/50')}
             >
               Browse courses
             </Link>

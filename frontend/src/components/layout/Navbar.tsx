@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Menu, ChevronDown, Search, ShoppingCart } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import Logo from '@/components/common/Logo';
 import Avatar from '@/components/common/Avatar';
@@ -225,7 +226,7 @@ export default function Navbar() {
                   </Link>
                   <Link
                     href="/register"
-                    className="inline-flex items-center justify-center text-sm font-bold bg-ink text-white px-5 py-2.5 rounded-xl hover:bg-ink-soft transition-colors duration-150"
+                    className={buttonVariants({ variant: 'dark', size: 'md' })}
                   >
                     Sign up
                   </Link>
@@ -309,10 +310,10 @@ export default function Navbar() {
                       </div>
                     ) : (
                       <div className="flex flex-col gap-3">
-                        <Link href="/login" className="block text-center text-sm font-bold border-[1.5px] border-border-strong text-ink px-4 py-2.5 rounded-xl hover:bg-off transition-colors" onClick={() => setMobileOpen(false)}>
+                        <Link href="/login" className={cn(buttonVariants({ variant: 'outline-light' }), 'w-full')} onClick={() => setMobileOpen(false)}>
                           Log in
                         </Link>
-                        <Link href="/register" className="block text-center text-sm font-bold bg-ink text-white px-4 py-2.5 rounded-xl hover:bg-ink-soft transition-colors" onClick={() => setMobileOpen(false)}>
+                        <Link href="/register" className={cn(buttonVariants({ variant: 'dark' }), 'w-full')} onClick={() => setMobileOpen(false)}>
                           Sign up
                         </Link>
                       </div>

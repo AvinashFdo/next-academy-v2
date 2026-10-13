@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ChevronDown, ChevronRight } from 'lucide-react';
+import { buttonVariants } from '@/components/ui/button';
 import { apiGet } from '@/lib/api';
 import { cn, formatPrice, getImageUrl } from '@/lib/utils';
 
@@ -103,7 +104,7 @@ function MegaMenuPanel({ categories, selectedSlug, onSelect, onNavigate }: MegaM
               <Link
                 href={`/catalog?category=${selected.slug}`}
                 onClick={onNavigate}
-                className="inline-flex items-center mt-3.5 border-[1.5px] border-ink bg-white text-sm font-bold px-4.5 py-2 rounded-[10px] hover:bg-off transition-colors"
+                className={cn(buttonVariants({ variant: 'outline' }), 'mt-3.5 bg-white')}
               >
                 View all {selected.name}
               </Link>

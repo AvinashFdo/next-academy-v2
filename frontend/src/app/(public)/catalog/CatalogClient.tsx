@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { BookOpen, ChevronDown, ChevronRight, Search } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -315,7 +316,7 @@ export default function CatalogClient({
                   value={minPrice}
                   onChange={(e) => setMinPrice(Math.min(Math.max(Number(e.target.value), 0), maxPrice - PRICE_STEP))}
                   aria-label="Minimum price"
-                  className="w-16 h-8 rounded-lg border border-border-strong px-2 text-sm text-ink outline-none focus-visible:border-slate-400"
+                  className="w-16 h-10 box-border rounded-lg border border-border-strong px-2 text-sm text-ink outline-none focus-visible:border-slate-400"
                 />
               </span>
             </label>
@@ -331,7 +332,7 @@ export default function CatalogClient({
                   value={maxPrice}
                   onChange={(e) => setMaxPrice(Math.max(Math.min(Number(e.target.value), PRICE_MAX), minPrice + PRICE_STEP))}
                   aria-label="Maximum price"
-                  className="w-16 h-8 rounded-lg border border-border-strong px-2 text-sm text-ink outline-none focus-visible:border-slate-400"
+                  className="w-16 h-10 box-border rounded-lg border border-border-strong px-2 text-sm text-ink outline-none focus-visible:border-slate-400"
                 />
               </span>
             </label>
@@ -341,12 +342,14 @@ export default function CatalogClient({
         {/* Clear filters — sized and styled to match the sidebar's own
             controls (chip/input sizing) rather than a standalone CTA. */}
         {hasFilters && (
-          <button
+          <Button
+            variant="outline-light"
+            size="sm"
             onClick={clearFilters}
-            className="self-start text-[13px] font-semibold px-3 py-1.5 rounded-[10px] border border-border-strong bg-white text-subtle hover:bg-off transition-colors"
+            className="self-start bg-white text-subtle"
           >
             Clear filters
-          </button>
+          </Button>
         )}
 
         {/* Newsletter — TODO(data): no subscribe endpoint exists yet, so this

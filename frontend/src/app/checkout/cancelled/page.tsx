@@ -6,7 +6,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { RotateCcw } from 'lucide-react';
 import { apiGet } from '@/lib/api';
-import { formatPrice, getImageUrl } from '@/lib/utils';
+import { cn, formatPrice, getImageUrl } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
 import type { CourseDetail } from '@/app/(public)/courses/[slug]/page';
 
@@ -70,13 +71,13 @@ function CancelledContent() {
           <>
             <Link
               href={`/checkout/${course.slug}`}
-              className="flex-[1_1_200px] min-h-[54px] flex items-center justify-center bg-accent hover:bg-accent-hover text-white text-base font-bold rounded-xl shadow-[0_8px_24px_-8px_rgba(47,111,219,.5)] transition-colors"
+              className={cn(buttonVariants({ variant: 'primary', size: 'lg' }), 'flex-[1_1_200px]')}
             >
               Try again
             </Link>
             <Link
               href={`/courses/${course.slug}`}
-              className="flex-[1_1_200px] min-h-[54px] flex items-center justify-center border-[1.5px] border-ink text-ink text-base font-bold rounded-xl bg-white hover:bg-header transition-colors"
+              className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'flex-[1_1_200px] bg-white hover:bg-header')}
             >
               Back to course
             </Link>
@@ -84,7 +85,7 @@ function CancelledContent() {
         ) : (
           <Link
             href="/catalog"
-            className="flex-1 min-h-[54px] flex items-center justify-center bg-accent hover:bg-accent-hover text-white text-base font-bold rounded-xl shadow-[0_8px_24px_-8px_rgba(47,111,219,.5)] transition-colors"
+            className={cn(buttonVariants({ variant: 'primary', size: 'lg' }), 'flex-1')}
           >
             Browse courses
           </Link>

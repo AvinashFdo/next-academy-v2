@@ -3,6 +3,8 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import Logo from '@/components/common/Logo';
 
 // The checkout pages share one deliberately minimal header: the logo, and — on
@@ -32,7 +34,7 @@ export default function CheckoutChrome({ children }: { children: React.ReactNode
             {backHref && (
               <Link
                 href={backHref}
-                className="flex items-center gap-2 text-sm font-bold text-ink px-3.5 min-h-11 rounded-xl border-[1.5px] border-border-strong whitespace-nowrap hover:bg-header transition-colors"
+                className={cn(buttonVariants({ variant: 'outline-light' }), 'hover:bg-header')}
               >
                 <ArrowLeft className="h-4 w-4" />
                 Back to course

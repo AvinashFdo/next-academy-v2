@@ -8,6 +8,7 @@ import { ArrowRight, Check } from 'lucide-react';
 import { apiGet } from '@/lib/api';
 import { getToken, getUser } from '@/lib/auth';
 import { cn, formatPrice, getImageUrl } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
 
 // ─── What this page is allowed to believe ────────────────────────────────────
@@ -182,13 +183,13 @@ function SuccessContent() {
           <div className="flex flex-wrap gap-2.5 mt-[22px]">
             <Link
               href={`/learner/courses/${r.courseId}/learn`}
-              className="flex-[1_1_200px] min-h-[54px] flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover text-white text-base font-bold rounded-xl shadow-[0_8px_24px_-8px_rgba(47,111,219,.5)] transition-colors"
+              className={cn(buttonVariants({ variant: 'primary', size: 'lg' }), 'flex-[1_1_200px]')}
             >
               Start learning <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href="/learner/dashboard"
-              className="flex-[1_1_200px] min-h-[54px] flex items-center justify-center border-[1.5px] border-ink text-ink text-base font-bold rounded-xl bg-white hover:bg-header transition-colors"
+              className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'flex-[1_1_200px] bg-white hover:bg-header')}
             >
               Go to dashboard
             </Link>
@@ -272,7 +273,7 @@ function SuccessContent() {
         {view === 'timedOut' && (
           <Link
             href="/learner/dashboard"
-            className="mt-5 inline-flex min-h-[54px] items-center justify-center px-8 border-[1.5px] border-ink text-ink text-base font-bold rounded-xl bg-white hover:bg-header transition-colors"
+            className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'mt-5 bg-white hover:bg-header')}
           >
             Go to dashboard
           </Link>

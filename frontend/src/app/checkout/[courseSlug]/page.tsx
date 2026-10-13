@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { apiGet, apiPost } from '@/lib/api';
 import { clearAuth, getToken, getUser, type StoredUser } from '@/lib/auth';
 import { cn, formatPrice, getImageUrl } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 import Avatar from '@/components/common/Avatar';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
 import TestModeBanner from '@/components/checkout/TestModeBanner';
@@ -310,32 +311,34 @@ export default function CheckoutReviewPage() {
 
             {redirecting ? (
               <>
-                <button
+                <Button
                   type="button"
+                  variant="primary"
+                  size="lg"
                   disabled
                   aria-busy="true"
-                  className="mt-4 w-full min-h-[54px] rounded-xl bg-accent-hover text-white text-base font-bold cursor-progress flex items-center justify-center gap-3"
+                  className="mt-4 w-full bg-accent-hover cursor-progress gap-3 disabled:opacity-100"
                 >
                   <span className="pf-spinner size-[18px] border-[2.5px] border-white/35 border-t-white" aria-hidden="true" />
                   Redirecting to secure payment…
-                </button>
+                </Button>
                 <p className="text-[13px] text-muted mt-2 text-center">Please don&apos;t close or refresh this tab.</p>
               </>
             ) : (
               <>
-                <button
+                <Button
                   type="button"
+                  variant="primary"
+                  size="lg"
                   onClick={handlePay}
                   disabled={!agreed}
                   className={cn(
-                    'mt-4 w-full min-h-[54px] rounded-xl text-white text-base font-bold transition-colors',
-                    agreed
-                      ? 'bg-accent hover:bg-accent-hover shadow-[0_8px_24px_-8px_rgba(47,111,219,.5)]'
-                      : 'bg-[#B7CBEE] cursor-not-allowed',
+                    'mt-4 w-full',
+                    !agreed && 'bg-[#B7CBEE] shadow-none disabled:opacity-100',
                   )}
                 >
                   Continue to secure payment
-                </button>
+                </Button>
                 {!agreed && <p className="text-[13px] text-muted mt-2 text-center">Please accept the terms to continue.</p>}
               </>
             )}
