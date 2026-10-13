@@ -134,7 +134,7 @@ export default function AsyncPicker({
             onClick={() => onChange(null)}
             disabled={disabled}
             aria-label={`Clear ${label.toLowerCase()}`}
-            className="shrink-0 size-6 grid place-items-center rounded-lg text-subtle hover:bg-off hover:text-ink transition-colors disabled:opacity-50"
+            className="shrink-0 size-8 -mr-2 grid place-items-center rounded-[9px] text-subtle hover:bg-off hover:text-ink transition-colors disabled:opacity-50"
           >
             <X className="h-4 w-4" />
           </button>

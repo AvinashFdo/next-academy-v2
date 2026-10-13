@@ -23,6 +23,7 @@ import { apiGet } from '@/lib/api';
 import type { StoredUser } from '@/lib/auth';
 import Logo from '@/components/common/Logo';
 import Avatar from '@/components/common/Avatar';
+import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 
 type LucideComponent = React.ComponentType<{ className?: string }>;
@@ -157,13 +158,16 @@ function SidebarFooter({ user, onLogout }: { user: StoredUser; onLogout: () => v
         <p className="text-sm font-bold text-ink truncate leading-tight">{user.name}</p>
         <p className="text-xs text-subtle leading-tight">{roleLabel}</p>
       </div>
-      <button
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
         onClick={onLogout}
         aria-label="Sign out"
-        className="shrink-0 text-subtle hover:text-ink transition-colors"
+        className="text-subtle hover:text-ink"
       >
         <LogOut className="h-4 w-4" />
-      </button>
+      </Button>
     </div>
   );
 }
@@ -205,7 +209,7 @@ export default function Sidebar() {
       <div className="lg:hidden fixed top-0 left-0 right-0 z-40 h-14 bg-white border-b border-border flex items-center gap-3 px-4">
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
           <SheetTrigger
-            className="p-1.5 -ml-1.5 text-subtle hover:text-ink rounded-md transition-colors"
+            className="box-border inline-flex size-8 -ml-1.5 items-center justify-center text-subtle hover:text-ink rounded-[9px] transition-colors"
             aria-label="Open navigation"
           >
             <Menu className="h-5 w-5" />

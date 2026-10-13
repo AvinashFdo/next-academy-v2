@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { AlertTriangle, BookOpen, Check, Loader2, X } from 'lucide-react';
 import { apiGet } from '@/lib/api';
 import { getImageUrl, formatPrice } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 import Avatar from '@/components/common/Avatar';
 import CourseDetailTabs from '@/app/(public)/courses/[slug]/CourseDetailTabs';
 import type { CourseDetail, CourseReview, ReviewBreakdownBar } from '@/app/(public)/courses/[slug]/page';
@@ -85,14 +86,15 @@ export default function CoursePreviewPage() {
             <Link href={`/admin/courses/${courseId}/edit`} className="underline font-extrabold">
               Back to editor
             </Link>
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon-sm"
               onClick={() => setBannerDismissed(true)}
               aria-label="Dismiss preview banner"
-              className="hover:opacity-70 transition-opacity"
             >
               <X className="h-4 w-4" />
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -189,13 +191,15 @@ export default function CoursePreviewPage() {
                   )}
                 </div>
 
-                <button
+                <Button
                   type="button"
+                  variant="primary"
+                  size="lg"
                   disabled
-                  className="w-full mt-[18px] py-3.5 rounded-xl font-bold text-base bg-accent/40 text-white cursor-not-allowed"
+                  className="w-full mt-[18px] bg-accent/40 shadow-none cursor-not-allowed"
                 >
                   Enrol now (preview)
-                </button>
+                </Button>
 
                 <p className="text-xs text-faint text-center mt-3">
                   {course.type === 'FREE' ? 'No payment required' : 'One-time payment, lifetime access'}

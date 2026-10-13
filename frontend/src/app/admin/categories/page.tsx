@@ -75,7 +75,7 @@ function CategoryListItem({ category, subCount, selected, onSelect }: CategoryLi
         {...attributes}
         {...listeners}
         onClick={(e) => e.stopPropagation()}
-        className="shrink-0 text-border-strong hover:text-faint cursor-grab active:cursor-grabbing touch-none"
+        className="box-border inline-flex size-8 shrink-0 items-center justify-center rounded-[9px] text-border-strong hover:text-faint cursor-grab active:cursor-grabbing touch-none"
         aria-label="Drag to reorder category"
       >
         <GripVertical className="h-4 w-4" />
@@ -123,7 +123,7 @@ function SubCategoryRow({ sub, onRename, onRemove }: SubCategoryRowProps) {
         type="button"
         {...attributes}
         {...listeners}
-        className="shrink-0 text-border-strong hover:text-faint cursor-grab active:cursor-grabbing touch-none"
+        className="box-border inline-flex size-8 shrink-0 items-center justify-center rounded-[9px] text-border-strong hover:text-faint cursor-grab active:cursor-grabbing touch-none"
         aria-label="Drag to reorder sub-category"
       >
         <GripVertical className="h-4 w-4" />
@@ -138,7 +138,7 @@ function SubCategoryRow({ sub, onRename, onRemove }: SubCategoryRowProps) {
             if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
             if (e.key === 'Escape') { setValue(sub.name); setIsRenaming(false); }
           }}
-          className="flex-1 min-w-0 font-semibold outline-none border-b-[1.5px] border-accent bg-transparent"
+          className="box-border h-8 flex-1 min-w-0 font-semibold outline-none border-b-[1.5px] border-accent bg-transparent"
         />
       ) : (
         <button type="button" onClick={() => setIsRenaming(true)} className="flex-1 min-w-0 text-left font-semibold hover:text-accent transition-colors truncate">
@@ -148,9 +148,16 @@ function SubCategoryRow({ sub, onRename, onRemove }: SubCategoryRowProps) {
       {/* TODO(data): the admin categories list only counts courses linked via
           categoryId, not subCategoryId, so an accurate per-sub-category
           course count isn't available from this endpoint. */}
-      <button type="button" onClick={() => onRemove(sub)} className="shrink-0 text-faint hover:text-danger transition-colors">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        aria-label={`Remove ${sub.name}`}
+        onClick={() => onRemove(sub)}
+        className="shrink-0 text-faint hover:text-danger"
+      >
         <X className="h-4 w-4" />
-      </button>
+      </Button>
     </div>
   );
 }
@@ -411,7 +418,7 @@ export default function AdminCategoriesPage() {
                 <input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="text-sm px-3 py-2.5 border-[1.5px] border-border-strong rounded-[10px] outline-none focus:border-accent"
+                  className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-[11px] outline-none focus:border-accent"
                 />
               </label>
               <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
@@ -422,7 +429,7 @@ export default function AdminCategoriesPage() {
                 <input
                   readOnly
                   value={slugify(name) || selected.slug}
-                  className="text-sm px-3 py-2.5 border-[1.5px] border-border-strong rounded-[10px] bg-off text-subtle outline-none"
+                  className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-[11px] bg-off text-subtle outline-none"
                 />
               </label>
             </div>

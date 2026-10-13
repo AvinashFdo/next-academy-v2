@@ -84,7 +84,7 @@ function InstructorCard({ instructor, onEdit, onDelete }: InstructorCardProps) {
             Edit profile
           </Button>
           <DropdownMenu>
-            <DropdownMenuTrigger className="shrink-0 rounded-[9px] border-[1.5px] border-border-strong px-2.5 text-faint hover:text-ink hover:bg-off transition-colors">
+            <DropdownMenuTrigger className="box-border inline-flex size-8 shrink-0 items-center justify-center rounded-[9px] border-[1.5px] border-border-strong text-faint hover:text-ink hover:bg-off transition-colors">
               <MoreVertical className="h-4 w-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -172,13 +172,9 @@ function InstructorDialog({ open, onOpenChange, instructor, isSaving, onSubmit }
                 <span className="text-lg font-extrabold text-accent">{name.trim().charAt(0).toUpperCase() || '?'}</span>
               )}
             </button>
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              className="inline-flex items-center gap-1.5 text-[13px] font-bold px-3 py-2 rounded-[10px] border-[1.5px] border-border-strong text-ink hover:bg-off transition-colors"
-            >
+            <Button type="button" variant="outline-light" onClick={() => fileRef.current?.click()}>
               <Upload className="h-3.5 w-3.5" /> {photoPreview ? 'Replace photo' : 'Upload photo'}
-            </button>
+            </Button>
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
           </div>
 
@@ -188,7 +184,7 @@ function InstructorDialog({ open, onOpenChange, instructor, isSaving, onSubmit }
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Jordan Reyes"
-              className="text-sm px-3 py-2.5 border-[1.5px] border-border-strong rounded-[10px] outline-none focus:border-accent"
+              className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-[11px] outline-none focus:border-accent"
             />
           </label>
 
@@ -198,7 +194,7 @@ function InstructorDialog({ open, onOpenChange, instructor, isSaving, onSubmit }
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Senior Product Designer"
-              className="text-sm px-3 py-2.5 border-[1.5px] border-border-strong rounded-[10px] outline-none focus:border-accent"
+              className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-[11px] outline-none focus:border-accent"
             />
           </label>
 

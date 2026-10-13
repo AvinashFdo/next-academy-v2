@@ -4,16 +4,16 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { Plus, Search, Star, BookOpen, X } from 'lucide-react';
+import { Plus, Star, BookOpen, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiGet, apiPatch } from '@/lib/api';
 import { getImageUrl, formatPrice, cn } from '@/lib/utils';
 import CourseLifecycleActions from '@/components/admin/CourseLifecycleActions';
 import DataTable, { type DataTableColumn } from '@/components/admin/DataTable';
 import StatusPill from '@/components/common/StatusPill';
-import SegmentedControl from '@/components/common/SegmentedControl';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import SegmentedTabs from '@/components/common/SegmentedTabs';
+import SearchInput from '@/components/common/SearchInput';
+import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Select,
   SelectContent,
@@ -210,16 +210,17 @@ export default function AdminCoursesPage() {
       widthClassName: 'w-24',
       align: 'center',
       render: (c) => (
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-sm"
           onClick={() => toggleFeatured(c)}
           aria-label={c.isFeatured ? 'Remove from featured' : 'Mark as featured'}
-          className="text-lg leading-none"
         >
           <Star
             className={cn('h-[18px] w-[18px]', c.isFeatured ? 'fill-star text-star' : 'text-border-strong')}
           />
-        </button>
+        </Button>
       ),
     },
     {
@@ -245,13 +246,13 @@ export default function AdminCoursesPage() {
         <div className="flex items-center justify-end gap-1.5">
           <Link
             href={`/admin/courses/${c.id}/edit`}
-            className="rounded-lg border border-border px-2.5 py-1.5 text-xs font-bold text-ink hover:border-accent transition-colors"
+            className={buttonVariants({ variant: 'outline-light', size: 'sm' })}
           >
             Edit
           </Link>
           <Link
             href={`/admin/courses/${c.id}/builder`}
-            className="rounded-lg border border-border px-2.5 py-1.5 text-xs font-bold text-ink hover:border-accent transition-colors"
+            className={buttonVariants({ variant: 'outline-light', size: 'sm' })}
           >
             Curriculum
           </Link>
@@ -311,22 +312,20 @@ export default function AdminCoursesPage() {
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2.5 mt-5">
-        <div className="relative flex-1 min-w-60">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-faint pointer-events-none" />
-          <Input
-            placeholder="Search courses…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-10"
-          />
-        </div>
+        <SearchInput
+          aria-label="Search courses"
+          placeholder="Search courses…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="flex-1 min-w-60"
+        />
 
         <Select
           value={category}
           onValueChange={(v) => { setCategory(v ?? ''); setPage(1); }}
           items={[{ value: '', label: 'All categories' }, ...categories.map((c) => ({ value: c.slug, label: c.name }))]}
         >
-          <SelectTrigger className="h-10 min-w-40 bg-white">
+          <SelectTrigger className="min-w-40 bg-white">
             <SelectValue placeholder="All categories" />
           </SelectTrigger>
           <SelectContent>
@@ -346,7 +345,7 @@ export default function AdminCoursesPage() {
             { value: 'PAID', label: 'Paid' },
           ]}
         >
-          <SelectTrigger className="h-10 min-w-32 bg-white">
+          <SelectTrigger className="min-w-32 bg-white">
             <SelectValue placeholder="All types" />
           </SelectTrigger>
           <SelectContent>
@@ -356,7 +355,8 @@ export default function AdminCoursesPage() {
           </SelectContent>
         </Select>
 
-        <SegmentedControl
+        <SegmentedTabs
+          aria-label="Filter by status"
           options={[
             { value: 'ALL', label: 'All' },
             { value: 'PUBLISHED', label: 'Published' },
@@ -366,18 +366,13 @@ export default function AdminCoursesPage() {
           ]}
           value={status}
           onChange={(v) => { setStatus(v); setPage(1); }}
-          variant="accent"
-          className="bg-white border border-border"
         />
 
         {hasFilters && (
-          <button
-            onClick={clearFilters}
-            className="inline-flex items-center gap-1.5 text-sm text-slate-500 border border-slate-200 rounded-lg px-3 py-2 hover:border-slate-300 hover:text-slate-700 transition-colors"
-          >
+          <Button variant="outline-light" onClick={clearFilters}>
             <X className="h-3.5 w-3.5" />
             Clear filters
-          </button>
+          </Button>
         )}
       </div>
 
@@ -401,20 +396,22 @@ export default function AdminCoursesPage() {
               Showing {from}–{to} of {total}
             </span>
             <div className="flex gap-1.5">
-              <button
+              <Button
+                variant="outline-light"
+                size="sm"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page === 1}
-                className="text-[13px] font-semibold px-3 py-1.5 rounded-lg border border-border text-body hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 Previous
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="outline-light"
+                size="sm"
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page === totalPages}
-                className="text-[13px] font-bold px-3 py-1.5 rounded-lg border border-border text-ink hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed disabled:font-semibold disabled:text-body transition-colors"
               >
                 Next
-              </button>
+              </Button>
             </div>
           </div>
         )}

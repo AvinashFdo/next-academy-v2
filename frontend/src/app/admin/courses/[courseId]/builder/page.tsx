@@ -40,8 +40,8 @@ import { cn } from '@/lib/utils';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
 import ErrorMessage from '@/components/common/ErrorMessage';
 import ConfirmModal from '@/components/common/ConfirmModal';
-import SegmentedControl from '@/components/common/SegmentedControl';
-import { Button } from '@/components/ui/button';
+import SegmentedTabs from '@/components/common/SegmentedTabs';
+import { Button, buttonVariants } from '@/components/ui/button';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
@@ -245,7 +245,7 @@ function LessonRow({ lesson, selected, onSelect }: LessonRowProps) {
         {...attributes}
         {...listeners}
         onClick={(e) => e.stopPropagation()}
-        className="shrink-0 text-border-strong hover:text-faint cursor-grab active:cursor-grabbing touch-none"
+        className="box-border inline-flex size-8 shrink-0 items-center justify-center rounded-[9px] text-border-strong hover:text-faint cursor-grab active:cursor-grabbing touch-none"
         aria-label="Drag to reorder lesson"
       >
         <GripVertical className="h-4 w-4" />
@@ -406,7 +406,7 @@ function ModuleCard({
           type="button"
           {...attributes}
           {...listeners}
-          className="shrink-0 text-border-strong hover:text-faint cursor-grab active:cursor-grabbing touch-none"
+          className="box-border inline-flex size-8 shrink-0 items-center justify-center rounded-[9px] text-border-strong hover:text-faint cursor-grab active:cursor-grabbing touch-none"
           aria-label="Drag to reorder module"
         >
           <GripVertical className="h-4 w-4" />
@@ -425,7 +425,7 @@ function ModuleCard({
                 if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
                 if (e.key === 'Escape') { setRenameValue(mod.title); setIsRenaming(false); }
               }}
-              className="w-full font-extrabold text-[15px] outline-none border-b-[1.5px] border-accent bg-transparent"
+              className="box-border h-8 w-full font-extrabold text-[15px] outline-none border-b-[1.5px] border-accent bg-transparent"
             />
           ) : (
             <div className="font-extrabold text-[15px] truncate">{mod.title}</div>
@@ -433,16 +433,18 @@ function ModuleCard({
           <div className="text-xs text-muted">{meta}</div>
         </div>
         {!isRenaming && (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             onClick={() => setIsRenaming(true)}
-            className="shrink-0 text-sm font-bold text-muted hover:text-ink transition-colors"
+            className="shrink-0 text-muted hover:text-ink"
           >
             Rename
-          </button>
+          </Button>
         )}
         <DropdownMenu>
-          <DropdownMenuTrigger className="shrink-0 text-faint hover:text-ink transition-colors p-1">
+          <DropdownMenuTrigger className="box-border inline-flex size-8 shrink-0 items-center justify-center rounded-[9px] text-faint hover:text-ink hover:bg-white transition-colors">
             <MoreVertical className="h-4 w-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -474,7 +476,7 @@ function ModuleCard({
         type="button"
         onClick={() => onAddLesson(mod.id)}
         disabled={addingLessonModuleId === mod.id}
-        className="w-full text-left px-4 py-2.5 text-[13px] font-bold text-accent hover:bg-off transition-colors disabled:opacity-50"
+        className="box-border flex h-10 w-full items-center px-4 text-left text-[13px] font-bold text-accent hover:bg-off transition-colors disabled:opacity-50"
       >
         {addingLessonModuleId === mod.id ? 'Adding…' : '+ Add lesson'}
       </button>
@@ -580,7 +582,7 @@ function LessonEditorPanel({
           <input
             value={fields.title}
             onChange={(e) => setFields((f) => ({ ...f, title: e.target.value }))}
-            className="text-sm px-3 py-2.5 border-[1.5px] border-border-strong rounded-[10px] outline-none focus:border-accent"
+            className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-[11px] outline-none focus:border-accent"
           />
         </label>
 
@@ -591,26 +593,27 @@ function LessonEditorPanel({
               value={fields.description}
               onChange={(e) => setFields((f) => ({ ...f, description: e.target.value }))}
               placeholder="Brief lesson overview"
-              className="text-sm px-3 py-2.5 border-[1.5px] border-border-strong rounded-[10px] outline-none focus:border-accent"
+              className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-[11px] outline-none focus:border-accent"
             />
           </label>
           <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
             Duration
-            <div className="flex border-[1.5px] border-border-strong rounded-[10px] overflow-hidden focus-within:border-accent">
+            <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-[11px] overflow-hidden focus-within:border-accent">
               <input
                 type="number" min="0" step="1"
                 value={fields.durationMinutes}
                 onChange={(e) => setFields((f) => ({ ...f, durationMinutes: e.target.value }))}
-                className="w-full min-w-0 text-sm px-2.5 py-2.5 outline-none"
+                className="h-full w-full min-w-0 text-sm px-2.5 outline-none"
               />
-              <span className="bg-header px-2 py-2.5 text-xs text-subtle">min</span>
+              <span className="flex items-center bg-header px-2 text-xs text-subtle">min</span>
             </div>
           </label>
         </div>
 
         <div>
           <p className="text-[13px] font-bold text-ink">Video</p>
-          <SegmentedControl
+          <SegmentedTabs
+            aria-label="Video source"
             className="mt-1.5 w-max"
             options={[{ value: 'url', label: 'Video URL' }, { value: 'embed', label: 'Embed code' }]}
             value={fields.videoMode}
@@ -622,7 +625,7 @@ function LessonEditorPanel({
                 value={fields.videoUrl}
                 onChange={(e) => setFields((f) => ({ ...f, videoUrl: e.target.value }))}
                 placeholder="https://vimeo.com/…"
-                className="mt-2 w-full text-sm px-3 py-2.5 border-[1.5px] border-border-strong rounded-[10px] outline-none focus:border-accent"
+                className="box-border h-10 mt-2 w-full text-sm px-3 border-[1.5px] border-border-strong rounded-[11px] outline-none focus:border-accent"
               />
               <p className="mt-1.5 text-xs text-faint">
                 Paste a YouTube or Vimeo link. For other platforms use Embed code below.
@@ -649,7 +652,7 @@ function LessonEditorPanel({
           <p className="text-xs text-faint mt-0.5">Bullet points shown in the lesson Overview tab</p>
           <div className="flex flex-col gap-1.5 mt-1.5">
             {fields.keyTakeaways.map((item, index) => (
-              <div key={index} className="flex items-center gap-2 rounded-[10px] border border-border-strong px-3 py-1">
+              <div key={index} className="box-border flex h-10 items-center gap-2 rounded-[11px] border border-border-strong pl-3 pr-1">
                 <input
                   type="text"
                   value={item}
@@ -658,24 +661,27 @@ function LessonEditorPanel({
                     keyTakeaways: f.keyTakeaways.map((t, i) => (i === index ? e.target.value : t)),
                   }))}
                   placeholder="e.g. You can now build a responsive layout with Flexbox"
-                  className="flex-1 min-w-0 py-1.5 text-sm outline-none bg-transparent"
+                  className="h-full flex-1 min-w-0 text-sm outline-none bg-transparent"
                 />
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Remove takeaway"
                   onClick={() => setFields((f) => ({
                     ...f,
                     keyTakeaways: f.keyTakeaways.filter((_, i) => i !== index),
                   }))}
-                  className="shrink-0 text-faint hover:text-danger transition-colors"
+                  className="shrink-0 text-faint hover:text-danger"
                 >
                   <X className="h-3.5 w-3.5" />
-                </button>
+                </Button>
               </div>
             ))}
             <button
               type="button"
               onClick={() => setFields((f) => ({ ...f, keyTakeaways: [...f.keyTakeaways, ''] }))}
-              className="rounded-[10px] border-[1.5px] border-dashed border-border-strong px-3 py-2.5 text-[13px] font-bold text-accent hover:bg-off transition-colors w-full text-left"
+              className="box-border flex h-10 w-full items-center rounded-[11px] border-[1.5px] border-dashed border-border-strong px-3 text-left text-[13px] font-bold text-accent hover:bg-off transition-colors"
             >
               + Add takeaway
             </button>
@@ -692,9 +698,16 @@ function LessonEditorPanel({
                 </span>
                 <span className="flex-1 min-w-0 truncate">{r.name}</span>
                 <span className="text-faint text-xs shrink-0">{formatFileSize(r.fileSize)}</span>
-                <button type="button" onClick={() => onResourceDelete(lesson.id, r)} className="shrink-0 text-faint hover:text-danger transition-colors">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Delete ${r.name}`}
+                  onClick={() => onResourceDelete(lesson.id, r)}
+                  className="shrink-0 text-faint hover:text-danger"
+                >
                   <X className="h-3.5 w-3.5" />
-                </button>
+                </Button>
               </div>
             ))}
             <button
@@ -727,28 +740,32 @@ function LessonEditorPanel({
           {lesson.interactiveUrl ? (
             <div className="flex items-center gap-2.5 mt-1.5">
               <span className="flex-1 text-[13px] font-medium text-success-text">Interactive content uploaded</span>
-              <button
+              <Button
                 type="button"
+                variant="outline-light"
+                size="sm"
                 onClick={() => interactiveFileRef.current?.click()}
                 disabled={uploadingInteractive}
-                className="text-[13px] font-bold px-2.5 py-1 rounded-lg border border-border-strong text-muted hover:bg-off transition-colors disabled:opacity-60"
+                className="text-muted"
               >
                 {uploadingInteractive ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Replace'}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 onClick={() => onInteractiveDelete(lesson)}
-                className="text-[13px] font-bold px-2.5 py-1 rounded-lg text-danger hover:bg-danger-bg transition-colors"
+                className="text-danger hover:bg-danger-bg"
               >
                 Remove
-              </button>
+              </Button>
             </div>
           ) : (
             <button
               type="button"
               onClick={() => interactiveFileRef.current?.click()}
               disabled={uploadingInteractive}
-              className="mt-1.5 inline-flex items-center gap-1.5 text-[13px] font-bold px-3 py-2.5 rounded-[10px] border-[1.5px] border-dashed border-border-strong text-muted hover:bg-off transition-colors disabled:opacity-60 w-full justify-center"
+              className="box-border mt-1.5 inline-flex h-10 items-center gap-1.5 text-[13px] font-bold px-3 rounded-[11px] border-[1.5px] border-dashed border-border-strong text-muted hover:bg-off transition-colors disabled:opacity-60 w-full justify-center"
             >
               {uploadingInteractive ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
               Upload HTML file · max 50MB
@@ -1235,7 +1252,7 @@ export default function CourseBuilderPage() {
             href={`/courses/${course.slug}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-xl border-[1.5px] border-border-strong bg-white px-3.5 h-10 text-sm font-bold text-ink hover:bg-off transition-colors"
+            className={cn(buttonVariants({ variant: 'outline-light', size: 'md' }), 'bg-white')}
           >
             Preview as learner <ExternalLink className="h-3.5 w-3.5" />
           </a>

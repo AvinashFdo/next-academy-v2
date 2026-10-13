@@ -3,6 +3,8 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 export default function AdminError({
   error,
@@ -28,16 +30,13 @@ export default function AdminError({
           An error occurred in the admin panel. Your data is safe.
         </p>
         <div className="flex gap-3">
-          <button
-            onClick={reset}
-            className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#2563EB] text-white text-sm font-medium hover:bg-[#1D4ED8] transition-colors"
-          >
+          <Button variant="primary" onClick={reset} className="flex-1">
             <RefreshCw className="h-4 w-4" />
             Try again
-          </button>
+          </Button>
           <Link
             href="/admin/dashboard"
-            className="flex-1 py-2.5 rounded-xl border border-[#E2E8F0] text-sm font-medium text-slate-600 hover:border-slate-300 transition-colors text-center"
+            className={cn(buttonVariants({ variant: 'outline-light', size: 'md' }), 'flex-1')}
           >
             Go to dashboard
           </Link>

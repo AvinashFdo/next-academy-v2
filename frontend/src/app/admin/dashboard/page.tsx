@@ -9,6 +9,7 @@ import ErrorMessage from '@/components/common/ErrorMessage';
 import Avatar from '@/components/common/Avatar';
 import ProgressBar from '@/components/common/ProgressBar';
 import StatusPill from '@/components/common/StatusPill';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { apiGet } from '@/lib/api';
@@ -169,15 +170,12 @@ export default function AdminDashboardPage() {
           </h1>
         </div>
         <div className="flex gap-2">
-          <button
-            type="button"
-            className="inline-flex items-center gap-1.5 border-[1.5px] border-border-strong bg-white text-sm font-bold px-3.5 py-2.5 rounded-[11px]"
-          >
+          <Button type="button" variant="outline-light" className="bg-white">
             Last 30 days <ChevronDown className="h-4 w-4" />
-          </button>
+          </Button>
           <Link
             href="/admin/courses/create"
-            className="inline-flex items-center gap-1.5 bg-accent text-white text-sm font-bold px-4 py-[11px] rounded-[11px] hover:bg-accent-hover transition-colors"
+            className={buttonVariants({ variant: 'primary', size: 'md' })}
           >
             <Plus className="h-4 w-4" strokeWidth={3} /> New course
           </Link>

@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
 import ErrorMessage from '@/components/common/ErrorMessage';
 import ConfirmModal from '@/components/common/ConfirmModal';
-import SegmentedControl from '@/components/common/SegmentedControl';
+import SegmentedTabs from '@/components/common/SegmentedTabs';
 import Toggle from '@/components/common/Toggle';
 import { Button } from '@/components/ui/button';
 
@@ -134,22 +134,28 @@ function QuestionListItem({ question, index, selected, isFirst, isLast, isMoving
       )}
     >
       <div className="flex flex-col shrink-0" onClick={(e) => e.stopPropagation()}>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Move question up"
           onClick={() => onMove('up')}
           disabled={isFirst || isMoving}
-          className="text-faint hover:text-ink disabled:opacity-30 transition-colors"
+          className="text-faint hover:text-ink disabled:opacity-30"
         >
-          <ChevronUp className="h-3 w-3" />
-        </button>
-        <button
+          <ChevronUp className="h-3.5 w-3.5" />
+        </Button>
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Move question down"
           onClick={() => onMove('down')}
           disabled={isLast || isMoving}
-          className="text-faint hover:text-ink disabled:opacity-30 transition-colors"
+          className="text-faint hover:text-ink disabled:opacity-30"
         >
-          <ChevronDown className="h-3 w-3" />
-        </button>
+          <ChevronDown className="h-3.5 w-3.5" />
+        </Button>
       </div>
       <span className="shrink-0 w-[26px] h-[26px] rounded-lg bg-white border border-border-strong grid place-items-center text-xs font-extrabold">
         {index + 1}
@@ -261,18 +267,18 @@ function SortableDndItemRow({ item, zones, onChangeText, onRemove, onPickZone }:
       )}
     >
       <div className="flex items-center gap-2.5">
-        <button type="button" {...attributes} {...listeners} className="text-border-strong cursor-grab touch-none shrink-0">
+        <button type="button" {...attributes} {...listeners} aria-label="Drag to reorder item" className="box-border inline-flex size-8 items-center justify-center rounded-[9px] text-border-strong cursor-grab touch-none shrink-0">
           <GripVertical className="h-4 w-4" />
         </button>
         <input
           value={item.text}
           onChange={(e) => onChangeText(e.target.value)}
           placeholder="Item text"
-          className="flex-1 min-w-0 text-sm font-semibold outline-none bg-transparent"
+          className="box-border h-8 flex-1 min-w-0 text-sm font-semibold outline-none bg-transparent"
         />
-        <button type="button" onClick={onRemove} className="shrink-0 text-faint hover:text-danger transition-colors">
+        <Button type="button" variant="ghost" size="icon-sm" aria-label="Remove item" onClick={onRemove} className="shrink-0 text-faint hover:text-danger">
           <X className="h-4 w-4" />
-        </button>
+        </Button>
       </div>
       <div className="flex flex-wrap gap-1.5 items-center pl-[26px]">
         <span className="text-xs text-faint font-semibold">Goes in</span>
@@ -286,7 +292,7 @@ function SortableDndItemRow({ item, zones, onChangeText, onRemove, onPickZone }:
               onClick={() => onPickZone(zone.id)}
               style={selected ? { backgroundColor: tint.ink } : undefined}
               className={cn(
-                'text-xs font-bold px-2.5 py-1 rounded-full border-[1.5px] whitespace-nowrap transition-colors',
+                'box-border inline-flex h-8 items-center text-xs font-bold px-3 rounded-full border-[1.5px] whitespace-nowrap transition-colors',
                 selected ? 'text-white border-transparent' : 'bg-white border-border-strong text-body',
               )}
             >
@@ -562,7 +568,8 @@ function QuestionEditorPanel({
     <div className="flex-1 min-w-0 bg-white border border-border rounded-[20px] p-[22px]">
       <div className="flex items-center justify-between gap-2.5 flex-wrap">
         <div className="font-extrabold text-[17px]">{question ? `Question ${questionNumber}` : 'New question'}</div>
-        <SegmentedControl
+        <SegmentedTabs
+          aria-label="Question type"
           options={TYPE_OPTIONS}
           value={type}
           onChange={requestTypeChange}
@@ -587,40 +594,47 @@ function QuestionEditorPanel({
               <div
                 key={i}
                 className={cn(
-                  'flex items-center gap-2.5 rounded-xl px-3 py-2.5 border-[1.5px]',
+                  'box-border flex h-10 items-center gap-1.5 rounded-xl pl-1.5 pr-1 border-[1.5px]',
                   opt.isCorrect ? 'border-success bg-mint' : 'border-border-strong bg-white',
                 )}
               >
                 <button
                   type="button"
                   onClick={() => toggleCorrect(i)}
-                  className={cn(
-                    'shrink-0 w-[22px] h-[22px] rounded-full border-2 grid place-items-center text-white text-[11px] font-extrabold transition-colors',
-                    opt.isCorrect ? 'border-success bg-success' : 'border-border-strong bg-white',
-                  )}
+                  className="box-border inline-flex size-8 shrink-0 items-center justify-center rounded-[9px]"
                   aria-label={opt.isCorrect ? 'Correct answer' : 'Mark as correct answer'}
                 >
-                  {opt.isCorrect && <Check className="h-3 w-3" />}
+                  <span
+                    className={cn(
+                      'grid size-[22px] place-items-center rounded-full border-2 text-white text-[11px] font-extrabold transition-colors',
+                      opt.isCorrect ? 'border-success bg-success' : 'border-border-strong bg-white',
+                    )}
+                  >
+                    {opt.isCorrect && <Check className="h-3 w-3" />}
+                  </span>
                 </button>
                 <input
                   value={opt.text}
                   onChange={(e) => setOptions((prev) => prev.map((o, oi) => (oi === i ? { ...o, text: e.target.value } : o)))}
                   placeholder={`Option ${i + 1}`}
-                  className="flex-1 min-w-0 text-sm bg-transparent outline-none"
+                  className="box-border h-8 flex-1 min-w-0 text-sm bg-transparent outline-none"
                 />
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Remove option ${i + 1}`}
                   onClick={() => setOptions((prev) => prev.filter((_, oi) => oi !== i))}
-                  className="shrink-0 text-faint hover:text-danger transition-colors"
+                  className="shrink-0 text-faint hover:text-danger"
                 >
                   <X className="h-4 w-4" />
-                </button>
+                </Button>
               </div>
             ))}
             <button
               type="button"
               onClick={() => setOptions((prev) => [...prev, { text: '', isCorrect: false }])}
-              className="border-[1.5px] border-dashed border-border-strong rounded-xl px-3 py-2.5 text-[13px] font-bold text-accent hover:bg-off transition-colors text-left"
+              className="box-border flex h-10 items-center border-[1.5px] border-dashed border-border-strong rounded-xl px-3 text-[13px] font-bold text-accent hover:bg-off transition-colors text-left"
             >
               + Add option
             </button>
@@ -639,7 +653,7 @@ function QuestionEditorPanel({
               onChange={(e) => setExpectedAnswer(e.target.value)}
               placeholder="Answer"
               className={cn(
-                'text-sm px-2.5 py-2 border-[1.5px] rounded-[10px] outline-none focus:border-accent min-w-0',
+                'box-border h-10 text-sm px-3 border-[1.5px] rounded-[11px] outline-none focus:border-accent min-w-0',
                 expectedAnswer.trim() ? 'border-border-strong' : 'border-danger',
               )}
             />
@@ -647,7 +661,7 @@ function QuestionEditorPanel({
               value={shortAlsoAccept}
               onChange={(e) => setShortAlsoAccept(e.target.value)}
               placeholder="Also accept (comma separated)"
-              className="text-sm px-2.5 py-2 border-[1.5px] border-border-strong rounded-[10px] outline-none focus:border-accent min-w-0"
+              className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-[11px] outline-none focus:border-accent min-w-0"
             />
           </div>
 
@@ -677,7 +691,7 @@ function QuestionEditorPanel({
                   type="button"
                   onClick={() => setTfCorrect(v)}
                   className={cn(
-                    'flex items-center justify-center gap-2.5 rounded-full px-[18px] py-3.5 border-2 text-[15px] font-extrabold text-ink transition-colors',
+                    'box-border flex h-12 items-center justify-center gap-2.5 rounded-full px-[18px] border-2 text-[15px] font-extrabold text-ink transition-colors',
                     isSelected ? 'border-success bg-mint' : 'border-border-strong bg-white',
                   )}
                 >
@@ -704,13 +718,9 @@ function QuestionEditorPanel({
             <div className="text-[13px] font-bold">
               Sentence <span className="font-medium text-faint">— type [blank] where each gap goes</span>
             </div>
-            <button
-              type="button"
-              onClick={insertBlank}
-              className="border-[1.5px] border-border-strong bg-white text-xs font-bold px-2.5 py-1.5 rounded-lg text-accent hover:bg-off transition-colors"
-            >
+            <Button type="button" variant="outline-light" size="sm" onClick={insertBlank} className="bg-white text-accent">
               + Insert [blank]
-            </button>
+            </Button>
           </div>
           <textarea
             value={fillTemplate}
@@ -762,7 +772,7 @@ function QuestionEditorPanel({
                       onChange={(e) => updateBlankRow(i, 'answer', e.target.value)}
                       placeholder="Answer"
                       className={cn(
-                        'text-sm px-2.5 py-2 border-[1.5px] rounded-[10px] outline-none focus:border-accent min-w-0',
+                        'box-border h-10 text-sm px-3 border-[1.5px] rounded-[11px] outline-none focus:border-accent min-w-0',
                         b.answer.trim() ? 'border-border-strong' : 'border-danger',
                       )}
                     />
@@ -770,7 +780,7 @@ function QuestionEditorPanel({
                       value={b.alsoAccept}
                       onChange={(e) => updateBlankRow(i, 'alsoAccept', e.target.value)}
                       placeholder="Also accept (comma separated)"
-                      className="text-sm px-2.5 py-2 border-[1.5px] border-border-strong rounded-[10px] outline-none focus:border-accent min-w-0"
+                      className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-[11px] outline-none focus:border-accent min-w-0"
                     />
                   </div>
                 ))}
@@ -806,13 +816,9 @@ function QuestionEditorPanel({
               Drop zones <span className="font-medium text-faint">— up to 4 groups</span>
             </div>
             {dndZones.length < 4 && (
-              <button
-                type="button"
-                onClick={addDndZone}
-                className="border-[1.5px] border-border-strong bg-white text-xs font-bold px-2.5 py-1.5 rounded-lg text-accent hover:bg-off transition-colors"
-              >
+              <Button type="button" variant="outline-light" size="sm" onClick={addDndZone} className="bg-white text-accent">
                 + Add zone
-              </button>
+              </Button>
             )}
           </div>
           <div className="grid gap-2 mt-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))' }}>
@@ -820,27 +826,30 @@ function QuestionEditorPanel({
               const tint = ZONE_TINTS[i % ZONE_TINTS.length];
               const count = dndItems.filter((it) => it.zoneId === zone.id).length;
               return (
-                <div key={zone.id} className={`${tint.bg} rounded-xl px-2.5 py-2 flex items-center gap-2`}>
+                <div key={zone.id} className={`${tint.bg} box-border rounded-xl pl-2.5 pr-1 h-10 flex items-center gap-2`}>
                   <span className="w-2.5 h-2.5 rounded-full flex-none" style={{ backgroundColor: tint.ink }} />
                   <input
                     value={zone.label}
                     onChange={(e) => renameDndZone(i, e.target.value)}
                     placeholder={`Group ${i + 1}`}
                     style={{ color: tint.ink }}
-                    className="flex-1 min-w-0 bg-transparent text-sm font-bold outline-none"
+                    className="box-border h-8 flex-1 min-w-0 bg-transparent text-sm font-bold outline-none"
                   />
                   <span className="text-xs font-extrabold bg-white rounded-full px-2 py-0.5" style={{ color: tint.ink }}>
                     {count}
                   </span>
                   {dndZones.length > 2 && (
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={`Remove zone ${i + 1}`}
                       onClick={() => removeDndZone(i)}
                       style={{ color: tint.ink }}
-                      className="opacity-70 hover:opacity-100 transition-opacity shrink-0"
+                      className="opacity-70 hover:opacity-100 transition-opacity shrink-0 hover:bg-white/50"
                     >
                       <X className="h-3.5 w-3.5" />
-                    </button>
+                    </Button>
                   )}
                 </div>
               );
@@ -852,13 +861,9 @@ function QuestionEditorPanel({
               Draggable items <span className="font-medium text-faint">— pick the correct zone for each</span>
             </div>
             {dndItems.length < 12 && (
-              <button
-                type="button"
-                onClick={addDndItem}
-                className="border-[1.5px] border-border-strong bg-white text-xs font-bold px-2.5 py-1.5 rounded-lg text-accent hover:bg-off transition-colors"
-              >
+              <Button type="button" variant="outline-light" size="sm" onClick={addDndItem} className="bg-white text-accent">
                 + Add item
-              </button>
+              </Button>
             )}
           </div>
           <DndContext sensors={dndSensors} collisionDetection={closestCenter} onDragEnd={handleDndItemDragEnd}>
@@ -1266,33 +1271,33 @@ export default function AdminQuizBuilderPage() {
                 value={createTitle}
                 onChange={(e) => setCreateTitle(e.target.value)}
                 placeholder="e.g. Module 1 quiz"
-                className="text-sm px-3 py-2.5 border-[1.5px] border-border-strong rounded-[10px] outline-none focus:border-accent"
+                className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-[11px] outline-none focus:border-accent"
               />
             </label>
             <div className="grid grid-cols-2 gap-2.5">
               <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
                 Pass mark
-                <div className="flex border-[1.5px] border-border-strong rounded-[10px] overflow-hidden focus-within:border-accent">
+                <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-[11px] overflow-hidden focus-within:border-accent">
                   <input
                     type="number" min={0} max={100}
                     value={createPassMark}
                     onChange={(e) => setCreatePassMark(isNaN(e.target.valueAsNumber) ? 70 : e.target.valueAsNumber)}
-                    className="w-full min-w-0 text-sm px-3 py-2.5 outline-none"
+                    className="h-full w-full min-w-0 text-sm px-3 outline-none"
                   />
-                  <span className="bg-header px-2.5 py-2.5 text-xs text-subtle">%</span>
+                  <span className="flex items-center bg-header px-2.5 text-xs text-subtle">%</span>
                 </div>
               </label>
               <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
                 Time limit
-                <div className="flex border-[1.5px] border-border-strong rounded-[10px] overflow-hidden focus-within:border-accent">
+                <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-[11px] overflow-hidden focus-within:border-accent">
                   <input
                     type="number" min={1}
                     value={createTimeLimit}
                     onChange={(e) => setCreateTimeLimit(e.target.value)}
                     placeholder="No limit"
-                    className="w-full min-w-0 text-sm px-3 py-2.5 outline-none"
+                    className="h-full w-full min-w-0 text-sm px-3 outline-none"
                   />
-                  <span className="bg-header px-2.5 py-2.5 text-xs text-subtle">min</span>
+                  <span className="flex items-center bg-header px-2.5 text-xs text-subtle">min</span>
                 </div>
               </label>
             </div>
@@ -1323,32 +1328,32 @@ export default function AdminQuizBuilderPage() {
               <input
                 value={settingsTitle}
                 onChange={(e) => setSettingsTitle(e.target.value)}
-                className="text-sm px-3 py-2.5 border-[1.5px] border-border-strong rounded-[10px] outline-none focus:border-accent"
+                className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-[11px] outline-none focus:border-accent"
               />
             </label>
             <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
               Pass mark
-              <div className="flex border-[1.5px] border-border-strong rounded-[10px] overflow-hidden focus-within:border-accent">
+              <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-[11px] overflow-hidden focus-within:border-accent">
                 <input
                   type="number" min={0} max={100}
                   value={settingsPassMark}
                   onChange={(e) => setSettingsPassMark(e.target.value)}
-                  className="w-full min-w-0 text-sm px-3 py-2.5 outline-none"
+                  className="h-full w-full min-w-0 text-sm px-3 outline-none"
                 />
-                <span className="bg-header px-2.5 py-2.5 text-xs text-subtle">%</span>
+                <span className="flex items-center bg-header px-2.5 text-xs text-subtle">%</span>
               </div>
             </label>
             <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
               Time limit
-              <div className="flex border-[1.5px] border-border-strong rounded-[10px] overflow-hidden focus-within:border-accent">
+              <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-[11px] overflow-hidden focus-within:border-accent">
                 <input
                   type="number" min={1}
                   value={settingsTimeLimit}
                   onChange={(e) => setSettingsTimeLimit(e.target.value)}
                   placeholder="No limit"
-                  className="w-full min-w-0 text-sm px-3 py-2.5 outline-none"
+                  className="h-full w-full min-w-0 text-sm px-3 outline-none"
                 />
-                <span className="bg-header px-2.5 py-2.5 text-xs text-subtle">min</span>
+                <span className="flex items-center bg-header px-2.5 text-xs text-subtle">min</span>
               </div>
             </label>
             </div>
@@ -1375,7 +1380,7 @@ export default function AdminQuizBuilderPage() {
               <button
                 type="button"
                 onClick={() => setSelectedQuestionId(null)}
-                className="w-full text-left px-4 py-3 text-[13px] font-bold text-accent hover:bg-off transition-colors"
+                className="box-border flex h-10 w-full items-center px-4 text-left text-[13px] font-bold text-accent hover:bg-off transition-colors"
               >
                 + Add question
               </button>

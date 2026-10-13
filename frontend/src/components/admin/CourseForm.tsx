@@ -16,7 +16,7 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import StatusPill from '@/components/common/StatusPill';
 import Chip from '@/components/common/Chip';
@@ -127,30 +127,30 @@ function StringListEditor({
         {items.map((item, index) => (
           <div key={index} className="flex items-center gap-2 rounded-xl border border-border px-3 py-1">
             <div className="flex flex-col shrink-0">
-              <button type="button" onClick={() => move(index, -1)} disabled={index === 0} className="text-faint hover:text-ink disabled:opacity-30 transition-colors">
-                <ArrowUp className="h-3 w-3" />
-              </button>
-              <button type="button" onClick={() => move(index, 1)} disabled={index === items.length - 1} className="text-faint hover:text-ink disabled:opacity-30 transition-colors">
-                <ArrowDown className="h-3 w-3" />
-              </button>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label="Move up" onClick={() => move(index, -1)} disabled={index === 0} className="text-faint hover:text-ink disabled:opacity-30">
+                <ArrowUp className="h-3.5 w-3.5" />
+              </Button>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label="Move down" onClick={() => move(index, 1)} disabled={index === items.length - 1} className="text-faint hover:text-ink disabled:opacity-30">
+                <ArrowDown className="h-3.5 w-3.5" />
+              </Button>
             </div>
             <input
               type="text"
               value={item}
               onChange={(e) => update(index, e.target.value)}
               placeholder={placeholder}
-              className="flex-1 min-w-0 py-1.5 text-sm outline-none bg-transparent"
+              className="box-border h-8 flex-1 min-w-0 text-sm outline-none bg-transparent"
             />
-            <button type="button" onClick={() => remove(index)} className="shrink-0 text-faint hover:text-danger transition-colors">
+            <Button type="button" variant="ghost" size="icon-sm" aria-label="Remove" onClick={() => remove(index)} className="shrink-0 text-faint hover:text-danger">
               <X className="h-4 w-4" />
-            </button>
+            </Button>
           </div>
         ))}
       </div>
       <button
         type="button"
         onClick={() => onChange([...items, ''])}
-        className="mt-2.5 rounded-xl border-[1.5px] border-dashed border-border-strong px-3 py-2.5 text-sm font-bold text-accent hover:bg-off transition-colors w-full text-left"
+        className="box-border mt-2.5 flex h-10 w-full items-center rounded-xl border-[1.5px] border-dashed border-border-strong px-3 text-left text-sm font-bold text-accent hover:bg-off transition-colors"
       >
         + {addLabel}
       </button>
@@ -172,9 +172,9 @@ function FaqListEditor({
           <div key={index} className="border border-border rounded-xl p-3.5 bg-off">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-bold text-subtle uppercase tracking-wide">FAQ {index + 1}</span>
-              <button type="button" onClick={() => onChange(faqs.filter((_, i) => i !== index))} className="text-faint hover:text-danger transition-colors">
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove FAQ ${index + 1}`} onClick={() => onChange(faqs.filter((_, i) => i !== index))} className="text-faint hover:text-danger">
                 <X className="h-4 w-4" />
-              </button>
+              </Button>
             </div>
             <div className="flex flex-col gap-2">
               <input
@@ -186,7 +186,7 @@ function FaqListEditor({
                   onChange(next);
                 }}
                 placeholder="Question"
-                className="w-full rounded-lg border border-border px-3 py-2 text-sm outline-none bg-white focus:border-accent"
+                className="box-border h-10 w-full rounded-lg border border-border px-3 text-sm outline-none bg-white focus:border-accent"
               />
               <textarea
                 value={faq.answer}
@@ -206,7 +206,7 @@ function FaqListEditor({
       <button
         type="button"
         onClick={() => onChange([...faqs, { question: '', answer: '' }])}
-        className="mt-2.5 rounded-xl border-[1.5px] border-dashed border-border-strong px-3 py-2.5 text-sm font-bold text-accent hover:bg-off transition-colors w-full text-left"
+        className="box-border mt-2.5 flex h-10 w-full items-center rounded-xl border-[1.5px] border-dashed border-border-strong px-3 text-left text-sm font-bold text-accent hover:bg-off transition-colors"
       >
         + Add FAQ
       </button>
@@ -370,7 +370,7 @@ export default function CourseForm({
                 href={`/admin/courses/${courseId}/preview`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border-[1.5px] border-border-strong bg-white px-3.5 h-10 text-sm font-bold text-ink hover:bg-off transition-colors"
+                className={cn(buttonVariants({ variant: 'outline-light', size: 'md' }), 'bg-white')}
               >
                 Preview <ExternalLink className="h-3.5 w-3.5" />
               </a>
@@ -379,7 +379,7 @@ export default function CourseForm({
                 <Tooltip>
                   <TooltipTrigger
                     render={
-                      <span className="inline-flex items-center gap-1.5 rounded-xl border-[1.5px] border-border-strong bg-white px-3.5 h-10 text-sm font-bold text-faint cursor-not-allowed select-none">
+                      <span className={cn(buttonVariants({ variant: 'outline-light', size: 'md' }), 'bg-white text-faint cursor-not-allowed select-none hover:bg-white')}>
                         Preview <ExternalLink className="h-3.5 w-3.5" />
                       </span>
                     }
@@ -466,8 +466,8 @@ export default function CourseForm({
 
                 <div className="flex flex-col gap-1.5">
                   <label className="text-[13px] font-bold text-ink">URL</label>
-                  <div className="flex rounded-xl border-[1.5px] border-border-strong overflow-hidden">
-                    <span className="bg-header px-3 py-2.5 text-sm text-subtle whitespace-nowrap">
+                  <div className="box-border flex h-10 rounded-xl border-[1.5px] border-border-strong overflow-hidden">
+                    <span className="flex items-center bg-header px-3 text-sm text-subtle whitespace-nowrap">
                       altitudelearninglab.com/courses/
                     </span>
                     {/* TODO(data): custom slug editing isn't supported by the
@@ -477,7 +477,7 @@ export default function CourseForm({
                     <input
                       readOnly
                       value={slugify(watchTitle) || 'your-course-title'}
-                      className="flex-1 min-w-0 px-3 py-2.5 text-sm bg-off text-subtle outline-none"
+                      className="h-full flex-1 min-w-0 px-3 text-sm bg-off text-subtle outline-none"
                     />
                   </div>
                 </div>
@@ -590,19 +590,15 @@ export default function CourseForm({
               <p className="text-[13px] font-bold text-ink mt-3.5">Level</p>
               <div className="flex gap-1.5 mt-1.5 flex-wrap">
                 {LEVELS.map((lvl) => (
-                  <button
+                  <Button
                     key={lvl.value}
                     type="button"
+                    variant={watchLevel === lvl.value ? 'dark' : 'outline-light'}
                     onClick={() => setValue('level', lvl.value)}
-                    className={cn(
-                      'rounded-xl border-[1.5px] px-4 py-2 text-sm font-bold transition-colors',
-                      watchLevel === lvl.value
-                        ? 'bg-ink text-white border-ink'
-                        : 'bg-white text-ink border-border-strong hover:bg-off',
-                    )}
+                    className={watchLevel === lvl.value ? undefined : 'bg-white'}
                   >
                     {lvl.label}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
@@ -610,14 +606,14 @@ export default function CourseForm({
             {/* Pricing */}
             <div className="bg-white border border-border rounded-2xl p-5">
               <h2 className="text-[17px] font-extrabold text-ink">Pricing</h2>
-              <div className="inline-flex gap-1.5 mt-3.5 bg-off rounded-xl p-1 w-max">
+              <div className="box-border inline-flex h-10 gap-1.5 mt-3.5 bg-off rounded-xl p-[3px] w-max">
                 {(['FREE', 'PAID'] as const).map((t) => (
                   <button
                     key={t}
                     type="button"
                     onClick={() => setValue('type', t)}
                     className={cn(
-                      'rounded-lg px-4.5 py-2 text-sm font-bold transition-colors',
+                      'box-border inline-flex h-8 items-center justify-center rounded-lg px-4 text-sm font-bold transition-colors',
                       watchType === t ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink',
                     )}
                   >
@@ -635,13 +631,13 @@ export default function CourseForm({
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Price</FormLabel>
-                          <div className="flex rounded-xl border-[1.5px] border-border-strong overflow-hidden focus-within:border-accent">
-                            <span className="bg-header px-3 py-2.5 text-sm text-subtle">USD</span>
+                          <div className="box-border flex h-10 rounded-xl border-[1.5px] border-border-strong overflow-hidden focus-within:border-accent">
+                            <span className="flex items-center bg-header px-3 text-sm text-subtle">USD</span>
                             <input
                               type="number" min="0" step="0.01" placeholder="0.00"
                               value={field.value ?? ''}
                               onChange={(e) => { const raw = e.target.value; field.onChange(raw === '' ? undefined : (isNaN(e.target.valueAsNumber) ? undefined : e.target.valueAsNumber)); }}
-                              className="flex-1 min-w-0 px-3 py-2.5 text-sm outline-none"
+                              className="h-full flex-1 min-w-0 px-3 text-sm outline-none"
                             />
                           </div>
                           <FormMessage />
@@ -657,13 +653,13 @@ export default function CourseForm({
                             <FormLabel>Compare-at price</FormLabel>
                             <span className="text-xs text-faint font-medium">Optional — shown crossed out</span>
                           </div>
-                          <div className="flex rounded-xl border-[1.5px] border-border-strong overflow-hidden focus-within:border-accent">
-                            <span className="bg-header px-3 py-2.5 text-sm text-subtle">USD</span>
+                          <div className="box-border flex h-10 rounded-xl border-[1.5px] border-border-strong overflow-hidden focus-within:border-accent">
+                            <span className="flex items-center bg-header px-3 text-sm text-subtle">USD</span>
                             <input
                               type="number" min="0" step="0.01" placeholder="199.00"
                               value={field.value ?? ''}
                               onChange={(e) => { const raw = e.target.value; field.onChange(raw === '' ? null : (isNaN(e.target.valueAsNumber) ? null : e.target.valueAsNumber)); }}
-                              className="flex-1 min-w-0 px-3 py-2.5 text-sm outline-none"
+                              className="h-full flex-1 min-w-0 px-3 text-sm outline-none"
                             />
                           </div>
                         </FormItem>
@@ -829,13 +825,13 @@ export default function CourseForm({
               </div>
               <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
               <div className="flex gap-2 mt-2.5">
-                <button type="button" onClick={() => fileInputRef.current?.click()} className="flex-1 rounded-xl border-[1.5px] border-ink bg-white text-sm font-bold py-2 hover:bg-off transition-colors">
+                <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="flex-1 bg-white">
                   Replace
-                </button>
+                </Button>
                 {previewUrl && (
-                  <button type="button" onClick={removeThumbnail} className="rounded-xl border-[1.5px] border-border-strong bg-white text-sm font-bold px-3 py-2 text-danger hover:bg-danger-bg transition-colors">
+                  <Button type="button" variant="outline-light" onClick={removeThumbnail} className="bg-white text-danger hover:bg-danger-bg">
                     Remove
-                  </button>
+                  </Button>
                 )}
               </div>
               <p className="text-xs text-faint mt-2">Used on cards, the course page and the price card. 1600×1000 recommended.</p>
