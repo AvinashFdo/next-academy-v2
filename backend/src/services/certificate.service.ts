@@ -7,6 +7,7 @@ import { Prisma } from '../generated/prisma';
 import { AppError } from '../utils/errors';
 import { UPLOAD_DIRS, safeResolvePath } from '../utils/files';
 import { sendEmail } from '../utils/email';
+import { escapeHtml } from '../utils/html';
 
 const ensureDir = (dir: string) => {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
@@ -161,9 +162,9 @@ export const issueCertificateIfEligible = async (userId: string, courseId: strin
       subject: `Your certificate for ${course.title}`,
       html: `
         <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
-          <h2 style="color: #161B26;">Congratulations, ${user.name}!</h2>
-          <p style="color: #394152;">You've completed <strong>${course.title}</strong> and your certificate is ready.</p>
-          <p style="color: #626B7A; font-size: 14px;">Certificate No. ${certificateNumber}</p>
+          <h2 style="color: #161B26;">Congratulations, ${escapeHtml(user.name)}!</h2>
+          <p style="color: #394152;">You've completed <strong>${escapeHtml(course.title)}</strong> and your certificate is ready.</p>
+          <p style="color: #626B7A; font-size: 14px;">Certificate No. ${escapeHtml(certificateNumber)}</p>
         </div>
       `,
     }).catch((err) => console.error('[issueCertificateIfEligible] email delivery failed:', err));
@@ -195,10 +196,10 @@ export const getCertificateForDownload = async (
   if (certificate.userId !== requesterId && requesterRole !== 'ADMIN') {
     throw new AppError('You do not have permission to access this certificate', 403);
   }
-  if (!certificate.fileUrl) throw new AppError('Certificate file is not ready yet', 404);
   // Revoked certificates look as if they don't exist to the learner. Admins
   // can still fetch the file (e.g. to see what was revoked).
   if (certificate.revokedAt && requesterRole !== 'ADMIN') throw new AppError('Certificate not found', 404);
+  if (!certificate.fileUrl) throw new AppError('Certificate file is not ready yet', 404);
 
   return safeResolvePath(certificate.fileUrl, UPLOAD_DIRS.certificates);
 };
@@ -307,8 +308,8 @@ export const resendCertificate = async (certificateId: string) => {
     html: `
       <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
         <h2 style="color: #161B26;">Your certificate</h2>
-        <p style="color: #394152;">Here's a reminder of your certificate for <strong>${certificate.course.title}</strong>.</p>
-        <p style="color: #626B7A; font-size: 14px;">Certificate No. ${certificate.certificateNumber}</p>
+        <p style="color: #394152;">Here's a reminder of your certificate for <strong>${escapeHtml(certificate.course.title)}</strong>.</p>
+        <p style="color: #626B7A; font-size: 14px;">Certificate No. ${escapeHtml(certificate.certificateNumber)}</p>
       </div>
     `,
   });
@@ -317,11 +318,11 @@ export const resendCertificate = async (certificateId: string) => {
 export const revokeCertificate = async (certificateId: string, reason?: unknown) => {
   const certificate = await prisma.certificate.findUnique({ where: { id: certificateId } });
   if (!certificate) throw new AppError('Certificate not found', 404);
-
   if (certificate.revokedAt) throw new AppError('This certificate has already been revoked', 400);
 
   const trimmed = typeof reason === 'string' ? reason.trim() : '';
   if (trimmed.length > 500) throw new AppError('The reason must be 500 characters or fewer', 400);
+
   return prisma.certificate.update({
     where: { id: certificateId },
     data: { revokedAt: new Date(), revokedReason: trimmed || null },

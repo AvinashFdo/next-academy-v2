@@ -5,6 +5,7 @@ import prisma from '../utils/prisma';
 import { signToken } from '../utils/jwt';
 import { AppError } from '../utils/errors';
 import { sendEmail } from '../utils/email';
+import { escapeHtml } from '../utils/html';
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
@@ -209,9 +210,9 @@ export const forgotPassword = async (email: string) => {
       html: `
         <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
           <h2 style="color: #161B26;">Reset your password</h2>
-          <p style="color: #394152;">Hi ${user.name},</p>
+          <p style="color: #394152;">Hi ${escapeHtml(user.name)},</p>
           <p style="color: #394152;">You requested a password reset for your Altitude Learning Lab account. Click the button below to set a new password.</p>
-          <a href="${resetUrl}"
+          <a href="${escapeHtml(resetUrl)}"
              style="display: inline-block; margin: 24px 0; padding: 12px 24px; background: #2F6FDB; color: white; text-decoration: none; border-radius: 8px; font-weight: 600;">
             Reset password
           </a>
