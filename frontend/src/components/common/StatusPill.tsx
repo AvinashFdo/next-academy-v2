@@ -4,7 +4,7 @@ export type StatusPillStatus =
   | 'PUBLISHED' | 'PAID' | 'COMPLETED' | 'PASSED'
   | 'DRAFT' | 'REFUNDED' | 'HIDDEN'
   | 'UNPUBLISHED' | 'PENDING' | 'ARCHIVED' | 'REVOKED' | 'COMPLIMENTARY'
-  | 'FAILED'
+  | 'FAILED' | 'ABANDONED' | 'NEEDS_REVIEW' | 'NOT_ENROLLED'
   | 'FREE'
   | 'ADMIN'
   | 'FINANCE';
@@ -24,10 +24,15 @@ const STYLES: Record<StatusPillStatus, string> = {
   PENDING: 'bg-warning-bg text-warning-text',
 
   FAILED: 'bg-danger-bg text-danger',
+  // A checkout that was never paid: neutral, not an error.
+  ABANDONED: 'bg-white text-subtle ring-1 ring-inset ring-border-strong',
+  NEEDS_REVIEW: 'bg-sun text-[#5C3D00]',
+  // Payment arrived but the learner was not enrolled (amount mismatch).
+  NOT_ENROLLED: 'bg-warning-bg text-warning-text',
   REVOKED: 'bg-danger-bg text-danger',
 
   FREE: 'bg-tint text-accent',
-  COMPLIMENTARY: 'bg-tint-strong text-accent-deep',
+  COMPLIMENTARY: 'bg-lavender text-[#4B3AA8]',
 
   ADMIN: 'bg-ink text-white',
   FINANCE: 'bg-lavender text-[#4B3AA8]',
@@ -45,6 +50,9 @@ const LABELS: Record<StatusPillStatus, string> = {
   UNPUBLISHED: 'Unpublished',
   PENDING: 'Pending',
   FAILED: 'Failed',
+  ABANDONED: 'Abandoned',
+  NEEDS_REVIEW: 'Needs review',
+  NOT_ENROLLED: 'Not enrolled',
   REVOKED: 'Revoked',
   FREE: 'Free',
   COMPLIMENTARY: 'Complimentary',

@@ -4,6 +4,7 @@ import prisma from '../utils/prisma';
 import { AppError } from '../utils/errors';
 import { Prisma } from '../generated/prisma';
 import { getStripe } from '../utils/stripe';
+import { recomputeEnrollmentProgress } from './moduleProgress.service';
 import { fromMinorUnits, paymentCurrency, toMinorUnits, toNumber } from '../utils/money';
 
 // ─── Payment rules (Phase 9) ──────────────────────────────────────────────────
@@ -321,13 +322,14 @@ export const getMyPayments = async (userId: string) => {
   return rows.map(shapeReceiptRow);
 };
 
-export const getMyPayment = async (userId: string, transactionId: string) => {
+// userId = null is the staff path (Finance/Admin download any paid receipt).
+export const getMyPayment = async (userId: string | null, transactionId: string) => {
   const tx = await prisma.transaction.findUnique({
     where: { id: transactionId },
     include: { ...RECEIPT_INCLUDE, user: { select: { name: true, email: true } } },
   });
   // Same 404 for "not yours" and "not found", and pending/failed attempts are not receipts.
-  if (!tx || tx.userId !== userId || !(RECEIPT_STATUSES as readonly string[]).includes(tx.status)) {
+  if (!tx || (userId !== null && tx.userId !== userId) || !(RECEIPT_STATUSES as readonly string[]).includes(tx.status)) {
     throw new AppError('Receipt not found', 404);
   }
   return { ...shapeReceiptRow(tx), billedTo: { name: tx.user.name, email: tx.user.email } };
@@ -425,7 +427,11 @@ const processCheckoutCompleted = async (event: Stripe.CheckoutSessionCompletedEv
       expected: { minor: expectedMinor, currency: tx.currency },
       received: { minor: session.amount_total, currency: session.currency },
     });
-    await recordEventOnly(event);
+    await flagMismatch(event, tx.id, {
+      minor: session.amount_total,
+      currency: session.currency,
+      paymentIntent: session.payment_intent,
+    });
     return 'ignored';
   }
 
@@ -455,7 +461,11 @@ const processCheckoutCompleted = async (event: Stripe.CheckoutSessionCompletedEv
       expected: { minor: expectedMinor, currency: tx.currency },
       received: { minor: paymentIntent.amount, currency: paymentIntent.currency },
     });
-    await recordEventOnly(event);
+    await flagMismatch(event, tx.id, {
+      minor: paymentIntent.amount,
+      currency: paymentIntent.currency,
+      paymentIntent: paymentIntent.id,
+    });
     return 'ignored';
   }
   const charge = paymentIntent.latest_charge && typeof paymentIntent.latest_charge !== 'string' ? paymentIntent.latest_charge : null;
@@ -467,7 +477,19 @@ const processCheckoutCompleted = async (event: Stripe.CheckoutSessionCompletedEv
       //    (or a concurrent delivery) hits the primary key and rolls back.
       await db.stripeEvent.create({ data: { id: event.id, type: event.type } });
 
-      // 2. Complete the payment record.
+      // 2. If an enrolment already exists the learner has paid twice (e.g. two
+      //    tabs) — keep the one enrolment and flag the payment for a refund.
+      const existing = await db.enrollment.findUnique({
+        where: { userId_courseId: { userId: tx.userId, courseId: tx.courseId } },
+        select: { id: true },
+      });
+      if (existing) {
+        console.warn('[webhook] DUPLICATE PURCHASE — learner was already enrolled; payment recorded and flagged for review', {
+          transactionId: tx.id, paymentIntentId: paymentIntent.id, userId: tx.userId, courseId: tx.courseId,
+        });
+      }
+
+      // 3. Complete the payment record (and flag it if it was a duplicate).
       await db.transaction.update({
         where: { id: tx.id },
         data: {
@@ -476,20 +498,9 @@ const processCheckoutCompleted = async (event: Stripe.CheckoutSessionCompletedEv
           cardBrand: card?.brand ?? null,
           cardLast4: card?.last4 ?? null,
           paidAt: new Date(),
+          ...(existing ? { reviewReason: 'DUPLICATE_PAYMENT' as const } : {}),
         },
       });
-
-      // 3. Enrol (atomic upsert). If an enrolment already exists the learner
-      //    has paid twice (e.g. two tabs) — keep the one enrolment, flag it.
-      const existing = await db.enrollment.findUnique({
-        where: { userId_courseId: { userId: tx.userId, courseId: tx.courseId } },
-        select: { id: true },
-      });
-      if (existing) {
-        console.warn('[webhook] DUPLICATE PURCHASE — learner was already enrolled; payment recorded, needs a manual refund', {
-          transactionId: tx.id, paymentIntentId: paymentIntent.id, userId: tx.userId, courseId: tx.courseId,
-        });
-      }
       await db.enrollment.upsert({
         where: { userId_courseId: { userId: tx.userId, courseId: tx.courseId } },
         create: {
@@ -500,6 +511,8 @@ const processCheckoutCompleted = async (event: Stripe.CheckoutSessionCompletedEv
         },
         update: {},
       });
+      // A returning learner keeps their lesson progress, so count it again.
+      if (!existing) await recomputeEnrollmentProgress(db, tx.userId, tx.courseId);
     });
     return 'processed';
   } catch (err) {
@@ -521,7 +534,8 @@ const processCheckoutExpired = async (event: Stripe.CheckoutSessionExpiredEvent)
       await db.stripeEvent.create({ data: { id: event.id, type: event.type } });
       // Only an unpaid (PENDING) attempt can become FAILED — never a completed one.
       await db.transaction.updateMany({
-        where: { stripeCheckoutSessionId: session.id, status: 'PENDING' },
+        // Never touch a flagged payment: the money arrived, so it is not "abandoned".
+        where: { stripeCheckoutSessionId: session.id, status: 'PENDING', reviewReason: null },
         data: { status: 'FAILED' },
       });
     });
@@ -529,6 +543,37 @@ const processCheckoutExpired = async (event: Stripe.CheckoutSessionExpiredEvent)
   } catch (err) {
     if (await isDuplicateEvent(err, event.id)) return 'duplicate';
     throw err;
+  }
+};
+
+// A payment that doesn't match what we recorded: the learner is NOT enrolled and
+// the transaction stays PENDING (so it is not counted as revenue), but it is
+// flagged AMOUNT_MISMATCH with what Stripe actually reported, and the event is
+// recorded, all in one database transaction. Replays of the same event are no-ops.
+const flagMismatch = async (
+  event: Stripe.Event,
+  transactionId: string,
+  received: { minor: number | null; currency: string | null; paymentIntent: string | Stripe.PaymentIntent | null }
+) => {
+  const paymentIntentId = typeof received.paymentIntent === 'string' ? received.paymentIntent : received.paymentIntent?.id;
+  const currency = received.currency ? received.currency.toUpperCase() : null;
+  try {
+    await prisma.$transaction(async (db) => {
+      await db.stripeEvent.create({ data: { id: event.id, type: event.type } });
+      await db.transaction.update({
+        where: { id: transactionId },
+        data: {
+          reviewReason: 'AMOUNT_MISMATCH',
+          reviewedAt: null,
+          reviewedById: null,
+          amountReceived: received.minor === null || !currency ? null : fromMinorUnits(received.minor, currency),
+          currencyReceived: currency,
+          ...(paymentIntentId ? { stripePaymentIntentId: paymentIntentId } : {}),
+        },
+      });
+    });
+  } catch (err) {
+    if (!(await isDuplicateEvent(err, event.id))) throw err;
   }
 };
 

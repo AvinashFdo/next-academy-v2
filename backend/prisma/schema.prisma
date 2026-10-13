@@ -56,6 +56,13 @@ enum PaymentStatus {
   COMPLIMENTARY
 }
 
+// Why a payment needs a human look. Set by the Stripe webhook, cleared (reviewedAt)
+// by "Mark as reviewed". Rows keep the reason after review as history.
+enum TransactionReviewReason {
+  AMOUNT_MISMATCH
+  DUPLICATE_PAYMENT
+}
+
 enum TransactionStatus {
   PENDING
   COMPLETED
@@ -110,6 +117,11 @@ model User {
   lessonProgress LessonProgress[]
   certificates   Certificate[]
   transactions   Transaction[]
+
+  // Who did it: audit columns that point back at the acting admin or finance user.
+  reviewedTransactions Transaction[] @relation("TransactionReviewedBy")
+  grantedEnrollments   Enrollment[]  @relation("EnrollmentGrantedBy")
+  revokedCertificates  Certificate[] @relation("CertificateRevokedBy")
   reviews        Review[]
 
   @@index([email])
@@ -355,10 +367,13 @@ model Enrollment {
   lastAccessedAt        DateTime?
   enrolledAt            DateTime      @default(now())
   updatedAt             DateTime      @updatedAt
+  // The admin who enrolled the learner by hand (COMPLIMENTARY / free access).
+  grantedById           String?
 
   user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   course         Course           @relation(fields: [courseId], references: [id], onDelete: Restrict)
   moduleProgress ModuleProgress[]
+  grantedBy      User?            @relation("EnrollmentGrantedBy", fields: [grantedById], references: [id], onDelete: SetNull)
 
   @@unique([userId, courseId])
   @@index([userId])
@@ -442,9 +457,11 @@ model Certificate {
   issuedAt          DateTime  @default(now())
   revokedAt         DateTime?
   revokedReason     String?
+  revokedById       String?
 
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  course Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course    Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  revokedBy User?  @relation("CertificateRevokedBy", fields: [revokedById], references: [id], onDelete: SetNull)
 
   @@unique([userId, courseId])
   @@index([userId])
@@ -472,15 +489,25 @@ model Transaction {
   cardLast4               String?
   paidAt                  DateTime?
   refundedAt              DateTime?
+  // What Stripe reported when it differs from the price we recorded (amount or
+  // currency mismatch). The recorded amount stays the expected price.
+  amountReceived          Decimal?          @db.Decimal(10, 2)
+  currencyReceived        String?
+  // Needs-review flag, set by the webhook. Open while reviewedAt is null.
+  reviewReason            TransactionReviewReason?
+  reviewedAt              DateTime?
+  reviewedById            String?
   createdAt               DateTime          @default(now())
   updatedAt               DateTime          @updatedAt
 
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  course Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  user       User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course     Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  reviewedBy User?  @relation("TransactionReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
 
   @@index([userId])
   @@index([courseId])
   @@index([status])
+  @@index([reviewReason, reviewedAt])
   @@map("transactions")
 }
 

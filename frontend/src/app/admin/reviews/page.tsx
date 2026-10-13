@@ -1,12 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, Loader2, MessageSquareText, Star } from 'lucide-react';
+import { AlertCircle, CheckCheck, Clock, EyeOff, Loader2, MessageSquareText, Star, type LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiGet, apiPatch } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import Avatar from '@/components/common/Avatar';
-import SegmentedControl from '@/components/common/SegmentedControl';
+import EmptyState from '@/components/common/EmptyState';
+import SegmentedTabs from '@/components/common/SegmentedTabs';
 import StatusPill from '@/components/common/StatusPill';
 import { Button } from '@/components/ui/button';
 
@@ -28,10 +29,24 @@ interface ReviewsResponse {
   total: number;
   page: number;
   limit: number;
-  summary: { ratingAvg: number; published: number; pending: number };
+  summary: {
+    ratingAvg: number;
+    published: number;
+    pending: number;
+    counts: { ALL: number; PENDING: number; PUBLISHED: number; HIDDEN: number };
+  };
 }
 
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 20;
+
+const EMPTY: Record<Filter, { icon: LucideIcon; tile: string; title: string; description: string }> = {
+  ALL: { icon: MessageSquareText, tile: 'bg-tint-strong', title: 'No reviews yet', description: 'Learners can review a course once they are enrolled. Their reviews will show here.' },
+  PENDING: { icon: Clock, tile: 'bg-butter', title: 'Nothing waiting for approval', description: 'New reviews that need a decision will appear here.' },
+  PUBLISHED: { icon: CheckCheck, tile: 'bg-mint', title: 'No published reviews', description: 'Reviews you approve are shown on the course page and count towards its rating.' },
+  HIDDEN: { icon: EyeOff, tile: 'bg-[#EEF2F8]', title: 'No hidden reviews', description: 'Reviews you hide are kept here, and can be restored at any time.' },
+};
+
+const FILTER_NOUN: Record<Filter, string> = { ALL: '', PENDING: 'pending ', PUBLISHED: 'published ', HIDDEN: 'hidden ' };
 
 const shortDate = (iso: string) =>
   new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
@@ -151,25 +166,24 @@ export default function AdminReviewsPage() {
             {summary && summary.pending > 0 && <> · {summary.pending} awaiting approval</>}
           </p>
         </div>
-        <SegmentedControl
-          options={[
-            { value: 'ALL', label: 'All' },
-            { value: 'PENDING', label: 'Pending' },
-            { value: 'PUBLISHED', label: 'Published' },
-            { value: 'HIDDEN', label: 'Hidden' },
-          ]}
-          value={filter}
-          onChange={setFilter}
-          variant="accent"
-          className="bg-white border border-border"
-        />
       </div>
+
+      <SegmentedTabs
+        aria-label="Review status"
+        className="mt-5"
+        options={[
+          { value: 'ALL' as Filter, label: 'All', count: summary?.counts.ALL },
+          { value: 'PENDING' as Filter, label: 'Pending', count: summary?.counts.PENDING, tone: summary && summary.counts.PENDING > 0 ? ('warning' as const) : undefined },
+          { value: 'PUBLISHED' as Filter, label: 'Published', count: summary?.counts.PUBLISHED },
+          { value: 'HIDDEN' as Filter, label: 'Hidden', count: summary?.counts.HIDDEN },
+        ]}
+        value={filter}
+        onChange={setFilter}
+      />
 
       <div className="flex flex-col gap-2.5 mt-[18px]">
         {isLoading ? (
-          <div className="flex justify-center py-16">
-            <Loader2 className="h-6 w-6 animate-spin text-accent" />
-          </div>
+          <ReviewSkeletons count={3} />
         ) : error ? (
           <div className="flex flex-col items-center gap-3 py-14 text-center">
             <span className="size-10 rounded-full bg-danger-bg grid place-items-center">
@@ -181,18 +195,13 @@ export default function AdminReviewsPage() {
             </Button>
           </div>
         ) : reviews.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 py-16 text-center bg-white border border-[#E4EAF2] rounded-[18px]">
-            <span className="size-12 rounded-2xl bg-tint grid place-items-center">
-              <MessageSquareText className="h-6 w-6 text-accent" />
-            </span>
-            <h2 className="text-base font-extrabold text-ink mt-1">
-              {filter === 'ALL' ? 'No reviews yet' : `No ${filter.toLowerCase()} reviews`}
-            </h2>
-            <p className="text-sm text-subtle max-w-sm">
-              {filter === 'PENDING'
-                ? 'Nothing is waiting for approval.'
-                : 'Learners can review a course once they are enrolled.'}
-            </p>
+          <div className="rounded-[18px] border border-[#E4EAF2] bg-white">
+            <EmptyState
+              icon={EMPTY[filter].icon}
+              tileClassName={EMPTY[filter].tile}
+              title={EMPTY[filter].title}
+              description={EMPTY[filter].description}
+            />
           </div>
         ) : (
           reviews.map((r) => (
@@ -218,21 +227,17 @@ export default function AdminReviewsPage() {
               <div className="flex gap-1.5 items-center flex-wrap">
                 <StatusPill status={r.status} />
                 {ACTIONS[r.status].map((action) => (
-                  <button
+                  <Button
                     key={action.label}
                     type="button"
+                    size="sm"
+                    variant={action.primary ? 'primary' : 'outline-light'}
                     disabled={busyId === r.id}
                     onClick={() => moderate(r, action.to)}
-                    className={cn(
-                      'min-h-9 inline-flex items-center gap-1.5 rounded-[9px] px-3 text-xs font-bold transition-colors disabled:opacity-60',
-                      action.primary
-                        ? 'bg-accent text-white hover:bg-accent-hover'
-                        : 'border-[1.5px] border-border-strong bg-white text-ink hover:bg-off',
-                    )}
                   >
-                    {busyId === r.id && <Loader2 className="h-3 w-3 animate-spin" />}
+                    {busyId === r.id && <Loader2 className="animate-spin" aria-hidden="true" />}
                     {action.label}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </article>
@@ -240,19 +245,49 @@ export default function AdminReviewsPage() {
         )}
       </div>
 
+      {isLoadingMore && (
+        <div className="mt-2.5 flex flex-col gap-2.5">
+          <ReviewSkeletons count={2} />
+        </div>
+      )}
+
       {!isLoading && !error && reviews.length > 0 && (
-        <div className="flex items-center justify-between px-1 py-3.5">
-          <span className="text-[13px] text-subtle">
-            Showing {reviews.length} of {total}
-          </span>
-          {reviews.length < total && (
-            <Button type="button" variant="outline-light" onClick={loadMore} disabled={isLoadingMore}>
-              {isLoadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
-              Show more
-            </Button>
+        <div className="flex flex-col items-center gap-2 px-1 py-4 text-center">
+          {reviews.length < total ? (
+            <>
+              <Button type="button" variant="outline-light" onClick={loadMore} disabled={isLoadingMore}>
+                {isLoadingMore && <Loader2 className="animate-spin" aria-hidden="true" />}
+                Show more reviews
+              </Button>
+              <span className="text-[13px] text-subtle">
+                Showing {reviews.length} of {total}
+              </span>
+            </>
+          ) : (
+            <span className="text-[13px] text-subtle">
+              That’s all {total} {FILTER_NOUN[filter]}review{total !== 1 ? 's' : ''}.
+            </span>
           )}
         </div>
       )}
     </div>
+  );
+}
+
+// Placeholder rows while a page of reviews loads.
+function ReviewSkeletons({ count }: { count: number }) {
+  return (
+    <>
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} aria-hidden="true" className="flex items-start gap-4 rounded-[18px] border border-[#E4EAF2] bg-white px-[18px] py-4">
+          <div className="size-10 shrink-0 animate-pulse rounded-full bg-off" />
+          <div className="flex-1 space-y-2.5">
+            <div className="h-4 w-1/3 animate-pulse rounded bg-off" />
+            <div className="h-3.5 w-full animate-pulse rounded bg-off" />
+            <div className="h-3.5 w-2/3 animate-pulse rounded bg-off" />
+          </div>
+        </div>
+      ))}
+    </>
   );
 }

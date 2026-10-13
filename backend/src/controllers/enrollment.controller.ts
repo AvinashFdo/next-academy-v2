@@ -11,11 +11,12 @@ export const getAllEnrollments = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const { search, courseId, paymentStatus, page, limit, format } = req.query;
+    const { search, courseId, userId, paymentStatus, page, limit, format } = req.query;
 
     const filters = {
       search: search as string,
       courseId: courseId as string,
+      userId: userId as string,
       paymentStatus: paymentStatus as PaymentStatus,
     };
 
@@ -67,7 +68,8 @@ export const adminEnrollLearner = async (
 
     const enrollment = await enrollmentService.adminEnrollLearner(
       userId,
-      courseId
+      courseId,
+      req.user!.id
     );
 
     res.status(201).json({

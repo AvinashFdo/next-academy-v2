@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import * as userService from '../services/user.service';
+import { sendPasswordResetEmailToUser } from '../services/auth.service';
 import { UserRole, UserStatus } from '../generated/prisma';
 
 export const getAllUsers = async (
@@ -43,12 +44,10 @@ export const createStaffUser = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const { name, email, password, role } = req.body;
+    const { name, email, password, role, note } = req.body;
 
-    if (!name || !email || !password || !role) {
-      res.status(400).json({
-        error: 'Name, email, password, and role are required',
-      });
+    if (!name || !email || !role) {
+      res.status(400).json({ error: 'Name, email and role are required' });
       return;
     }
 
@@ -57,6 +56,7 @@ export const createStaffUser = async (
       email,
       password,
       role,
+      note: typeof note === 'string' ? note : undefined,
     });
 
     res.status(201).json({
@@ -199,6 +199,16 @@ export const changeUserStatus = async (
       message: 'User status updated successfully',
       user,
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Admin sends another user a password-reset link.
+export const sendPasswordReset = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    await sendPasswordResetEmailToUser(String(req.params.id));
+    res.status(200).json({ message: 'Password reset email sent' });
   } catch (error) {
     next(error);
   }

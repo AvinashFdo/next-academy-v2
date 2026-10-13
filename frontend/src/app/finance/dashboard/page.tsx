@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Download } from 'lucide-react';
 import { apiGet } from '@/lib/api';
-import { downloadCsv, toCsv } from '@/lib/csv';
 import { cn, formatPrice, formatPriceCompact } from '@/lib/utils';
+import ExportReportDialog from '@/components/admin/ExportReportDialog';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -56,6 +56,7 @@ export default function FinanceDashboardPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [fetchKey, setFetchKey] = useState(0);
+  const [exportOpen, setExportOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -80,28 +81,6 @@ export default function FinanceDashboardPage() {
     })();
     return () => { active = false; };
   }, [year, fetchKey]);
-
-  const exportReport = () => {
-    if (!summary) return;
-    const rows: (string | number)[][] = [
-      [`Finance report ${year}`],
-      [],
-      ['Summary', 'Amount (USD)'],
-      ['Net revenue this month', summary.revenueThisMonth],
-      [`Net revenue ${year}`, summary.revenueYtd],
-      [`Gross revenue ${year}`, summary.grossRevenueYtd],
-      [`Refunds ${year}`, summary.refundAmount],
-      [`Payments ${year}`, summary.transactionCount],
-      [`Refund count ${year}`, summary.refundCount],
-      [],
-      ['Month', 'Gross', 'Refunds', 'Net'],
-      ...months.map((m) => [MONTH_LABELS[m.month - 1], m.gross, m.refunds, m.revenue]),
-      [],
-      ['Course', 'Payments', 'Net revenue'],
-      ...courses.map((c) => [c.courseTitle, c.count, c.revenue]),
-    ];
-    downloadCsv(`finance-report-${year}.csv`, toCsv(rows));
-  };
 
   // Bars scale to the biggest month. The current month is highlighted for the
   // current year; for earlier years the strongest month is.
@@ -160,7 +139,7 @@ export default function FinanceDashboardPage() {
             onValueChange={(v) => v && setYear(Number(v))}
             items={years.map((y) => ({ value: String(y), label: String(y) }))}
           >
-            <SelectTrigger className="h-10 min-w-24 bg-white" aria-label="Year">
+            <SelectTrigger className="min-w-24 bg-white" aria-label="Year">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -169,8 +148,8 @@ export default function FinanceDashboardPage() {
               ))}
             </SelectContent>
           </Select>
-          <Button type="button" variant="outline" onClick={exportReport} disabled={!summary || isLoading}>
-            <Download className="h-4 w-4" />
+          <Button type="button" variant="outline" onClick={() => setExportOpen(true)}>
+            <Download aria-hidden="true" />
             Export report
           </Button>
         </div>
@@ -285,6 +264,8 @@ export default function FinanceDashboardPage() {
           </div>
         </>
       )}
+
+      <ExportReportDialog open={exportOpen} onOpenChange={setExportOpen} />
     </div>
   );
 }

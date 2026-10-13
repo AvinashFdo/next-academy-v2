@@ -1,32 +1,22 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Eye, EyeOff, Loader2, MoreHorizontal, Pencil, Plus, Search, UserCheck, UserX, X } from 'lucide-react';
+import { Suspense, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Check, Plus, ShieldCheck, ShieldHalf, UserRound, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiGet, apiPatch, apiPost, apiPut } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useOpenSession } from '@/hooks/useOpenSession';
 import DataTable, { type DataTableColumn } from '@/components/admin/DataTable';
 import Avatar from '@/components/common/Avatar';
-import ConfirmModal from '@/components/common/ConfirmModal';
-import SegmentedControl from '@/components/common/SegmentedControl';
+import ConfirmDialog from '@/components/common/ConfirmDialog';
+import RowMenu, { type RowMenuItem } from '@/components/common/RowMenu';
+import SearchInput from '@/components/common/SearchInput';
+import SegmentedTabs from '@/components/common/SegmentedTabs';
 import StatusPill from '@/components/common/StatusPill';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { Textarea } from '@/components/ui/textarea';
 import {
   Select,
   SelectContent,
@@ -64,6 +54,8 @@ type RoleTab = 'ALL' | Role;
 
 const LIMIT = 20;
 
+const ROLE_LABELS: Record<Role, string> = { LEARNER: 'Learner', ADMIN: 'Admin', FINANCE: 'Finance' };
+
 const shortDate = (iso: string) =>
   new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
 
@@ -74,8 +66,18 @@ const labelClass = 'block text-sm font-semibold text-ink mb-1.5';
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
+// useSearchParams (an incoming ?search=… from a "View learner" link) needs Suspense.
 export default function AdminUsersPage() {
+  return (
+    <Suspense fallback={null}>
+      <UsersView />
+    </Suspense>
+  );
+}
+
+function UsersView() {
   const { user: me } = useAuth();
+  const initialSearch = useSearchParams().get('search') ?? '';
 
   const [users, setUsers] = useState<User[]>([]);
   const [total, setTotal] = useState(0);
@@ -86,8 +88,8 @@ export default function AdminUsersPage() {
   const [error, setError] = useState<string | null>(null);
   const [fetchKey, setFetchKey] = useState(0);
 
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch.trim());
   const [roleTab, setRoleTab] = useState<RoleTab>('ALL');
   const [statusFilter, setStatusFilter] = useState('');
 
@@ -95,6 +97,8 @@ export default function AdminUsersPage() {
   const [editTarget, setEditTarget] = useState<User | null>(null);
   const [statusTarget, setStatusTarget] = useState<User | null>(null);
   const [isChangingStatus, setIsChangingStatus] = useState(false);
+  const [roleTarget, setRoleTarget] = useState<{ user: User; role: Role } | null>(null);
+  const [isChangingRole, setIsChangingRole] = useState(false);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -137,7 +141,7 @@ export default function AdminUsersPage() {
     setIsChangingStatus(true);
     try {
       await apiPatch(`/api/users/${statusTarget.id}/status`, { status: next });
-      toast.success(next === 'ACTIVE' ? 'User activated' : 'User deactivated');
+      toast.success(next === 'ACTIVE' ? 'User reactivated' : 'User deactivated');
       setStatusTarget(null);
       refresh();
     } catch (err) {
@@ -145,6 +149,74 @@ export default function AdminUsersPage() {
     } finally {
       setIsChangingStatus(false);
     }
+  };
+
+  const changeRole = async () => {
+    if (!roleTarget) return;
+    setIsChangingRole(true);
+    try {
+      await apiPatch(`/api/users/${roleTarget.user.id}/role`, { role: roleTarget.role });
+      toast.success(`${roleTarget.user.name} is now ${ROLE_LABELS[roleTarget.role]}`);
+      setRoleTarget(null);
+      refresh();
+    } catch (err) {
+      toast.error(errorMessage(err, 'Could not change the role.'), { duration: 6000 });
+    } finally {
+      setIsChangingRole(false);
+    }
+  };
+
+  const sendReset = async (u: User) => {
+    try {
+      await apiPost(`/api/users/${u.id}/password-reset`);
+      toast.success(`Password reset email sent to ${u.email}`);
+    } catch (err) {
+      toast.error(errorMessage(err, 'Could not send the email.'), { duration: 6000 });
+    }
+  };
+
+  // Disabled items stay visible and say why, rather than silently disappearing.
+  const menuItems = (u: User): RowMenuItem[] => {
+    const isMe = u.id === me?.id;
+    const google = u.authProvider === 'GOOGLE';
+    const inactive = u.status === 'INACTIVE';
+    return [
+      { key: 'edit', label: 'Edit details', onSelect: () => setEditTarget(u) },
+      {
+        key: 'role',
+        label: 'Change role',
+        disabled: isMe,
+        reason: isMe ? 'You can’t change your own role' : undefined,
+        children: (['LEARNER', 'ADMIN', 'FINANCE'] as Role[])
+          .filter((r) => r !== u.role)
+          .map((r) => ({
+            key: r,
+            label: ROLE_LABELS[r],
+            // A Google sign-in account can't be given a staff role.
+            disabled: google && r !== 'LEARNER',
+            reason: google && r !== 'LEARNER' ? 'Signs in with Google' : undefined,
+            onSelect: () => setRoleTarget({ user: u, role: r }),
+          })),
+      },
+      {
+        key: 'reset',
+        label: 'Send password reset email',
+        disabled: google || inactive,
+        reason: google ? 'Signs in with Google — no password to reset' : inactive ? 'Reactivate the account first' : undefined,
+        onSelect: () => sendReset(u),
+      },
+      inactive
+        ? { key: 'status', label: 'Reactivate', tone: 'success' as const, separatorBefore: true, onSelect: () => setStatusTarget(u) }
+        : {
+            key: 'status',
+            label: 'Deactivate',
+            tone: 'danger' as const,
+            separatorBefore: true,
+            disabled: isMe,
+            reason: isMe ? 'You can’t deactivate yourself' : undefined,
+            onSelect: () => setStatusTarget(u),
+          },
+    ];
   };
 
   const columns: DataTableColumn<User>[] = [
@@ -213,35 +285,7 @@ export default function AdminUsersPage() {
       header: '',
       widthClassName: 'w-14',
       align: 'right',
-      render: (u) => {
-        const isMe = u.id === me?.id;
-        return (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              aria-label={`Actions for ${u.name}`}
-              className="inline-flex size-8 items-center justify-center rounded-lg border border-border text-ink hover:border-accent transition-colors"
-            >
-              <MoreHorizontal className="h-4 w-4" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuItem onClick={() => setEditTarget(u)}>
-                <Pencil /> Edit details
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                disabled={isMe && u.status === 'ACTIVE'}
-                onClick={() => setStatusTarget(u)}
-                className="flex-wrap"
-              >
-                {u.status === 'ACTIVE' ? <UserX /> : <UserCheck />}
-                {u.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
-                {isMe && u.status === 'ACTIVE' && (
-                  <span className="basis-full pl-[22px] text-xs text-subtle font-normal">You can&apos;t deactivate yourself.</span>
-                )}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        );
-      },
+      render: (u) => <RowMenu label={`Actions for ${u.name}`} items={menuItems(u)} />,
     },
   ];
 
@@ -249,8 +293,6 @@ export default function AdminUsersPage() {
   const fromRow = total === 0 ? 0 : (page - 1) * LIMIT + 1;
   const toRow = Math.min(page * LIMIT, total);
   const staffCount = roleCounts ? roleCounts.ADMIN + roleCounts.FINANCE : 0;
-
-  const tabLabel = (label: string, count?: number) => (count === undefined ? label : `${label} · ${count}`);
 
   return (
     <div>
@@ -264,34 +306,30 @@ export default function AdminUsersPage() {
           </p>
         </div>
         <Button type="button" variant="primary" onClick={() => setAddOpen(true)}>
-          <Plus className="h-4 w-4" />
+          <Plus aria-hidden="true" />
           Add staff user
         </Button>
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5 mt-5">
-        <SegmentedControl
+        <SegmentedTabs
+          aria-label="User role"
           options={[
-            { value: 'ALL', label: tabLabel('All', roleCounts?.all) },
-            { value: 'LEARNER', label: tabLabel('Learners', roleCounts?.LEARNER) },
-            { value: 'ADMIN', label: tabLabel('Admins', roleCounts?.ADMIN) },
-            { value: 'FINANCE', label: tabLabel('Finance', roleCounts?.FINANCE) },
+            { value: 'ALL' as RoleTab, label: 'All', count: roleCounts?.all },
+            { value: 'LEARNER' as RoleTab, label: 'Learners', count: roleCounts?.LEARNER },
+            { value: 'ADMIN' as RoleTab, label: 'Admins', count: roleCounts?.ADMIN },
+            { value: 'FINANCE' as RoleTab, label: 'Finance', count: roleCounts?.FINANCE },
           ]}
           value={roleTab}
           onChange={(v) => { setRoleTab(v); setPage(1); }}
-          variant="accent"
-          className="bg-white border border-border max-w-full overflow-x-auto"
         />
-        <div className="relative flex-1 min-w-60">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-faint pointer-events-none" />
-          <Input
-            placeholder="Search by name or email…"
-            aria-label="Search users"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-10"
-          />
-        </div>
+        <SearchInput
+          aria-label="Search users"
+          placeholder="Search by name or email…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="min-w-60 flex-1"
+        />
         <Select
           value={statusFilter}
           onValueChange={(v) => { setStatusFilter(v ?? ''); setPage(1); }}
@@ -301,7 +339,7 @@ export default function AdminUsersPage() {
             { value: 'INACTIVE', label: 'Inactive' },
           ]}
         >
-          <SelectTrigger className="h-10 min-w-36 bg-white" aria-label="Status">
+          <SelectTrigger className="min-w-36 bg-white" aria-label="Status">
             <SelectValue placeholder="All statuses" />
           </SelectTrigger>
           <SelectContent>
@@ -311,14 +349,14 @@ export default function AdminUsersPage() {
           </SelectContent>
         </Select>
         {hasFilters && (
-          <button
+          <Button
             type="button"
+            variant="outline-light"
             onClick={() => { setSearch(''); setDebouncedSearch(''); setStatusFilter(''); setPage(1); }}
-            className="inline-flex items-center gap-1.5 text-sm text-muted border border-border rounded-lg px-3 py-2 bg-white hover:border-border-strong hover:text-ink transition-colors"
           >
-            <X className="h-3.5 w-3.5" />
+            <X aria-hidden="true" />
             Clear filters
-          </button>
+          </Button>
         )}
       </div>
 
@@ -347,22 +385,12 @@ export default function AdminUsersPage() {
               Showing {fromRow}–{toRow} of {total}
             </span>
             <div className="flex gap-1.5">
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page === 1}
-                className="text-[13px] font-semibold px-3 py-1.5 rounded-lg border border-border text-body hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-              >
+              <Button type="button" variant="outline-light" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}>
                 Previous
-              </button>
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page === totalPages}
-                className="text-[13px] font-bold px-3 py-1.5 rounded-lg border border-border text-ink hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed disabled:font-semibold disabled:text-body transition-colors"
-              >
+              </Button>
+              <Button type="button" variant="outline-light" size="sm" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page === totalPages}>
                 Next
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -370,32 +398,49 @@ export default function AdminUsersPage() {
 
       <AddStaffDialog open={addOpen} onOpenChange={setAddOpen} onCreated={refresh} />
 
-      <EditUserDialog
-        user={editTarget}
-        isSelf={editTarget?.id === me?.id}
-        onClose={() => setEditTarget(null)}
-        onSaved={refresh}
-      />
+      <EditUserDialog user={editTarget} onClose={() => setEditTarget(null)} onSaved={refresh} />
 
-      <ConfirmModal
+      <ConfirmDialog
         open={!!statusTarget}
         onOpenChange={(open) => { if (!open) setStatusTarget(null); }}
-        title={statusTarget?.status === 'ACTIVE' ? 'Deactivate this user?' : 'Activate this user?'}
-        description={
-          statusTarget?.status === 'ACTIVE'
-            ? 'They will no longer be able to sign in. Their data and history are kept.'
-            : 'They will be able to sign in again.'
-        }
-        confirmLabel={statusTarget?.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
+        title={statusTarget?.status === 'ACTIVE' ? 'Deactivate this user?' : 'Reactivate this user?'}
+        description={statusTarget ? `${statusTarget.name} · ${statusTarget.email}` : ''}
+        confirmLabel={statusTarget?.status === 'ACTIVE' ? 'Deactivate' : 'Reactivate'}
         onConfirm={toggleStatus}
         isLoading={isChangingStatus}
-        variant={statusTarget?.status === 'ACTIVE' ? 'danger' : 'default'}
-      />
+        tone={statusTarget?.status === 'ACTIVE' ? 'danger' : 'default'}
+      >
+        <p className="text-sm text-body">
+          {statusTarget?.status === 'ACTIVE'
+            ? 'They will no longer be able to sign in. Their data and history are kept.'
+            : 'They will be able to sign in again.'}
+        </p>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={!!roleTarget}
+        onOpenChange={(open) => { if (!open) setRoleTarget(null); }}
+        title={roleTarget ? `Change role to ${ROLE_LABELS[roleTarget.role]}?` : 'Change role'}
+        description={roleTarget ? `${roleTarget.user.name} · ${roleTarget.user.email}` : ''}
+        confirmLabel="Change role"
+        onConfirm={changeRole}
+        isLoading={isChangingRole}
+      >
+        <p className="text-sm text-body">
+          Changing a role affects what this user can see and do straight away.
+          {roleTarget && roleTarget.user.role !== 'LEARNER' && roleTarget.role === 'LEARNER' && ' They will lose access to the admin area.'}
+        </p>
+      </ConfirmDialog>
     </div>
   );
 }
 
 // ─── Add staff user ───────────────────────────────────────────────────────────
+
+const STAFF_ROLES: { value: 'ADMIN' | 'FINANCE'; label: string; description: string; icon: typeof ShieldCheck }[] = [
+  { value: 'ADMIN', label: 'Admin', description: 'Manages courses, users, enrolments and certificates.', icon: ShieldCheck },
+  { value: 'FINANCE', label: 'Finance', description: 'Sees payments and revenue, and reviews flagged payments.', icon: ShieldHalf },
+];
 
 function AddStaffDialog({
   open,
@@ -406,57 +451,42 @@ function AddStaffDialog({
   onOpenChange: (open: boolean) => void;
   onCreated: () => void;
 }) {
-  const [busy, setBusy] = useState(false);
+  // Keyed per opening so the form starts empty each time the dialog opens.
   const session = useOpenSession(open);
-
-  return (
-    <Dialog open={open} onOpenChange={(next) => { if (!busy) onOpenChange(next); }}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Add staff user</DialogTitle>
-          <DialogDescription>
-            Create an admin or finance account. Learners must register through the public sign-up page.
-          </DialogDescription>
-        </DialogHeader>
-        {/* The form is its own component, so it starts empty each time the dialog opens. */}
-        <AddStaffForm
-          key={session}
-          busy={busy}
-          setBusy={setBusy}
-          onCancel={() => onOpenChange(false)}
-          onCreated={() => {
-            onOpenChange(false);
-            onCreated();
-          }}
-        />
-      </DialogContent>
-    </Dialog>
-  );
+  return <AddStaffForm key={session} open={open} onOpenChange={onOpenChange} onCreated={onCreated} />;
 }
 
 function AddStaffForm({
-  busy,
-  setBusy,
-  onCancel,
+  open,
+  onOpenChange,
   onCreated,
 }: {
-  busy: boolean;
-  setBusy: (busy: boolean) => void;
-  onCancel: () => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   onCreated: () => void;
 }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [role, setRole] = useState<'ADMIN' | 'FINANCE'>('FINANCE');
-  const [showPassword, setShowPassword] = useState(false);
+  const [role, setRole] = useState<'ADMIN' | 'FINANCE'>('ADMIN');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const valid = name.trim().length > 0 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submit = async () => {
     setBusy(true);
     try {
-      await apiPost('/api/users', { name: name.trim(), email: email.trim(), password, role });
-      toast.success('User created');
+      const res = await apiPost<{ user: { inviteSent: boolean | null } }>('/api/users', {
+        name: name.trim(),
+        email: email.trim(),
+        role,
+        note: note.trim() || undefined,
+      });
+      if (res.data.user.inviteSent === false) {
+        toast.warning('The account was created, but the invitation email could not be sent. Use “Send password reset email” to try again.', { duration: 8000 });
+      } else {
+        toast.success(`Invitation sent to ${email.trim()}`);
+      }
+      onOpenChange(false);
       onCreated();
     } catch (err) {
       toast.error(errorMessage(err, 'Could not create the user.'), { duration: 6000 });
@@ -466,68 +496,73 @@ function AddStaffForm({
   };
 
   return (
-    <form onSubmit={submit} className="grid gap-4">
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Add staff user"
+      description="They’ll get an email with a link to set their own password. The invitation expires after 7 days."
+      confirmLabel="Send invitation"
+      onConfirm={submit}
+      isLoading={busy}
+      confirmDisabled={!valid}
+    >
       <div>
         <label htmlFor="add-name" className={labelClass}>Name</label>
-        <Input id="add-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" required />
+        <Input id="add-name" className="h-10" value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" autoComplete="off" />
       </div>
       <div>
-        <label htmlFor="add-email" className={labelClass}>Email</label>
-        <Input id="add-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" required />
-      </div>
-      <div>
-        <label htmlFor="add-password" className={labelClass}>Password</label>
-        <div className="relative">
-          <Input
-            id="add-password"
-            type={showPassword ? 'text' : 'password'}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="At least 8 characters"
-            required
-            minLength={8}
-            autoComplete="new-password"
-            className="pr-10"
-          />
-          <button
-            type="button"
-            onClick={() => setShowPassword((v) => !v)}
-            aria-label={showPassword ? 'Hide password' : 'Show password'}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-faint hover:text-ink transition-colors"
-          >
-            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-          </button>
-        </div>
+        <label htmlFor="add-email" className={labelClass}>Work email</label>
+        <Input id="add-email" className="h-10" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@company.com" autoComplete="off" />
       </div>
       <div>
         <span className={labelClass} id="add-role-label">Role</span>
-        <Select
-          value={role}
-          onValueChange={(v) => v && setRole(v as 'ADMIN' | 'FINANCE')}
-          items={[
-            { value: 'ADMIN', label: 'Admin' },
-            { value: 'FINANCE', label: 'Finance (read-only)' },
-          ]}
-        >
-          <SelectTrigger className="w-full bg-white" aria-labelledby="add-role-label">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ADMIN">Admin</SelectItem>
-            <SelectItem value="FINANCE">Finance (read-only)</SelectItem>
-          </SelectContent>
-        </Select>
+        <div role="radiogroup" aria-labelledby="add-role-label" className="grid grid-cols-3 gap-2">
+          {STAFF_ROLES.map((r) => {
+            const active = role === r.value;
+            const Icon = r.icon;
+            return (
+              <button
+                key={r.value}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => setRole(r.value)}
+                className={cn(
+                  'relative flex flex-col items-start gap-1 rounded-[14px] border-[1.5px] p-3 text-left transition-colors',
+                  active ? 'border-accent bg-tint' : 'border-border-strong bg-white hover:border-tint-mid',
+                )}
+              >
+                <span className="flex items-center gap-1.5 text-sm font-extrabold text-ink">
+                  <Icon className="size-4" aria-hidden="true" />
+                  {r.label}
+                </span>
+                <span className="text-xs leading-snug text-subtle">{r.description}</span>
+                {active && <Check className="absolute right-2.5 top-2.5 size-4 text-accent" aria-hidden="true" />}
+              </button>
+            );
+          })}
+          {/* Instructors are profiles that appear on courses, not people who sign in. */}
+          <div
+            role="radio"
+            aria-checked={false}
+            aria-disabled="true"
+            className="flex cursor-not-allowed flex-col items-start gap-1 rounded-[14px] border-[1.5px] border-border bg-off p-3 text-left"
+          >
+            <span className="flex items-center gap-1.5 text-sm font-extrabold text-faint">
+              <UserRound className="size-4" aria-hidden="true" />
+              Instructor
+            </span>
+            <span className="text-xs leading-snug text-faint">Instructors are profiles, not sign-ins.</span>
+          </div>
+        </div>
       </div>
-      <DialogFooter className="gap-2 sm:gap-0">
-        <Button type="button" variant="outline-light" onClick={onCancel} disabled={busy}>
-          Cancel
-        </Button>
-        <Button type="submit" variant="primary" disabled={busy}>
-          {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-          Create user
-        </Button>
-      </DialogFooter>
-    </form>
+      <div>
+        <label htmlFor="add-note" className={labelClass}>
+          Note <span className="font-normal text-subtle">(optional, added to the invitation)</span>
+        </label>
+        <Textarea id="add-note" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} className="min-h-16" />
+      </div>
+    </ConfirmDialog>
   );
 }
 
@@ -535,70 +570,29 @@ function AddStaffForm({
 
 function EditUserDialog({
   user,
-  isSelf,
   onClose,
   onSaved,
 }: {
   user: User | null;
-  isSelf: boolean;
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const [busy, setBusy] = useState(false);
   const session = useOpenSession(!!user);
-
-  return (
-    <Dialog open={!!user} onOpenChange={(next) => { if (!next && !busy) onClose(); }}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Edit user</DialogTitle>
-          <DialogDescription>Update this user&apos;s details and role.</DialogDescription>
-        </DialogHeader>
-        {user && (
-          <EditUserForm
-            key={`${user.id}-${session}`}
-            user={user}
-            isSelf={isSelf}
-            busy={busy}
-            setBusy={setBusy}
-            onCancel={onClose}
-            onSaved={() => {
-              onClose();
-              onSaved();
-            }}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
-  );
+  return user ? <EditUserForm key={`${user.id}-${session}`} user={user} onClose={onClose} onSaved={onSaved} /> : null;
 }
 
-function EditUserForm({
-  user,
-  isSelf,
-  busy,
-  setBusy,
-  onCancel,
-  onSaved,
-}: {
-  user: User;
-  isSelf: boolean;
-  busy: boolean;
-  setBusy: (busy: boolean) => void;
-  onCancel: () => void;
-  onSaved: () => void;
-}) {
+function EditUserForm({ user, onClose, onSaved }: { user: User; onClose: () => void; onSaved: () => void }) {
   const [name, setName] = useState(user.name);
   const [email, setEmail] = useState(user.email);
-  const [role, setRole] = useState<Role>(user.role);
+  const [busy, setBusy] = useState(false);
+  const valid = name.trim().length > 0 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submit = async () => {
     setBusy(true);
     try {
       await apiPut(`/api/users/${user.id}`, { name: name.trim(), email: email.trim() });
-      if (role !== user.role) await apiPatch(`/api/users/${user.id}/role`, { role });
       toast.success('User updated');
+      onClose();
       onSaved();
     } catch (err) {
       toast.error(errorMessage(err, 'Could not update the user.'), { duration: 6000 });
@@ -608,53 +602,24 @@ function EditUserForm({
   };
 
   return (
-    <form onSubmit={submit} className="grid gap-4">
+    <ConfirmDialog
+      open
+      onOpenChange={(next) => { if (!next) onClose(); }}
+      title="Edit details"
+      description="Update this user’s name and email. Use the row menu to change their role."
+      confirmLabel="Save changes"
+      onConfirm={submit}
+      isLoading={busy}
+      confirmDisabled={!valid}
+    >
       <div>
         <label htmlFor="edit-name" className={labelClass}>Name</label>
-        <Input id="edit-name" value={name} onChange={(e) => setName(e.target.value)} required />
+        <Input id="edit-name" className="h-10" value={name} onChange={(e) => setName(e.target.value)} />
       </div>
       <div>
         <label htmlFor="edit-email" className={labelClass}>Email</label>
-        <Input id="edit-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <Input id="edit-email" className="h-10" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
       </div>
-      <div>
-        <span className={labelClass} id="edit-role-label">Role</span>
-        <Select
-          value={role}
-          disabled={isSelf}
-          onValueChange={(v) => v && setRole(v as Role)}
-          items={[
-            { value: 'LEARNER', label: 'Learner' },
-            { value: 'ADMIN', label: 'Admin' },
-            { value: 'FINANCE', label: 'Finance (read-only)' },
-          ]}
-        >
-          <SelectTrigger className="w-full bg-white" aria-labelledby="edit-role-label">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="LEARNER">Learner</SelectItem>
-            <SelectItem value="ADMIN">Admin</SelectItem>
-            <SelectItem value="FINANCE">Finance (read-only)</SelectItem>
-          </SelectContent>
-        </Select>
-        {isSelf ? (
-          <p className="text-xs text-subtle mt-1.5">You can&apos;t change your own role.</p>
-        ) : (
-          role !== user.role && (
-            <p className="text-xs text-warning-text mt-1.5">Changing this user&apos;s role affects their access straight away.</p>
-          )
-        )}
-      </div>
-      <DialogFooter className="gap-2 sm:gap-0">
-        <Button type="button" variant="outline-light" onClick={onCancel} disabled={busy}>
-          Cancel
-        </Button>
-        <Button type="submit" variant="primary" disabled={busy}>
-          {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-          Save changes
-        </Button>
-      </DialogFooter>
-    </form>
+    </ConfirmDialog>
   );
 }

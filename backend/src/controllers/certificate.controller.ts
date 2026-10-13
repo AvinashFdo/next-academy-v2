@@ -46,8 +46,8 @@ export const getAdminCertificates = async (req: Request, res: Response, next: Ne
 
 export const manuallyIssueCertificate = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const { userId, courseId } = req.body;
-    const certificate = await certificateService.manuallyIssueCertificate(userId, courseId);
+    const { userId, courseId, issuedAt } = req.body;
+    const certificate = await certificateService.manuallyIssueCertificate(userId, courseId, issuedAt);
     res.status(201).json({ message: 'Certificate issued successfully', certificate });
   } catch (error) {
     next(error);
@@ -65,7 +65,7 @@ export const resendCertificate = async (req: Request, res: Response, next: NextF
 
 export const revokeCertificate = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const certificate = await certificateService.revokeCertificate(String(req.params.id), req.body.reason);
+    const certificate = await certificateService.revokeCertificate(String(req.params.id), req.body.reason, req.user!.id);
     res.status(200).json({ message: 'Certificate revoked successfully', certificate });
   } catch (error) {
     next(error);

@@ -215,11 +215,23 @@ export const verifyCertificate = async (number: string) => {
     },
   });
 
-  if (!certificate || certificate.revokedAt) {
+  if (!certificate) {
     throw new AppError('No valid certificate found for this number', 404);
   }
 
+  // A revoked certificate is still reported, so someone checking an old link
+  // sees that it is no longer valid. It names the certificate and course only:
+  // never the learner.
+  if (certificate.revokedAt) {
+    return {
+      status: 'REVOKED' as const,
+      certificateNumber: certificate.certificateNumber,
+      courseTitle: certificate.course.title,
+    };
+  }
+
   return {
+    status: 'VALID' as const,
     certificateNumber: certificate.certificateNumber,
     learnerName: certificate.user.name,
     courseTitle: certificate.course.title,
@@ -250,6 +262,7 @@ export const getAdminCertificates = async (search?: string, page = 1, limit = 20
       include: {
         user: { select: { id: true, name: true, email: true } },
         course: { select: { id: true, title: true } },
+        revokedBy: { select: { id: true, name: true } },
       },
       orderBy: { issuedAt: 'desc' },
       skip: (page - 1) * limit,
@@ -265,7 +278,16 @@ export const getAdminCertificates = async (search?: string, page = 1, limit = 20
   return { certificates, total, page, limit, summary: { issued, issuedThisMonth, revoked } };
 };
 
-export const manuallyIssueCertificate = async (userId: string, courseId: string) => {
+export const manuallyIssueCertificate = async (userId: string, courseId: string, issuedAtInput?: unknown) => {
+  // Optional back-dated issue date (yyyy-mm-dd or ISO); never in the future.
+  let issuedAt = new Date();
+  if (issuedAtInput !== undefined && issuedAtInput !== null && issuedAtInput !== '') {
+    const parsed = new Date(String(issuedAtInput));
+    if (Number.isNaN(parsed.getTime())) throw new AppError('Enter a valid issue date', 400);
+    if (parsed.getTime() > Date.now()) throw new AppError('The issue date cannot be in the future', 400);
+    issuedAt = parsed;
+  }
+
   const existing = await prisma.certificate.findUnique({ where: { userId_courseId: { userId, courseId } } });
   if (existing) throw new AppError('A certificate already exists for this learner and course', 409);
 
@@ -277,7 +299,6 @@ export const manuallyIssueCertificate = async (userId: string, courseId: string)
   if (!course) throw new AppError('Course not found', 404);
 
   const certificateNumber = await generateCertificateNumber();
-  const issuedAt = new Date();
 
   const certificate = await prisma.certificate.create({
     data: { userId, courseId, certificateNumber, issuedAt },
@@ -315,16 +336,17 @@ export const resendCertificate = async (certificateId: string) => {
   });
 };
 
-export const revokeCertificate = async (certificateId: string, reason?: unknown) => {
+export const revokeCertificate = async (certificateId: string, reason: unknown, revokedById: string) => {
   const certificate = await prisma.certificate.findUnique({ where: { id: certificateId } });
   if (!certificate) throw new AppError('Certificate not found', 404);
   if (certificate.revokedAt) throw new AppError('This certificate has already been revoked', 400);
 
   const trimmed = typeof reason === 'string' ? reason.trim() : '';
+  if (!trimmed) throw new AppError('A reason is required to revoke a certificate', 400);
   if (trimmed.length > 500) throw new AppError('The reason must be 500 characters or fewer', 400);
 
   return prisma.certificate.update({
     where: { id: certificateId },
-    data: { revokedAt: new Date(), revokedReason: trimmed || null },
+    data: { revokedAt: new Date(), revokedReason: trimmed, revokedById },
   });
 };

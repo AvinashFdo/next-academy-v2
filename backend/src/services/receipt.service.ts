@@ -15,7 +15,7 @@ const money = (amount: number, currency: string) =>
 const longDate = (d: Date | null) =>
   d ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).format(d) : '—';
 
-export const buildReceiptPdf = async (userId: string, transactionId: string) => {
+export const buildReceiptPdf = async (userId: string | null, transactionId: string) => {
   const receipt = await getMyPayment(userId, transactionId);
   const refunded = receipt.status === 'REFUNDED';
 

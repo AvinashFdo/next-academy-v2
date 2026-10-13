@@ -1,7 +1,7 @@
 import { cache } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { BadgeCheck, SearchX } from 'lucide-react';
+import { BadgeCheck, SearchX, ShieldOff } from 'lucide-react';
 import Logo from '@/components/common/Logo';
 
 // Public, server-rendered certificate check — the target of the learner's
@@ -10,14 +10,23 @@ import Logo from '@/components/common/Logo';
 // email or user id. Revoked and unknown numbers look identical to a visitor.
 
 interface VerifiedCertificate {
+  status: 'VALID';
   certificateNumber: string;
   learnerName: string;
   courseTitle: string;
   issuedAt: string;
 }
 
+// A revoked certificate is reported as such, with only its number and course:
+// never the learner's name.
+interface RevokedCertificate {
+  status: 'REVOKED';
+  certificateNumber: string;
+  courseTitle: string;
+}
+
 // Fetched fresh every time so a revoked certificate stops verifying straight away.
-const getCertificate = cache(async (number: string): Promise<VerifiedCertificate | null> => {
+const getCertificate = cache(async (number: string): Promise<VerifiedCertificate | RevokedCertificate | null> => {
   // Certificate numbers are short (ALL-2026-123456); anything else can't match.
   if (!/^[A-Za-z0-9-]{3,40}$/.test(number)) return null;
 
@@ -28,8 +37,13 @@ const getCertificate = cache(async (number: string): Promise<VerifiedCertificate
     });
     if (!res.ok) return null;
     const data = await res.json();
+    if (data?.status === 'REVOKED') {
+      if (!data.certificateNumber || !data.courseTitle) return null;
+      return { status: 'REVOKED', certificateNumber: String(data.certificateNumber), courseTitle: String(data.courseTitle) };
+    }
     if (!data?.certificateNumber || !data?.learnerName || !data?.courseTitle) return null;
     return {
+      status: 'VALID',
       certificateNumber: String(data.certificateNumber),
       learnerName: String(data.learnerName),
       courseTitle: String(data.courseTitle),
@@ -51,9 +65,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const cert = await getCertificate(number);
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 
-  const title = cert ? `Verified certificate: ${cert.courseTitle}` : 'Certificate verification';
-  const description = cert
-    ? `${cert.learnerName} completed ${cert.courseTitle} with Altitude Learning Lab. Certificate number ${cert.certificateNumber}, issued ${longDate(cert.issuedAt)}.`
+  const valid = cert?.status === 'VALID' ? cert : null;
+  const title = valid
+    ? `Verified certificate: ${valid.courseTitle}`
+    : cert
+      ? 'Certificate revoked'
+      : 'Certificate verification';
+  const description = valid
+    ? `${valid.learnerName} completed ${valid.courseTitle} with Altitude Learning Lab. Certificate number ${valid.certificateNumber}, issued ${longDate(valid.issuedAt)}.`
     : 'Check a certificate issued by Altitude Learning Lab.';
 
   return {
@@ -80,7 +99,29 @@ export default async function VerifyCertificatePage({ params }: PageProps) {
   return (
     <main className="bg-off min-h-[calc(100vh-4rem)] px-4 sm:px-7 py-[clamp(36px,6vw,72px)]">
       <div className="max-w-[620px] mx-auto">
-        {cert ? (
+        {cert?.status === 'REVOKED' ? (
+          <div className="text-center pt-6 sm:pt-10">
+            <div className="size-[84px] rounded-full bg-danger-bg grid place-items-center mx-auto">
+              <ShieldOff className="h-[34px] w-[34px] text-danger" strokeWidth={2.2} aria-hidden="true" />
+            </div>
+            <h1 className="mt-[22px] text-[clamp(26px,4vw,34px)] font-extrabold tracking-[-0.03em] leading-[1.15] text-balance">
+              This certificate has been revoked
+            </h1>
+            <p className="mt-2.5 mx-auto max-w-[440px] text-base leading-relaxed text-muted text-pretty">
+              Altitude Learning Lab has withdrawn this certificate, so it no longer proves completion of the course.
+            </p>
+            <dl className="mt-7 mx-auto max-w-[460px] bg-white border border-border rounded-[20px] px-5 py-4 text-left grid gap-3 text-sm">
+              <div>
+                <dt className="text-[11px] font-bold tracking-[.1em] text-subtle">CERTIFICATE NUMBER</dt>
+                <dd className="font-bold mt-0.5 break-all">{cert.certificateNumber}</dd>
+              </div>
+              <div>
+                <dt className="text-[11px] font-bold tracking-[.1em] text-subtle">COURSE</dt>
+                <dd className="font-bold mt-0.5 text-balance">{cert.courseTitle}</dd>
+              </div>
+            </dl>
+          </div>
+        ) : cert ? (
           <>
             <div className="text-center">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-mint text-success-text text-sm font-bold px-3.5 py-1.5">

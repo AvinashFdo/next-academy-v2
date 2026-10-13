@@ -4,6 +4,11 @@ import {
   getMonthlyRevenue,
   getRevenueByCourse,
   getTransactions,
+  getTransactionCounts,
+  getTransactionDetail,
+  markTransactionReviewed,
+  downloadTransactionReceipt,
+  exportReport,
 } from '../controllers/finance.controller';
 import { authenticate, authorizeRoles } from '../middlewares/auth.middleware';
 
@@ -14,5 +19,12 @@ router.get('/summary', authenticate, authorizeRoles('FINANCE', 'ADMIN'), getFina
 router.get('/revenue/monthly', authenticate, authorizeRoles('FINANCE', 'ADMIN'), getMonthlyRevenue);
 router.get('/revenue/by-course', authenticate, authorizeRoles('FINANCE', 'ADMIN'), getRevenueByCourse);
 router.get('/transactions', authenticate, authorizeRoles('FINANCE', 'ADMIN'), getTransactions);
+router.get('/transactions/counts', authenticate, authorizeRoles('FINANCE', 'ADMIN'), getTransactionCounts);
+router.get('/transactions/:id', authenticate, authorizeRoles('FINANCE', 'ADMIN'), getTransactionDetail);
+router.get('/transactions/:id/receipt.pdf', authenticate, authorizeRoles('FINANCE', 'ADMIN'), downloadTransactionReceipt);
+router.get('/export', authenticate, authorizeRoles('FINANCE', 'ADMIN'), exportReport);
+
+// Clears the review flag only — FINANCE and ADMIN
+router.patch('/transactions/:id/review', authenticate, authorizeRoles('FINANCE', 'ADMIN'), markTransactionReviewed);
 
 export default router;

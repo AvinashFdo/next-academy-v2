@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import prisma from '../utils/prisma';
 import { toNumber } from '../utils/money';
 import { AppError } from '../utils/errors';
+import { sendStaffInvite } from './auth.service';
 import { Prisma, UserRole, UserStatus } from '../generated/prisma';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -17,8 +18,11 @@ interface UserFilters {
 interface CreateUserData {
   name: string;
   email: string;
-  password: string;
+  /** Omit to send an invite instead (the new user sets their own). */
+  password?: string;
   role: UserRole;
+  /** Optional personal line added to the invite email. */
+  note?: string;
 }
 
 // ─── Get all users with filters ───────────────────────────────────────────────
@@ -115,7 +119,7 @@ export const getUserById = async (userId: string) => {
 // ─── Create user (admin or finance only — never learner) ──────────────────────
 
 export const createStaffUser = async (data: CreateUserData) => {
-  const { name, email, password, role } = data;
+  const { name, email, password, role, note } = data;
 
   if (role === 'LEARNER') {
     throw new AppError(
@@ -129,16 +133,19 @@ export const createStaffUser = async (data: CreateUserData) => {
     throw new AppError('Please provide a valid email address', 400);
   }
 
-  if (password.length < 8) {
+  if (password !== undefined && password.length < 8) {
     throw new AppError('Password must be at least 8 characters', 400);
   }
+  if (note && note.length > 500) throw new AppError('The note must be 500 characters or fewer', 400);
 
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
     throw new AppError('An account with this email already exists', 409);
   }
 
-  const hashedPassword = await bcrypt.hash(password, 12);
+  // Without a password the new staff member is invited: they set their own
+  // through a link that works for 7 days.
+  const hashedPassword = password === undefined ? null : await bcrypt.hash(password, 12);
 
   const user = await prisma.user.create({
     data: {
@@ -159,7 +166,9 @@ export const createStaffUser = async (data: CreateUserData) => {
     },
   });
 
-  return user;
+  if (password !== undefined) return { ...user, inviteSent: null as boolean | null };
+  const inviteSent = await sendStaffInvite(user, role === 'ADMIN' ? 'Admin' : 'Finance', note?.trim() || undefined);
+  return { ...user, inviteSent };
 };
 
 // ─── Update user details ──────────────────────────────────────────────────────

@@ -1,12 +1,14 @@
 import prisma from '../utils/prisma';
 import { AppError } from '../utils/errors';
 import { Prisma, PaymentStatus } from '../generated/prisma';
+import { recomputeEnrollmentProgress } from './moduleProgress.service';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface EnrollmentFilters {
   search?: string;
   courseId?: string;
+  userId?: string;
   paymentStatus?: PaymentStatus;
   page?: number;
   limit?: number;
@@ -16,13 +18,14 @@ interface EnrollmentFilters {
 
 const PAYMENT_STATUSES: PaymentStatus[] = ['FREE', 'PENDING', 'PAID', 'FAILED', 'REFUNDED', 'COMPLIMENTARY'];
 
-const buildEnrollmentWhere = ({ search, courseId, paymentStatus }: EnrollmentFilters): Prisma.EnrollmentWhereInput => {
+const buildEnrollmentWhere = ({ search, courseId, userId, paymentStatus }: EnrollmentFilters): Prisma.EnrollmentWhereInput => {
   if (paymentStatus && !PAYMENT_STATUSES.includes(paymentStatus)) {
     throw new AppError(`Payment status must be one of: ${PAYMENT_STATUSES.join(', ')}`, 400);
   }
 
   const where: Prisma.EnrollmentWhereInput = {};
   if (courseId) where.courseId = courseId;
+  if (userId) where.userId = userId;
   if (paymentStatus) where.paymentStatus = paymentStatus;
   if (search) {
     where.OR = [
@@ -49,6 +52,8 @@ export const getAllEnrollments = async (filters: EnrollmentFilters = {}) => {
         course: {
           select: { id: true, title: true, type: true, price: true },
         },
+        // For the "Added by {admin}" caption on complimentary enrolments.
+        grantedBy: { select: { id: true, name: true } },
       },
       orderBy: { enrolledAt: 'desc' },
       skip,
@@ -82,7 +87,7 @@ export const getAllEnrollmentsForExport = async (filters: Omit<EnrollmentFilters
 
 // ─── Enroll a learner manually (admin action) ─────────────────────────────────
 
-export const adminEnrollLearner = async (userId: string, courseId: string) => {
+export const adminEnrollLearner = async (userId: string, courseId: string, grantedById: string) => {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw new AppError('User not found', 404);
 
@@ -101,18 +106,26 @@ export const adminEnrollLearner = async (userId: string, courseId: string) => {
     throw new AppError('This learner is already enrolled in this course', 409);
   }
 
-  return prisma.enrollment.create({
-    data: {
-      userId,
-      courseId,
-      // Enrolling someone in a paid course by hand takes no payment, so it is
-      // COMPLIMENTARY (no Transaction, never counted as revenue), not PAID.
-      paymentStatus: course.type === 'FREE' ? 'FREE' : 'COMPLIMENTARY',
-    },
-    include: {
-      user: { select: { id: true, name: true, email: true } },
-      course: { select: { id: true, title: true } },
-    },
+  return prisma.$transaction(async (tx) => {
+    const created = await tx.enrollment.create({
+      data: {
+        userId,
+        courseId,
+        // Enrolling someone in a paid course by hand takes no payment, so it is
+        // COMPLIMENTARY (no Transaction, never counted as revenue), not PAID.
+        paymentStatus: course.type === 'FREE' ? 'FREE' : 'COMPLIMENTARY',
+        grantedById,
+      },
+    });
+    // Lesson progress is kept when an enrolment is removed, so count it again.
+    await recomputeEnrollmentProgress(tx, userId, courseId);
+    return tx.enrollment.findUniqueOrThrow({
+      where: { id: created.id },
+      include: {
+        user: { select: { id: true, name: true, email: true } },
+        course: { select: { id: true, title: true } },
+      },
+    });
   });
 };
 
@@ -158,15 +171,17 @@ export const enrollLearnerInCourse = async (userId: string, courseId: string) =>
     );
   }
 
-  return prisma.enrollment.create({
-    data: {
-      userId,
-      courseId,
-      paymentStatus: 'FREE',
-    },
-    include: {
-      course: true,
-    },
+  return prisma.$transaction(async (tx) => {
+    const created = await tx.enrollment.create({
+      data: {
+        userId,
+        courseId,
+        paymentStatus: 'FREE',
+      },
+    });
+    // Lesson progress is kept when an enrolment is removed, so count it again.
+    await recomputeEnrollmentProgress(tx, userId, courseId);
+    return tx.enrollment.findUniqueOrThrow({ where: { id: created.id }, include: { course: true } });
   });
 };
 

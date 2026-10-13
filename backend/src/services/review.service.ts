@@ -90,7 +90,7 @@ export const getAdminReviews = async (status?: ReviewStatus, page = 1, limit = 2
   }
   const where = status ? { status } : undefined;
 
-  const [reviews, total, publishedAgg, pending] = await Promise.all([
+  const [reviews, total, publishedAgg, pending, byStatus] = await Promise.all([
     prisma.review.findMany({
       where,
       include: {
@@ -105,7 +105,15 @@ export const getAdminReviews = async (status?: ReviewStatus, page = 1, limit = 2
     // Header summary: average and count of what learners can see (published only).
     prisma.review.aggregate({ where: { status: 'PUBLISHED' }, _avg: { rating: true }, _count: { rating: true } }),
     prisma.review.count({ where: { status: 'PENDING' } }),
+    // Tab badges: how many reviews each status holds, whatever tab is open.
+    prisma.review.groupBy({ by: ['status'], _count: { _all: true } }),
   ]);
+
+  const counts = { ALL: 0, PENDING: 0, PUBLISHED: 0, HIDDEN: 0 };
+  for (const row of byStatus) {
+    counts[row.status] = row._count._all;
+    counts.ALL += row._count._all;
+  }
 
   return {
     reviews,
@@ -116,6 +124,7 @@ export const getAdminReviews = async (status?: ReviewStatus, page = 1, limit = 2
       ratingAvg: publishedAgg._avg.rating ? Math.round(publishedAgg._avg.rating * 10) / 10 : 0,
       published: publishedAgg._count.rating,
       pending,
+      counts,
     },
   };
 };

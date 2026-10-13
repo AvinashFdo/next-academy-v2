@@ -11,6 +11,7 @@ import {
   getMyNotificationPreferences,
   updateMyNotificationPreferences,
   getMyTransactions,
+  sendPasswordReset,
 } from '../controllers/user.controller';
 import { authenticate, authorizeRoles } from '../middlewares/auth.middleware';
 import { uploadPhoto } from '../middlewares/upload.middleware';
@@ -35,6 +36,7 @@ router.patch(
   authorizeRoles('ADMIN'),
   changeUserRole
 );
+router.post('/:id/password-reset', authenticate, authorizeRoles('ADMIN'), sendPasswordReset);
 router.patch(
   '/:id/status',
   authenticate,
