@@ -59,9 +59,12 @@ function DetailsPanel({ me, onUpdated }: { me: Me; onUpdated: (me: Me) => void }
   const [isSaving, setIsSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
+  // Keep the name field in step with the account (state adjusted during render).
+  const [syncedMe, setSyncedMe] = useState(me);
+  if (syncedMe !== me) {
+    setSyncedMe(me);
     setName(me.name);
-  }, [me]);
+  }
 
   useEffect(() => {
     return () => {

@@ -52,7 +52,7 @@ export default function AboutPage() {
           <h2 className="text-xl font-bold tracking-tight text-[#0D0F1F] mb-4">Our mission</h2>
           <p className="text-base text-[#475569] leading-relaxed mb-4">
             We partner with subject-matter experts to create courses that go beyond theory.
-            Whether you're upskilling in your current role, switching careers, or learning
+            Whether you&apos;re upskilling in your current role, switching careers, or learning
             something entirely new, NEXT Academy gives you the structure and support to get there.
           </p>
           <p className="text-base text-[#475569] leading-relaxed">

@@ -244,10 +244,13 @@ function CourseContentSidebar({
     modules.find((m) => m.lessons.some((l) => l.id === activeLesson.id))?.id ?? null
   );
 
-  useEffect(() => {
+  // Follow the active lesson (state adjusted during render, not in an effect).
+  const [followedLessonId, setFollowedLessonId] = useState(activeLesson.id);
+  if (followedLessonId !== activeLesson.id) {
+    setFollowedLessonId(activeLesson.id);
     const activeModule = modules.find((m) => m.lessons.some((l) => l.id === activeLesson.id));
     if (activeModule) setOpenModuleId(activeModule.id);
-  }, [activeLesson.id, modules]);
+  }
 
   return (
     <>
@@ -398,15 +401,20 @@ function LearnPageContent() {
   }, [courseId, router, requestedLessonId]);
 
   useEffect(() => {
+    // Data fetch on mount / when the course changes: load() sets state when it resolves.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
   }, [load]);
 
   // Reset to the Overview tab and record the view (for the dashboard's resume
   // card) whenever the active lesson changes.
+  const [tabLessonId, setTabLessonId] = useState<string | undefined>(undefined);
+  if (activeLesson && activeLesson.id !== tabLessonId) {
+    setTabLessonId(activeLesson.id);
+    setActiveTab('overview');
+  }
   useEffect(() => {
     if (!activeLesson) return;
-    setActiveTab('overview');
     apiPatch(`/api/progress/lesson/${activeLesson.id}/view`).catch(() => {
       // Non-critical — resume tracking failing shouldn't block the learner.
     });

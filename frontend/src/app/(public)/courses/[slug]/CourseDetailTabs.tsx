@@ -80,7 +80,6 @@ export default function CourseDetailTabs({
   const [activeTab, setActiveTab] = useState<SectionId>('overview');
   const [openModule, setOpenModule] = useState(0);
   const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
-  const sectionRefs = useRef<Partial<Record<SectionId, HTMLElement | null>>>({});
   const navRef = useRef<HTMLDivElement>(null);
 
   // Scrollspy — tracks every section's current top offset (via a persistent
@@ -112,21 +111,18 @@ export default function CourseDetailTabs({
       { threshold: [0, 0.05, 0.25, 0.5, 0.75, 1] }
     );
     tabs.forEach((tab) => {
-      const el = sectionRefs.current[tab.id];
+      const el = document.getElementById(tab.id);
       if (el) observer.observe(el);
     });
     return () => observer.disconnect();
   }, [tabs]);
 
   const scrollToSection = (id: SectionId) => {
-    sectionRefs.current[id]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     const link = navRef.current?.querySelector<HTMLElement>(`a[href="#${id}"]`);
     link?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
   };
 
-  const setSectionRef = (id: SectionId) => (el: HTMLElement | null) => {
-    sectionRefs.current[id] = el;
-  };
 
   // "What sets this course apart" — platform-wide, not per-course data.
   // Fixed set of 6, shown identically on every course.
@@ -166,7 +162,7 @@ export default function CourseDetailTabs({
       </div>
 
       {/* OVERVIEW — About → Course highlights → What sets this course apart */}
-      <section id="overview" data-section-id="overview" ref={setSectionRef('overview')} className="scroll-mt-[120px]">
+      <section id="overview" data-section-id="overview" className="scroll-mt-[120px]">
         <h2 className="mt-9 text-[30px] tracking-[-0.02em] font-extrabold">About this course</h2>
         <div className="mt-3.5">
           {course.description.split('\n').map((para, i) => (
@@ -212,7 +208,7 @@ export default function CourseDetailTabs({
 
       {/* LEARNING OUTCOMES */}
       {course.learningOutcomes.length > 0 && (
-        <section id="learning-outcomes" data-section-id="learning-outcomes" ref={setSectionRef('learning-outcomes')} className="scroll-mt-[120px]">
+        <section id="learning-outcomes" data-section-id="learning-outcomes" className="scroll-mt-[120px]">
           <h2 className="mt-11 text-2xl tracking-[-0.02em] font-extrabold">What you&apos;ll learn</h2>
           <div className="grid gap-3 mt-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
             {course.learningOutcomes.map((outcome, i) => (
@@ -229,7 +225,7 @@ export default function CourseDetailTabs({
 
       {/* WHO'S IT FOR? */}
       {course.whoIsItFor.length > 0 && (
-        <section id="whos-it-for" data-section-id="whos-it-for" ref={setSectionRef('whos-it-for')} className="scroll-mt-[120px] mt-11 bg-butter rounded-[28px] pt-[30px] px-8 flex gap-6 items-end flex-wrap overflow-hidden">
+        <section id="whos-it-for" data-section-id="whos-it-for" className="scroll-mt-[120px] mt-11 bg-butter rounded-[28px] pt-[30px] px-8 flex gap-6 items-end flex-wrap overflow-hidden">
           <div className="flex-[1_1_320px] pb-[30px]">
             <h2 className="text-[26px] tracking-[-0.02em] font-extrabold">Who is this course for?</h2>
             <div className="flex flex-col gap-2.5 mt-4 text-[15px] text-body leading-normal">
@@ -254,7 +250,7 @@ export default function CourseDetailTabs({
       {/* ENTRY REQUIREMENTS — same plain heading + grid style as Learning
           Outcomes, with numbered badges instead of check marks */}
       {course.entryRequirements.length > 0 && (
-        <section id="entry-requirements" data-section-id="entry-requirements" ref={setSectionRef('entry-requirements')} className="scroll-mt-[120px]">
+        <section id="entry-requirements" data-section-id="entry-requirements" className="scroll-mt-[120px]">
           <h2 className="mt-11 text-2xl tracking-[-0.02em] font-extrabold">Entry requirements</h2>
           <div className="grid gap-3 mt-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
             {course.entryRequirements.map((req, i) => (
@@ -270,7 +266,7 @@ export default function CourseDetailTabs({
       )}
 
       {/* CURRICULUM — grouped into modules, per the design rules */}
-      <section id="curriculum" data-section-id="curriculum" ref={setSectionRef('curriculum')} className="scroll-mt-[120px]">
+      <section id="curriculum" data-section-id="curriculum" className="scroll-mt-[120px]">
         <div className="mt-11 flex justify-between items-end flex-wrap gap-2">
           <h2 className="text-[26px] tracking-[-0.02em] font-extrabold">Course curriculum</h2>
           <div className="text-sm text-subtle">
@@ -319,7 +315,7 @@ export default function CourseDetailTabs({
 
       {/* INSTRUCTOR */}
       {course.instructorDetail && (
-        <section id="instructor" data-section-id="instructor" ref={setSectionRef('instructor')} className="scroll-mt-[120px]">
+        <section id="instructor" data-section-id="instructor" className="scroll-mt-[120px]">
           <h2 className="mt-11 text-2xl tracking-[-0.02em] font-extrabold">Your instructor</h2>
           <div className="mt-4 flex gap-[22px] items-center flex-wrap border border-border-strong rounded-[22px] p-5">
             {getImageUrl(course.instructorDetail.photo) ? (
@@ -408,13 +404,12 @@ export default function CourseDetailTabs({
           ratingAvg={course.ratingAvg}
           ratingCount={course.ratingCount}
           breakdown={reviewBreakdown}
-          setSectionRef={setSectionRef('reviews')}
         />
       )}
 
       {/* FAQ — first card open by default; round +/− toggle turns accent when open */}
       {course.faqs.length > 0 && (
-        <section id="faq" data-section-id="faq" ref={setSectionRef('faq')} className="scroll-mt-[120px]">
+        <section id="faq" data-section-id="faq" className="scroll-mt-[120px]">
           <h2 className="mt-12 text-[26px] tracking-[-0.02em] font-extrabold">Frequently asked questions</h2>
           <div className="mt-4 flex flex-col gap-2.5">
             {course.faqs.map((faq, i) => {
@@ -456,7 +451,6 @@ function ReviewsSection({
   ratingAvg,
   ratingCount,
   breakdown,
-  setSectionRef,
 }: {
   courseId: string;
   initialReviews: CourseReview[];
@@ -464,7 +458,6 @@ function ReviewsSection({
   ratingAvg: number;
   ratingCount: number;
   breakdown: ReviewBreakdownBar[];
-  setSectionRef: (el: HTMLElement | null) => void;
 }) {
   const [sort, setSort] = useState<ReviewSort>('recent');
   const [reviews, setReviews] = useState(initialReviews);
@@ -503,7 +496,7 @@ function ReviewsSection({
   };
 
   return (
-    <section id="reviews" data-section-id="reviews" ref={setSectionRef} className="scroll-mt-[120px]">
+    <section id="reviews" data-section-id="reviews" className="scroll-mt-[120px]">
       <div className="mt-12 flex justify-between items-end flex-wrap gap-3">
         <h2 className="text-[26px] tracking-[-0.02em] font-extrabold">Learner reviews</h2>
         <select

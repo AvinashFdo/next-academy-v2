@@ -12,10 +12,14 @@ export function useAuth() {
   useEffect(() => {
     const storedUser = getUser();
     const token = getToken();
+    // The session lives in localStorage, which only exists in the browser, so it
+    // is read after mount (reading it during render would not match the server HTML).
+    /* eslint-disable react-hooks/set-state-in-effect */
     if (storedUser && token) {
       setUser(storedUser);
     }
     setIsLoading(false);
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
   const logout = () => {

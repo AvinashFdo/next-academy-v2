@@ -14,7 +14,7 @@ export default function ContactPage() {
             Contact Us
           </h1>
           <p className="text-base text-[#475569]">
-            We're here to help. Get in touch and we'll respond as soon as possible.
+            We&apos;re here to help. Get in touch and we&apos;ll respond as soon as possible.
           </p>
         </div>
 

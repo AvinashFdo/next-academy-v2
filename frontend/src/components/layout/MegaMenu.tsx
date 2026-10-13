@@ -193,11 +193,12 @@ export default function MegaMenu() {
       .catch(() => {});
   }, []);
 
-  // Close on route change.
-  useEffect(() => {
+  // Close on route change (state adjusted during render, not in an effect).
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
     setOpen(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname]);
+  }
 
   // Close on Escape.
   useEffect(() => {
