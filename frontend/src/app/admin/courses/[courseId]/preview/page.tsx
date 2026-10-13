@@ -234,7 +234,7 @@ export default function CoursePreviewPage() {
                 </div>
                 <div className="px-[22px] py-5 border-r border-border">
                   <div className="text-[22px] font-extrabold">{course.duration}</div>
-                  <div className="text-[13px] text-subtle mt-0.5">At ~3 hrs per week</div>
+                  <div className="text-[13px] text-subtle mt-0.5">Start anytime, learn your way</div>
                 </div>
                 <div className="px-[22px] py-5">
                   <div className="text-[22px] font-extrabold">Certificate</div>
