@@ -1,12 +1,10 @@
 // Server Component — SSR for SEO
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
-import { BookOpen, Check } from 'lucide-react';
-import { getImageUrl, formatPrice } from '@/lib/utils';
+import { getImageUrl } from '@/lib/utils';
 import Avatar from '@/components/common/Avatar';
-import EnrollButton from '@/components/course/EnrollButton';
+import CourseEnrolPanel from '@/components/course/CourseEnrolPanel';
 import CourseDetailTabs from './CourseDetailTabs';
 
 // ─── Types — shaped to match course.service.ts's getCourseBySlug() exactly ────
@@ -144,8 +142,6 @@ export default async function CourseDetailPage(
     getReviewBreakdown(course.id),
   ]);
 
-  const thumbnailUrl = getImageUrl(course.thumbnail);
-  const hasDiscount = !!(course.compareAtPrice && course.compareAtPrice > course.price);
   const categoryColor = course.categoryDetail?.color ?? '#DCEAFB';
   const fallbackIncludes = [
     `${course.totals.lessons} lesson${course.totals.lessons !== 1 ? 's' : ''}`,
@@ -157,7 +153,7 @@ export default async function CourseDetailPage(
   const includes = course.courseIncludes.length > 0 ? course.courseIncludes : fallbackIncludes;
 
   return (
-    <main className="bg-white">
+    <main className="bg-white pb-24 md:pb-0">
 
       {/* Category-tinted light hero — replaces the old dark navy band.
           The gradient/clip-path/circle live on an isolated absolute
@@ -222,66 +218,24 @@ export default async function CourseDetailPage(
 
       <section className="relative z-10 max-w-[1240px] mx-auto px-7 pb-[100px] -mt-[120px] flex flex-col lg:flex-row-reverse gap-8 items-start flex-wrap">
 
-        {/* Price card — sticky on desktop only (lg+); on mobile it's a
-            normal block that sits above the tab content and scrolls with
-            the page. `items-start` on the flex parent (not the default
-            `stretch`) and no `overflow` on any ancestor are both required
-            for `position: sticky` to take effect on a flex child. */}
-        <aside className="flex-[0_1_360px] min-w-[300px] w-full lg:sticky lg:top-[84px] lg:self-start z-[5] bg-white rounded-[24px] shadow-[0_30px_60px_-30px_rgba(20,35,70,.4)] border border-border overflow-hidden">
-          <div className="relative h-[210px] bg-tint-strong">
-            {thumbnailUrl ? (
-              <Image src={thumbnailUrl} alt={course.title} fill className="object-cover" priority sizes="360px" />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center">
-                <BookOpen className="h-10 w-10 text-accent-soft" />
-              </div>
-            )}
-          </div>
-          <div className="px-[22px] pt-5 pb-6">
-            <div className="flex items-baseline gap-2.5 flex-wrap">
-              {course.type === 'FREE' ? (
-                <span className="text-[38px] font-extrabold tracking-[-0.02em] text-ink">Free</span>
-              ) : (
-                <>
-                  <span className="text-[38px] font-extrabold tracking-[-0.02em] text-ink">{formatPrice(course.price)}</span>
-                  {hasDiscount && (
-                    <span className="text-base text-faint line-through">{formatPrice(course.compareAtPrice!)}</span>
-                  )}
-                </>
-              )}
-            </div>
-
-            <EnrollButton
-              courseId={course.id}
-              courseSlug={course.slug}
-              courseType={course.type}
-              price={course.price}
-              title={course.title}
-              category={course.category}
-              thumbnail={course.thumbnail}
-              rating={course.ratingAvg}
-              lessonsCount={course.totals.lessons}
-            />
-
-            <p className="text-xs text-faint text-center mt-3">
-              {course.type === 'FREE' ? 'No payment required' : 'One-time payment, lifetime access'}
-            </p>
-
-            <div className="border-t border-border my-5" />
-
-            <div>
-              <h4 className="text-[15px] font-bold text-ink mb-3">This course includes</h4>
-              <ul className="flex flex-col gap-2.5">
-                {includes.map((item, i) => (
-                  <li key={i} className="flex items-center gap-2.5 text-sm text-body">
-                    <Check className="h-4 w-4 text-success shrink-0" strokeWidth={3} />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </aside>
+        {/* Enrol card (md+) and sticky mobile bottom bar — client-side, because the
+            visitor's sign-in / enrolment state can't be known in this cacheable
+            server render. */}
+        <CourseEnrolPanel
+          course={{
+            id: course.id,
+            slug: course.slug,
+            title: course.title,
+            type: course.type,
+            price: course.price,
+            compareAtPrice: course.compareAtPrice,
+            category: course.category,
+            thumbnail: course.thumbnail,
+            ratingAvg: course.ratingAvg,
+            lessons: course.modules.flatMap((m) => m.lessons.map((l) => ({ id: l.id, title: l.title }))),
+            includes,
+          }}
+        />
 
         {/* Main content */}
         <div className="flex-[1_1_400px] min-w-0">

@@ -278,3 +278,29 @@ input[type="password"]::-ms-clear {
   background: var(--color-border-strong);
   border-radius: 999px;
 }
+
+/* Checkout flow (app/checkout/*) — spinners and the success pop-in */
+@keyframes pf-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes pf-pop {
+  0% { transform: scale(.6); opacity: 0; }
+  70% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.pf-spinner {
+  display: inline-block;
+  border-radius: 9999px;
+  animation: pf-spin .8s linear infinite;
+}
+.pf-spinner-lg {
+  animation-duration: .9s;
+}
+.pf-pop {
+  animation: pf-pop 500ms cubic-bezier(.3, 1.4, .5, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-pop {
+    animation: none;
+  }
+}

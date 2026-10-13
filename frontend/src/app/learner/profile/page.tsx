@@ -10,11 +10,11 @@ import ConfirmModal from '@/components/common/ConfirmModal';
 import ErrorMessage from '@/components/common/ErrorMessage';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
 import Navbar from '@/components/layout/Navbar';
-import StatusPill, { StatusPillStatus } from '@/components/common/StatusPill';
+import PurchaseHistory from '@/components/payments/PurchaseHistory';
 import Toggle from '@/components/common/Toggle';
 import { updateStoredUser } from '@/lib/auth';
 import { apiGet, apiPatch } from '@/lib/api';
-import { formatPrice, getImageUrl } from '@/lib/utils';
+import { getImageUrl } from '@/lib/utils';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -34,15 +34,6 @@ interface NotificationPrefs {
   notifyMarketing: boolean;
 }
 
-interface Transaction {
-  id: string;
-  amount: number;
-  currency: string;
-  status: 'PENDING' | 'COMPLETED' | 'FAILED' | 'REFUNDED';
-  createdAt: string;
-  course: { id: string; title: string; slug: string; thumbnail: string | null };
-}
-
 type ProfileTab = 'details' | 'security' | 'notifications' | 'purchases';
 
 const TABS: { key: ProfileTab; label: string }[] = [
@@ -52,19 +43,8 @@ const TABS: { key: ProfileTab; label: string }[] = [
   { key: 'purchases', label: 'Purchase history' },
 ];
 
-const TRANSACTION_STATUS_PILL: Record<Transaction['status'], StatusPillStatus> = {
-  COMPLETED: 'PAID',
-  PENDING: 'PENDING',
-  FAILED: 'FAILED',
-  REFUNDED: 'REFUNDED',
-};
-
 function extractErrorMessage(err: unknown, fallback: string): string {
   return (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? fallback;
-}
-
-function formatShortDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 // ─── Profile details panel ────────────────────────────────────────────────────
@@ -443,75 +423,6 @@ function NotificationsPanel() {
   );
 }
 
-// ─── Purchase history panel ───────────────────────────────────────────────────
-
-function PurchasesPanel() {
-  const [transactions, setTransactions] = useState<Transaction[] | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const res = await apiGet<{ transactions: Transaction[] }>('/api/users/me/transactions');
-        if (active) setTransactions(res.data.transactions);
-      } catch {
-        if (active) toast.error('Failed to load purchase history', { duration: 6000 });
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const handleReceiptClick = () => {
-    toast('Receipt downloads aren’t available yet.');
-  };
-
-  return (
-    <>
-      <h2 className="text-[22px] font-extrabold">Purchase history</h2>
-
-      {transactions === null ? (
-        <div className="flex justify-center py-10">
-          <Loader2 className="h-6 w-6 animate-spin text-accent" />
-        </div>
-      ) : transactions.length === 0 ? (
-        <div className="mt-4 py-10 text-center text-body">You haven&apos;t purchased any courses yet.</div>
-      ) : (
-        <div className="mt-[18px] border border-border rounded-2xl overflow-hidden overflow-x-auto">
-          <div
-            className="grid gap-3 px-4 py-2.5 bg-header text-xs font-bold tracking-[.06em] text-subtle min-w-[620px]"
-            style={{ gridTemplateColumns: '110px minmax(180px,1fr) 90px 100px 90px' }}
-          >
-            <span>DATE</span>
-            <span>COURSE</span>
-            <span>AMOUNT</span>
-            <span>STATUS</span>
-            <span />
-          </div>
-          {transactions.map((t) => (
-            <div
-              key={t.id}
-              className="grid gap-3 px-4 py-3.5 border-t border-[#EEF2F8] text-sm items-center min-w-[620px]"
-              style={{ gridTemplateColumns: '110px minmax(180px,1fr) 90px 100px 90px' }}
-            >
-              <span className="text-subtle">{formatShortDate(t.createdAt)}</span>
-              <span className="font-bold truncate">{t.course.title}</span>
-              <span className="font-bold">{formatPrice(t.amount, { cents: true })}</span>
-              <span>
-                <StatusPill status={TRANSACTION_STATUS_PILL[t.status]} />
-              </span>
-              <button onClick={handleReceiptClick} className="text-accent font-bold hover:underline text-left">
-                Receipt
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-    </>
-  );
-}
-
 // ─── Page content ─────────────────────────────────────────────────────────────
 
 function ProfilePageContent() {
@@ -611,7 +522,7 @@ function ProfilePageContent() {
             {activeTab === 'details' && <DetailsPanel me={me} onUpdated={setMe} />}
             {activeTab === 'security' && <SecurityPanel me={me} />}
             {activeTab === 'notifications' && <NotificationsPanel />}
-            {activeTab === 'purchases' && <PurchasesPanel />}
+            {activeTab === 'purchases' && <PurchaseHistory />}
           </div>
         </section>
       </div>

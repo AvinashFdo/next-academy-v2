@@ -41,7 +41,8 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <section>
+          {/* Linked from the checkout page ("Refund Policy") */}
+          <section id="payments-and-refunds" className="scroll-mt-24">
             <h2 className="text-lg font-semibold text-[#0D0F1F] mb-3">Payments and Refunds</h2>
             <p className="text-base leading-relaxed">
               All course purchases are processed securely. Refund eligibility and conditions will be
