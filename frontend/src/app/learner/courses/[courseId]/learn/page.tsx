@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import RequireAuth from '@/components/auth/RequireAuth';
 import InteractivePlayer from '@/components/course/InteractivePlayer';
 import LearnerNav from '@/components/learner/LearnerNav';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { apiGet, apiPatch } from '@/lib/api';
 import api from '@/lib/api';
@@ -583,20 +584,24 @@ function LearnPageContent() {
             </div>
 
             <div className="flex gap-2 shrink-0">
-              <button
+              <Button
+                variant="outline-light"
+                size="md"
                 onClick={() => prevLesson && setActiveLesson(prevLesson)}
                 disabled={!prevLesson}
-                className="border-[1.5px] border-border-strong bg-white text-sm font-bold px-4 py-2.5 rounded-xl hover:bg-off transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                className="bg-white disabled:opacity-40"
               >
                 ‹ Previous
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="dark"
+                size="md"
                 onClick={() => nextLesson && setActiveLesson(nextLesson)}
                 disabled={!canGoNext}
-                className="bg-ink text-white text-sm font-bold px-4 py-2.5 rounded-xl hover:bg-ink-soft transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                className="disabled:opacity-40"
               >
                 Next ›
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -654,14 +659,16 @@ function LearnPageContent() {
                       <div className="font-bold text-[15px] truncate">{r.name}</div>
                       <div className="text-[13px] text-subtle">{formatFileSize(r.fileSize)}</div>
                     </div>
-                    <button
+                    <Button
+                      variant="outline-light"
+                      size="sm"
                       onClick={() => handleDownload(r)}
                       disabled={downloading === r.id}
-                      className="shrink-0 inline-flex items-center gap-1.5 border-[1.5px] border-border-strong bg-white text-sm font-bold px-3.5 py-2.5 rounded-[10px] hover:bg-off transition-colors disabled:opacity-50"
+                      className="bg-white"
                     >
                       {downloading === r.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
                       Download
-                    </button>
+                    </Button>
                   </div>
                 ))}
               </div>
@@ -695,7 +702,7 @@ function LearnPageContent() {
                 </div>
                 <Link
                   href={`/learner/courses/${courseId}/quiz/${activeLesson.id}`}
-                  className="bg-accent text-white text-[15px] font-bold px-[22px] py-3 rounded-xl hover:bg-accent-hover transition-colors shrink-0"
+                  className={buttonVariants({ variant: 'primary', size: 'md' })}
                 >
                   {quizPassed ? 'Retake quiz' : 'Start quiz'}
                 </Link>
@@ -713,19 +720,21 @@ function LearnPageContent() {
                 <span className="text-sm text-body">Pass the quiz to complete this lesson and unlock the next one.</span>
               </div>
             )}
-            <button
+            <Button
+              variant="dark"
+              size="md"
               onClick={handleComplete}
               disabled={activeLesson.isCompleted || isCompleting || isBlockedByQuiz}
-              className={`ml-auto text-sm font-bold px-[18px] py-3 rounded-[11px] transition-colors ${
+              className={`ml-auto ${
                 activeLesson.isCompleted
-                  ? 'bg-success-bg text-success-text cursor-default'
+                  ? 'bg-success-bg text-success-text cursor-default disabled:opacity-100'
                   : isBlockedByQuiz
-                  ? 'bg-track text-faint cursor-not-allowed'
-                  : 'bg-ink text-white hover:bg-ink-soft'
+                  ? 'bg-track text-faint cursor-not-allowed disabled:opacity-100'
+                  : ''
               }`}
             >
               {activeLesson.isCompleted ? '✓ Lesson completed' : isCompleting ? 'Saving…' : 'Mark as complete'}
-            </button>
+            </Button>
           </div>
         </div>
 

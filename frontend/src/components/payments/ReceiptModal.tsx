@@ -8,6 +8,7 @@ import { Loader2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import api, { apiGet } from '@/lib/api';
 import { formatPrice, getImageUrl } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 import Logo from '@/components/common/Logo';
 import StatusPill from '@/components/common/StatusPill';
 
@@ -127,14 +128,16 @@ export default function ReceiptModal({ paymentId, onClose }: ReceiptModalProps) 
       >
         <div className="flex justify-between items-center gap-3">
           <Logo variant="horizontal" className="h-8" />
-          <button
+          <Button
             type="button"
+            variant="outline-light"
+            size="icon-sm"
             onClick={onClose}
             aria-label="Close"
-            className="shrink-0 size-11 rounded-full border border-border bg-white grid place-items-center text-muted hover:bg-header transition-colors"
+            className="rounded-full border bg-white text-muted"
           >
             <X className="h-4 w-4" />
-          </button>
+          </Button>
         </div>
 
         {!payment && !failed && (
@@ -206,15 +209,17 @@ export default function ReceiptModal({ paymentId, onClose }: ReceiptModalProps) 
             </div>
 
             <div className="flex flex-wrap gap-2.5 mt-5">
-              <button
+              <Button
                 type="button"
+                variant="primary"
+                size="md"
                 onClick={handleDownload}
                 disabled={downloading}
-                className="flex-1 basis-[180px] min-h-12 rounded-xl bg-accent hover:bg-accent-hover disabled:opacity-60 text-white text-[15px] font-bold transition-colors flex items-center justify-center gap-2"
+                className="flex-1 basis-[180px]"
               >
                 {downloading && <Loader2 className="h-4 w-4 animate-spin" />}
                 Download PDF
-              </button>
+              </Button>
             </div>
 
             <div className="text-[13px] text-subtle mt-3.5 text-center">

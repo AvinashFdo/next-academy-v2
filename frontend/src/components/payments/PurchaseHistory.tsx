@@ -7,6 +7,7 @@ import { BookOpen, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiGet } from '@/lib/api';
 import { formatPrice, getImageUrl } from '@/lib/utils';
+import { Button, buttonVariants } from '@/components/ui/button';
 import StatusPill from '@/components/common/StatusPill';
 import ReceiptModal from './ReceiptModal';
 
@@ -89,7 +90,7 @@ export default function PurchaseHistory() {
           <p className="text-body mt-1">When you buy a course, your receipts will appear here.</p>
           <Link
             href="/catalog"
-            className="inline-flex mt-4 min-h-11 items-center px-6 rounded-xl bg-accent hover:bg-accent-hover text-white text-sm font-bold transition-colors"
+            className={`${buttonVariants({ variant: 'primary', size: 'md' })} mt-4`}
           >
             Browse courses
           </Link>
@@ -120,13 +121,15 @@ export default function PurchaseHistory() {
                 <span>
                   <StatusPill status={p.status === 'REFUNDED' ? 'REFUNDED' : 'PAID'} />
                 </span>
-                <button
+                <Button
                   type="button"
+                  variant="outline-light"
+                  size="sm"
                   onClick={() => setOpenId(p.id)}
-                  className="min-h-10 px-3.5 rounded-xl border-[1.5px] border-border-strong bg-white text-sm font-bold text-ink hover:bg-header transition-colors"
+                  className="bg-white"
                 >
                   View receipt
-                </button>
+                </Button>
               </div>
             ))}
           </div>
@@ -142,13 +145,15 @@ export default function PurchaseHistory() {
                   <span className="font-bold tabular-nums">{formatPrice(p.amount, { cents: true })}</span>
                   <StatusPill status={p.status === 'REFUNDED' ? 'REFUNDED' : 'PAID'} className="ml-auto" />
                 </div>
-                <button
+                <Button
                   type="button"
+                  variant="outline-light"
+                  size="md"
                   onClick={() => setOpenId(p.id)}
-                  className="mt-3 w-full min-h-12 rounded-xl border-[1.5px] border-border-strong bg-white text-sm font-bold text-ink hover:bg-header transition-colors"
+                  className="mt-3 w-full bg-white"
                 >
                   View receipt
-                </button>
+                </Button>
               </div>
             ))}
           </div>

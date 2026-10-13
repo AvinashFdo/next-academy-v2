@@ -10,7 +10,8 @@ import ErrorMessage from '@/components/common/ErrorMessage';
 import Navbar from '@/components/layout/Navbar';
 import { useAuth } from '@/hooks/useAuth';
 import { apiGet } from '@/lib/api';
-import { getImageUrl, formatPrice } from '@/lib/utils';
+import { getImageUrl, formatPrice, cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 // ─── Types — shaped to match enrollment.service.ts's getLearnerDashboardStats() ──
 
@@ -255,7 +256,7 @@ function DashboardContent() {
                     </div>
                     <Link
                       href="/catalog"
-                      className="inline-flex items-center justify-center bg-accent text-white font-bold text-sm px-5 py-2.5 rounded-xl hover:bg-accent-hover transition-colors"
+                      className={buttonVariants({ variant: 'primary', size: 'md' })}
                     >
                       Browse courses
                     </Link>
@@ -293,7 +294,7 @@ function DashboardContent() {
               <div className="flex-[1_1_600px] min-w-0">
                 <div className="flex justify-between items-center gap-3.5 flex-wrap">
                   <h2 className="text-[28px] tracking-[-0.025em] font-extrabold">My courses</h2>
-                  <div className="flex gap-1.5 bg-header rounded-xl p-1">
+                  <div className="flex gap-1.5 bg-header rounded-xl p-[3px] border border-border">
                     {([
                       { key: 'in-progress', label: `In progress (${inProgressCount})` },
                       { key: 'completed', label: `Completed (${completedCount})` },
@@ -302,7 +303,7 @@ function DashboardContent() {
                       <button
                         key={t.key}
                         onClick={() => setCourseTab(t.key)}
-                        className={`text-sm font-bold px-3.5 py-2 rounded-[9px] whitespace-nowrap transition-colors ${
+                        className={`h-8 box-border inline-flex items-center text-[13px] font-bold px-3 rounded-[9px] whitespace-nowrap transition-colors ${
                           courseTab === t.key ? 'bg-ink text-white' : 'text-body hover:text-ink'
                         }`}
                       >
@@ -465,13 +466,13 @@ function ResumeCard({ resume }: { resume: Resume }) {
         <div className="flex gap-2.5 mt-auto pt-5 flex-wrap">
           <Link
             href={`/learner/courses/${resume.courseId}/learn`}
-            className="bg-accent text-white font-bold text-[15px] px-[22px] py-3 rounded-xl hover:bg-accent-hover transition-colors"
+            className={buttonVariants({ variant: 'primary', size: 'md' })}
           >
             Resume lesson
           </Link>
           <Link
             href={`/courses/${resume.courseSlug}`}
-            className="border-[1.5px] border-ink bg-white font-bold text-[15px] px-5 py-3 rounded-xl hover:bg-off transition-colors"
+            className={cn(buttonVariants({ variant: 'outline', size: 'md' }), 'bg-white')}
           >
             Course overview
           </Link>
@@ -497,8 +498,8 @@ function MyCourseCard({ enrollment: e }: { enrollment: EnrollmentWithCounts }) {
   const cta = isCompleted ? 'Review course' : isStarted ? 'Continue' : 'Start course';
   const ctaHref = `/learner/courses/${e.courseId}/learn`;
   const ctaClass = isCompleted
-    ? 'bg-ink text-white hover:bg-ink-soft'
-    : 'border-[1.5px] border-accent text-accent hover:bg-tint';
+    ? buttonVariants({ variant: 'dark', size: 'sm' })
+    : cn(buttonVariants({ variant: 'outline-light', size: 'sm' }), 'border-accent text-accent hover:bg-tint');
 
   return (
     <article className="bg-white border border-border rounded-[22px] p-2.5 flex flex-col">
@@ -520,7 +521,7 @@ function MyCourseCard({ enrollment: e }: { enrollment: EnrollmentWithCounts }) {
         </div>
         <Link
           href={ctaHref}
-          className={`mt-3.5 text-center text-sm font-bold py-2.5 rounded-[11px] transition-colors ${ctaClass}`}
+          className={cn(ctaClass, 'mt-3.5')}
         >
           {cta}
         </Link>

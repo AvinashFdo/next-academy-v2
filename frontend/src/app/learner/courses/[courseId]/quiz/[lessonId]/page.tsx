@@ -12,7 +12,8 @@ import RequireAuth from '@/components/auth/RequireAuth';
 import LearnerNav from '@/components/learner/LearnerNav';
 import { apiGet, apiPatch, apiPost } from '@/lib/api';
 import ConfirmModal from '@/components/common/ConfirmModal';
-import { getImageUrl } from '@/lib/utils';
+import { getImageUrl, cn } from '@/lib/utils';
+import { Button, buttonVariants } from '@/components/ui/button';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -309,17 +310,19 @@ function StartScreen({ quiz, eyebrow, startContext, latestAttempt, isStarting, c
             </div>
 
             <div className="flex gap-2.5 flex-wrap mt-auto pt-6">
-              <button
+              <Button
+                variant="primary"
+                size="md"
                 onClick={onStart}
                 disabled={isStarting}
-                className="flex-[1_1_200px] inline-flex items-center justify-center gap-2 border-none bg-accent hover:bg-accent-hover text-white font-bold text-base py-[15px] px-[22px] rounded-xl transition-colors shadow-[0_8px_24px_-8px_rgba(47,111,219,.5)] disabled:opacity-60 disabled:cursor-not-allowed"
+                className="flex-[1_1_200px]"
               >
                 {isStarting && <Loader2 className="h-4 w-4 animate-spin" />}
                 {hasAttempt ? 'Retake quiz' : 'Start quiz'}
-              </button>
+              </Button>
               <Link
                 href={`/learner/courses/${courseId}/learn`}
-                className="flex-none border-[1.5px] border-ink bg-white text-ink font-bold text-[15px] py-3.5 px-5 rounded-xl hover:bg-off transition-colors"
+                className={cn(buttonVariants({ variant: 'outline', size: 'md' }), 'flex-none bg-white')}
               >
                 Review the lesson first
               </Link>
@@ -732,27 +735,31 @@ function QuizInProgress({ quiz, eyebrow, courseId, attemptId, startedAt, onCompl
             )}
 
             <div className="flex justify-between gap-2.5 mt-7 pt-5 border-t border-[#EEF2F8]">
-              <button
+              <Button
+                variant="outline-light"
+                size="md"
                 onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
                 disabled={currentIndex === 0}
-                className="border-[1.5px] border-border-strong bg-white text-[15px] font-bold px-[18px] py-3 rounded-xl hover:bg-off transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                className="bg-white disabled:opacity-40"
               >
                 ‹ Previous
-              </button>
+              </Button>
               {!isLastQuestion ? (
-                <button
+                <Button
+                  variant="dark"
+                  size="md"
                   onClick={() => setCurrentIndex((i) => i + 1)}
-                  className="bg-ink text-white text-[15px] font-bold px-[22px] py-3 rounded-xl hover:bg-ink-soft transition-colors"
                 >
                   Next question ›
-                </button>
+                </Button>
               ) : (
-                <button
+                <Button
+                  variant="primary"
+                  size="md"
                   onClick={() => setShowConfirm(true)}
-                  className="bg-accent text-white text-[15px] font-bold px-[22px] py-3 rounded-xl hover:bg-accent-hover transition-colors"
                 >
                   Submit quiz
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -789,12 +796,14 @@ function QuizInProgress({ quiz, eyebrow, courseId, attemptId, startedAt, onCompl
             <div className="mt-[18px] bg-header rounded-[14px] px-3.5 py-3 text-[13px] text-body leading-relaxed">
               Pass mark is <b>{quiz.passMark}%</b>. You can retake this quiz if needed.
             </div>
-            <button
+            <Button
+              variant="outline"
+              size="md"
               onClick={() => setShowConfirm(true)}
-              className="w-full mt-3.5 border-[1.5px] border-ink bg-white text-sm font-bold py-2.5 rounded-[11px] hover:bg-off transition-colors"
+              className="w-full mt-3.5 bg-white"
             >
               Submit quiz
-            </button>
+            </Button>
           </aside>
         </div>
       </div>
@@ -896,20 +905,23 @@ function ResultScreen({ result, passMark, quizTitle, courseId, lessonId, onRetak
             </div>
             <div className="flex gap-2.5 flex-wrap mt-[22px]">
               {passed && (
-                <button
+                <Button
+                  variant="primary"
+                  size="md"
                   onClick={handleContinue}
                   disabled={isContinuing}
-                  className="bg-accent text-white text-[15px] font-bold px-[22px] py-3 rounded-xl hover:bg-accent-hover transition-colors disabled:opacity-60"
                 >
                   {isContinuing ? 'Loading…' : 'Continue to next lesson'}
-                </button>
+                </Button>
               )}
-              <button
+              <Button
+                variant="outline"
+                size="md"
                 onClick={onRetake}
-                className="border-[1.5px] border-ink bg-white text-[15px] font-bold px-5 py-3 rounded-xl hover:bg-off transition-colors"
+                className="bg-white"
               >
                 Retake quiz
-              </button>
+              </Button>
               <Link
                 href={`/learner/courses/${courseId}/learn`}
                 className="text-[15px] font-bold px-2.5 py-3 hover:underline"

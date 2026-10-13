@@ -15,6 +15,7 @@ import Toggle from '@/components/common/Toggle';
 import { updateStoredUser } from '@/lib/auth';
 import { apiGet, apiPatch } from '@/lib/api';
 import { getImageUrl } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -158,12 +159,14 @@ function DetailsPanel({ me, onUpdated }: { me: Me; onUpdated: (me: Me) => void }
           className="hidden"
           onChange={handlePhotoSelect}
         />
-        <button
+        <Button
+          variant="outline"
+          size="md"
           onClick={() => fileInputRef.current?.click()}
-          className="border-[1.5px] border-ink bg-white text-sm font-bold px-4 py-2.5 rounded-[11px] hover:bg-off transition-colors"
+          className="bg-white"
         >
           Change photo
-        </button>
+        </Button>
         {displayPhotoUrl && (
           <button
             onClick={() => setShowRemoveConfirm(true)}
@@ -181,7 +184,7 @@ function DetailsPanel({ me, onUpdated }: { me: Me; onUpdated: (me: Me) => void }
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="text-[15px] px-3.5 py-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent focus:shadow-[0_0_0_4px_#DCEAFB] transition-shadow"
+            className="box-border h-10 text-[15px] px-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent focus:shadow-[0_0_0_4px_#DCEAFB] transition-shadow"
           />
         </label>
         <label className="flex flex-col gap-1.5 text-sm font-semibold">
@@ -189,7 +192,7 @@ function DetailsPanel({ me, onUpdated }: { me: Me; onUpdated: (me: Me) => void }
           <input
             value={me.email}
             disabled
-            className="text-[15px] px-3.5 py-3 border-[1.5px] border-border-strong rounded-xl outline-none bg-header text-muted"
+            className="box-border h-10 text-[15px] px-3 border-[1.5px] border-border-strong rounded-xl outline-none bg-header text-muted"
           />
         </label>
       </div>
@@ -204,21 +207,24 @@ function DetailsPanel({ me, onUpdated }: { me: Me; onUpdated: (me: Me) => void }
       )}
 
       <div className="flex justify-end gap-2.5 mt-7 pt-5 border-t border-[#EEF2F8]">
-        <button
+        <Button
+          variant="outline-light"
+          size="md"
           onClick={handleCancel}
           disabled={!isDirty || isSaving}
-          className="border-[1.5px] border-border-strong bg-white text-sm font-bold px-[18px] py-2.5 rounded-[11px] hover:bg-off transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="bg-white"
         >
           Cancel
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="primary"
+          size="md"
           onClick={handleSave}
           disabled={!isDirty || isSaving}
-          className="inline-flex items-center gap-2 border-none bg-accent hover:bg-accent-hover text-white text-sm font-bold px-5 py-3 rounded-[11px] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {isSaving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
           Save changes
-        </button>
+        </Button>
       </div>
 
       <ConfirmModal
@@ -289,7 +295,7 @@ function SecurityPanel({ me }: { me: Me }) {
               onChange={(e) => setCurrentPassword(e.target.value)}
               placeholder="••••••••"
               required
-              className="text-[15px] px-3.5 py-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent focus:shadow-[0_0_0_4px_#DCEAFB] transition-shadow"
+              className="box-border h-10 text-[15px] px-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent focus:shadow-[0_0_0_4px_#DCEAFB] transition-shadow"
             />
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-semibold">
@@ -300,7 +306,7 @@ function SecurityPanel({ me }: { me: Me }) {
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder="Min. 8 characters"
               required
-              className="text-[15px] px-3.5 py-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent focus:shadow-[0_0_0_4px_#DCEAFB] transition-shadow"
+              className="box-border h-10 text-[15px] px-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent focus:shadow-[0_0_0_4px_#DCEAFB] transition-shadow"
             />
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-semibold">
@@ -311,17 +317,19 @@ function SecurityPanel({ me }: { me: Me }) {
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Repeat password"
               required
-              className="text-[15px] px-3.5 py-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent focus:shadow-[0_0_0_4px_#DCEAFB] transition-shadow"
+              className="box-border h-10 text-[15px] px-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent focus:shadow-[0_0_0_4px_#DCEAFB] transition-shadow"
             />
           </label>
-          <button
+          <Button
             type="submit"
+            variant="primary"
+            size="md"
             disabled={isSaving}
-            className="self-start inline-flex items-center gap-2 border-none bg-accent hover:bg-accent-hover text-white text-sm font-bold px-5 py-3 rounded-[11px] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            className="self-start"
           >
             {isSaving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             Update password
-          </button>
+          </Button>
         </form>
       )}
 
@@ -336,12 +344,14 @@ function SecurityPanel({ me }: { me: Me }) {
             {isGoogle ? `Connected · ${me.email}` : 'Not connected'}
           </div>
         </div>
-        <button
+        <Button
+          variant="outline-light"
+          size="sm"
           onClick={handleGoogleClick}
-          className="border-[1.5px] border-border-strong bg-white text-sm font-bold px-3.5 py-2.5 rounded-[10px] hover:bg-off transition-colors"
+          className="bg-white"
         >
           {isGoogle ? 'Disconnect' : 'Connect'}
-        </button>
+        </Button>
       </div>
     </>
   );

@@ -10,7 +10,8 @@ import RequireAuth from '@/components/auth/RequireAuth';
 import LearnerNav from '@/components/learner/LearnerNav';
 import ConfirmModal from '@/components/common/ConfirmModal';
 import { apiGet, apiPatch, apiPost } from '@/lib/api';
-import { getImageUrl } from '@/lib/utils';
+import { getImageUrl, cn } from '@/lib/utils';
+import { Button, buttonVariants } from '@/components/ui/button';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -294,18 +295,19 @@ function AssessmentStartScreen({ intro, courseId, courseThumbnail, isStarting, o
                 This assessment has no questions yet. Contact your administrator.
               </p>
             ) : (
-              <button
+              <Button
+                variant="dark"
+                size="md"
                 onClick={onStart}
                 disabled={isStarting}
-                className="inline-flex items-center justify-center gap-2 border-none bg-ink hover:bg-ink-soft text-white font-bold text-base py-4 px-[22px] rounded-xl transition-colors shadow-[0_10px_24px_-10px_rgba(22,27,38,.6)] disabled:opacity-60"
               >
                 {isStarting && <Loader2 className="h-4 w-4 animate-spin" />}
                 {hasPassed ? 'Retake assessment' : isRetry ? 'Retry assessment' : 'Start assessment'}
-              </button>
+              </Button>
             )}
             <Link
               href={`/learner/courses/${courseId}/learn`}
-              className="border-[1.5px] border-border-strong bg-white text-ink text-[15px] font-bold py-3.5 px-5 rounded-xl hover:bg-off transition-colors text-center"
+              className={cn(buttonVariants({ variant: 'outline-light', size: 'md' }), 'bg-white')}
             >
               Review module lessons
             </Link>
@@ -495,28 +497,32 @@ function AssessmentInProgress({ intro, courseId, attempt, questions, initialAnsw
             </div>
 
             <div className="flex justify-between gap-2.5 mt-7 pt-5 border-t border-[#EEF2F8]">
-              <button
+              <Button
+                variant="outline-light"
+                size="md"
                 onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
                 disabled={currentIndex === 0}
-                className="border-[1.5px] border-border-strong bg-white text-[15px] font-bold px-[18px] py-3 rounded-xl hover:bg-off transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                className="bg-white disabled:opacity-40"
               >
                 ‹ Previous
-              </button>
+              </Button>
               {!isLastQuestion ? (
-                <button
+                <Button
+                  variant="dark"
+                  size="md"
                   onClick={() => setCurrentIndex((i) => i + 1)}
-                  className="bg-ink text-white text-[15px] font-bold px-[22px] py-3 rounded-xl hover:bg-ink-soft transition-colors"
                 >
                   Next question ›
-                </button>
+                </Button>
               ) : (
-                <button
+                <Button
+                  variant="dark"
+                  size="md"
                   onClick={handleSubmitClick}
                   disabled={isSubmitting}
-                  className="bg-ink text-white text-[15px] font-bold px-[22px] py-3 rounded-xl hover:bg-ink-soft transition-colors disabled:opacity-60"
                 >
                   Submit assessment
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -553,13 +559,15 @@ function AssessmentInProgress({ intro, courseId, attempt, questions, initialAnsw
             <div className="mt-[18px] bg-header rounded-[14px] px-3.5 py-3 text-[13px] text-body leading-relaxed">
               Pass mark is <b>{intro.passMark}%</b>. Passing unlocks {unlockTarget}.
             </div>
-            <button
+            <Button
+              variant="outline"
+              size="md"
               onClick={handleSubmitClick}
               disabled={isSubmitting}
-              className="w-full mt-3.5 border-[1.5px] border-ink bg-white text-sm font-bold py-2.5 rounded-[11px] hover:bg-off transition-colors disabled:opacity-60"
+              className="w-full mt-3.5 bg-white"
             >
               Submit assessment
-            </button>
+            </Button>
           </aside>
         </div>
       </div>
@@ -647,15 +655,16 @@ function AssessmentResultScreen({ intro, result, courseId, courseThumbnail, onRe
             </div>
             {!passed && (
               <div className="flex gap-2.5 flex-wrap mt-[22px]">
-                <button
+                <Button
+                  variant="dark"
+                  size="md"
                   onClick={onRetry}
-                  className="bg-ink text-white text-[15px] font-bold px-[22px] py-3 rounded-xl hover:bg-ink-soft transition-colors"
                 >
                   ↻ Retry assessment
-                </button>
+                </Button>
                 <Link
                   href={`/learner/courses/${courseId}/learn`}
-                  className="border-[1.5px] border-ink bg-white text-[15px] font-bold px-5 py-3 rounded-xl hover:bg-off transition-colors"
+                  className={cn(buttonVariants({ variant: 'outline', size: 'md' }), 'bg-white')}
                 >
                   Back to course
                 </Link>
@@ -696,14 +705,14 @@ function AssessmentResultScreen({ intro, result, courseId, courseThumbnail, onRe
               {intro.isLastModule ? (
                 <Link
                   href="/learner/certificates"
-                  className="w-full inline-flex items-center justify-center gap-2 bg-accent text-white text-[15px] font-bold px-5 py-4 rounded-xl hover:bg-accent-hover transition-colors text-center shadow-[0_8px_24px_-8px_rgba(47,111,219,.5)]"
+                  className={cn(buttonVariants({ variant: 'primary', size: 'md' }), 'w-full')}
                 >
                   View certificate <ArrowRight className="h-4 w-4" />
                 </Link>
               ) : (
                 <Link
                   href={`/learner/courses/${courseId}/learn${result.nextModule?.firstLessonId ? `?lesson=${result.nextModule.firstLessonId}` : ''}`}
-                  className="w-full inline-flex items-center justify-center gap-2 bg-accent text-white text-[15px] font-bold px-5 py-4 rounded-xl hover:bg-accent-hover transition-colors text-center shadow-[0_8px_24px_-8px_rgba(47,111,219,.5)]"
+                  className={cn(buttonVariants({ variant: 'primary', size: 'md' }), 'w-full')}
                 >
                   Continue to Module {String(intro.module.order + 1).padStart(2, '0')} <ArrowRight className="h-4 w-4" />
                 </Link>
@@ -754,7 +763,7 @@ function AssessmentResultScreen({ intro, result, courseId, courseThumbnail, onRe
                   {weak ? (
                     <Link
                       href={`/learner/courses/${courseId}/learn`}
-                      className="border-[1.5px] border-ink bg-white text-[13px] font-bold px-3 py-2 rounded-[10px] hover:bg-off transition-colors whitespace-nowrap"
+                      className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'bg-white')}
                     >
                       Review lesson
                     </Link>

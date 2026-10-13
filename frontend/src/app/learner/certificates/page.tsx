@@ -11,7 +11,8 @@ import Logo from '@/components/common/Logo';
 import Navbar from '@/components/layout/Navbar';
 import { useAuth } from '@/hooks/useAuth';
 import { apiGet } from '@/lib/api';
-import { getImageUrl } from '@/lib/utils';
+import { getImageUrl, cn } from '@/lib/utils';
+import { Button, buttonVariants } from '@/components/ui/button';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -127,26 +128,32 @@ function CertificateCard({
           Issued {formatDate(cert.issuedAt)} · {cert.certificateNumber}
         </div>
         <div className="flex gap-2 mt-3.5 flex-wrap">
-          <button
+          <Button
+            variant="primary"
+            size="sm"
             onClick={handleDownload}
             disabled={isDownloading}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 border-none bg-accent hover:bg-accent-hover text-white text-sm font-bold px-3.5 py-2.5 rounded-xl whitespace-nowrap transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            className="flex-1"
           >
             {isDownloading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
             Download PDF
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
             onClick={handleLinkedIn}
-            className="flex-1 border-[1.5px] border-ink bg-white text-sm font-bold px-3.5 py-2.5 rounded-xl whitespace-nowrap hover:bg-off transition-colors"
+            className="flex-1 bg-white"
           >
             Add to LinkedIn
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="outline-light"
+            size="sm"
             onClick={handleCopyLink}
-            className="border-[1.5px] border-border-strong bg-white text-sm font-bold px-3.5 py-2.5 rounded-xl hover:bg-off transition-colors"
+            className="bg-white"
           >
             Copy link
-          </button>
+          </Button>
         </div>
       </div>
     </article>
@@ -177,7 +184,7 @@ function OnTheWayRow({ enrollment }: { enrollment: EnrollmentSummary }) {
       </div>
       <Link
         href={`/learner/courses/${enrollment.courseId}/learn`}
-        className="bg-ink text-white font-bold text-sm px-[18px] py-2.5 rounded-xl hover:bg-ink-soft transition-colors"
+        className={buttonVariants({ variant: 'dark', size: 'sm' })}
       >
         Continue
       </Link>
@@ -300,7 +307,7 @@ function CertificatesPageContent() {
                   </div>
                   <Link
                     href="/learner/dashboard"
-                    className="mt-1 bg-ink text-white font-bold text-sm px-5 py-2.5 rounded-xl hover:bg-ink-soft transition-colors"
+                    className={cn(buttonVariants({ variant: 'dark', size: 'md' }), 'mt-1')}
                   >
                     Go to my courses
                   </Link>
