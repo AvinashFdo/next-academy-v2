@@ -8,13 +8,14 @@ Copy the whole `handoff/` folder into the repo root (`next-academy-v2/handoff/`)
 | File | Purpose |
 |---|---|
 | `backend-changes.md` | Every Prisma schema change, data migration and new/changed API endpoint. |
-| `phases/phase-1-foundation.md` … `phase-6-admin-ops-finance.md` | One brief per build phase: which mockup screens, which files to change/create/delete, acceptance checklist. |
+| `phases/phase-1-foundation.md` … `phase-9-paid-checkout.md` | One brief per build phase: which mockup screens, which files to change/create/delete, acceptance checklist. |
 | `mockups/` | The approved mockups. Open any `.dc.html` in a browser (keep `support.js` and `assets/` next to them). |
 | `mockups/assets/brand/` | Logo files (horizontal, vertical, white versions). |
 
 ### Mockup files
 - `mockups/Altitude Learning Lab Redesign v2.dc.html` — public site: Home, Courses (catalog), Course detail
 - `mockups/NEXT Learner Pages.dc.html` — Sign in / Register / Forgot / Reset, Dashboard, Lesson player, Quiz + results, Certificates, Profile
+- `mockups/Altitude Purchase Flow.dc.html` — paid checkout canvas: enrol-card states, guest modal, checkout review, success (pending/confirmed), cancelled, purchase history + receipt. Uses `PFCheckout`, `PFSuccess`, `PFCancelled`, `PFReceipt` `.dc.html` (keep them alongside).
 - `mockups/NEXT Admin Pages.dc.html` — Admin dashboard, Courses, Course form, Curriculum builder, Quiz builder, Categories, Instructors, Reviews, Enrollments, Users, Certificates, Finance overview, Transactions
 
 Each mockup has a **black page switcher pill at the bottom** — that is mockup-only navigation, do not build it.
@@ -30,6 +31,7 @@ The Tweaks panel options (currency, role, googleUser, motion) are mockup-only to
 6. **Admin operations & finance** — Admin dashboard, Enrollments, Users, Reviews, Certificates, Finance, Transactions.
 7. **New question types** — True/False, Fill in the blanks, Drag & drop (admin quiz builder + learner quiz player + server grading).
 8. **Module assessments** — optional MCQ assessment per module that gates the next module (curriculum builder row, assessment builder, player sidebar states, start / in progress / result).
+9. **Paid checkout** — Stripe Checkout session, webhook-driven enrolment, checkout review / success / cancelled pages, enrol-card states, purchase history + receipts. Self-contained (its own schema changes are in the phase brief). Card entry is Stripe-hosted — no card form.
 
 Admin content tools come before public pages so real categories, instructors, modules and featured courses exist to render.
 

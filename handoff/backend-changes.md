@@ -163,3 +163,30 @@ Keep the existing route/controller/service structure (`routes/*.routes.ts` → `
 
 ## 3. Seed data
 Update the seed (or add one) with: 6 categories + sub-categories, 4 instructors, 8 courses with thumbnails/modules/durations/compare-at prices, 3 featured, some reviews in each status — so every redesigned page has realistic content in development.
+
+
+## Phase 9 — Paid checkout
+Schema changes (Transaction: `orderRef`, `stripeCheckoutSessionId`, nullable `stripePaymentIntentId`, price snapshot, card + refund fields), env vars, the raw-body webhook mount and all `/api/payments/*` endpoints are specified in `phases/phase-9-paid-checkout.md` §1.
+
+## Phase 9b — Refund webhook + access revocation (REQUIRED before go-live)
+Phase 9 deliberately ships **without** refund handling: no `charge.refunded` handler and no access-revocation changes. Until 9b is done, a refund issued in the Stripe Dashboard does **not** change the Transaction or remove the learner's access, so this must be completed before real payments are taken.
+
+Scope for 9b:
+- Handle `charge.refunded` (full refund): Transaction → `REFUNDED` + `refundedAt`; Enrollment → `paymentStatus: REFUNDED`. Same atomic pattern as the other handlers (the `stripe_events` row is inserted in the same Prisma transaction).
+- Add **one shared access helper** (e.g. `assertCourseAccess(userId, courseId)` / `hasCourseAccess`) that treats a missing enrolment and an enrolment with `paymentStatus` in (`REFUNDED`, `FAILED`) as "no access", and route **every** course-access gate through it instead of each checking `Enrollment` existence on its own. Gates to convert: `getCourseLearningData`, `trackLessonView`, `markLessonComplete`, `assertModuleUnlocked`, `getQuizForLearner`, `startQuizAttempt`, assessment intro/start/submit, `getResourceForDownload`, interactive-content token/serve, and `checkEnrollment` (`/api/enrollments/check/:courseId`).
+- Frontend: refunded enrolments behave as not enrolled (enrol card, dashboard, player guard); purchase history already shows the Refunded pill and refund note.
+
+## Course archive & delete
+- `CourseStatus` gains `ARCHIVED`. Archived courses are hidden from the catalogue, search, home page and mega menu (all public queries already filter `PUBLISHED`), cannot be enrolled in or bought, and `/courses/<slug>` returns 404. Enrolled learners keep full access to lessons, quizzes, assessments and certificates (nothing on the learner side filters by course status), and certificate verification keeps working.
+- `PATCH /api/courses/:id/status` (ADMIN) validates the status; an archived course can only go back to `DRAFT` or `PUBLISHED`; archiving clears `isFeatured`. The edit form (`PUT /api/courses/:id`) cannot archive or unarchive.
+- `DELETE /api/courses/:id` (ADMIN) hard-deletes a course only if it has no enrolments, no transactions (any status) and no certificates, otherwise 409 with a message suggesting archive. Checks and deletes run in one Serializable transaction, in child-before-parent order; uploaded files (thumbnail, lesson resources, interactive folders) are removed after commit and a file failure is only logged.
+- Migration `20261009100000_course_archive_and_restrict_fks`: adds `ARCHIVED`; `Enrollment.course`, `Certificate.course` and `Transaction.course` change from `Cascade` to `Restrict`.
+- `GET /api/courses/admin` excludes archived courses unless `status=ARCHIVED` is passed, and returns `_count.transactions` / `_count.certificates`; `GET /api/courses/admin/:id` returns the same counts.
+- Public certificate page `/certificates/verify/[number]` (server-rendered, noindex, Open Graph tags) uses `GET /api/certificates/verify/:number`; it needs `NEXT_PUBLIC_SITE_URL` set in production so the Open Graph image URL is absolute.
+
+## Known issues (tracked, not fixed)
+- **Financial records still cascade on user delete.** `Transaction.course`, `Enrollment.course` and `Certificate.course` are now `onDelete: Restrict` (see Course archive & delete), so a course can no longer wipe payment records. `Transaction.user` is still `Cascade`: deleting a user permanently deletes their transactions, including paid ones. Before go-live consider `onDelete: Restrict` or soft-deleting users.
+- **Currency display is USD-only.** `PAYMENT_CURRENCY` controls what Stripe charges, but `formatPrice()` on the frontend is hard-coded to USD. Changing the currency needs a matching frontend change.
+- **Course price columns are floats.** `Course.price` and `Course.compareAtPrice` are `Float`, unlike the Phase 9 `Transaction` money columns (`Decimal(10,2)`). Checkout converts with `Math.round(price * 100)` (currency-decimals aware) so float error cannot change the charge, and snapshots the result as Decimal. Converting the Course columns to `Decimal(10,2)` is deferred (it touches the admin course form, catalog filters/sort and every price read).
+- **Payments needing manual review are only logged.** A webhook with an amount/currency/metadata mismatch is not enrolled and only produces a `needs manual review` log line, and a learner who pays twice (e.g. two tabs) keeps one enrolment with the second payment only logged as `DUPLICATE PURCHASE … needs a manual refund`. Surface both in the Phase 6 finance/transactions pages (e.g. a "needs review" status or flag) so they are not lost in server logs.
+- **Archived course page returns 404 for enrolled learners' bookmarks.** `GET /api/courses/slug/:slug` only serves `PUBLISHED` courses, so `/courses/<slug>` is a 404 for everyone once a course is archived (or unpublished), including learners who are enrolled and still have full access via the learner dashboard and player. Consider a "no longer available" page, or serving the page to enrolled learners.

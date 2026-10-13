@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26}*{box-sizing:border-box}a{color:#2F6FDB;text-decoration:none}a:hover{color:#2458B5}@keyframes pfspin{to{transform:rotate(360deg)}}</style>
+</helmet>
+<div data-screen-label="Checkout review" style="container-type:inline-size;background:#F7F9FC;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26">
+  <header style="background:#fff;border-bottom:1px solid #E2E9F3">
+    <div style="max-width:1120px;margin:0 auto;padding:10px clamp(16px,3cqw,28px);display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <img src="assets/brand/altitude-horizontal.png" alt="Altitude Learning Lab" style="height:38px;width:auto;display:block">
+      <a href="#" style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:#161B26;padding:0 14px;min-height:44px;border-radius:12px;border:1.5px solid #DDE5F0;white-space:nowrap" style-hover="background:#F3F7FC;color:#161B26"><span style="font-size:16px">←</span>Back to course</a>
+    </div>
+  </header>
+
+  <div style="display:flex;justify-content:center;padding:18px clamp(16px,3cqw,28px) 0">
+    <div style="display:flex;align-items:center;gap:10px;background:#FFF1D6;border:1px solid #F5DDA6;border-radius:18px;padding:6px 16px 6px 6px;font-size:13px;line-height:1.4;color:#5C4210;max-width:100%">
+      <span style="flex:none;background:#FFD98A;color:#3D2C08;border-radius:999px;padding:5px 10px;font-size:11px;font-weight:800;letter-spacing:.08em">TEST MODE</span>
+      <span>Demo mode — no real payment will be taken. Use test card <b style="white-space:nowrap;font-variant-numeric:tabular-nums;color:#3D2C08">4242 4242 4242 4242</b>.</span>
+    </div>
+  </div>
+
+  <main style="max-width:1120px;margin:0 auto;padding:22px clamp(16px,3cqw,28px) 64px">
+    <h1 style="margin:0;font-size:clamp(28px,4cqw,38px);letter-spacing:-0.03em;font-weight:800;line-height:1.1">Review your order</h1>
+    <p style="margin:8px 0 0;font-size:15px;line-height:1.55;color:#525B6B;text-wrap:pretty">Check the details below, then continue to secure payment.</p>
+
+    <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;margin-top:22px">
+      <section style="flex:1.35 1 440px;min-width:0;background:#fff;border:1px solid #E4EAF2;border-radius:24px;overflow:hidden;box-shadow:0 20px 50px -34px rgba(20,35,70,.35)">
+        <div style="position:relative;aspect-ratio:16/7;background:#DCEAFB">
+          <img src="{{ img.course }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+          <div style="position:absolute;left:14px;bottom:14px;display:flex;gap:6px;flex-wrap:wrap">
+            <span style="background:#2F6FDB;color:#fff;border-radius:999px;padding:5px 12px;font-size:11px;font-weight:800;letter-spacing:.06em">LEADERSHIP</span>
+            <span style="background:#fff;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700">Intermediate</span>
+          </div>
+        </div>
+        <div style="padding:clamp(18px,2.6cqw,28px)">
+          <h2 style="margin:0;font-size:clamp(22px,2.6cqw,26px);letter-spacing:-0.02em;font-weight:800;line-height:1.2">Advanced Leadership</h2>
+          <p style="margin:6px 0 0;font-size:15px;line-height:1.55;color:#525B6B">Lead teams through change with confidence and clarity.</p>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:2px;margin-top:18px;background:#EEF2F8;border-radius:16px;overflow:hidden">
+            <div style="background:#F7F9FC;padding:12px 14px;display:flex;gap:10px;align-items:center"><img src="{{ img.jane }}" alt="" style="flex:none;width:34px;height:34px;border-radius:50%;object-fit:cover"><div style="min-width:0"><div style="font-size:12px;color:#626B7A">Instructor</div><div style="font-size:14px;font-weight:700">Jane Smith</div></div></div>
+            <div style="background:#F7F9FC;padding:12px 14px"><div style="font-size:12px;color:#626B7A">Level</div><div style="font-size:14px;font-weight:700">Intermediate</div></div>
+            <div style="background:#F7F9FC;padding:12px 14px"><div style="font-size:12px;color:#626B7A">Content</div><div style="font-size:14px;font-weight:700">4 modules · 12 lessons</div></div>
+          </div>
+          <h3 style="margin:22px 0 0;font-size:16px;font-weight:800">What's included</h3>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px 20px;margin-top:12px">
+            <sc-for list="{{ includes }}" as="i" hint-placeholder-count="6"><div style="display:flex;gap:10px;font-size:14px;line-height:1.45;color:#394152"><span style="flex:none;width:22px;height:22px;border-radius:50%;background:#DDF1E6;color:#1F7A4E;display:grid;place-items:center;font-size:11px;font-weight:800">✓</span>{{ i }}</div></sc-for>
+          </div>
+        </div>
+      </section>
+
+      <section style="flex:1 1 340px;min-width:0;background:#fff;border:1px solid #E4EAF2;border-radius:24px;padding:clamp(18px,2.4cqw,26px);box-shadow:0 20px 50px -34px rgba(20,35,70,.35);position:sticky;top:20px">
+        <h2 style="margin:0;font-size:20px;letter-spacing:-0.02em;font-weight:800">Order summary</h2>
+        <div style="display:flex;flex-direction:column;gap:12px;margin-top:16px;font-size:15px;color:#394152">
+          <div style="display:flex;justify-content:space-between;gap:12px"><span>Original price</span><span style="font-variant-numeric:tabular-nums">$199.00</span></div>
+          <div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><span style="display:flex;gap:8px;align-items:center">Discount<span style="background:#FFD98A;color:#3D2C08;border-radius:6px;padding:2px 7px;font-size:11px;font-weight:800">25% OFF</span></span><span style="color:#1F7A4E;font-weight:700;font-variant-numeric:tabular-nums">−$50.00</span></div>
+        </div>
+        <div style="border-top:1.5px dashed #DDE5F0;margin:16px 0"></div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px">
+          <div><div style="font-size:16px;font-weight:800">Total</div><div style="font-size:12px;color:#626B7A;margin-top:2px">One-time payment · USD</div></div>
+          <div style="font-size:32px;font-weight:800;letter-spacing:-0.02em;line-height:1;font-variant-numeric:tabular-nums">$149.00</div>
+        </div>
+
+        <div style="margin-top:20px;background:#F7F9FC;border:1px solid #EEF2F8;border-radius:16px;padding:12px 14px">
+          <div style="font-size:11px;font-weight:700;letter-spacing:.1em;color:#626B7A">ENROLLING AS</div>
+          <div style="display:flex;align-items:center;gap:12px;margin-top:8px">
+            <span style="flex:none;width:38px;height:38px;border-radius:50%;background:#DCEAFB;color:#1F4E9E;display:grid;place-items:center;font-weight:800;font-size:13px">SM</span>
+            <div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:700">Sarah Mitchell</div><div style="font-size:13px;color:#525B6B;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">sarah.mitchell@example.com</div></div>
+            <a href="#" style="flex:none;font-size:13px;font-weight:700">Not you?</a>
+          </div>
+        </div>
+
+        <div onClick="{{ toggle }}" role="checkbox" aria-checked="{{ agreed }}" style="display:flex;gap:12px;align-items:flex-start;margin-top:18px;cursor:pointer;min-height:44px">
+          <sc-if value="{{ agreed }}" hint-placeholder-val="{{ true }}"><span style="flex:none;width:24px;height:24px;border-radius:7px;background:#2F6FDB;color:#fff;display:grid;place-items:center;font-size:13px;font-weight:800;margin-top:1px">✓</span></sc-if>
+          <sc-if value="{{ notAgreed }}" hint-placeholder-val="{{ false }}"><span style="flex:none;width:24px;height:24px;border-radius:7px;background:#fff;border:1.5px solid #AEB9CA;margin-top:1px"></span></sc-if>
+          <span style="font-size:14px;line-height:1.55;color:#394152">I agree to the <a href="#">Terms of Service</a> and <a href="#">Refund Policy</a>, and understand I'll get immediate access to the course.</span>
+        </div>
+
+        <sc-if value="{{ ready }}" hint-placeholder-val="{{ true }}">
+          <button onClick="{{ go }}" style="margin-top:16px;width:100%;min-height:54px;border:none;background:#2F6FDB;color:#fff;font:inherit;font-size:16px;font-weight:700;border-radius:12px;cursor:pointer;box-shadow:0 8px 24px -8px rgba(47,111,219,.5)" style-hover="background:#2458B5">Continue to secure payment</button>
+        </sc-if>
+        <sc-if value="{{ blocked }}" hint-placeholder-val="{{ false }}">
+          <button disabled style="margin-top:16px;width:100%;min-height:54px;border:none;background:#B7CBEE;color:#fff;font:inherit;font-size:16px;font-weight:700;border-radius:12px;cursor:not-allowed">Continue to secure payment</button>
+          <div style="font-size:13px;color:#525B6B;margin-top:8px;text-align:center">Please accept the terms to continue.</div>
+        </sc-if>
+        <sc-if value="{{ redirecting }}" hint-placeholder-val="{{ false }}">
+          <button disabled aria-busy="true" style="margin-top:16px;width:100%;min-height:54px;border:none;background:#2458B5;color:#fff;font:inherit;font-size:16px;font-weight:700;border-radius:12px;cursor:progress;display:flex;align-items:center;justify-content:center;gap:12px">{{ spinner }}Redirecting to secure payment…</button>
+          <div style="font-size:13px;color:#525B6B;margin-top:8px;text-align:center">Please don't close or refresh this tab.</div>
+        </sc-if>
+
+        <div style="display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:13px;line-height:1.5;color:#525B6B">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#394152" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:2px"><rect x="4" y="11" width="16" height="10" rx="2.5"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+          <span>Payments are processed securely by Stripe. We never see or store your card details.</span>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:900},&quot;state&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;default&quot;,&quot;unchecked&quot;,&quot;redirecting&quot;],&quot;default&quot;:&quot;default&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+const U = (id, w = 900) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=75`;
+const IMG = { course: U('1542744173-8e7e53415bb0'), jane: U('1573496359142-b8d87734a5a2', 200) };
+class Component extends DCLogic {
+  state = { agreed: null, phase: null };
+  componentDidUpdate(prev) { if (prev.state !== this.props.state) this.setState({ agreed: null, phase: null }); }
+  renderVals() {
+    const p = this.props.state ?? 'default';
+    const agreed = this.state.agreed ?? (p !== 'unchecked');
+    const phase = this.state.phase ?? (p === 'redirecting' ? 'redirecting' : 'idle');
+    const idle = phase === 'idle';
+    return {
+      img: IMG, agreed, notAgreed: !agreed, ready: agreed && idle, blocked: !agreed && idle, redirecting: !idle,
+      toggle: () => idle && this.setState({ agreed: !agreed }),
+      go: () => agreed && this.setState({ phase: 'redirecting' }),
+      spinner: React.createElement('span', { style: { width: 18, height: 18, borderRadius: '50%', border: '2.5px solid rgba(255,255,255,.35)', borderTopColor: '#fff', display: 'inline-block', animation: 'pfspin .8s linear infinite' } }),
+      includes: ['12 video lessons (3 hrs 40 min)', 'Downloadable workbooks and templates', 'Real-world exercises after every module', 'Tutor support within 48 hours', 'Certificate of completion', 'Lifetime access on mobile and desktop']
+    };
+  }
+}
+</script>
+</body>
+</html>

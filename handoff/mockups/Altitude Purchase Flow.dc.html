@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26;background:#E6ECF4}*{box-sizing:border-box}a{color:#2F6FDB;text-decoration:none}a:hover{color:#2458B5}</style>
+</helmet>
+
+<section data-screen-label="01 Enrol card states" style="padding:64px 64px 40px">
+  <div style="font-size:13px;font-weight:800;letter-spacing:.12em;color:#2F6FDB">01 · COURSE DETAIL</div>
+  <h2 style="margin:6px 0 0;font-size:34px;letter-spacing:-0.03em;font-weight:800">Paid course enrol card states</h2>
+  <p style="margin:8px 0 0;font-size:16px;color:#525B6B;max-width:760px;line-height:1.55">Replaces "Payment checkout coming soon". Desktop sticky card above, mobile sticky bottom bar below. "Add to cart" removed — one course per checkout.</p>
+  <div style="display:flex;gap:28px;flex-wrap:wrap;margin-top:28px;align-items:flex-start">
+
+    <div id="1a" style="display:flex;flex-direction:column;gap:12px;width:390px">
+      <div style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:#394152"><span style="background:#161B26;color:#fff;border-radius:7px;padding:3px 8px;font-size:12px">1a</span>Logged out</div>
+      <div style="background:#fff;border:1px solid #E8EDF5;border-radius:24px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(20,35,70,.4)">
+        <div style="position:relative;height:190px;background:#DCEAFB"><img src="{{ img.course }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></div>
+        <div style="padding:20px">
+          <div style="display:flex;align-items:baseline;gap:10px"><span style="font-size:34px;font-weight:800;letter-spacing:-0.02em">$149</span><span style="font-size:16px;color:#969DAA;text-decoration:line-through">$199</span><span style="background:#FFD98A;border-radius:6px;padding:2px 7px;font-size:11px;font-weight:800">25% OFF</span></div>
+          <div style="margin-top:14px;text-align:center;background:#2F6FDB;color:#fff;font-weight:700;font-size:16px;padding:15px;border-radius:12px;box-shadow:0 8px 24px -8px rgba(47,111,219,.5)">Enrol now</div>
+          <div style="font-size:13px;color:#626B7A;text-align:center;margin-top:10px">Opens sign-in, then straight to checkout</div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px;padding-top:16px;border-top:1px solid #EEF2F8"><sc-for list="{{ includes }}" as="i" hint-placeholder-count="3"><div style="display:flex;gap:8px;font-size:14px;color:#394152"><span style="color:#3FB984;font-weight:800">✓</span>{{ i }}</div></sc-for></div>
+        </div>
+      </div>
+      <div style="background:#fff;border:1px solid #E2E9F3;border-radius:20px;padding:12px 16px;display:flex;align-items:center;gap:14px;box-shadow:0 -12px 30px -18px rgba(20,35,70,.3)">
+        <div style="flex:1;min-width:0"><div style="display:flex;align-items:baseline;gap:6px"><span style="font-size:22px;font-weight:800">$149</span><span style="font-size:13px;color:#969DAA;text-decoration:line-through">$199</span></div><div style="font-size:12px;color:#626B7A">Lifetime access · Certificate</div></div>
+        <span style="background:#2F6FDB;color:#fff;font-weight:700;font-size:15px;padding:15px 26px;border-radius:12px">Enrol now</span>
+      </div>
+    </div>
+
+    <div id="1b" style="display:flex;flex-direction:column;gap:12px;width:390px">
+      <div style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:#394152"><span style="background:#161B26;color:#fff;border-radius:7px;padding:3px 8px;font-size:12px">1b</span>Logged in, not enrolled</div>
+      <div style="background:#fff;border:1px solid #E8EDF5;border-radius:24px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(20,35,70,.4)">
+        <div style="position:relative;height:190px;background:#DCEAFB"><img src="{{ img.course }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></div>
+        <div style="padding:20px">
+          <div style="display:flex;align-items:baseline;gap:10px"><span style="font-size:34px;font-weight:800;letter-spacing:-0.02em">$149</span><span style="font-size:16px;color:#969DAA;text-decoration:line-through">$199</span><span style="background:#FFD98A;border-radius:6px;padding:2px 7px;font-size:11px;font-weight:800">25% OFF</span></div>
+          <div style="margin-top:14px;text-align:center;background:#2F6FDB;color:#fff;font-weight:700;font-size:16px;padding:15px;border-radius:12px;box-shadow:0 8px 24px -8px rgba(47,111,219,.5)">Enrol now</div>
+          <div style="font-size:13px;color:#626B7A;text-align:center;margin-top:10px">Review your order before paying</div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px;padding-top:16px;border-top:1px solid #EEF2F8"><sc-for list="{{ includes }}" as="i" hint-placeholder-count="3"><div style="display:flex;gap:8px;font-size:14px;color:#394152"><span style="color:#3FB984;font-weight:800">✓</span>{{ i }}</div></sc-for></div>
+        </div>
+      </div>
+      <div style="background:#fff;border:1px solid #E2E9F3;border-radius:20px;padding:12px 16px;display:flex;align-items:center;gap:14px;box-shadow:0 -12px 30px -18px rgba(20,35,70,.3)">
+        <div style="flex:1;min-width:0"><div style="display:flex;align-items:baseline;gap:6px"><span style="font-size:22px;font-weight:800">$149</span><span style="font-size:13px;color:#969DAA;text-decoration:line-through">$199</span></div><div style="font-size:12px;color:#626B7A">Lifetime access · Certificate</div></div>
+        <span style="background:#2F6FDB;color:#fff;font-weight:700;font-size:15px;padding:15px 26px;border-radius:12px">Enrol now</span>
+      </div>
+    </div>
+
+    <div id="1c" style="display:flex;flex-direction:column;gap:12px;width:390px">
+      <div style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:#394152"><span style="background:#161B26;color:#fff;border-radius:7px;padding:3px 8px;font-size:12px">1c</span>Already enrolled</div>
+      <div style="background:#fff;border:1px solid #E8EDF5;border-radius:24px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(20,35,70,.4)">
+        <div style="position:relative;height:190px;background:#DCEAFB"><img src="{{ img.course }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><span style="position:absolute;left:14px;top:14px;background:#fff;color:#1F7A4E;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800">✓ You're enrolled</span></div>
+        <div style="padding:20px">
+          <div style="font-size:15px;font-weight:700">35% complete</div>
+          <div style="height:8px;border-radius:9px;background:#E3ECF8;overflow:hidden;margin-top:8px"><div style="width:35%;height:100%;background:#2F6FDB;border-radius:9px"></div></div>
+          <div style="font-size:13px;color:#626B7A;margin-top:8px">8 of 12 lessons to go</div>
+          <div style="margin-top:14px;text-align:center;background:#2F6FDB;color:#fff;font-weight:700;font-size:16px;padding:15px;border-radius:12px;box-shadow:0 8px 24px -8px rgba(47,111,219,.5)">Go to course</div>
+          <div style="font-size:13px;color:#626B7A;text-align:center;margin-top:10px">Continue with Lesson 5 · Leading through uncertainty</div>
+        </div>
+      </div>
+      <div style="background:#fff;border:1px solid #E2E9F3;border-radius:20px;padding:12px 16px;display:flex;align-items:center;gap:14px;box-shadow:0 -12px 30px -18px rgba(20,35,70,.3)">
+        <div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:800;color:#1F7A4E">✓ Enrolled</div><div style="font-size:12px;color:#626B7A">35% complete</div></div>
+        <span style="background:#2F6FDB;color:#fff;font-weight:700;font-size:15px;padding:15px 26px;border-radius:12px">Go to course</span>
+      </div>
+    </div>
+
+    <div id="1d" style="display:flex;flex-direction:column;gap:12px;width:390px">
+      <div style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:#394152"><span style="background:#161B26;color:#fff;border-radius:7px;padding:3px 8px;font-size:12px">1d</span>Free course <span style="font-weight:500;color:#626B7A">— existing, for reference</span></div>
+      <div style="background:#fff;border:1px solid #E8EDF5;border-radius:24px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(20,35,70,.4)">
+        <div style="position:relative;height:190px;background:#DDF1E6"><img src="{{ img.free }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></div>
+        <div style="padding:20px">
+          <div style="display:flex;align-items:baseline;gap:10px"><span style="font-size:34px;font-weight:800;letter-spacing:-0.02em">Free</span></div>
+          <div style="margin-top:14px;text-align:center;background:#2F6FDB;color:#fff;font-weight:700;font-size:16px;padding:15px;border-radius:12px;box-shadow:0 8px 24px -8px rgba(47,111,219,.5)">Enrol for free</div>
+          <div style="font-size:13px;color:#626B7A;text-align:center;margin-top:10px">No payment needed</div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px;padding-top:16px;border-top:1px solid #EEF2F8"><sc-for list="{{ includes }}" as="i" hint-placeholder-count="3"><div style="display:flex;gap:8px;font-size:14px;color:#394152"><span style="color:#3FB984;font-weight:800">✓</span>{{ i }}</div></sc-for></div>
+        </div>
+      </div>
+      <div style="background:#fff;border:1px solid #E2E9F3;border-radius:20px;padding:12px 16px;display:flex;align-items:center;gap:14px;box-shadow:0 -12px 30px -18px rgba(20,35,70,.3)">
+        <div style="flex:1;min-width:0"><div style="font-size:22px;font-weight:800">Free</div><div style="font-size:12px;color:#626B7A">Lifetime access · Certificate</div></div>
+        <span style="background:#2F6FDB;color:#fff;font-weight:700;font-size:15px;padding:15px 22px;border-radius:12px">Enrol for free</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section data-screen-label="02 Guest enrol" style="padding:40px 64px">
+  <div style="font-size:13px;font-weight:800;letter-spacing:.12em;color:#2F6FDB">02 · LOGGED-OUT PURCHASE</div>
+  <h2 style="margin:6px 0 0;font-size:34px;letter-spacing:-0.03em;font-weight:800">Guest enrol modal</h2>
+  <p style="margin:8px 0 0;font-size:16px;color:#525B6B;max-width:760px;line-height:1.55">Existing split modal, copy updated. Google, sign-up and sign-in all return to <b style="color:#161B26">/checkout/advanced-leadership</b>, not the course page.</p>
+  <div style="display:flex;gap:28px;flex-wrap:wrap;margin-top:28px;align-items:flex-start">
+    <div id="2a" style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:#394152"><span style="background:#161B26;color:#fff;border-radius:7px;padding:3px 8px;font-size:12px">2a</span>Desktop</div>
+      <div style="width:1280px;height:720px;border-radius:20px;overflow:hidden;position:relative;background:#EEF3FA;display:grid;place-items:center;padding:20px;box-shadow:0 30px 60px -30px rgba(20,35,70,.35)">
+        <div style="position:absolute;inset:0;background:rgba(22,27,38,.55)"></div>
+        <div style="position:relative;width:100%;max-width:820px;background:#fff;border-radius:28px;box-shadow:0 40px 80px -30px rgba(10,20,45,.55);display:flex;flex-wrap:wrap;overflow:hidden">
+          <div style="flex:1 1 300px;min-height:260px;padding:12px;background:#DCEAFB;position:relative">
+            <img src="{{ img.course }}" alt="" style="width:100%;height:100%;min-height:236px;object-fit:cover;border-radius:20px;display:block">
+            <div style="position:absolute;left:28px;right:28px;bottom:28px;background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 16px 30px -16px rgba(20,35,70,.45)">
+              <div style="font-size:11px;font-weight:700;letter-spacing:.1em;color:#2F6FDB">LEADERSHIP</div>
+              <div style="font-weight:800;font-size:16px;margin-top:3px">Advanced Leadership</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:13px;color:#626B7A"><span>★ 4.9 · 12 lessons</span><span style="display:flex;gap:6px;align-items:baseline"><s style="color:#969DAA">$199</s><b style="font-size:16px;color:#161B26">$149</b></span></div>
+            </div>
+          </div>
+          <div style="flex:1 1 340px;padding:34px 34px 30px;position:relative">
+            <span style="position:absolute;top:16px;right:16px;width:44px;height:44px;border-radius:50%;border:1px solid #E2E9F3;display:grid;place-items:center;font-size:14px;color:#525B6B">✕</span>
+            <img src="assets/brand/altitude-horizontal.png" alt="Altitude Learning Lab" style="height:34px;width:auto;display:block">
+            <h2 style="margin:22px 0 0;font-size:30px;letter-spacing:-0.03em;font-weight:800;line-height:1.1">Sign in to enrol</h2>
+            <p style="margin:10px 0 0;font-size:15px;line-height:1.55;color:#525B6B">Create a free account or sign in. You'll go straight to checkout to complete your purchase.</p>
+            <div style="margin-top:22px;display:flex;align-items:center;justify-content:center;gap:10px;border:1.5px solid #DDE5F0;font-size:15px;font-weight:700;padding:13px;border-radius:12px"><span style="width:20px;height:20px;border-radius:50%;background:#EAF2FC;display:grid;place-items:center;font-weight:800;font-size:12px;color:#2F6FDB">G</span>Continue with Google</div>
+            <div style="display:flex;align-items:center;gap:12px;margin:16px 0;color:#838B99;font-size:13px"><span style="flex:1;height:1px;background:#E2E9F3"></span>or<span style="flex:1;height:1px;background:#E2E9F3"></span></div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div style="text-align:center;background:#2F6FDB;color:#fff;font-size:15px;font-weight:700;padding:14px;border-radius:12px;box-shadow:0 8px 24px -8px rgba(47,111,219,.5)">Create free account</div>
+              <div style="text-align:center;border:1.5px solid #161B26;font-size:15px;font-weight:700;padding:13px;border-radius:12px">Sign in</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px">
+              <span style="background:#F3F7FC;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:600;color:#394152">✓ Review before you pay</span>
+              <span style="background:#F3F7FC;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:600;color:#394152">✓ Lifetime access</span>
+              <span style="background:#F3F7FC;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:600;color:#394152">✓ Certificate on completion</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="2b" style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:#394152"><span style="background:#161B26;color:#fff;border-radius:7px;padding:3px 8px;font-size:12px">2b</span>Mobile sheet</div>
+      <div style="width:390px;height:720px;border-radius:28px;overflow:hidden;position:relative;background:#EEF3FA;box-shadow:0 30px 60px -30px rgba(20,35,70,.35)">
+        <div style="position:absolute;inset:0;background:rgba(22,27,38,.55)"></div>
+        <div style="position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:28px 28px 0 0;padding:10px 20px 30px">
+          <div style="width:40px;height:5px;border-radius:9px;background:#DDE5F0;margin:0 auto"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><img src="assets/brand/altitude-horizontal.png" alt="Altitude Learning Lab" style="height:30px;width:auto"><span style="width:44px;height:44px;border-radius:50%;border:1px solid #E2E9F3;display:grid;place-items:center;color:#525B6B">✕</span></div>
+          <div style="margin-top:14px;display:flex;gap:12px;align-items:center;background:#DCEAFB;border-radius:16px;padding:8px">
+            <img src="{{ img.course }}" alt="" style="width:64px;height:52px;border-radius:11px;object-fit:cover">
+            <div style="flex:1;min-width:0"><div style="font-size:10px;font-weight:700;letter-spacing:.1em;color:#1F4E9E">LEADERSHIP</div><div style="font-weight:800;font-size:15px">Advanced Leadership</div><div style="font-size:12px;color:#394152">★ 4.9 · 12 lessons</div></div>
+            <div style="text-align:right;padding-right:8px"><b style="font-size:16px">$149</b><div style="font-size:12px;color:#626B7A;text-decoration:line-through">$199</div></div>
+          </div>
+          <h2 style="margin:18px 0 0;font-size:26px;letter-spacing:-0.03em;font-weight:800">Sign in to enrol</h2>
+          <p style="margin:6px 0 0;font-size:14px;line-height:1.55;color:#525B6B">Create a free account or sign in. You'll go straight to checkout to complete your purchase.</p>
+          <div style="margin-top:16px;display:flex;align-items:center;justify-content:center;gap:10px;border:1.5px solid #DDE5F0;font-size:15px;font-weight:700;padding:14px;border-radius:12px"><span style="width:20px;height:20px;border-radius:50%;background:#EAF2FC;display:grid;place-items:center;font-weight:800;font-size:12px;color:#2F6FDB">G</span>Continue with Google</div>
+          <div style="display:flex;align-items:center;gap:12px;margin:12px 0;color:#838B99;font-size:13px"><span style="flex:1;height:1px;background:#E2E9F3"></span>or<span style="flex:1;height:1px;background:#E2E9F3"></span></div>
+          <div style="text-align:center;background:#2F6FDB;color:#fff;font-size:15px;font-weight:700;padding:15px;border-radius:12px">Create free account</div>
+          <div style="text-align:center;border:1.5px solid #161B26;font-size:15px;font-weight:700;padding:14px;border-radius:12px;margin-top:10px">Sign in</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section data-screen-label="03 Checkout review" style="padding:40px 64px">
+  <div style="font-size:13px;font-weight:800;letter-spacing:.12em;color:#2F6FDB">03 · /CHECKOUT/[COURSESLUG]</div>
+  <h2 style="margin:6px 0 0;font-size:34px;letter-spacing:-0.03em;font-weight:800">Checkout review</h2>
+  <p style="margin:8px 0 0;font-size:16px;color:#525B6B;max-width:760px;line-height:1.55">Focused page: logo and "Back to course" only. Tick the box and click the button in <a href="#3a">3a</a> to see the redirecting state.</p>
+  <div style="display:flex;gap:28px;flex-wrap:wrap;margin-top:28px;align-items:flex-start">
+    <div id="3a" style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:#394152"><span style="background:#161B26;color:#fff;border-radius:7px;padding:3px 8px;font-size:12px">3a</span>Desktop</div>
+      <div style="width:1280px;border-radius:20px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(20,35,70,.35)"><dc-import name="PFCheckout" state="default" hint-size="1280px,900px"></dc-import></div>
+    </div>
+    <div id="3b" style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:#394152"><span style="background:#161B26;color:#fff;border-radius:7px;padding:3px 8px;font-size:12px">3b</span>Mobile · terms not yet accepted</div>
+      <div style="width:390px;border-radius:28px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(20,35,70,.35)"><dc-import name="PFCheckout" state="unchecked" hint-size="390px,1500px"></dc-import></div>
+    </div>
+    <div id="3c" style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:#394152"><span style="background:#161B26;color:#fff;border-radius:7px;padding:3px 8px;font-size:12px">3c</span>Mobile · redirecting</div>
+      <div style="width:390px;border-radius:28px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(20,35,70,.35)"><dc-import name="PFCheckout" state="redirecting" hint-size="390px,1500px"></dc-import></div>
+    </div>
+  </div>
+</section>
+
+<section data-screen-label="04 Payment success" style="padding:40px 64px">
+  <div style="font-size:13px;font-weight:800;letter-spacing:.12em;color:#2F6FDB">04 · /CHECKOUT/SUCCESS</div>
+  <h2 style="margin:6px 0 0;font-size:34px;letter-spacing:-0.03em;font-weight:800">Payment success</h2>
+  <p style="margin:8px 0 0;font-size:16px;color:#525B6B;max-width:760px;line-height:1.55">Pending state shows first while the webhook confirms the enrolment, then swaps to the confirmation.</p>
+  <div style="display:flex;gap:28px;flex-wrap:wrap;margin-top:28px;align-items:flex-start">
+    <div id="4a" style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:#394152"><span style="background:#161B26;color:#fff;border-radius:7px;padding:3px 8px;font-size:12px">4a</span>Desktop · pending</div>
+      <div style="width:1280px;border-radius:20px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(20,35,70,.35)"><dc-import name="PFSuccess" state="pending" hint-size="1280px,760px"></dc-import></div>
+    </div>
+    <div id="4b" style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:#394152"><span style="background:#161B26;color:#fff;border-radius:7px;padding:3px 8px;font-size:12px">4b</span>Mobile · pending</div>
+      <div style="width:390px;border-radius:28px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(20,35,70,.35)"><dc-import name="PFSuccess" state="pending" hint-size="390px,760px"></dc-import></div>
+    </div>
+  </div>
+  <div style="display:flex;gap:28px;flex-wrap:wrap;margin-top:28px;align-items:flex-start">
+    <div id="4c" style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:#394152"><span style="background:#161B26;color:#fff;border-radius:7px;padding:3px 8px;font-size:12px">4c</span>Desktop · confirmed</div>
+      <div style="width:1280px;border-radius:20px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(20,35,70,.35)"><dc-import name="PFSuccess" state="confirmed" hint-size="1280px,900px"></dc-import></div>
+    </div>
+    <div id="4d" style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:#394152"><span style="background:#161B26;color:#fff;border-radius:7px;padding:3px 8px;font-size:12px">4d</span>Mobile · confirmed</div>
+      <div style="width:390px;border-radius:28px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(20,35,70,.35)"><dc-import name="PFSuccess" state="confirmed" hint-size="390px,1000px"></dc-import></div>
+    </div>
+  </div>
+</section>
+
+<section data-screen-label="05 Payment cancelled" style="padding:40px 64px">
+  <div style="font-size:13px;font-weight:800;letter-spacing:.12em;color:#2F6FDB">05 · /CHECKOUT/CANCELLED</div>
+  <h2 style="margin:6px 0 0;font-size:34px;letter-spacing:-0.03em;font-weight:800">Payment cancelled</h2>
+  <div style="display:flex;gap:28px;flex-wrap:wrap;margin-top:28px;align-items:flex-start">
+    <div id="5a" style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:#394152"><span style="background:#161B26;color:#fff;border-radius:7px;padding:3px 8px;font-size:12px">5a</span>Desktop</div>
+      <div style="width:1280px;border-radius:20px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(20,35,70,.35)"><dc-import name="PFCancelled" hint-size="1280px,700px"></dc-import></div>
+    </div>
+    <div id="5b" style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:#394152"><span style="background:#161B26;color:#fff;border-radius:7px;padding:3px 8px;font-size:12px">5b</span>Mobile</div>
+      <div style="width:390px;border-radius:28px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(20,35,70,.35)"><dc-import name="PFCancelled" hint-size="390px,760px"></dc-import></div>
+    </div>
+  </div>
+</section>
+
+<section data-screen-label="06 Purchase history" style="padding:40px 64px 96px">
+  <div style="font-size:13px;font-weight:800;letter-spacing:.12em;color:#2F6FDB">06 · PROFILE</div>
+  <h2 style="margin:6px 0 0;font-size:34px;letter-spacing:-0.03em;font-weight:800">Purchase history &amp; receipt</h2>
+  <p style="margin:8px 0 0;font-size:16px;color:#525B6B;max-width:760px;line-height:1.55">Click "View receipt" on any row in <a href="#6a">6a</a> to open the modal.</p>
+  <div style="display:flex;gap:28px;flex-wrap:wrap;margin-top:28px;align-items:flex-start">
+    <div id="6a" style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:#394152"><span style="background:#161B26;color:#fff;border-radius:7px;padding:3px 8px;font-size:12px">6a</span>Desktop · Purchase history tab</div>
+      <div style="width:1280px;min-height:760px;border-radius:20px;overflow:hidden;position:relative;background:#F7F9FC;box-shadow:0 30px 60px -30px rgba(20,35,70,.35)">
+        <div style="background:linear-gradient(180deg,#FFFFFF 0%,#EAF2FC 100%)">
+          <div style="padding:36px 40px 32px;display:flex;align-items:center;gap:20px">
+            <img src="{{ img.sarah }}" alt="" style="width:80px;height:80px;border-radius:26px;object-fit:cover;border:4px solid #fff;box-shadow:0 16px 30px -18px rgba(20,35,70,.5)">
+            <div><h1 style="margin:0;font-size:32px;letter-spacing:-0.03em;font-weight:800">Sarah Mitchell</h1><div style="font-size:15px;color:#525B6B;margin-top:4px">sarah.mitchell@example.com · Learner since March 2026</div></div>
+          </div>
+        </div>
+        <div style="padding:28px 40px 48px;display:flex;gap:24px;align-items:flex-start">
+          <nav style="flex:none;width:250px;background:#fff;border:1px solid #E4EAF2;border-radius:20px;padding:8px;display:flex;flex-direction:column;gap:2px">
+            <div style="padding:12px 14px;border-radius:12px;font-size:15px;font-weight:600;color:#394152">Profile details</div>
+            <div style="padding:12px 14px;border-radius:12px;font-size:15px;font-weight:600;color:#394152">Password &amp; security</div>
+            <div style="padding:12px 14px;border-radius:12px;font-size:15px;font-weight:600;color:#394152">Notifications</div>
+            <div style="padding:12px 14px;border-radius:12px;font-size:15px;font-weight:600;background:#DCEAFB;color:#1F4E9E">Purchase history</div>
+          </nav>
+          <div style="flex:1;min-width:0;background:#fff;border:1px solid #E4EAF2;border-radius:24px;padding:30px">
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px"><h2 style="margin:0;font-size:22px;font-weight:800">Purchase history</h2><span style="font-size:13px;color:#626B7A">3 orders</span></div>
+            <div style="margin-top:18px;border:1px solid #E4EAF2;border-radius:16px;overflow:hidden">
+              <div style="display:grid;grid-template-columns:minmax(240px,1fr) 120px 100px 110px 130px;gap:14px;padding:11px 16px;background:#F3F7FC;font-size:12px;font-weight:700;letter-spacing:.06em;color:#626B7A"><span>COURSE</span><span>DATE</span><span>AMOUNT</span><span>STATUS</span><span></span></div>
+              <sc-for list="{{ rows }}" as="p" hint-placeholder-count="3">
+                <div style="display:grid;grid-template-columns:minmax(240px,1fr) 120px 100px 110px 130px;gap:14px;padding:12px 16px;border-top:1px solid #EEF2F8;font-size:14px;align-items:center">
+                  <div style="display:flex;gap:12px;align-items:center;min-width:0"><img src="{{ p.img }}" alt="" style="flex:none;width:64px;height:48px;border-radius:10px;object-fit:cover;background:{{ p.bg }}"><div style="min-width:0"><div style="font-weight:700;font-size:15px">{{ p.course }}</div><div style="font-size:12px;color:#838B99;margin-top:2px">{{ p.ref }}</div></div></div>
+                  <span style="color:#525B6B">{{ p.date }}</span>
+                  <span style="font-weight:700;font-variant-numeric:tabular-nums">{{ p.total }}</span>
+                  <span><span style="font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:{{ p.pbg }};color:{{ p.pfg }}">{{ p.status }}</span></span>
+                  <button onClick="{{ p.open }}" style="justify-self:end;min-height:40px;border:1.5px solid #DDE5F0;background:#fff;font:inherit;font-size:13px;font-weight:700;color:#161B26;padding:0 14px;border-radius:10px;cursor:pointer;white-space:nowrap" style-hover="background:#F3F7FC">View receipt</button>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+        <sc-if value="{{ hasSel }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:24px">
+            <div onClick="{{ close }}" style="position:absolute;inset:0;background:rgba(22,27,38,.55);backdrop-filter:blur(3px)"></div>
+            <div style="position:relative;width:520px"><dc-import name="PFReceipt" receipt="{{ sel }}" on-close="{{ close }}" hint-size="520px,640px"></dc-import></div>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+    <div id="6b" style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:#394152"><span style="background:#161B26;color:#fff;border-radius:7px;padding:3px 8px;font-size:12px">6b</span>Receipt modal · refunded</div>
+      <div style="width:520px"><dc-import name="PFReceipt" receipt="{{ refunded }}" hint-size="520px,700px"></dc-import></div>
+    </div>
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const U = (id, w = 400) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=75`;
+const IMG = { course: U('1542744173-8e7e53415bb0', 900), free: U('1454165804606-c3d57bc86b40', 900), sarah: U('1438761681033-6461ffad8d80', 200) };
+const PAID = { pbg: '#DDF1E6', pfg: '#1F7A4E', status: 'Paid', refunded: false, totalLabel: 'Total paid' };
+const REF = { pbg: '#EEF2F8', pfg: '#525B6B', status: 'Refunded', refunded: true, totalLabel: 'Total refunded' };
+const ORDERS = [
+  { ...PAID, course: 'Advanced Leadership', cat: 'Leadership', img: U('1542744173-8e7e53415bb0'), bg: '#DCEAFB', ref: 'ALL-7Q4K-2918', date: '8 Oct 2026', original: '$199.00', discount: '−$50.00', total: '$149.00' },
+  { ...PAID, course: 'Data Analysis with Excel', cat: 'Data & Analytics', img: U('1551288049-bebda4e38f71'), bg: '#E9E4FB', ref: 'ALL-3M8D-1074', date: '18 Aug 2026', original: '$89.00', discount: '$0.00', total: '$89.00' },
+  { ...REF, course: 'Project Management Essentials', cat: 'Business', img: U('1552664730-d307ca884978'), bg: '#FFF1D6', ref: 'ALL-9B2X-0631', date: '2 Jul 2026', original: '$129.00', discount: '−$10.00', total: '$119.00', refundDate: '9 Jul 2026' }
+];
+class Component extends DCLogic {
+  state = { sel: null };
+  renderVals() {
+    const close = () => this.setState({ sel: null });
+    return {
+      img: IMG, includes: ['12 video lessons', 'Lifetime access', 'Certificate of completion'],
+      rows: ORDERS.map((o, i) => ({ ...o, open: () => this.setState({ sel: i }) })),
+      hasSel: this.state.sel !== null, sel: ORDERS[this.state.sel ?? 0], close, refunded: ORDERS[2]
+    };
+  }
+}
+</script>
+</body>
+</html>

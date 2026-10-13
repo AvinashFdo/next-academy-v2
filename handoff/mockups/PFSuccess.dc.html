@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26}*{box-sizing:border-box}a{color:#2F6FDB;text-decoration:none}a:hover{color:#2458B5}@keyframes pfspin{to{transform:rotate(360deg)}}@keyframes pfpop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}</style>
+</helmet>
+<div data-screen-label="Payment success" style="container-type:inline-size;background:linear-gradient(180deg,#FFFFFF 0%,#EEF4FC 100%);font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26">
+  <header style="background:#fff;border-bottom:1px solid #E2E9F3">
+    <div style="max-width:1120px;margin:0 auto;padding:10px clamp(16px,3cqw,28px);display:flex;align-items:center;min-height:64px">
+      <img src="assets/brand/altitude-horizontal.png" alt="Altitude Learning Lab" style="height:38px;width:auto;display:block">
+    </div>
+  </header>
+
+  <main style="max-width:600px;margin:0 auto;padding:clamp(32px,5cqw,56px) clamp(16px,3cqw,28px) 72px;text-align:center">
+    <sc-if value="{{ confirmed }}" hint-placeholder-val="{{ true }}">
+      <div style="position:relative;width:200px;height:120px;margin:0 auto">
+        <span style="position:absolute;left:18px;top:22px;width:10px;height:10px;border-radius:3px;background:#FFD98A;transform:rotate(20deg)"></span>
+        <span style="position:absolute;left:42px;top:78px;width:8px;height:8px;border-radius:50%;background:#C9DBF7"></span>
+        <span style="position:absolute;right:24px;top:16px;width:9px;height:9px;border-radius:50%;background:#D6CCF6"></span>
+        <span style="position:absolute;right:16px;top:70px;width:12px;height:6px;border-radius:3px;background:#A9DEC3;transform:rotate(-25deg)"></span>
+        <span style="position:absolute;left:4px;top:56px;width:6px;height:6px;border-radius:50%;background:#F2A93B"></span>
+        <span style="position:absolute;right:48px;top:100px;width:7px;height:7px;border-radius:2px;background:#FFD98A;transform:rotate(40deg)"></span>
+        <div style="position:absolute;left:50%;top:50%;translate:-50% -50%">{{ badge }}</div>
+      </div>
+      <div style="font-size:12px;font-weight:800;letter-spacing:.12em;color:#1F7A4E;margin-top:10px">PAYMENT SUCCESSFUL</div>
+      <h1 style="margin:8px 0 0;font-size:clamp(30px,4.4cqw,40px);letter-spacing:-0.03em;font-weight:800;line-height:1.1">You're enrolled!</h1>
+      <p style="margin:10px auto 0;font-size:16px;line-height:1.55;color:#525B6B;max-width:440px;text-wrap:pretty">Welcome to Advanced Leadership, Sarah. Your course is ready whenever you are.</p>
+
+      <div style="margin-top:28px;background:#fff;border:1px solid #E4EAF2;border-radius:24px;padding:8px;text-align:left;box-shadow:0 24px 50px -34px rgba(20,35,70,.4)">
+        <div style="display:flex;gap:14px;align-items:center;background:#DCEAFB;border-radius:18px;padding:10px">
+          <img src="{{ img.course }}" alt="" style="flex:none;width:76px;height:58px;border-radius:12px;object-fit:cover">
+          <div style="min-width:0"><div style="font-size:11px;font-weight:700;letter-spacing:.1em;color:#1F4E9E">LEADERSHIP</div><div style="font-weight:800;font-size:16px;margin-top:2px">Advanced Leadership</div><div style="font-size:13px;color:#394152;margin-top:2px">Lifetime access · 12 lessons</div></div>
+        </div>
+        <div style="padding:6px 14px 8px">
+          <sc-for list="{{ receipt }}" as="r" hint-placeholder-count="4">
+            <div style="display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-top:{{ r.border }};font-size:14px"><span style="color:#626B7A;flex:none">{{ r.k }}</span><span style="font-weight:700;text-align:right;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums">{{ r.v }}</span></div>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:22px">
+        <a href="#" style="flex:1 1 200px;min-height:54px;display:flex;align-items:center;justify-content:center;gap:8px;background:#2F6FDB;color:#fff;font-size:16px;font-weight:700;border-radius:12px;box-shadow:0 8px 24px -8px rgba(47,111,219,.5)" style-hover="background:#2458B5;color:#fff">Start learning<span>→</span></a>
+        <a href="#" style="flex:1 1 200px;min-height:54px;display:flex;align-items:center;justify-content:center;border:1.5px solid #161B26;color:#161B26;font-size:16px;font-weight:700;border-radius:12px;background:#fff" style-hover="background:#F3F7FC;color:#161B26">Go to dashboard</a>
+      </div>
+      <div style="font-size:13px;color:#626B7A;margin-top:14px">Up next: Lesson 1 · What great leaders do differently (8 min)</div>
+    </sc-if>
+
+    <sc-if value="{{ pending }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;justify-content:center;padding-top:20px">{{ ring }}</div>
+      <h1 style="margin:26px 0 0;font-size:clamp(26px,3.8cqw,34px);letter-spacing:-0.03em;font-weight:800;line-height:1.15">Confirming your payment…</h1>
+      <p style="margin:10px auto 0;font-size:16px;line-height:1.55;color:#525B6B;max-width:420px;text-wrap:pretty">This usually takes a few seconds. Please keep this page open.</p>
+
+      <div style="margin-top:28px;background:#fff;border:1px solid #E4EAF2;border-radius:24px;padding:20px;text-align:left">
+        <sc-for list="{{ steps }}" as="s" hint-placeholder-count="3">
+          <div style="display:flex;gap:14px;align-items:center;padding:8px 0">
+            <span style="flex:none;width:28px;height:28px;border-radius:50%;background:{{ s.bg }};color:{{ s.fg }};border:{{ s.bd }};display:grid;place-items:center;font-size:13px;font-weight:800">{{ s.icon }}</span>
+            <span style="font-size:15px;font-weight:{{ s.w }};color:{{ s.tc }}">{{ s.t }}</span>
+          </div>
+        </sc-for>
+        <div style="border-top:1px solid #EEF2F8;margin:12px 0 4px"></div>
+        <div style="display:flex;gap:14px;align-items:center;padding-top:10px">
+          <img src="{{ img.course }}" alt="" style="flex:none;width:64px;height:48px;border-radius:10px;object-fit:cover;opacity:.85">
+          <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15px">Advanced Leadership</div><div style="height:10px;width:55%;border-radius:6px;background:#EEF2F8;margin-top:8px"></div></div>
+          <div style="width:60px;height:14px;border-radius:6px;background:#EEF2F8"></div>
+        </div>
+      </div>
+      <p style="margin:18px auto 0;font-size:13px;line-height:1.55;color:#626B7A;max-width:440px">Taking longer than usual? Your course will appear in your dashboard as soon as it's confirmed, and we'll email your receipt.</p>
+    </sc-if>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:900},&quot;state&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;confirmed&quot;,&quot;pending&quot;],&quot;default&quot;:&quot;confirmed&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+const U = (id, w = 900) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=75`;
+const IMG = { course: U('1542744173-8e7e53415bb0', 300) };
+class Component extends DCLogic {
+  renderVals() {
+    const pending = (this.props.state ?? 'confirmed') === 'pending';
+    const h = React.createElement;
+    return {
+      img: IMG, confirmed: !pending, pending,
+      badge: h('div', { style: { width: 92, height: 92, borderRadius: '50%', background: '#DDF1E6', display: 'grid', placeItems: 'center', animation: 'pfpop .5s cubic-bezier(.3,1.4,.5,1) both' } },
+        h('div', { style: { width: 62, height: 62, borderRadius: '50%', background: '#3FB984', color: '#fff', display: 'grid', placeItems: 'center', fontSize: 30, fontWeight: 800, boxShadow: '0 10px 24px -10px rgba(31,122,78,.6)' } }, '✓')),
+      ring: h('span', { style: { width: 56, height: 56, borderRadius: '50%', border: '5px solid #DCEAFB', borderTopColor: '#2F6FDB', display: 'inline-block', animation: 'pfspin .9s linear infinite' } }),
+      receipt: [['Amount paid', '$149.00 USD'], ['Date', '8 October 2026'], ['Order reference', 'ALL-7Q4K-2918'], ['Receipt sent to', 'sarah.mitchell@example.com']].map(([k, v], i) => ({ k, v, border: i ? '1px solid #EEF2F8' : 'none' })),
+      steps: [['Payment submitted', 'done'], ['Confirming your enrolment', 'active'], ['Preparing your course', 'todo']].map(([t, s]) => ({ t,
+        icon: s === 'done' ? '✓' : s === 'active' ? '•' : '',
+        bg: s === 'done' ? '#3FB984' : s === 'active' ? '#DCEAFB' : '#fff', fg: s === 'done' ? '#fff' : '#2F6FDB',
+        bd: s === 'todo' ? '1.5px solid #DDE5F0' : '1.5px solid transparent', w: s === 'todo' ? 500 : 700, tc: s === 'todo' ? '#838B99' : '#161B26' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

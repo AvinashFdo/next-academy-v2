@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26}*{box-sizing:border-box}a{color:#2F6FDB;text-decoration:none}a:hover{color:#2458B5}</style>
+</helmet>
+<div role="dialog" aria-modal="true" aria-label="Receipt" style="width:100%;max-width:520px;background:#fff;border-radius:28px;box-shadow:0 40px 80px -30px rgba(10,20,45,.55);padding:26px clamp(18px,4vw,30px) 24px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26;text-align:left">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+    <img src="assets/brand/altitude-horizontal.png" alt="Altitude Learning Lab" style="height:32px;width:auto;display:block">
+    <button onClick="{{ close }}" aria-label="Close" style="flex:none;width:44px;height:44px;border-radius:50%;border:1px solid #E2E9F3;background:#fff;cursor:pointer;font-size:14px;color:#525B6B" style-hover="background:#F3F7FC">✕</button>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;margin-top:20px;flex-wrap:wrap">
+    <h2 style="margin:0;font-size:26px;letter-spacing:-0.03em;font-weight:800">Receipt</h2>
+    <span style="font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:{{ r.pbg }};color:{{ r.pfg }}">{{ r.status }}</span>
+  </div>
+  <div style="font-size:14px;color:#626B7A;margin-top:4px">Order {{ r.ref }} · {{ r.date }}</div>
+
+  <sc-if value="{{ r.refunded }}" hint-placeholder-val="{{ false }}">
+    <div style="margin-top:14px;background:#F3F7FC;border-radius:12px;padding:11px 14px;font-size:14px;color:#394152">Refunded in full on {{ r.refundDate }}. It can take 5–10 working days to reach your account.</div>
+  </sc-if>
+
+  <div style="margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;font-size:14px">
+    <div><div style="font-size:11px;font-weight:700;letter-spacing:.1em;color:#626B7A">BILLED TO</div><div style="font-weight:700;margin-top:4px">Sarah Mitchell</div><div style="color:#525B6B">sarah.mitchell@example.com</div></div>
+    <div><div style="font-size:11px;font-weight:700;letter-spacing:.1em;color:#626B7A">PAYMENT METHOD</div><div style="font-weight:700;margin-top:4px">Card ending 4242</div><div style="color:#525B6B">Processed by Stripe</div></div>
+  </div>
+
+  <div style="margin-top:18px;border:1px solid #E4EAF2;border-radius:18px;padding:14px 16px">
+    <div style="display:flex;gap:12px;align-items:center">
+      <img src="{{ r.img }}" alt="" style="flex:none;width:56px;height:42px;border-radius:9px;object-fit:cover;background:{{ r.bg }}">
+      <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15px">{{ r.course }}</div><div style="font-size:12px;color:#626B7A">Lifetime access · {{ r.cat }}</div></div>
+      <span style="font-weight:700;font-variant-numeric:tabular-nums">{{ r.original }}</span>
+    </div>
+    <div style="border-top:1px solid #EEF2F8;margin-top:12px;padding-top:12px;display:flex;flex-direction:column;gap:8px;font-size:14px;color:#394152">
+      <div style="display:flex;justify-content:space-between"><span>Discount</span><span style="color:#1F7A4E;font-weight:700;font-variant-numeric:tabular-nums">{{ r.discount }}</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;color:#161B26"><span style="font-weight:800;font-size:15px">{{ r.totalLabel }}</span><span style="font-weight:800;font-size:22px;font-variant-numeric:tabular-nums">{{ r.total }}</span></div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:20px">
+    <button style="flex:1 1 180px;min-height:48px;border:none;background:#2F6FDB;color:#fff;font:inherit;font-size:15px;font-weight:700;border-radius:12px;cursor:pointer" style-hover="background:#2458B5">Download PDF</button>
+    <button style="flex:1 1 180px;min-height:48px;border:1.5px solid #161B26;background:#fff;color:#161B26;font:inherit;font-size:15px;font-weight:700;border-radius:12px;cursor:pointer" style-hover="background:#F3F7FC">Email me a copy</button>
+  </div>
+  <div style="font-size:13px;color:#626B7A;margin-top:14px;text-align:center">Questions about this order? <a href="#" style="font-weight:700">Contact support</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:560,&quot;height&quot;:680},&quot;receipt&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;onClose&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;() =&gt; void&quot;}}">
+const DEF = { course: 'Advanced Leadership', cat: 'Leadership', img: 'https://images.unsplash.com/photo-1542744173-8e7e53415bb0?auto=format&fit=crop&w=200&q=75', bg: '#DCEAFB', ref: 'ALL-7Q4K-2918', date: '8 Oct 2026', original: '$199.00', discount: '−$50.00', total: '$149.00', status: 'Paid', pbg: '#DDF1E6', pfg: '#1F7A4E', refunded: false, totalLabel: 'Total paid' };
+class Component extends DCLogic {
+  renderVals() { return { r: this.props.receipt ?? DEF, close: this.props.onClose ?? (() => {}) }; }
+}
+</script>
+</body>
+</html>
