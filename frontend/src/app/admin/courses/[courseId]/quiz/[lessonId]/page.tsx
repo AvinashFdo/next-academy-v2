@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { Check, ChevronLeft, ChevronDown, ChevronUp, FileQuestion, GripVertical, Loader2, X } from 'lucide-react';
+import { Check, ChevronLeft, FileQuestion, GripVertical, Loader2, X } from 'lucide-react';
 import {
   DndContext, PointerSensor, KeyboardSensor, closestCenter, useSensor, useSensors, type DragEndEvent,
 } from '@dnd-kit/core';
@@ -17,8 +17,9 @@ import { cn } from '@/lib/utils';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
 import ErrorMessage from '@/components/common/ErrorMessage';
 import ConfirmModal from '@/components/common/ConfirmModal';
-import SegmentedTabs from '@/components/common/SegmentedTabs';
+import SegmentedControl from '@/components/common/SegmentedControl';
 import Toggle from '@/components/common/Toggle';
+import RowMenu from '@/components/common/RowMenu';
 import { Button } from '@/components/ui/button';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -133,29 +134,14 @@ function QuestionListItem({ question, index, selected, isFirst, isLast, isMoving
         selected ? 'bg-tint border-l-accent' : 'bg-white border-l-transparent hover:bg-off',
       )}
     >
-      <div className="flex shrink-0" onClick={(e) => e.stopPropagation()}>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Move question up"
-          onClick={() => onMove('up')}
-          disabled={isFirst || isMoving}
-          className="text-faint hover:text-ink disabled:opacity-30"
-        >
-          <ChevronUp className="h-3.5 w-3.5" />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Move question down"
-          onClick={() => onMove('down')}
-          disabled={isLast || isMoving}
-          className="text-faint hover:text-ink disabled:opacity-30"
-        >
-          <ChevronDown className="h-3.5 w-3.5" />
-        </Button>
+      <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
+        <RowMenu
+          label={`Actions for question ${index + 1}`}
+          items={[
+            { key: 'up', label: 'Move up', disabled: isFirst || isMoving, onSelect: () => onMove('up') },
+            { key: 'down', label: 'Move down', disabled: isLast || isMoving, onSelect: () => onMove('down') },
+          ]}
+        />
       </div>
       <span className="shrink-0 w-[26px] h-[26px] rounded-lg bg-white border border-border-strong grid place-items-center text-xs font-extrabold">
         {index + 1}
@@ -277,7 +263,7 @@ function SortableDndItemRow({ item, zones, onChangeText, onRemove, onPickZone }:
           className="box-border h-8 flex-1 min-w-0 text-sm font-semibold outline-none bg-transparent"
         />
         <Button type="button" variant="ghost" size="icon-sm" aria-label="Remove item" onClick={onRemove} className="shrink-0 text-faint hover:text-danger">
-          <X className="h-4 w-4" />
+          <X className="size-4" />
         </Button>
       </div>
       <div className="flex flex-wrap gap-1.5 items-center pl-[26px]">
@@ -568,8 +554,7 @@ function QuestionEditorPanel({
     <div className="flex-1 min-w-0 bg-white border border-border rounded-[20px] p-[22px]">
       <div className="flex items-center justify-between gap-2.5 flex-wrap">
         <div className="font-extrabold text-[17px]">{question ? `Question ${questionNumber}` : 'New question'}</div>
-        <SegmentedTabs
-          aria-label="Question type"
+        <SegmentedControl
           options={TYPE_OPTIONS}
           value={type}
           onChange={requestTypeChange}
@@ -627,7 +612,7 @@ function QuestionEditorPanel({
                   onClick={() => setOptions((prev) => prev.filter((_, oi) => oi !== i))}
                   className="shrink-0 text-faint hover:text-danger"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="size-4" />
                 </Button>
               </div>
             ))}
@@ -848,7 +833,7 @@ function QuestionEditorPanel({
                       style={{ color: tint.ink }}
                       className="opacity-70 hover:opacity-100 transition-opacity shrink-0 hover:bg-white/50"
                     >
-                      <X className="h-3.5 w-3.5" />
+                      <X className="size-3.5" />
                     </Button>
                   )}
                 </div>

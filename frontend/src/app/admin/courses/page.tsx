@@ -357,6 +357,7 @@ export default function AdminCoursesPage() {
 
         <SegmentedTabs
           aria-label="Filter by status"
+          className="flex-nowrap overflow-x-auto"
           options={[
             { value: 'ALL', label: 'All' },
             { value: 'PUBLISHED', label: 'Published' },
@@ -370,7 +371,7 @@ export default function AdminCoursesPage() {
 
         {hasFilters && (
           <Button variant="outline-light" onClick={clearFilters}>
-            <X className="h-3.5 w-3.5" />
+            <X className="size-3.5" />
             Clear filters
           </Button>
         )}

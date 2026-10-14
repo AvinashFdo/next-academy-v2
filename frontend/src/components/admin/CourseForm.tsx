@@ -142,7 +142,7 @@ function StringListEditor({
               className="box-border h-8 flex-1 min-w-0 text-sm outline-none bg-transparent"
             />
             <Button type="button" variant="ghost" size="icon-sm" aria-label="Remove" onClick={() => remove(index)} className="shrink-0 text-faint hover:text-danger">
-              <X className="h-4 w-4" />
+              <X className="size-4" />
             </Button>
           </div>
         ))}
@@ -173,7 +173,7 @@ function FaqListEditor({
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-bold text-subtle uppercase tracking-wide">FAQ {index + 1}</span>
               <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove FAQ ${index + 1}`} onClick={() => onChange(faqs.filter((_, i) => i !== index))} className="text-faint hover:text-danger">
-                <X className="h-4 w-4" />
+                <X className="size-4" />
               </Button>
             </div>
             <div className="flex flex-col gap-2">

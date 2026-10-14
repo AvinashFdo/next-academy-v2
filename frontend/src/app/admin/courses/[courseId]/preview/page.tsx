@@ -94,7 +94,7 @@ export default function CoursePreviewPage() {
               aria-label="Dismiss preview banner"
               className="touch-target"
             >
-              <X className="h-4 w-4" />
+              <X className="size-4" />
             </Button>
           </div>
         </div>

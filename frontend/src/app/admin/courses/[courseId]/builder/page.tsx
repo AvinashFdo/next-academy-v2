@@ -40,7 +40,7 @@ import { cn } from '@/lib/utils';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
 import ErrorMessage from '@/components/common/ErrorMessage';
 import ConfirmModal from '@/components/common/ConfirmModal';
-import SegmentedTabs from '@/components/common/SegmentedTabs';
+import SegmentedControl from '@/components/common/SegmentedControl';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
@@ -612,8 +612,7 @@ function LessonEditorPanel({
 
         <div>
           <p className="text-[13px] font-bold text-ink">Video</p>
-          <SegmentedTabs
-            aria-label="Video source"
+          <SegmentedControl
             className="mt-1.5 w-max"
             options={[{ value: 'url', label: 'Video URL' }, { value: 'embed', label: 'Embed code' }]}
             value={fields.videoMode}
@@ -674,7 +673,7 @@ function LessonEditorPanel({
                   }))}
                   className="shrink-0 text-faint hover:text-danger"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="size-3.5" />
                 </Button>
               </div>
             ))}
@@ -706,7 +705,7 @@ function LessonEditorPanel({
                   onClick={() => onResourceDelete(lesson.id, r)}
                   className="shrink-0 text-faint hover:text-danger"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="size-3.5" />
                 </Button>
               </div>
             ))}

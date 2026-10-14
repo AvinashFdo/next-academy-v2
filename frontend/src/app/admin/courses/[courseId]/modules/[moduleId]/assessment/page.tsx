@@ -4,12 +4,13 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { Check, ChevronDown, ChevronLeft, ChevronUp, ExternalLink, Loader2, X } from 'lucide-react';
+import { Check, ChevronLeft, ExternalLink, Loader2, X } from 'lucide-react';
 import { apiGet, apiPost, apiPut, apiPatch, apiDelete } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
 import ErrorMessage from '@/components/common/ErrorMessage';
 import ConfirmModal from '@/components/common/ConfirmModal';
+import RowMenu from '@/components/common/RowMenu';
 import { Button, buttonVariants } from '@/components/ui/button';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -115,29 +116,14 @@ function QuestionListItem({ question, index, selected, isFirst, isLast, isMoving
         selected ? 'bg-tint border-l-accent' : 'bg-white border-l-transparent hover:bg-off',
       )}
     >
-      <div className="flex shrink-0" onClick={(e) => e.stopPropagation()}>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Move question up"
-          onClick={() => onMove('up')}
-          disabled={isFirst || isMoving}
-          className="text-faint hover:text-ink disabled:opacity-30"
-        >
-          <ChevronUp className="h-3.5 w-3.5" />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Move question down"
-          onClick={() => onMove('down')}
-          disabled={isLast || isMoving}
-          className="text-faint hover:text-ink disabled:opacity-30"
-        >
-          <ChevronDown className="h-3.5 w-3.5" />
-        </Button>
+      <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
+        <RowMenu
+          label={`Actions for question ${index + 1}`}
+          items={[
+            { key: 'up', label: 'Move up', disabled: isFirst || isMoving, onSelect: () => onMove('up') },
+            { key: 'down', label: 'Move down', disabled: isLast || isMoving, onSelect: () => onMove('down') },
+          ]}
+        />
       </div>
       <span className="shrink-0 w-[26px] h-[26px] rounded-lg bg-white border border-border-strong grid place-items-center text-xs font-extrabold">
         {index + 1}
@@ -271,7 +257,7 @@ function QuestionEditorPanel({
               onClick={() => setOptions((prev) => prev.filter((_, oi) => oi !== i))}
               className="shrink-0 text-faint hover:text-danger"
             >
-              <X className="h-4 w-4" />
+              <X className="size-4" />
             </Button>
           </div>
         ))}

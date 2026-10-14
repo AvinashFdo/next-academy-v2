@@ -289,7 +289,7 @@ export default function CatalogClient({
                 label={l.label}
                 active={level === l.value}
                 onClick={() => { setLevel(l.value); setPage(1); }}
-                className="text-[13px] px-3 py-1.5"
+                size="sm"
               />
             ))}
           </div>

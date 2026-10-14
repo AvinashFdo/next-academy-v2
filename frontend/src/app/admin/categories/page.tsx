@@ -156,7 +156,7 @@ function SubCategoryRow({ sub, onRename, onRemove }: SubCategoryRowProps) {
         onClick={() => onRemove(sub)}
         className="shrink-0 text-faint hover:text-danger"
       >
-        <X className="h-4 w-4" />
+        <X className="size-4" />
       </Button>
     </div>
   );
