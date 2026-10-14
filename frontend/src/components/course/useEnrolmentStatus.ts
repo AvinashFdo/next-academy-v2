@@ -15,12 +15,15 @@ export interface EnrolmentDetails {
 export interface EnrolmentStatus {
   state: EnrolState;
   enrolment: EnrolmentDetails | null;
+  /** The learner bought this course before and was refunded (their access ended). */
+  refunded?: boolean;
 }
 
 interface CheckResponse {
   isEnrolled: boolean;
   enrollment: { progress: number; lastLessonId: string | null } | null;
   lessonsCompleted?: number;
+  refunded?: boolean;
 }
 
 // Who is looking at this course, and are they enrolled? Shared by the price
@@ -58,6 +61,7 @@ export function useEnrolmentStatus(courseId: string, enabled = true): EnrolmentS
           enrolment: res.data.isEnrolled && e
             ? { progress: e.progress, lastLessonId: e.lastLessonId, lessonsCompleted: res.data.lessonsCompleted ?? 0 }
             : null,
+          refunded: !res.data.isEnrolled && !!res.data.refunded,
         });
       } catch {
         if (active) setStatus({ state: 'not-enrolled', enrolment: null });

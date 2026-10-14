@@ -1,6 +1,9 @@
 'use client';
 
+import { useEffect } from 'react';
 import Image from 'next/image';
+import { toast } from 'sonner';
+import { REFUNDED_ACCESS_MESSAGE } from '@/lib/courseAccess';
 import { BookOpen, Check } from 'lucide-react';
 import { getImageUrl, formatPrice } from '@/lib/utils';
 import ProgressBar from '@/components/common/ProgressBar';
@@ -36,7 +39,18 @@ export default function CourseEnrolPanel({ course }: CourseEnrolPanelProps) {
     ? Math.round(((course.compareAtPrice! - course.price) / course.compareAtPrice!) * 100)
     : 0;
   const isEnrolled = state === 'enrolled';
+  const wasRefunded = state === 'not-enrolled' && !!status.refunded;
   const thumbnailUrl = getImageUrl(course.thumbnail);
+
+  // The player sends a refunded learner here with ?access=refunded: say why, once.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('access') !== 'refunded') return;
+    toast.info(REFUNDED_ACCESS_MESSAGE, { duration: 8000 });
+    params.delete('access');
+    const query = params.toString();
+    window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+  }, []);
 
   const totalLessons = course.lessons.length;
   const lessonsDone = Math.min(enrolment?.lessonsCompleted ?? 0, totalLessons);
@@ -118,6 +132,12 @@ export default function CourseEnrolPanel({ course }: CourseEnrolPanelProps) {
             </div>
           )}
 
+          {wasRefunded && (
+            <p className="mt-3 rounded-[12px] bg-off px-3.5 py-2.5 text-[13px] leading-[1.5] text-muted">
+              Your previous purchase was refunded. You can buy this course again at any time.
+            </p>
+          )}
+
           <EnrollButton {...commonButtonProps} layout="card" />
 
           {isEnrolled && resumeLesson ? (
@@ -157,7 +177,7 @@ export default function CourseEnrolPanel({ course }: CourseEnrolPanelProps) {
                   <span className="text-[22px] font-extrabold">{isPaid ? formatPrice(course.price) : 'Free'}</span>
                   {hasDiscount && <span className="text-[13px] text-faint line-through">{formatPrice(course.compareAtPrice!)}</span>}
                 </div>
-                <div className="text-xs text-subtle">Lifetime access · Certificate</div>
+                <div className="text-xs text-subtle">{wasRefunded ? 'Your previous purchase was refunded' : 'Lifetime access · Certificate'}</div>
               </>
             )}
           </div>

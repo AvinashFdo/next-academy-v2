@@ -43,7 +43,13 @@ export const buildReceiptPdf = async (userId: string | null, transactionId: stri
       .text(`Refunded in full on ${longDate(receipt.refundedAt)}. It can take 5–10 working days to reach your account.`, left, 205, { width: right - left });
   }
 
-  let y = refunded ? 240 : 225;
+  const partlyRefunded = !refunded && receipt.amountRefunded > 0;
+  if (partlyRefunded) {
+    doc.font('Helvetica').fontSize(10).fillColor('#525B6B')
+      .text(`${money(receipt.amountRefunded, receipt.currency)} of this payment has been refunded. It can take 5–10 working days to reach your account.`, left, 205, { width: right - left });
+  }
+
+  let y = refunded || partlyRefunded ? 240 : 225;
   const colWidth = (right - left) / 2;
 
   doc.font('Helvetica-Bold').fontSize(9).fillColor('#838B99').text('BILLED TO', left, y);

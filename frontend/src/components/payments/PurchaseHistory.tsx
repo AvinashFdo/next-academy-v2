@@ -16,6 +16,7 @@ interface PaymentRow {
   orderRef: string;
   status: 'COMPLETED' | 'REFUNDED';
   amount: number;
+  amountRefunded: number;
   currency: string;
   paidAt: string | null;
   course: { id: string; title: string; slug: string; thumbnail: string | null };
@@ -23,6 +24,14 @@ interface PaymentRow {
 
 const shortDate = (iso: string | null) =>
   iso ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso)) : '—';
+
+// A partial refund leaves the order "Paid"; this line says how much came back.
+function PartialRefundNote({ row }: { row: PaymentRow }) {
+  if (row.status !== 'COMPLETED' || row.amountRefunded <= 0) return null;
+  return (
+    <span className="block text-[11px] font-semibold text-subtle">Partially refunded {formatPrice(row.amountRefunded, { cents: true })}</span>
+  );
+}
 
 const COLUMNS = 'minmax(240px,1fr) 120px 100px 110px 130px';
 
@@ -120,6 +129,7 @@ export default function PurchaseHistory() {
                 <span className="font-bold tabular-nums">{formatPrice(p.amount, { cents: true })}</span>
                 <span>
                   <StatusPill status={p.status === 'REFUNDED' ? 'REFUNDED' : 'PAID'} />
+                  <PartialRefundNote row={p} />
                 </span>
                 <Button
                   type="button"
@@ -145,6 +155,7 @@ export default function PurchaseHistory() {
                   <span className="font-bold tabular-nums">{formatPrice(p.amount, { cents: true })}</span>
                   <StatusPill status={p.status === 'REFUNDED' ? 'REFUNDED' : 'PAID'} className="ml-auto" />
                 </div>
+                <PartialRefundNote row={p} />
                 <Button
                   type="button"
                   variant="outline-light"

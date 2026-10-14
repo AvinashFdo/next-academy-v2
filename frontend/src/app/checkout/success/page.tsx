@@ -27,7 +27,7 @@ interface SessionCourse {
 }
 
 interface SessionResponse {
-  status: 'pending' | 'complete' | 'expired';
+  status: 'pending' | 'complete' | 'expired' | 'refunded';
   courseSlug?: string;
   course?: SessionCourse;
   receipt?: {
@@ -84,6 +84,11 @@ function SuccessContent() {
 
         if (data.status === 'complete') {
           setView('confirmed');
+          return;
+        }
+        if (data.status === 'refunded') {
+          // Paid and then refunded: access has ended, so there is nothing to confirm.
+          router.replace(data.courseSlug ? `/courses/${encodeURIComponent(data.courseSlug)}?access=refunded` : '/learner/dashboard');
           return;
         }
         if (data.status === 'expired') {

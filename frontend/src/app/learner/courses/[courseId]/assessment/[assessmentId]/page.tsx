@@ -12,6 +12,7 @@ import ConfirmModal from '@/components/common/ConfirmModal';
 import { apiGet, apiPatch, apiPost } from '@/lib/api';
 import { getImageUrl, cn } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { redirectIfRefunded } from '@/lib/courseAccess';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -345,6 +346,7 @@ function AssessmentInProgress({ intro, courseId, attempt, questions, initialAnsw
       sessionStorage.removeItem(resumeKey(intro.module.id));
       onComplete(res.data);
     } catch (err: unknown) {
+      if (redirectIfRefunded(err)) return;
       toast.error(extractError(err, 'Failed to submit assessment'), { duration: 6000 });
       setIsSubmitting(false);
     }
@@ -836,6 +838,7 @@ function AssessmentPageContent() {
 
       setPageState('start');
     } catch (err: unknown) {
+      if (redirectIfRefunded(err)) return;
       const status = (err as { response?: { status?: number } })?.response?.status;
       const code = (err as { response?: { data?: { code?: string } } })?.response?.data?.code;
       if (status === 403 && code === 'MODULE_GATED') {
@@ -865,6 +868,7 @@ function AssessmentPageContent() {
       setInitialAnswers(answerMap);
       setPageState('in-progress');
     } catch (err: unknown) {
+      if (redirectIfRefunded(err)) return;
       toast.error(extractError(err, 'Failed to start assessment'), { duration: 6000 });
     } finally {
       setIsStarting(false);

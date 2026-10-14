@@ -349,7 +349,7 @@ function TransactionDrawer({
   const amountNumber = Number(refundAmount);
   const refundValid =
     !!detail && detail.refundableAmount !== null && Number.isFinite(amountNumber) && amountNumber > 0 && amountNumber <= detail.refundableAmount + 0.0001;
-  const isFullRefund = !!detail && detail.refundableAmount !== null && Math.abs(amountNumber - detail.refundableAmount) < 0.005 && detail.amountRefunded === 0;
+  const isFullRefund = !!detail && detail.refundableAmount !== null && Math.abs(amountNumber - detail.refundableAmount) < 0.005;
 
   const submitRefund = async () => {
     if (!detail || !refundValid) return;
@@ -619,7 +619,7 @@ function TransactionDrawer({
           </div>
           <p className="rounded-[12px] bg-off px-3.5 py-3 text-[13px] leading-[1.55] text-body">
             {isFullRefund
-              ? 'This refunds the whole payment. The learner loses access to the course and their certificate is revoked. They can buy it again later.'
+              ? 'This refunds everything still refundable, so the payment will be fully refunded. The learner loses access to the course and their certificate is revoked. They can buy it again later.'
               : 'This is a partial refund. The learner keeps access and their certificate.'}
           </p>
         </ConfirmDialog>

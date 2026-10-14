@@ -44,8 +44,11 @@ export const assertCourseAccess = async (
   const enrollment = await db.enrollment.findUnique({ where: { userId_courseId: { userId, courseId } } });
   if (!enrollment) throw new AppError(notEnrolledMessage, 403);
   if (enrollment.paymentStatus === 'REFUNDED') {
-    throw new AppError('Your access to this course ended because the payment was refunded.', 403, {
+    // The slug lets the app send the learner to the course page, where they can buy it again.
+    const course = await db.course.findUnique({ where: { id: courseId }, select: { slug: true } });
+    throw new AppError('Your access ended because this purchase was refunded.', 403, {
       code: 'COURSE_ACCESS_REFUNDED',
+      details: { courseSlug: course?.slug ?? null },
     });
   }
   if (!hasAccessStatus(enrollment.paymentStatus)) throw new AppError(notEnrolledMessage, 403);

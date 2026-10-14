@@ -300,6 +300,8 @@ const shapeReceiptRow = (
   currency: tx.currency,
   paidAt: tx.paidAt,
   refundedAt: tx.refundedAt,
+  // Money refunded so far (a partial refund leaves the status COMPLETED).
+  amountRefunded: toNumber(tx.amountRefunded),
   cardBrand: tx.cardBrand,
   cardLast4: tx.cardLast4,
   receiptEmail: tx.receiptEmail,

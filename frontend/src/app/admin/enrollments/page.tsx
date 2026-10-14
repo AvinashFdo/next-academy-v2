@@ -431,6 +431,8 @@ function EnrolForm({
   const [learner, setLearner] = useState<PickerOption | null>(null);
   const [course, setCourse] = useState<PickerOption | null>(null);
   const [enrolledIds, setEnrolledIds] = useState<Set<string>>(new Set());
+  // Courses this learner bought and was refunded for: they can be given access again.
+  const [refundedIds, setRefundedIds] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
 
   // Once a learner is chosen, load which courses they already have so those
@@ -439,20 +441,30 @@ function EnrolForm({
     setLearner(next);
     setCourse(null);
     setEnrolledIds(new Set());
+    setRefundedIds(new Set());
     if (!next) return;
-    apiGet<{ enrollments: { course: { id: string } }[] }>(`/api/enrollments/admin?userId=${next.id}&limit=100`)
+    // The default list is enrolments that give access; refunded ones are a separate filter.
+    type Rows = { enrollments: { course: { id: string } }[] };
+    apiGet<Rows>(`/api/enrollments/admin?userId=${next.id}&limit=100`)
       .then((res) => setEnrolledIds(new Set(res.data.enrollments.map((e) => e.course.id))))
       .catch(() => setEnrolledIds(new Set()));
+    apiGet<Rows>(`/api/enrollments/admin?userId=${next.id}&paymentStatus=REFUNDED&limit=100`)
+      .then((res) => setRefundedIds(new Set(res.data.enrollments.map((e) => e.course.id))))
+      .catch(() => setRefundedIds(new Set()));
   };
 
   const searchAvailableCourses = useMemo(
     () => async (query: string): Promise<PickerOption[]> => {
       const options = await searchCourses(query);
       return options.map((o) =>
-        enrolledIds.has(o.id) ? { ...o, disabled: true, disabledReason: 'Already enrolled' } : o
+        enrolledIds.has(o.id)
+          ? { ...o, disabled: true, disabledReason: 'Already enrolled' }
+          : refundedIds.has(o.id)
+            ? { ...o, description: 'Previously refunded' }
+            : o
       );
     },
-    [enrolledIds]
+    [enrolledIds, refundedIds]
   );
 
   const submit = async () => {
@@ -490,6 +502,11 @@ function EnrolForm({
         search={searchAvailableCourses}
         disabled={busy || !learner}
       />
+      {course && refundedIds.has(course.id) && (
+        <p className="rounded-[14px] bg-off px-3.5 py-3 text-[13px] leading-[1.5] text-body">
+          {learner?.label} was refunded for this course. Enrolling them gives access again as a complimentary enrolment; the original payment stays refunded.
+        </p>
+      )}
       {course?.isPaid && (
         <p className="rounded-[14px] bg-tint px-3.5 py-3 text-[13px] leading-[1.5] text-accent-deep">
           This enrolment will be complimentary — no payment is recorded. It won’t count towards revenue.

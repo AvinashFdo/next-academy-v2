@@ -14,6 +14,7 @@ import { apiGet, apiPatch, apiPost } from '@/lib/api';
 import ConfirmModal from '@/components/common/ConfirmModal';
 import { getImageUrl, cn } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { redirectIfRefunded } from '@/lib/courseAccess';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -502,6 +503,7 @@ function QuizInProgress({ quiz, eyebrow, courseId, attemptId, startedAt, onCompl
       );
       onComplete(res.data.attempt);
     } catch (err: unknown) {
+      if (redirectIfRefunded(err)) return;
       toast.error(
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to submit quiz',
         { duration: 6000 }
@@ -1038,7 +1040,8 @@ function QuizPageContent() {
       }
 
       setPageState('start');
-    } catch {
+    } catch (err: unknown) {
+      if (redirectIfRefunded(err)) return;
       toast.error('Failed to load quiz', { duration: 6000 });
       router.push(`/learner/courses/${courseId}/learn`);
     }
@@ -1058,6 +1061,7 @@ function QuizPageContent() {
       setActiveStartedAt(String(res.data.attempt.startedAt));
       setPageState('in-progress');
     } catch (err: unknown) {
+      if (redirectIfRefunded(err)) return;
       toast.error(
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to start quiz',
         { duration: 6000 }

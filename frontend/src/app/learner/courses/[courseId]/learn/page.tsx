@@ -14,6 +14,7 @@ import LearnerNav from '@/components/learner/LearnerNav';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { apiGet, apiPatch } from '@/lib/api';
+import { redirectIfRefunded } from '@/lib/courseAccess';
 import api from '@/lib/api';
 
 // ─── Types — shaped to match progress.service.ts's getCourseLearningData() ────
@@ -389,6 +390,7 @@ function LearnPageContent() {
       });
       setIsLoading(false);
     } catch (err: unknown) {
+      if (redirectIfRefunded(err)) return;
       const status = (err as { response?: { status?: number } })?.response?.status;
       if (status === 403) {
         toast.error('You must enrol in this course to access it', { duration: 6000 });
