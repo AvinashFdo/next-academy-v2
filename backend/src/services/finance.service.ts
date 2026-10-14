@@ -249,6 +249,7 @@ export const getTransactions = async (filters: TransactionFilters = {}) => {
     currency: t.currency,
     paidAt: t.paidAt,
     refundedAt: t.refundedAt,
+    amountRefunded: toNumber(t.amountRefunded),
     createdAt: t.createdAt,
     reviewReason: t.reviewReason,
     needsReview: !!t.reviewReason && !t.reviewedAt,
@@ -282,9 +283,11 @@ export const getTransactionDetail = async (id: string) => {
       user: { select: { id: true, name: true, email: true } },
       course: { select: { id: true, title: true } },
       reviewedBy: { select: { id: true, name: true } },
+      refunds: { orderBy: { createdAt: 'asc' }, include: { initiatedBy: { select: { id: true, name: true } } } },
     },
   });
   if (!t) throw new AppError('Transaction not found', 404);
+  const refundable = Math.max(toNumber(t.amount) - toNumber(t.amountRefunded), 0);
 
   // For a duplicate payment, the order that enrolled the learner first.
   const firstOrder =
@@ -314,6 +317,20 @@ export const getTransactionDetail = async (id: string) => {
     cardLast4: t.cardLast4,
     paidAt: t.paidAt,
     refundedAt: t.refundedAt,
+    amountRefunded: toNumber(t.amountRefunded),
+    // What an admin can still refund; null when the Refund button does not apply
+    // (not completed, no payment intent, or an amount-mismatch row).
+    refundableAmount:
+      t.status === 'COMPLETED' && !!t.stripePaymentIntentId && t.reviewReason !== 'AMOUNT_MISMATCH' ? refundable : null,
+    refunds: t.refunds.map((r) => ({
+      id: r.id,
+      amount: toNumber(r.amount),
+      status: r.status,
+      reason: r.reason,
+      refundedAt: r.refundedAt,
+      createdAt: r.createdAt,
+      initiatedBy: r.initiatedBy,
+    })),
     createdAt: t.createdAt,
     reviewReason: t.reviewReason,
     needsReview: !!t.reviewReason && !t.reviewedAt,

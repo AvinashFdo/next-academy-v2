@@ -14,7 +14,10 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { apiGet, apiPatch } from '@/lib/api';
+import { apiGet, apiPatch, apiPost, getApiErrorMessage } from '@/lib/api';
+import { useAuth } from '@/hooks/useAuth';
+import ConfirmDialog from '@/components/common/ConfirmDialog';
+import { Input } from '@/components/ui/input';
 import { downloadFile } from '@/lib/download';
 import { PRESET_LABELS, formatRangeValue, valueForPreset } from '@/lib/dateRange';
 import { formatPrice } from '@/lib/utils';
@@ -30,7 +33,8 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 type TransactionStatus = 'PENDING' | 'COMPLETED' | 'FAILED' | 'REFUNDED';
-type ReviewReason = 'AMOUNT_MISMATCH' | 'DUPLICATE_PAYMENT';
+type ReviewReason = 'AMOUNT_MISMATCH' | 'DUPLICATE_PAYMENT' | 'REFUND_FAILED';
+type RefundStatus = 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'CANCELED';
 // ALL means every status. FAILED is stored for an expired checkout and is shown as "Abandoned".
 type Tab = 'ALL' | 'COMPLETED' | 'PENDING' | 'REFUNDED' | 'FAILED' | 'NEEDS_REVIEW';
 
@@ -68,6 +72,10 @@ interface TransactionDetail extends TransactionRow {
   cardBrand: string | null;
   cardLast4: string | null;
   refundedAt: string | null;
+  amountRefunded: number;
+  /** What can still be refunded; null when the Refund button does not apply. */
+  refundableAmount: number | null;
+  refunds: { id: string; amount: number; status: RefundStatus; reason: string | null; refundedAt: string | null; createdAt: string; initiatedBy: { id: string; name: string } | null }[];
   reviewedAt: string | null;
   reviewedBy: { id: string; name: string } | null;
   relatedOrderRef: string | null;
@@ -108,6 +116,9 @@ const pillFor = (t: Pick<TransactionRow, 'status' | 'reviewReason'>): StatusPill
   if (t.status === 'PENDING' && t.reviewReason === 'AMOUNT_MISMATCH') return 'NOT_ENROLLED';
   return t.status;
 };
+
+const reviewLabel = (reason: ReviewReason | null) =>
+  reason === 'AMOUNT_MISMATCH' ? 'Amount mismatch' : reason === 'REFUND_FAILED' ? 'Refund failed' : 'Duplicate payment';
 
 function ReviewPill() {
   return (
@@ -178,6 +189,7 @@ const money = (amount: number, currency: string) =>
 function statusNote(t: TransactionDetail): string {
   if (t.reviewReason === 'AMOUNT_MISMATCH') return 'Payment received. Learner not enrolled.';
   if (t.reviewReason === 'DUPLICATE_PAYMENT') return 'Paid. The learner was already enrolled, so no second enrolment was made.';
+  if (t.status === 'COMPLETED' && t.amountRefunded > 0) return `Paid and enrolled. ${money(t.amountRefunded, t.currency)} refunded so far.`;
   if (t.status === 'COMPLETED') return 'Paid and enrolled';
   if (t.status === 'PENDING') return 'Waiting for Stripe to confirm';
   if (t.status === 'REFUNDED') return t.refundedAt ? `Refunded on ${shortDate(t.refundedAt)}` : 'Refunded';
@@ -248,11 +260,13 @@ function ReviewBanner({ t, onReview, reviewing }: { t: TransactionDetail; onRevi
         <span className="grid size-[22px] place-items-center rounded-[7px] bg-sun">
           <TriangleAlert className="size-3" aria-hidden="true" />
         </span>
-        Needs review · {mismatch ? 'Amount mismatch' : 'Duplicate payment'}
+        Needs review · {reviewLabel(t.reviewReason)}
       </div>
       <p className="mt-1.5 text-[13px] leading-[1.55] text-[#5C3D00] text-pretty">
         {mismatch
           ? `Stripe reports ${received} received, but the price at checkout was ${money(t.amount, t.currency)}. Payment received, learner not enrolled. Refund in Stripe or enrol manually.`
+          : t.reviewReason === 'REFUND_FAILED'
+            ? 'A refund for this payment failed at Stripe, so the customer has not been paid back. Access and the certificate were restored. Check the refund in Stripe and try again if needed, then mark this as reviewed.'
           : `${t.user.name} paid twice for this course${t.relatedOrderRef ? `: this payment duplicates order ${t.relatedOrderRef}` : ''}. They were enrolled once. Refund the duplicate in Stripe, then mark this as reviewed.`}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
@@ -280,6 +294,13 @@ function TransactionDrawer({
   const [reviewing, setReviewing] = useState(false);
   const [justReviewed, setJustReviewed] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const { isAdmin } = useAuth();
+  const [refundOpen, setRefundOpen] = useState(false);
+  const [refundAmount, setRefundAmount] = useState('');
+  const [refundReason, setRefundReason] = useState('');
+  const [refunding, setRefunding] = useState(false);
+  // True from the moment Stripe accepts the request until our record catches up (the webhook).
+  const [refundRequested, setRefundRequested] = useState(false);
   // Keep showing the last opened transaction while the drawer animates out.
   const [shownId, setShownId] = useState<string | null>(null);
   if (id && id !== shownId) {
@@ -287,6 +308,7 @@ function TransactionDrawer({
     setDetail(null);
     setError(false);
     setJustReviewed(false);
+    setRefundRequested(false);
   }
 
   useEffect(() => {
@@ -312,6 +334,64 @@ function TransactionDrawer({
       setReviewing(false);
     }
   };
+
+  const openRefund = () => {
+    if (!detail || detail.refundableAmount === null) return;
+    setRefundAmount(detail.refundableAmount.toFixed(2));
+    setRefundReason('');
+    setRefundOpen(true);
+  };
+
+  const amountNumber = Number(refundAmount);
+  const refundValid =
+    !!detail && detail.refundableAmount !== null && Number.isFinite(amountNumber) && amountNumber > 0 && amountNumber <= detail.refundableAmount + 0.0001;
+  const isFullRefund = !!detail && detail.refundableAmount !== null && Math.abs(amountNumber - detail.refundableAmount) < 0.005 && detail.amountRefunded === 0;
+
+  const submitRefund = async () => {
+    if (!detail || !refundValid) return;
+    setRefunding(true);
+    try {
+      await apiPost(`/api/finance/transactions/${detail.id}/refund`, {
+        amount: Math.round(amountNumber * 100) / 100,
+        ...(refundReason ? { reason: refundReason } : {}),
+      });
+      setRefundOpen(false);
+      setRefundRequested(true);
+      toast.success('Refund requested. This page updates when Stripe confirms it.');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Could not request the refund. Please try again.'), { duration: 6000 });
+    } finally {
+      setRefunding(false);
+    }
+  };
+
+  // Our records change when Stripe's webhook arrives, not when the button is
+  // pressed: check back every few seconds for up to a minute.
+  const refundSignature = detail ? `${detail.status}|${detail.amountRefunded}|${detail.refunds.length}` : '';
+  useEffect(() => {
+    if (!refundRequested || !id) return;
+    let active = true;
+    let tries = 0;
+    const startSignature = refundSignature;
+    const timer = setInterval(async () => {
+      tries++;
+      try {
+        const res = await apiGet<{ transaction: TransactionDetail }>(`/api/finance/transactions/${id}`);
+        const t = res.data.transaction;
+        if (!active) return;
+        if (`${t.status}|${t.amountRefunded}|${t.refunds.length}` !== startSignature) {
+          setDetail(t);
+          setRefundRequested(false);
+          onChanged();
+        }
+      } catch {
+        // keep trying
+      }
+      if (tries >= 20 && active) setRefundRequested(false);
+    }, 3000);
+    return () => { active = false; clearInterval(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refundRequested, id]);
 
   const downloadReceipt = async () => {
     if (!detail) return;
@@ -348,12 +428,35 @@ function TransactionDrawer({
             Download receipt
           </Button>
           {detail && !paid && <p className="-mt-1 text-center text-xs text-faint">A receipt is available once payment completes.</p>}
-          <div className="flex items-center gap-3">
-            <Button type="button" variant="outline-light" disabled className="shrink-0">Refund</Button>
-            <span className="text-[13px] text-subtle">
-              <b className="text-body">Available soon.</b> For now, issue refunds in the Stripe dashboard.
-            </span>
-          </div>
+          {detail && (
+            <div className="flex items-center gap-3">
+              <Button
+                type="button"
+                variant="outline-light"
+                className="shrink-0"
+                disabled={!isAdmin || detail.refundableAmount === null || detail.refundableAmount <= 0 || refundRequested}
+                onClick={openRefund}
+              >
+                {refundRequested && <Loader2 className="animate-spin" aria-hidden="true" />}
+                {refundRequested ? 'Refund requested' : 'Refund'}
+              </Button>
+              <span className="text-[13px] text-subtle">
+                {refundRequested ? (
+                  <>Waiting for Stripe to confirm.</>
+                ) : detail.reviewReason === 'AMOUNT_MISMATCH' ? (
+                  <><b className="text-body">Refund in Stripe.</b> This payment did not match the price.</>
+                ) : detail.refundableAmount === null ? (
+                  detail.status === 'REFUNDED' ? 'Fully refunded.' : 'Only completed payments can be refunded.'
+                ) : detail.refundableAmount <= 0 ? (
+                  'Fully refunded.'
+                ) : !isAdmin ? (
+                  <><b className="text-body">Ask an admin</b> to issue refunds.</>
+                ) : (
+                  <>Up to {money(detail.refundableAmount, detail.currency)} can be refunded.</>
+                )}
+              </span>
+            </div>
+          )}
         </>
       }
     >
@@ -373,7 +476,7 @@ function TransactionDrawer({
           )}
           {!detail.needsReview && !justReviewed && detail.reviewReason && detail.reviewedAt && (
             <div className="rounded-[14px] bg-off px-3.5 py-3 text-[13px] text-muted">
-              {detail.reviewReason === 'AMOUNT_MISMATCH' ? 'Amount mismatch' : 'Duplicate payment'} · reviewed
+              {reviewLabel(detail.reviewReason)} · reviewed
               {detail.reviewedBy ? ` by ${detail.reviewedBy.name}` : ''} on {shortDate(detail.reviewedAt)}
             </div>
           )}
@@ -405,6 +508,29 @@ function TransactionDrawer({
               </div>
             </div>
           </div>
+
+          {detail.refunds.length > 0 && (
+            <div className="rounded-2xl border border-border">
+              <div className="border-b border-[#EEF2F8] px-3.5 py-2.5 text-[13px] font-bold text-ink">Refunds</div>
+              <ul className="divide-y divide-[#EEF2F8]">
+                {detail.refunds.map((r) => (
+                  <li key={r.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm">
+                    <div className="min-w-0">
+                      <div className="font-bold text-ink">{money(r.amount, detail.currency)}</div>
+                      <div className="truncate text-xs text-subtle">
+                        {shortDate(r.refundedAt ?? r.createdAt)}
+                        {r.initiatedBy ? ` · by ${r.initiatedBy.name}` : ' · in Stripe'}
+                        {r.reason ? ` · ${r.reason.replace(/_/g, ' ')}` : ''}
+                      </div>
+                    </div>
+                    <span className={cn('shrink-0 rounded-full px-2.5 py-1 text-xs font-bold', r.status === 'FAILED' || r.status === 'CANCELED' ? 'bg-danger-bg text-danger' : r.status === 'PENDING' ? 'bg-warning-bg text-warning-text' : 'bg-[#EEF2F8] text-muted')}>
+                      {r.status === 'SUCCEEDED' ? 'Refunded' : r.status === 'PENDING' ? 'Pending' : r.status === 'FAILED' ? 'Failed' : 'Cancelled'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <div className="rounded-2xl border border-border">
             <CopyRow label="Order reference" value={detail.orderRef} />
@@ -447,6 +573,52 @@ function TransactionDrawer({
             </dl>
           </div>
         </>
+      )}
+      {detail && detail.refundableAmount !== null && (
+        <ConfirmDialog
+          open={refundOpen}
+          onOpenChange={setRefundOpen}
+          title="Refund this payment"
+          description={`${detail.user.name} paid ${money(detail.amount, detail.currency)} for ${detail.course.title}.`}
+          confirmLabel={refunding ? 'Requesting…' : 'Refund'}
+          tone="danger"
+          isLoading={refunding}
+          confirmDisabled={!refundValid}
+          onConfirm={submitRefund}
+        >
+          <div>
+            <label htmlFor="refund-amount" className="mb-1.5 block text-[13px] font-bold text-ink">Amount (USD)</label>
+            <Input
+              id="refund-amount"
+              inputMode="decimal"
+              value={refundAmount}
+              onChange={(e) => setRefundAmount(e.target.value)}
+              aria-invalid={!refundValid}
+            />
+            <p className={cn('mt-1.5 text-xs', refundValid ? 'text-subtle' : 'text-danger')}>
+              {refundValid ? `Up to ${money(detail.refundableAmount, detail.currency)} can still be refunded.` : `Enter an amount between 0.01 and ${detail.refundableAmount.toFixed(2)}.`}
+            </p>
+          </div>
+          <div>
+            <label htmlFor="refund-reason" className="mb-1.5 block text-[13px] font-bold text-ink">Reason (optional)</label>
+            <select
+              id="refund-reason"
+              value={refundReason}
+              onChange={(e) => setRefundReason(e.target.value)}
+              className="h-10 w-full rounded-[11px] border border-border-strong bg-white px-3 text-sm text-ink"
+            >
+              <option value="">No reason given</option>
+              <option value="requested_by_customer">Requested by the customer</option>
+              <option value="duplicate">Duplicate payment</option>
+              <option value="fraudulent">Fraudulent</option>
+            </select>
+          </div>
+          <p className="rounded-[12px] bg-off px-3.5 py-3 text-[13px] leading-[1.55] text-body">
+            {isFullRefund
+              ? 'This refunds the whole payment. The learner loses access to the course and their certificate is revoked. They can buy it again later.'
+              : 'This is a partial refund. The learner keeps access and their certificate.'}
+          </p>
+        </ConfirmDialog>
       )}
     </Drawer>
   );

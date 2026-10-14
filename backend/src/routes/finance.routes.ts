@@ -9,6 +9,7 @@ import {
   markTransactionReviewed,
   downloadTransactionReceipt,
   exportReport,
+  refundTransaction,
 } from '../controllers/finance.controller';
 import { authenticate, authorizeRoles } from '../middlewares/auth.middleware';
 
@@ -26,5 +27,8 @@ router.get('/export', authenticate, authorizeRoles('FINANCE', 'ADMIN'), exportRe
 
 // Clears the review flag only — FINANCE and ADMIN
 router.patch('/transactions/:id/review', authenticate, authorizeRoles('FINANCE', 'ADMIN'), markTransactionReviewed);
+
+// Refunds — ADMIN only (Finance can see everything but cannot move money)
+router.post('/transactions/:id/refund', authenticate, authorizeRoles('ADMIN'), refundTransaction);
 
 export default router;

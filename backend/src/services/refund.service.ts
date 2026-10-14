@@ -1,4 +1,6 @@
 import type Stripe from 'stripe';
+import { errors as StripeErrors } from 'stripe';
+import { AppError } from '../utils/errors';
 import prisma from '../utils/prisma';
 import { Prisma, RefundStatus } from '../generated/prisma';
 import { getStripe } from '../utils/stripe';
@@ -189,3 +191,78 @@ export const restoreRefundRevokedCertificates = (db: Prisma.TransactionClient, u
     where: { userId, courseId, revocationSource: 'REFUND' },
     data: { revokedAt: null, revokedReason: null, revokedById: null, revocationSource: null },
   });
+
+// ─── Admin "Refund" button ────────────────────────────────────────────────────
+// Only asks Stripe to refund. It writes NOTHING to our database: the refund
+// webhook (above) is the single place that records a refund, so a refund made
+// here and one made in the Stripe dashboard behave identically.
+export const REFUND_REASONS = ['requested_by_customer', 'duplicate', 'fraudulent'] as const;
+export type RefundReason = (typeof REFUND_REASONS)[number];
+
+export const requestRefund = async (
+  transactionId: string,
+  adminId: string,
+  input: { amount?: number; reason?: string }
+) => {
+  const tx = await prisma.transaction.findUnique({ where: { id: transactionId } });
+  if (!tx) throw new AppError('Transaction not found', 404);
+  if (tx.reviewReason === 'AMOUNT_MISMATCH' || !tx.stripePaymentIntentId) {
+    throw new AppError('This payment cannot be refunded here. Refund it from the Stripe dashboard.', 400);
+  }
+  if (tx.status !== 'COMPLETED') {
+    throw new AppError(
+      tx.status === 'REFUNDED' ? 'This payment has already been fully refunded.' : 'Only a completed payment can be refunded.',
+      400
+    );
+  }
+
+  let reason: RefundReason | undefined;
+  if (input.reason !== undefined && input.reason !== '') {
+    if (!REFUND_REASONS.includes(input.reason as RefundReason)) {
+      throw new AppError(`Reason must be one of: ${REFUND_REASONS.join(', ')}`, 400);
+    }
+    reason = input.reason as RefundReason;
+  }
+
+  const paidMinor = toMinorUnits(tx.amount, tx.currency);
+  const refundedMinor = toMinorUnits(tx.amountRefunded, tx.currency);
+  const remainingMinor = paidMinor - refundedMinor;
+  if (remainingMinor <= 0) throw new AppError('Nothing is left to refund on this payment.', 400);
+
+  let amountMinor = remainingMinor;
+  if (input.amount !== undefined && input.amount !== null) {
+    if (typeof input.amount !== 'number' || !Number.isFinite(input.amount) || input.amount <= 0) {
+      throw new AppError('Refund amount must be greater than zero.', 400);
+    }
+    amountMinor = toMinorUnits(input.amount, tx.currency);
+    if (amountMinor < 1) throw new AppError('Refund amount must be greater than zero.', 400);
+    if (amountMinor > remainingMinor) {
+      throw new AppError(`Refund amount cannot be more than the ${fromMinorUnits(remainingMinor, tx.currency).toFixed(2)} still refundable.`, 400);
+    }
+  }
+
+  // Same click (or a double click before the webhook lands) = same key, so
+  // Stripe makes at most one refund. The ledger row count keeps a retry after a
+  // failed refund from being answered with the old, failed one.
+  const ledgerCount = await prisma.refund.count({ where: { transactionId: tx.id } });
+  const idempotencyKey = `refund_${tx.id}_${amountMinor}_${refundedMinor}_${ledgerCount}`;
+
+  try {
+    const refund = await getStripe().refunds.create(
+      {
+        payment_intent: tx.stripePaymentIntentId,
+        amount: amountMinor,
+        ...(reason ? { reason } : {}),
+        metadata: { requestedBy: adminId, transactionId: tx.id },
+      },
+      { idempotencyKey }
+    );
+    return { refundId: refund.id, status: refund.status, amount: fromMinorUnits(amountMinor, tx.currency).toNumber() };
+  } catch (err) {
+    if (err instanceof StripeErrors.StripeError) {
+      console.error('[refund] Stripe refused the refund', { transactionId: tx.id, code: err.code, message: err.message });
+      throw new AppError(`Stripe could not refund this payment: ${err.message}`, 400);
+    }
+    throw err;
+  }
+};

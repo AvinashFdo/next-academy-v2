@@ -4,6 +4,7 @@ import { ZipArchive } from 'archiver';
 import { AppError } from '../utils/errors';
 import { buildReceiptPdf } from '../services/receipt.service';
 import { toCsv } from '../utils/csv';
+import { requestRefund } from '../services/refund.service';
 
 type TransactionTab = financeService.TransactionTab;
 
@@ -188,6 +189,17 @@ export const exportReport = async (req: Request, res: Response, next: NextFuncti
     archive.pipe(res);
     for (const f of files) archive.append(f.csv, { name: `${f.name}-${range}.csv` });
     await archive.finalize();
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ADMIN only. Asks Stripe to refund; our records change when the webhook lands.
+export const refundTransaction = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { amount, reason } = req.body ?? {};
+    const result = await requestRefund(String(req.params.id), req.user!.id, { amount, reason });
+    res.status(202).json({ refund: result });
   } catch (error) {
     next(error);
   }

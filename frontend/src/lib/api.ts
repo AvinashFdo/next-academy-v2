@@ -65,3 +65,9 @@ export const apiDelete = <T>(url: string, config?: AxiosRequestConfig): Promise<
   api.delete<T>(url, config);
 
 export default api;
+
+/** The server's error message for a failed request, or `fallback`. */
+export const getApiErrorMessage = (err: unknown, fallback: string): string => {
+  const message = (err as { response?: { data?: { error?: unknown } } })?.response?.data?.error;
+  return typeof message === 'string' && message ? message : fallback;
+};
