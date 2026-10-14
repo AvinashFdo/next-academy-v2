@@ -241,29 +241,39 @@ export const resetPassword = async (data: {
     throw new AppError('Password must be at least 8 characters', 400);
   }
 
-  const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
+  const hashedToken = hashToken(token);
 
-  const user = await prisma.user.findFirst({
-    where: {
-      passwordResetToken: hashedToken,
-      passwordResetExpires: { gt: new Date() },
-    },
-  });
-
-  if (!user) {
-    throw new AppError('Reset link is invalid or has expired', 400);
+  // Cheap early check so a spent or expired link fails before the slow hash.
+  if (!(await isResetTokenValid(token))) {
+    throw new AppError('This link has expired or has already been used', 400);
   }
 
   const hashedPassword = await bcrypt.hash(password, 12);
 
-  await prisma.user.update({
-    where: { id: user.id },
-    data: {
-      password: hashedPassword,
-      passwordResetToken: null,
-      passwordResetExpires: null,
-    },
+  // Single-use: the token is claimed and the password changed in ONE atomic
+  // statement. If two requests race with the same link, only one matches the
+  // still-stored token; the other updates nothing and is rejected. A user holds
+  // one token at a time (a new reset or invite overwrites the old one), so
+  // clearing it here also invalidates every other outstanding link.
+  const claimed = await prisma.user.updateMany({
+    where: { passwordResetToken: hashedToken, passwordResetExpires: { gt: new Date() } },
+    data: { password: hashedPassword, passwordResetToken: null, passwordResetExpires: null },
   });
+  if (claimed.count !== 1) {
+    throw new AppError('This link has expired or has already been used', 400);
+  }
+};
+
+const hashToken = (token: string) => crypto.createHash('sha256').update(token).digest('hex');
+
+/** True while the (hashed, stored) reset or invite token exists and has not expired. */
+export const isResetTokenValid = async (token: string): Promise<boolean> => {
+  if (!token || typeof token !== 'string') return false;
+  const user = await prisma.user.findFirst({
+    where: { passwordResetToken: hashToken(token), passwordResetExpires: { gt: new Date() } },
+    select: { id: true },
+  });
+  return !!user;
 };
 
 // ─── Get Current User ─────────────────────────────────────────────────────────

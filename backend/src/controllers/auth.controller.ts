@@ -116,6 +116,21 @@ export const resetPassword = async (
   }
 };
 
+// The reset page calls this on load so a used or expired link shows the
+// "expired" state instead of the form. Reveals nothing but valid / not valid.
+export const validateResetToken = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const token = typeof req.query.token === 'string' ? req.query.token : '';
+    res.status(200).json({ valid: await authService.isResetTokenValid(token) });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const getMe = async (
   req: Request,
   res: Response,

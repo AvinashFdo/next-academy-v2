@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -9,7 +9,8 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import axios from 'axios';
 import { passwordSchema } from '@/lib/validations';
-import { apiPost } from '@/lib/api';
+import { apiGet, apiPost } from '@/lib/api';
+import LoadingSpinner from '@/components/common/LoadingSpinner';
 import { cn } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -38,6 +39,18 @@ export default function ResetPasswordForm({ token }: Props) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  // A link is single-use and expires: ask the server before showing the form.
+  const [linkState, setLinkState] = useState<'checking' | 'valid' | 'invalid'>(token ? 'checking' : 'invalid');
+
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    apiGet<{ valid: boolean }>(`/api/auth/reset-password/validate?token=${encodeURIComponent(token)}`)
+      .then((res) => active && setLinkState(res.data.valid ? 'valid' : 'invalid'))
+      // If the check itself fails, show the form: submitting still enforces the rule.
+      .catch(() => active && setLinkState('valid'));
+    return () => { active = false; };
+  }, [token]);
 
   const {
     register,
@@ -56,14 +69,16 @@ export default function ResetPasswordForm({ token }: Props) {
     { met: !!passwordValue && passwordValue === confirmValue, label: 'Passwords match' },
   ];
 
-  // State 1 — no token
-  if (!token) {
+  if (linkState === 'checking') return <LoadingSpinner />;
+
+  // No token, or a token that is used, replaced or expired (not shown after a successful reset on this page)
+  if (linkState === 'invalid' && !isSuccess) {
     return (
       <div>
         <XCircle className="h-12 w-12 text-danger" />
-        <h1 className="mt-4 text-[40px] leading-tight tracking-[-0.035em] font-extrabold">Invalid reset link</h1>
+        <h1 className="mt-4 text-[40px] leading-tight tracking-[-0.035em] font-extrabold">Link expired</h1>
         <p className="mt-2.5 text-base text-body">
-          This reset link is invalid or has already been used.
+          This link has expired or has already been used.
         </p>
         <Link href="/forgot-password" className="mt-5 inline-block text-sm font-bold text-accent hover:underline">
           Request a new reset link
@@ -80,6 +95,8 @@ export default function ResetPasswordForm({ token }: Props) {
     } catch (err: unknown) {
       if (axios.isAxiosError(err) && err.response?.data?.error) {
         toast.error(err.response.data.error, { duration: 6000 });
+        // The link was used or expired while the form was open.
+        if (err.response.status === 400 && /expired|already been used/i.test(err.response.data.error)) setLinkState('invalid');
       } else {
         toast.error('Something went wrong. Please try again.', { duration: 6000 });
       }
