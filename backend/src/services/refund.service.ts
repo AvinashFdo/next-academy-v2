@@ -1,0 +1,191 @@
+import type Stripe from 'stripe';
+import prisma from '../utils/prisma';
+import { Prisma, RefundStatus } from '../generated/prisma';
+import { getStripe } from '../utils/stripe';
+import { fromMinorUnits, toMinorUnits } from '../utils/money';
+import { isDuplicateEvent, recordEventOnly, type WebhookResult } from './stripeEvents';
+
+// ─── Refund rules (Phase 9b) ──────────────────────────────────────────────────
+// 1. Our database is changed ONLY by this webhook, never by the admin's Refund
+//    button (which just asks Stripe) and never by the browser. A refund made in
+//    the Stripe dashboard takes exactly the same path.
+// 2. charge.refunded, refund.created, refund.updated and refund.failed all run
+//    the same sync: take the payment intent from the event, read ALL of its
+//    refunds from Stripe, and make our refunds ledger match. Because it re-reads
+//    the current state, event order does not matter and a replay is harmless.
+// 3. The stripe_events marker, the ledger, the transaction, the enrolment and
+//    the certificate change in ONE database transaction (all or nothing; a
+//    failure is a 500 so Stripe retries).
+// 4. Only a refund of the FULL amount takes access away. A partial refund is
+//    recorded and shown but changes neither access nor the certificate.
+// 5. A refund only touches the enrolment that this very payment bought. A
+//    refund of a duplicate payment, or of an old purchase after a re-purchase,
+//    never removes access that a different payment gave.
+
+export const REFUND_REVOCATION_REASON = 'Payment refunded';
+
+// If a refund event arrives for a payment we cannot find, a very recent event
+// may simply have beaten the checkout webhook: answer 500 so Stripe retries.
+const RETRY_WINDOW_MS = 10 * 60 * 1000;
+
+const mapStatus = (status: string | null): RefundStatus => {
+  switch (status) {
+    case 'succeeded':
+      return 'SUCCEEDED';
+    case 'failed':
+      return 'FAILED';
+    case 'canceled':
+      return 'CANCELED';
+    default:
+      // pending, requires_action
+      return 'PENDING';
+  }
+};
+
+// Counts towards "money going back to the customer": succeeded and pending.
+const COUNTED: RefundStatus[] = ['SUCCEEDED', 'PENDING'];
+
+const paymentIntentIdOf = (obj: Stripe.Charge | Stripe.Refund): string | null => {
+  const pi = obj.payment_intent;
+  if (!pi) return null;
+  return typeof pi === 'string' ? pi : pi.id;
+};
+
+export const processRefundEvent = async (event: Stripe.Event): Promise<WebhookResult> => {
+  if (await prisma.stripeEvent.findUnique({ where: { id: event.id }, select: { id: true } })) return 'duplicate';
+
+  const object = event.data.object as unknown as Stripe.Charge | Stripe.Refund;
+  const paymentIntentId = paymentIntentIdOf(object);
+  if (!paymentIntentId) {
+    console.warn('[webhook] refund event without a payment intent — nothing applied', { eventId: event.id, type: event.type });
+    await recordEventOnly(event);
+    return 'ignored';
+  }
+
+  const tx = await prisma.transaction.findUnique({ where: { stripePaymentIntentId: paymentIntentId } });
+  if (!tx) {
+    if (Date.now() - event.created * 1000 < RETRY_WINDOW_MS) {
+      // Possibly ahead of checkout.session.completed — let Stripe retry.
+      throw new Error(`Refund event ${event.id} for payment intent ${paymentIntentId} has no transaction yet`);
+    }
+    console.warn('[webhook] refund event does not match any recorded transaction — nothing applied', {
+      eventId: event.id, type: event.type, paymentIntentId,
+    });
+    await recordEventOnly(event);
+    return 'ignored';
+  }
+
+  // Read the current state of every refund of this payment from Stripe (before
+  // the DB transaction: if Stripe cannot be reached this throws, nothing is
+  // written, and Stripe retries).
+  const stripe = getStripe();
+  const refunds: Stripe.Refund[] = [];
+  for await (const r of stripe.refunds.list({ payment_intent: paymentIntentId, limit: 100 })) refunds.push(r);
+
+  // Which admin pressed the button (we put their id in the refund's metadata).
+  const requestedBy = refunds.map((r) => r.metadata?.requestedBy).filter((v): v is string => !!v);
+  const knownAdmins = requestedBy.length
+    ? new Set((await prisma.user.findMany({ where: { id: { in: requestedBy } }, select: { id: true } })).map((u) => u.id))
+    : new Set<string>();
+
+  try {
+    await prisma.$transaction(async (db) => {
+      // 1. Idempotency marker, in the same transaction as everything below.
+      await db.stripeEvent.create({ data: { id: event.id, type: event.type } });
+
+      // 2. Ledger: one row per Stripe refund.
+      const existing = new Map(
+        (await db.refund.findMany({ where: { transactionId: tx.id }, select: { stripeRefundId: true, status: true } })).map((r) => [
+          r.stripeRefundId,
+          r.status,
+        ])
+      );
+      let newlyFailed = false;
+      for (const r of refunds) {
+        const status = mapStatus(r.status);
+        const initiatedById = r.metadata?.requestedBy && knownAdmins.has(r.metadata.requestedBy) ? r.metadata.requestedBy : null;
+        if (status === 'FAILED' && existing.get(r.id) !== 'FAILED') newlyFailed = true;
+        await db.refund.upsert({
+          where: { stripeRefundId: r.id },
+          create: {
+            transactionId: tx.id,
+            stripeRefundId: r.id,
+            amount: fromMinorUnits(r.amount, r.currency.toUpperCase()),
+            currency: r.currency.toUpperCase(),
+            status,
+            reason: r.reason ?? null,
+            initiatedById,
+            refundedAt: new Date(r.created * 1000),
+          },
+          update: { status, reason: r.reason ?? null },
+        });
+      }
+
+      // 3. Totals, from the ledger as it now stands.
+      const counted = refunds.filter((r) => COUNTED.includes(mapStatus(r.status)));
+      const refundedMinor = counted.reduce((sum, r) => sum + r.amount, 0);
+      const lastRefundAt = counted.length ? new Date(Math.max(...counted.map((r) => r.created)) * 1000) : null;
+      const data: Prisma.TransactionUpdateInput = { amountRefunded: fromMinorUnits(refundedMinor, tx.currency) };
+
+      // A payment that never completed (e.g. an amount mismatch) is recorded in
+      // the ledger but its status, enrolment and certificate are left alone.
+      const wasPaid = tx.status === 'COMPLETED' || tx.status === 'REFUNDED';
+      const fullyRefunded = wasPaid && refundedMinor >= toMinorUnits(tx.amount, tx.currency);
+
+      let revokeAccess = false;
+      let restoreAccess = false;
+      if (fullyRefunded && tx.status !== 'REFUNDED') {
+        data.status = 'REFUNDED';
+        data.refundedAt = lastRefundAt;
+        revokeAccess = true;
+      } else if (!fullyRefunded && tx.status === 'REFUNDED') {
+        // A refund that had counted as complete failed or was cancelled.
+        data.status = 'COMPLETED';
+        data.refundedAt = null;
+        restoreAccess = true;
+      } else if (fullyRefunded && lastRefundAt) {
+        data.refundedAt = lastRefundAt;
+      }
+      if (newlyFailed && wasPaid) {
+        // Someone has to pay the customer back another way.
+        data.reviewReason = 'REFUND_FAILED';
+        data.reviewedAt = null;
+        data.reviewedBy = { disconnect: true };
+      }
+      await db.transaction.update({ where: { id: tx.id }, data });
+
+      // 4. Access and certificate, only for the enrolment this payment bought.
+      if (revokeAccess || restoreAccess) {
+        const enrolment = await db.enrollment.findUnique({
+          where: { userId_courseId: { userId: tx.userId, courseId: tx.courseId } },
+          select: { id: true, paymentStatus: true, stripePaymentIntentId: true },
+        });
+        const ownsAccess = !!enrolment && enrolment.stripePaymentIntentId === paymentIntentId;
+
+        if (ownsAccess && revokeAccess && enrolment!.paymentStatus === 'PAID') {
+          await db.enrollment.update({ where: { id: enrolment!.id }, data: { paymentStatus: 'REFUNDED' } });
+          await db.certificate.updateMany({
+            where: { userId: tx.userId, courseId: tx.courseId, revokedAt: null },
+            data: { revokedAt: new Date(), revokedReason: REFUND_REVOCATION_REASON, revokedById: null, revocationSource: 'REFUND' },
+          });
+        }
+        if (ownsAccess && restoreAccess && enrolment!.paymentStatus === 'REFUNDED') {
+          await db.enrollment.update({ where: { id: enrolment!.id }, data: { paymentStatus: 'PAID' } });
+          await restoreRefundRevokedCertificates(db, tx.userId, tx.courseId);
+        }
+      }
+    });
+    return 'processed';
+  } catch (err) {
+    if (await isDuplicateEvent(err, event.id)) return 'duplicate';
+    throw err;
+  }
+};
+
+// Only certificates revoked BECAUSE of a refund come back automatically; an
+// admin's own (MANUAL) revocation is never undone by a payment.
+export const restoreRefundRevokedCertificates = (db: Prisma.TransactionClient, userId: string, courseId: string) =>
+  db.certificate.updateMany({
+    where: { userId, courseId, revocationSource: 'REFUND' },
+    data: { revokedAt: null, revokedReason: null, revokedById: null, revocationSource: null },
+  });

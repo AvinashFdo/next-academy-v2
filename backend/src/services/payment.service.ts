@@ -5,6 +5,8 @@ import { AppError } from '../utils/errors';
 import { Prisma } from '../generated/prisma';
 import { getStripe } from '../utils/stripe';
 import { restoreEnrollmentProgress } from './moduleProgress.service';
+import { isDuplicateEvent, recordEventOnly, type WebhookResult } from './stripeEvents';
+import { processRefundEvent } from './refund.service';
 import { fromMinorUnits, paymentCurrency, toMinorUnits, toNumber } from '../utils/money';
 
 // ─── Payment rules (Phase 9) ──────────────────────────────────────────────────
@@ -337,8 +339,6 @@ export const getMyPayment = async (userId: string | null, transactionId: string)
 
 // ─── Webhook ──────────────────────────────────────────────────────────────────
 
-export type WebhookResult = 'processed' | 'duplicate' | 'ignored';
-
 export const handleWebhook = async (rawBody: Buffer, signature: string | undefined): Promise<WebhookResult> => {
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
   if (!secret) throw new AppError('Webhook secret is not configured', 500);
@@ -359,6 +359,11 @@ export const handleWebhook = async (rawBody: Buffer, signature: string | undefin
         return await processCheckoutCompleted(event);
       case 'checkout.session.expired':
         return await processCheckoutExpired(event);
+      case 'charge.refunded':
+      case 'refund.created':
+      case 'refund.updated':
+      case 'refund.failed':
+        return await processRefundEvent(event);
       default:
         // Not an event we act on. Acknowledge so Stripe doesn't retry it.
         return 'ignored';
@@ -374,15 +379,6 @@ export const handleWebhook = async (rawBody: Buffer, signature: string | undefin
     });
     throw new AppError('Webhook processing failed', 500);
   }
-};
-
-// A unique-constraint error only means "this event was already handled" if the
-// stripe_events row really exists. A clash on some OTHER unique column (e.g. a
-// PaymentIntent id already on another transaction) is a genuine failure: it
-// rolls everything back and must surface as a 500 so Stripe retries.
-const isDuplicateEvent = async (err: unknown, eventId: string): Promise<boolean> => {
-  if (!(err instanceof Prisma.PrismaClientKnownRequestError) || err.code !== 'P2002') return false;
-  return !!(await prisma.stripeEvent.findUnique({ where: { id: eventId }, select: { id: true } }));
 };
 
 const processCheckoutCompleted = async (event: Stripe.CheckoutSessionCompletedEvent): Promise<WebhookResult> => {
@@ -573,15 +569,6 @@ const flagMismatch = async (
         },
       });
     });
-  } catch (err) {
-    if (!(await isDuplicateEvent(err, event.id))) throw err;
-  }
-};
-
-// Records an event we deliberately did not act on, so a retry doesn't reprocess it.
-const recordEventOnly = async (event: Stripe.Event) => {
-  try {
-    await prisma.stripeEvent.create({ data: { id: event.id, type: event.type } });
   } catch (err) {
     if (!(await isDuplicateEvent(err, event.id))) throw err;
   }
