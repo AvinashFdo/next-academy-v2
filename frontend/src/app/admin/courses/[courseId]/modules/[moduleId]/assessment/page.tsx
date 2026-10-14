@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
 import ErrorMessage from '@/components/common/ErrorMessage';
 import ConfirmModal from '@/components/common/ConfirmModal';
-import RowMenu from '@/components/common/RowMenu';
+import SortableList from '@/components/admin/SortableList';
 import { Button, buttonVariants } from '@/components/ui/button';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -98,32 +98,26 @@ interface QuestionListItemProps {
   question: AssessmentQuestion;
   index: number;
   selected: boolean;
-  isFirst: boolean;
   isLast: boolean;
-  isMoving: boolean;
+  /** The drag handle, placed on the left of the row. */
+  handle: ReactNode;
   onSelect: () => void;
-  onMove: (direction: 'up' | 'down') => void;
 }
 
-function QuestionListItem({ question, index, selected, isFirst, isLast, isMoving, onSelect, onMove }: QuestionListItemProps) {
+function QuestionListItem({ question, index, selected, isLast, handle, onSelect }: QuestionListItemProps) {
   const issue = validateQuestion(question);
 
   return (
     <div
       onClick={onSelect}
       className={cn(
-        'flex items-center gap-3 px-4 py-3 border-b border-[#F1F4F9] last:border-b-0 cursor-pointer border-l-[3px] transition-colors',
+        'flex items-center gap-3 px-4 py-3 border-b border-[#F1F4F9] cursor-pointer border-l-[3px] transition-colors',
+        isLast && 'border-b-0',
         selected ? 'bg-tint border-l-accent' : 'bg-white border-l-transparent hover:bg-off',
       )}
     >
       <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
-        <RowMenu
-          label={`Actions for question ${index + 1}`}
-          items={[
-            { key: 'up', label: 'Move up', disabled: isFirst || isMoving, onSelect: () => onMove('up') },
-            { key: 'down', label: 'Move down', disabled: isLast || isMoving, onSelect: () => onMove('down') },
-          ]}
-        />
+        {handle}
       </div>
       <span className="shrink-0 w-[26px] h-[26px] rounded-lg bg-white border border-border-strong grid place-items-center text-xs font-extrabold">
         {index + 1}
@@ -331,7 +325,6 @@ export default function AdminAssessmentBuilderPage() {
 
   const [selectedQuestionId, setSelectedQuestionId] = useState<string | null>(null);
   const [isSavingQuestion, setIsSavingQuestion] = useState(false);
-  const [movingQuestionId, setMovingQuestionId] = useState<string | null>(null);
   const [isDuplicating, setIsDuplicating] = useState(false);
   const [deleteQuestionTarget, setDeleteQuestionTarget] = useState<AssessmentQuestion | null>(null);
   const [isDeletingQuestion, setIsDeletingQuestion] = useState(false);
@@ -419,16 +412,20 @@ export default function AdminAssessmentBuilderPage() {
     }
   };
 
-  // ── Move question ─────────────────────────────────────────────────────────
-  const handleMoveQuestion = async (questionId: string, direction: 'up' | 'down') => {
-    setMovingQuestionId(questionId);
+  // ── Reorder questions (drag and drop) ─────────────────────────────────────
+  // Optimistic: the list shows the new order straight away and is put back if
+  // the save fails.
+  const handleReorderQuestions = async (next: AssessmentQuestion[]) => {
+    if (!data?.quiz) return;
+    const quizId = data.quiz.id;
+    const previous = data.quiz.questions;
+    setData((d) => (d?.quiz ? { ...d, quiz: { ...d.quiz, questions: next } } : d));
     try {
-      await apiPatch(`/api/quizzes/questions/${questionId}/move`, { direction });
-      setFetchKey((k) => k + 1);
+      await apiPatch(`/api/quizzes/${quizId}/questions/reorder`, { questionIds: next.map((q) => q.id) });
     } catch (err: unknown) {
-      toast.error(extractError(err, 'Failed to move question'), { duration: 6000 });
-    } finally {
-      setMovingQuestionId(null);
+      setData((d) => (d?.quiz ? { ...d, quiz: { ...d.quiz, questions: previous } } : d));
+      toast.error(extractError(err, 'Failed to reorder questions'), { duration: 6000 });
+      setFetchKey((k) => k + 1);
     }
   };
 
@@ -651,19 +648,22 @@ export default function AdminAssessmentBuilderPage() {
             <span className="text-xs font-normal text-faint whitespace-nowrap">Recommended 15–25</span>
           </div>
           <div className="max-h-[600px] overflow-y-auto">
-            {quiz.questions.map((q, idx) => (
-              <QuestionListItem
-                key={q.id}
-                question={q}
-                index={idx}
-                selected={selectedQuestionId === q.id}
-                isFirst={idx === 0}
-                isLast={idx === quiz.questions.length - 1}
-                isMoving={movingQuestionId === q.id}
-                onSelect={() => setSelectedQuestionId(q.id)}
-                onMove={(direction) => handleMoveQuestion(q.id, direction)}
-              />
-            ))}
+            <SortableList
+              items={quiz.questions}
+              onReorder={handleReorderQuestions}
+              handleLabel={(q, idx) => `Drag to reorder question ${idx + 1}`}
+              overlayLabel={(q) => q.text || 'Untitled question'}
+              renderItem={(q, idx, handle) => (
+                <QuestionListItem
+                  question={q}
+                  index={idx}
+                  selected={selectedQuestionId === q.id}
+                  isLast={idx === quiz.questions.length - 1}
+                  handle={handle}
+                  onSelect={() => setSelectedQuestionId(q.id)}
+                />
+              )}
+            />
           </div>
           <button
             type="button"

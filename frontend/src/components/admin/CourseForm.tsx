@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { X, Plus, Upload, Loader2, ExternalLink, ArrowUp, ArrowDown } from 'lucide-react';
+import { X, Plus, Upload, Loader2, ExternalLink } from 'lucide-react';
 import { getImageUrl, slugify, formatPrice, cn } from '@/lib/utils';
 import { apiGet } from '@/lib/api';
 import { courseSchema, CourseFormData } from '@/lib/validations';
@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/select';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import SortableList from '@/components/admin/SortableList';
 import StatusPill from '@/components/common/StatusPill';
 import Chip from '@/components/common/Chip';
 import Toggle from '@/components/common/Toggle';
@@ -113,30 +114,20 @@ function StringListEditor({
     onChange(next);
   };
   const remove = (index: number) => onChange(items.filter((_, i) => i !== index));
-  const move = (index: number, dir: -1 | 1) => {
-    const target = index + dir;
-    if (target < 0 || target >= items.length) return;
-    const next = [...items];
-    [next[index], next[target]] = [next[target], next[index]];
-    onChange(next);
-  };
-
   return (
     <div>
-      <div className="space-y-2">
-        {items.map((item, index) => (
-          <div key={index} className="flex items-center gap-2 rounded-xl border border-border px-3 py-1">
-            <div className="flex shrink-0">
-              <Button type="button" variant="ghost" size="icon-sm" aria-label="Move up" onClick={() => move(index, -1)} disabled={index === 0} className="text-faint hover:text-ink disabled:opacity-30">
-                <ArrowUp className="h-3.5 w-3.5" />
-              </Button>
-              <Button type="button" variant="ghost" size="icon-sm" aria-label="Move down" onClick={() => move(index, 1)} disabled={index === items.length - 1} className="text-faint hover:text-ink disabled:opacity-30">
-                <ArrowDown className="h-3.5 w-3.5" />
-              </Button>
-            </div>
+      <SortableList
+        items={items.map((value, index) => ({ id: String(index), value }))}
+        onReorder={(next) => onChange(next.map((row) => row.value))}
+        handleLabel={(_, index) => `Drag to reorder item ${index + 1}`}
+        overlayLabel={(row) => row.value || placeholder}
+        rowClassName="pb-2"
+        renderItem={(row, index, handle) => (
+          <div className="flex items-center gap-2 rounded-xl border border-border px-3 py-1">
+            {handle}
             <input
               type="text"
-              value={item}
+              value={row.value}
               onChange={(e) => update(index, e.target.value)}
               placeholder={placeholder}
               className="box-border h-8 flex-1 min-w-0 text-sm outline-none bg-transparent"
@@ -145,12 +136,12 @@ function StringListEditor({
               <X className="size-4" />
             </Button>
           </div>
-        ))}
-      </div>
+        )}
+      />
       <button
         type="button"
         onClick={() => onChange([...items, ''])}
-        className="box-border mt-2.5 flex h-10 w-full items-center rounded-xl border-[1.5px] border-dashed border-border-strong px-3 text-left text-sm font-bold text-accent hover:bg-off transition-colors"
+        className="box-border mt-0.5 flex h-10 w-full items-center rounded-xl border-[1.5px] border-dashed border-border-strong px-3 text-left text-sm font-bold text-accent hover:bg-off transition-colors"
       >
         + {addLabel}
       </button>
@@ -167,42 +158,53 @@ function FaqListEditor({
 }) {
   return (
     <div>
-      <div className="flex flex-col gap-3">
-        {faqs.map((faq, index) => (
-          <div key={index} className="border border-border rounded-xl p-3.5 bg-off">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold text-subtle uppercase tracking-wide">FAQ {index + 1}</span>
-              <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove FAQ ${index + 1}`} onClick={() => onChange(faqs.filter((_, i) => i !== index))} className="text-faint hover:text-danger">
-                <X className="size-4" />
-              </Button>
-            </div>
-            <div className="flex flex-col gap-2">
-              <input
-                type="text"
-                value={faq.question}
-                onChange={(e) => {
-                  const next = [...faqs];
-                  next[index] = { ...next[index], question: e.target.value };
-                  onChange(next);
-                }}
-                placeholder="Question"
-                className="box-border h-10 w-full rounded-lg border border-border px-3 text-sm outline-none bg-white focus:border-accent"
-              />
-              <textarea
-                value={faq.answer}
-                onChange={(e) => {
-                  const next = [...faqs];
-                  next[index] = { ...next[index], answer: e.target.value };
-                  onChange(next);
-                }}
-                placeholder="Answer"
-                rows={3}
-                className="w-full rounded-lg border border-border px-3 py-2 text-sm outline-none bg-white resize-none focus:border-accent"
-              />
-            </div>
-          </div>
-        ))}
-      </div>
+      <SortableList
+        items={faqs.map((faq, index) => ({ id: String(index), faq }))}
+        onReorder={(next) => onChange(next.map((r) => r.faq))}
+        handleLabel={(_, index) => `Drag to reorder FAQ ${index + 1}`}
+        overlayLabel={(r) => r.faq.question || 'Untitled FAQ'}
+        rowClassName="pb-3"
+        renderItem={(r, index, handle) => {
+          const faq = r.faq;
+          return (
+              <div className="border border-border rounded-xl p-3.5 bg-off">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="flex items-center gap-1.5">
+                    {handle}
+                    <span className="text-xs font-bold text-subtle uppercase tracking-wide">FAQ {index + 1}</span>
+                  </span>
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove FAQ ${index + 1}`} onClick={() => onChange(faqs.filter((_, i) => i !== index))} className="text-faint hover:text-danger">
+                    <X className="size-4" />
+                  </Button>
+                </div>
+                <div className="flex flex-col gap-2">
+                  <input
+                    type="text"
+                    value={faq.question}
+                    onChange={(e) => {
+                      const next = [...faqs];
+                      next[index] = { ...next[index], question: e.target.value };
+                      onChange(next);
+                    }}
+                    placeholder="Question"
+                    className="box-border h-10 w-full rounded-lg border border-border px-3 text-sm outline-none bg-white focus:border-accent"
+                  />
+                  <textarea
+                    value={faq.answer}
+                    onChange={(e) => {
+                      const next = [...faqs];
+                      next[index] = { ...next[index], answer: e.target.value };
+                      onChange(next);
+                    }}
+                    placeholder="Answer"
+                    rows={3}
+                    className="w-full rounded-lg border border-border px-3 py-2 text-sm outline-none bg-white resize-none focus:border-accent"
+                  />
+                </div>
+              </div>
+          );
+        }}
+      />
       <button
         type="button"
         onClick={() => onChange([...faqs, { question: '', answer: '' }])}

@@ -573,6 +573,35 @@ export const moveQuestion = async (
   ]);
 };
 
+// ─── Reorder all questions of a quiz at once (drag and drop) ─────────────────
+// The client sends the full list of the quiz's question ids in the new order.
+// It must be exactly the quiz's current questions, so a stale list (a question
+// added or deleted elsewhere) is rejected instead of silently reordering part
+// of the quiz. All updates happen in one transaction.
+
+export const reorderQuestions = async (quizId: string, questionIds: unknown) => {
+  if (!Array.isArray(questionIds) || questionIds.some((id) => typeof id !== 'string')) {
+    throw new AppError('questionIds must be a list of question ids', 400);
+  }
+  const quiz = await prisma.quiz.findUnique({
+    where: { id: quizId },
+    select: { id: true, questions: { select: { id: true } } },
+  });
+  if (!quiz) throw new AppError('Quiz not found', 404);
+
+  const current = new Set(quiz.questions.map((q) => q.id));
+  const incoming = new Set(questionIds as string[]);
+  if (incoming.size !== questionIds.length || incoming.size !== current.size || [...incoming].some((id) => !current.has(id))) {
+    throw new AppError('The question list is out of date. Reload and try again.', 409);
+  }
+
+  await prisma.$transaction(
+    (questionIds as string[]).map((id, index) =>
+      prisma.question.update({ where: { id }, data: { order: index + 1 } })
+    )
+  );
+};
+
 // ─── Submit quiz attempt (server-side scoring) ────────────────────────────────
 
 interface AnswerSubmission {

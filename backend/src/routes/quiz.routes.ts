@@ -11,6 +11,7 @@ import {
   updateOption,
   deleteOption,
   moveQuestion,
+  reorderQuestions,
   getQuizForLearner,
   startAttempt,
   submitAttempt,
@@ -90,6 +91,13 @@ router.delete(
   authenticate,
   authorizeRoles('ADMIN'),
   deleteOption
+);
+
+router.patch(
+  '/:quizId/questions/reorder',
+  authenticate,
+  authorizeRoles('ADMIN'),
+  reorderQuestions
 );
 
 router.patch(

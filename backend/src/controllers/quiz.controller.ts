@@ -218,6 +218,19 @@ export const moveQuestion = async (
   }
 };
 
+export const reorderQuestions = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    await quizService.reorderQuestions(String(req.params.quizId), req.body.questionIds);
+    res.status(200).json({ message: 'Questions reordered successfully' });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // Learner
 export const getQuizForLearner = async (
   req: Request,
