@@ -347,6 +347,6 @@ export const revokeCertificate = async (certificateId: string, reason: unknown, 
 
   return prisma.certificate.update({
     where: { id: certificateId },
-    data: { revokedAt: new Date(), revokedReason: trimmed, revokedById },
+    data: { revokedAt: new Date(), revokedReason: trimmed, revokedById, revocationSource: 'MANUAL' },
   });
 };

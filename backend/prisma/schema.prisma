@@ -61,6 +61,22 @@ enum PaymentStatus {
 enum TransactionReviewReason {
   AMOUNT_MISMATCH
   DUPLICATE_PAYMENT
+  // A refund that was recorded as done later failed at Stripe; the customer still needs paying back.
+  REFUND_FAILED
+}
+
+enum RefundStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  CANCELED
+}
+
+// Why a certificate was revoked. Only REFUND revocations are undone automatically
+// (when access is restored); a MANUAL revocation by an admin is never auto-restored.
+enum RevocationSource {
+  MANUAL
+  REFUND
 }
 
 enum TransactionStatus {
@@ -122,6 +138,7 @@ model User {
   reviewedTransactions Transaction[] @relation("TransactionReviewedBy")
   grantedEnrollments   Enrollment[]  @relation("EnrollmentGrantedBy")
   revokedCertificates  Certificate[] @relation("CertificateRevokedBy")
+  initiatedRefunds     Refund[]      @relation("RefundInitiatedBy")
   reviews        Review[]
 
   @@index([email])
@@ -458,6 +475,8 @@ model Certificate {
   revokedAt         DateTime?
   revokedReason     String?
   revokedById       String?
+  // Null while the certificate is valid.
+  revocationSource  RevocationSource?
 
   user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   course    Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
@@ -497,12 +516,15 @@ model Transaction {
   reviewReason            TransactionReviewReason?
   reviewedAt              DateTime?
   reviewedById            String?
+  // Sum of this payment's refunds that are succeeded or pending (the refunds ledger is the source of truth).
+  amountRefunded          Decimal           @default(0) @db.Decimal(10, 2)
   createdAt               DateTime          @default(now())
   updatedAt               DateTime          @updatedAt
 
   user       User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   course     Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
   reviewedBy User?  @relation("TransactionReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  refunds    Refund[]
 
   @@index([userId])
   @@index([courseId])
@@ -513,6 +535,32 @@ model Transaction {
 
 // Stripe webhook events already applied. The row is inserted inside the same
 // database transaction as the payment/enrolment writes, so an event is either
+// One row per Stripe refund, kept in step with Stripe by the refund webhook
+// (idempotent on stripeRefundId). Finance refund totals come from here, so
+// partial, repeated and failed refunds are all exact.
+model Refund {
+  id             String       @id @default(cuid())
+  transactionId  String
+  stripeRefundId String       @unique
+  amount         Decimal      @db.Decimal(10, 2)
+  currency       String
+  status         RefundStatus
+  reason         String?
+  // The admin who pressed Refund in our UI; null for refunds made in the Stripe dashboard.
+  initiatedById  String?
+  // When Stripe created the refund.
+  refundedAt     DateTime
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  initiatedBy User?       @relation("RefundInitiatedBy", fields: [initiatedById], references: [id], onDelete: SetNull)
+
+  @@index([transactionId])
+  @@index([status, refundedAt])
+  @@map("refunds")
+}
+
 // fully applied and recorded, or not applied at all (Stripe then retries).
 model StripeEvent {
   id          String   @id
