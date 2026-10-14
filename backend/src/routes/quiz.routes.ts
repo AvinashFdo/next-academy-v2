@@ -10,7 +10,6 @@ import {
   addOption,
   updateOption,
   deleteOption,
-  moveQuestion,
   reorderQuestions,
   getQuizForLearner,
   startAttempt,
@@ -98,13 +97,6 @@ router.patch(
   authenticate,
   authorizeRoles('ADMIN'),
   reorderQuestions
-);
-
-router.patch(
-  '/questions/:questionId/move',
-  authenticate,
-  authorizeRoles('ADMIN'),
-  moveQuestion
 );
 
 // ─── Learner routes — require authentication ──────────────────────────────────

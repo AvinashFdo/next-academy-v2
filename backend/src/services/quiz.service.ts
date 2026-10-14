@@ -538,41 +538,6 @@ export const deleteOption = async (optionId: string) => {
   await prisma.option.delete({ where: { id: optionId } });
 };
 
-// ─── Move question up or down ─────────────────────────────────────────────────
-
-export const moveQuestion = async (
-  questionId: string,
-  direction: 'up' | 'down'
-) => {
-  const question = await prisma.question.findUnique({
-    where: { id: questionId },
-    select: { id: true, order: true, quizId: true },
-  });
-  if (!question) throw new AppError('Question not found', 404);
-
-  const targetOrder =
-    direction === 'up' ? question.order - 1 : question.order + 1;
-
-  const sibling = await prisma.question.findFirst({
-    where: { quizId: question.quizId, order: targetOrder },
-    select: { id: true, order: true },
-  });
-
-  if (!sibling) throw new AppError('Cannot move question in that direction', 400);
-
-  // Swap orders
-  await Promise.all([
-    prisma.question.update({
-      where: { id: question.id },
-      data: { order: targetOrder },
-    }),
-    prisma.question.update({
-      where: { id: sibling.id },
-      data: { order: question.order },
-    }),
-  ]);
-};
-
 // ─── Reorder all questions of a quiz at once (drag and drop) ─────────────────
 // The client sends the full list of the quiz's question ids in the new order.
 // It must be exactly the quiz's current questions, so a stale list (a question

@@ -194,30 +194,6 @@ export const deleteOption = async (
   }
 };
 
-export const moveQuestion = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  try {
-    const { direction } = req.body;
-
-    if (!direction || !['up', 'down'].includes(direction)) {
-      res.status(400).json({ error: 'Direction must be up or down' });
-      return;
-    }
-
-    await quizService.moveQuestion(
-      String(req.params.questionId),
-      direction
-    );
-
-    res.status(200).json({ message: 'Question moved successfully' });
-  } catch (error) {
-    next(error);
-  }
-};
-
 export const reorderQuestions = async (
   req: Request,
   res: Response,
