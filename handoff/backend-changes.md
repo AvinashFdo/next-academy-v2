@@ -236,6 +236,7 @@ The production endpoint (Phase 10) needs the same six events.
 - Production Node version must be >= 22.12 (archiver is ESM-only).
 - Production Stripe webhook endpoint (`/api/payments/webhook`) must be subscribed to exactly these events: `checkout.session.completed`, `checkout.session.expired`, `charge.refunded`, `refund.created`, `refund.updated`, `refund.failed`. Without the refund events, refunds do not revoke access. Use that endpoint's own signing secret as `STRIPE_WEBHOOK_SECRET`.
 - Server-side page guards (see Known issues).
+- Revoke existing sessions on password reset/change (`tokenVersion` on `User`, checked in `authenticate`). Also check the current JWT expiry and shorten it if long (today `JWT_EXPIRES_IN` falls back to 7 days when unset).
 
 ## Phase 11 notes (email and notifications)
 - Manually issued certificates ("Issue manually" by an admin) send no email to the learner.
