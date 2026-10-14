@@ -1,4 +1,5 @@
 import prisma from '../utils/prisma';
+import { ACCESS_FILTER } from './courseAccess.service';
 import { AppError } from '../utils/errors';
 import { slugify } from '../utils/slugify';
 
@@ -66,7 +67,7 @@ export const getCategoryBySlug = async (slug: string) => {
       thumbnail: true,
       ratingAvg: true,
       ratingCount: true,
-      _count: { select: { enrollments: true, lessons: true } },
+      _count: { select: { enrollments: { where: ACCESS_FILTER }, lessons: true } },
     },
     orderBy: { createdAt: 'desc' },
   });

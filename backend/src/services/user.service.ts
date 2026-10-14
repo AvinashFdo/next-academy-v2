@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import prisma from '../utils/prisma';
+import { ACCESS_FILTER } from './courseAccess.service';
 import { toNumber } from '../utils/money';
 import { AppError } from '../utils/errors';
 import { sendStaffInvite } from './auth.service';
@@ -57,7 +58,7 @@ export const getAllUsers = async (filters: UserFilters = {}) => {
         profileImage: true,
         createdAt: true,
         _count: {
-          select: { enrollments: true },
+          select: { enrollments: { where: ACCESS_FILTER } },
         },
       },
       orderBy: { createdAt: 'desc' },
@@ -107,7 +108,7 @@ export const getUserById = async (userId: string) => {
       profileImage: true,
       createdAt: true,
       _count: {
-        select: { enrollments: true, certificates: true },
+        select: { enrollments: { where: ACCESS_FILTER }, certificates: true },
       },
     },
   });

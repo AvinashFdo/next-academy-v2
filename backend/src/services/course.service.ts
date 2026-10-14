@@ -1,4 +1,8 @@
 import prisma from '../utils/prisma';
+import { ACCESS_FILTER, ACCESS_STATUSES } from './courseAccess.service';
+
+// Enrolments that give access without a payment (counted as "free" on dashboards).
+const FREE_ACCESS_STATUSES = ACCESS_STATUSES.filter((s) => s !== 'PAID');
 import { AppError } from '../utils/errors';
 import { CourseStatus, CourseLevel, CourseType, Prisma } from '../generated/prisma';
 import { slugify } from '../utils/slugify';
@@ -79,7 +83,7 @@ const COURSE_CARD_SELECT = {
   category: { select: { id: true, name: true, slug: true, color: true } },
   subCategory: { select: { id: true, name: true, slug: true } },
   instructor: { select: { id: true, name: true } },
-  _count: { select: { enrollments: true, lessons: true } },
+  _count: { select: { enrollments: { where: ACCESS_FILTER }, lessons: true } },
 } satisfies Prisma.CourseSelect;
 
 // Flattens the card select's relation objects into the flat
@@ -232,7 +236,7 @@ const COURSE_DETAIL_INCLUDE = {
       },
     },
   },
-  _count: { select: { enrollments: true } },
+  _count: { select: { enrollments: { where: ACCESS_FILTER } } },
 } satisfies Prisma.CourseInclude;
 
 function shapeCourseDetail(course: Prisma.CourseGetPayload<{ include: typeof COURSE_DETAIL_INCLUDE }>) {
@@ -672,7 +676,7 @@ export const getAdminStats = async () => {
   ] = await Promise.all([
     prisma.course.count(),
     prisma.course.count({ where: { status: 'PUBLISHED' } }),
-    prisma.enrollment.count(),
+    prisma.enrollment.count({ where: ACCESS_FILTER }),
     prisma.user.count({ where: { role: 'LEARNER' } }),
     prisma.course.findMany({
       take: 5,
@@ -680,14 +684,14 @@ export const getAdminStats = async () => {
       select: {
         id: true, title: true, status: true, createdAt: true,
         category: { select: { name: true } },
-        _count: { select: { enrollments: true } },
+        _count: { select: { enrollments: { where: ACCESS_FILTER } } },
       },
     }),
     // Net of refunds, counted by paid date (see finance.service).
     getRevenueBetween(startOfThisMonth),
     getRevenueBetween(startOfLastMonth, startOfThisMonth),
     prisma.enrollment.count({ where: { paymentStatus: 'PAID', enrolledAt: { gte: startOfThisMonth } } }),
-    prisma.enrollment.count({ where: { paymentStatus: { not: 'PAID' }, enrolledAt: { gte: startOfThisMonth } } }),
+    prisma.enrollment.count({ where: { paymentStatus: { in: FREE_ACCESS_STATUSES }, enrolledAt: { gte: startOfThisMonth } } }),
     prisma.enrollment.findMany({
       where: { updatedAt: { gte: thirtyDaysAgo } },
       distinct: ['userId'],
@@ -701,8 +705,8 @@ export const getAdminStats = async () => {
       orderBy: { enrollments: { _count: 'desc' } },
       select: {
         id: true, title: true, ratingAvg: true,
-        _count: { select: { enrollments: true } },
-        enrollments: { select: { progress: true } },
+        _count: { select: { enrollments: { where: ACCESS_FILTER } } },
+        enrollments: { where: ACCESS_FILTER, select: { progress: true } },
         transactions: { where: { status: 'COMPLETED' }, select: { amount: true } },
       },
     }),
@@ -719,7 +723,7 @@ export const getAdminStats = async () => {
   // Weekly enrollments for the last 12 weeks (paid vs free split)
   const twelveWeeksAgo = new Date(now.getTime() - 12 * 7 * 24 * 60 * 60 * 1000);
   const recentEnrollmentsForChart = await prisma.enrollment.findMany({
-    where: { enrolledAt: { gte: twelveWeeksAgo } },
+    where: { ...ACCESS_FILTER, enrolledAt: { gte: twelveWeeksAgo } },
     select: { enrolledAt: true, paymentStatus: true },
   });
 
@@ -732,7 +736,7 @@ export const getAdminStats = async () => {
     return {
       weekStart: weekStart.toISOString(),
       paid: inWeek.filter((e) => e.paymentStatus === 'PAID').length,
-      free: inWeek.filter((e) => e.paymentStatus !== 'PAID').length,
+      free: inWeek.filter((e) => e.paymentStatus !== 'PAID').length, // (refunded rows are filtered out above)
     };
   });
 

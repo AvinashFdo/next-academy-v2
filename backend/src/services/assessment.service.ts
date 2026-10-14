@@ -7,7 +7,7 @@ import {
   computeModuleStates,
   recomputeEnrollmentProgress,
 } from './moduleProgress.service';
-import { assertCourseAccess } from './courseAccess.service';
+import { ACCESS_FILTER, assertCourseAccess } from './courseAccess.service';
 
 // ─── Small Fisher-Yates shuffle (true-random — a new order every attempt, ────
 // ─── unlike the deterministic per-learner shuffle used for drag & drop) ──────
@@ -61,7 +61,7 @@ export const getAssessmentByModule = async (moduleId: string) => {
       order: true,
       courseId: true,
       lessons: { select: { id: true, title: true, order: true }, orderBy: { order: 'asc' } },
-      course: { select: { title: true, _count: { select: { enrollments: true } } } },
+      course: { select: { title: true, _count: { select: { enrollments: { where: ACCESS_FILTER } } } } },
     },
   });
   if (!mod) throw new AppError('Module not found', 404);

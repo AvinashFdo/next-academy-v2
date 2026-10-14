@@ -1,6 +1,7 @@
 import prisma from '../utils/prisma';
 import { toNumber } from '../utils/money';
 import { getRevenueBetween } from './finance.service';
+import { ACCESS_FILTER, ACCESS_STATUSES } from './courseAccess.service';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -23,7 +24,7 @@ export const getAdminDashboard = async () => {
     getRevenueBetween(startOfThisMonth),
     getRevenueBetween(startOfLastMonth, startOfThisMonth),
     prisma.enrollment.count({ where: { paymentStatus: 'PAID', enrolledAt: { gte: startOfThisMonth } } }),
-    prisma.enrollment.count({ where: { paymentStatus: { not: 'PAID' }, enrolledAt: { gte: startOfThisMonth } } }),
+    prisma.enrollment.count({ where: { paymentStatus: { in: ACCESS_STATUSES.filter((s) => s !== 'PAID') }, enrolledAt: { gte: startOfThisMonth } } }),
     prisma.lessonProgress.findMany({
       where: { updatedAt: { gte: thirtyDaysAgo } },
       distinct: ['userId'],
@@ -39,7 +40,7 @@ export const getAdminDashboard = async () => {
     prisma.review.count({ where: { status: 'PENDING' } }),
     prisma.course.count({ where: { thumbnail: null } }),
     prisma.enrollment.findMany({
-      where: { enrolledAt: { gte: chartStart } },
+      where: { ...ACCESS_FILTER, enrolledAt: { gte: chartStart } },
       select: { enrolledAt: true, paymentStatus: true },
     }),
     prisma.course.findMany({
@@ -47,8 +48,8 @@ export const getAdminDashboard = async () => {
       orderBy: [{ enrollments: { _count: 'desc' } }, { createdAt: 'desc' }],
       select: {
         id: true, title: true, thumbnail: true, ratingAvg: true, ratingCount: true,
-        _count: { select: { enrollments: true } },
-        enrollments: { select: { progress: true } },
+        _count: { select: { enrollments: { where: ACCESS_FILTER } } },
+        enrollments: { where: ACCESS_FILTER, select: { progress: true } },
         transactions: { where: { status: 'COMPLETED' }, select: { amount: true } },
       },
     }),

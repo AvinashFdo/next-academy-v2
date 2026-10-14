@@ -28,7 +28,10 @@ const buildEnrollmentWhere = ({ search, courseId, userId, paymentStatus }: Enrol
   const where: Prisma.EnrollmentWhereInput = {};
   if (courseId) where.courseId = courseId;
   if (userId) where.userId = userId;
+  // Refunded enrolments give no access, so they are not part of the default
+  // list, totals or average: they show under the Refunded filter.
   if (paymentStatus) where.paymentStatus = paymentStatus;
+  else Object.assign(where, ACCESS_FILTER);
   if (search) {
     where.OR = [
       { user: { name: { contains: search, mode: 'insensitive' } } },
