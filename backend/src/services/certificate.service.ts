@@ -8,6 +8,7 @@ import { AppError } from '../utils/errors';
 import { UPLOAD_DIRS, safeResolvePath } from '../utils/files';
 import { sendEmail } from '../utils/email';
 import { escapeHtml } from '../utils/html';
+import { hasAccessStatus } from './courseAccess.service';
 
 const ensureDir = (dir: string) => {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
@@ -117,7 +118,8 @@ export const issueCertificateIfEligible = async (userId: string, courseId: strin
     prisma.certificate.findUnique({ where: { userId_courseId: { userId, courseId } } }),
   ]);
 
-  if (!enrollment || enrollment.progress < 100 || existing) return existing;
+  // No new certificate for an enrolment that gives no access (e.g. refunded).
+  if (!enrollment || !hasAccessStatus(enrollment.paymentStatus) || enrollment.progress < 100 || existing) return existing;
 
   // If the course's last module has a module assessment, lesson completion
   // alone isn't enough — it must be passed (or waived) first.

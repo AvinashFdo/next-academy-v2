@@ -6,7 +6,8 @@ import { Prisma } from '../generated/prisma';
 import { getStripe } from '../utils/stripe';
 import { restoreEnrollmentProgress } from './moduleProgress.service';
 import { isDuplicateEvent, recordEventOnly, type WebhookResult } from './stripeEvents';
-import { processRefundEvent } from './refund.service';
+import { processRefundEvent, restoreRefundRevokedCertificates } from './refund.service';
+import { getCourseAccess, hasAccessStatus } from './courseAccess.service';
 import { fromMinorUnits, paymentCurrency, toMinorUnits, toNumber } from '../utils/money';
 
 // ─── Payment rules (Phase 9) ──────────────────────────────────────────────────
@@ -75,10 +76,9 @@ export const createCheckoutSession = async (userId: string, courseId: string) =>
   if (!course || course.status !== 'PUBLISHED') throw new AppError('This course is not available for purchase', 400);
   if (course.type !== 'PAID' || course.price <= 0) throw new AppError('This course is free — no payment is needed', 400);
 
-  const existingEnrolment = await prisma.enrollment.findUnique({
-    where: { userId_courseId: { userId, courseId } },
-    select: { id: true },
-  });
+  // Only an enrolment that gives access blocks a purchase. A refunded one does
+  // not: the learner may buy the course again (the old row is reused).
+  const existingEnrolment = await getCourseAccess(userId, courseId);
   if (existingEnrolment) {
     throw new AppError("You're already enrolled in this course.", 409, { code: 'ALREADY_ENROLLED' });
   }
@@ -235,12 +235,13 @@ export const getSessionStatus = async (userId: string, sessionId: string) => {
     return { status: 'expired' as const, ...courseInfo };
   }
 
-  const enrolment = await prisma.enrollment.findUnique({
-    where: { userId_courseId: { userId, courseId: tx.courseId } },
-    select: { id: true },
-  });
+  if (tx.status === 'REFUNDED') {
+    return { status: 'refunded' as const, ...courseInfo };
+  }
 
-  const confirmed = (tx.status === 'COMPLETED' || tx.status === 'REFUNDED') && !!enrolment;
+  const enrolment = await getCourseAccess(userId, tx.courseId);
+
+  const confirmed = tx.status === 'COMPLETED' && !!enrolment;
   if (!confirmed) {
     // A session that has outlived its 30-minute window without being paid
     // will be expired by Stripe; report it as such even before that webhook lands.
@@ -477,9 +478,12 @@ const processCheckoutCompleted = async (event: Stripe.CheckoutSessionCompletedEv
       //    tabs) — keep the one enrolment and flag the payment for a refund.
       const existing = await db.enrollment.findUnique({
         where: { userId_courseId: { userId: tx.userId, courseId: tx.courseId } },
-        select: { id: true },
+        select: { id: true, paymentStatus: true },
       });
-      if (existing) {
+      // A refunded enrolment gives no access, so paying again is a re-purchase
+      // (the row is reused), not a duplicate.
+      const hadAccess = !!existing && hasAccessStatus(existing.paymentStatus);
+      if (hadAccess) {
         console.warn('[webhook] DUPLICATE PURCHASE — learner was already enrolled; payment recorded and flagged for review', {
           transactionId: tx.id, paymentIntentId: paymentIntent.id, userId: tx.userId, courseId: tx.courseId,
         });
@@ -494,7 +498,7 @@ const processCheckoutCompleted = async (event: Stripe.CheckoutSessionCompletedEv
           cardBrand: card?.brand ?? null,
           cardLast4: card?.last4 ?? null,
           paidAt: new Date(),
-          ...(existing ? { reviewReason: 'DUPLICATE_PAYMENT' as const } : {}),
+          ...(hadAccess ? { reviewReason: 'DUPLICATE_PAYMENT' as const } : {}),
         },
       });
       const enrolment = await db.enrollment.upsert({
@@ -505,11 +509,16 @@ const processCheckoutCompleted = async (event: Stripe.CheckoutSessionCompletedEv
           paymentStatus: 'PAID',
           stripePaymentIntentId: paymentIntent.id,
         },
-        update: {},
+        // Re-purchase after a refund: reuse the row, bought with this payment.
+        update: existing && !hadAccess ? { paymentStatus: 'PAID', stripePaymentIntentId: paymentIntent.id } : {},
         select: { id: true },
       });
       // A returning learner keeps their lesson progress: rebuild from it.
-      if (!existing) await restoreEnrollmentProgress(db, enrolment.id, tx.userId, tx.courseId);
+      if (!hadAccess) {
+        await restoreEnrollmentProgress(db, enrolment.id, tx.userId, tx.courseId);
+        // Certificates that were revoked only because of the refund come back.
+        await restoreRefundRevokedCertificates(db, tx.userId, tx.courseId);
+      }
     });
     return 'processed';
   } catch (err) {

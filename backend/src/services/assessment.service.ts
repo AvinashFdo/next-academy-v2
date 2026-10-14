@@ -7,6 +7,7 @@ import {
   computeModuleStates,
   recomputeEnrollmentProgress,
 } from './moduleProgress.service';
+import { assertCourseAccess } from './courseAccess.service';
 
 // ─── Small Fisher-Yates shuffle (true-random — a new order every attempt, ────
 // ─── unlike the deterministic per-learner shuffle used for drag & drop) ──────
@@ -151,10 +152,7 @@ export const getAssessmentIntro = async (assessmentId: string, userId: string) =
   });
   if (!quiz || quiz.kind !== 'MODULE_ASSESSMENT' || !quiz.module) throw new AppError('Assessment not found', 404);
 
-  const enrollment = await prisma.enrollment.findUnique({
-    where: { userId_courseId: { userId, courseId: quiz.module.courseId } },
-  });
-  if (!enrollment) throw new AppError('You must be enrolled in this course to access this assessment', 403);
+  const enrollment = await assertCourseAccess(userId, quiz.module.courseId, 'You must be enrolled in this course to access this assessment');
 
   await autoExpireOpenAttempt(quiz.id, userId);
 
@@ -255,10 +253,7 @@ export const startAssessmentAttempt = async (assessmentId: string, userId: strin
   });
   if (!quiz || quiz.kind !== 'MODULE_ASSESSMENT' || !quiz.module) throw new AppError('Assessment not found', 404);
 
-  const enrollment = await prisma.enrollment.findUnique({
-    where: { userId_courseId: { userId, courseId: quiz.module.courseId } },
-  });
-  if (!enrollment) throw new AppError('You must be enrolled in this course to attempt this assessment', 403);
+  const enrollment = await assertCourseAccess(userId, quiz.module.courseId, 'You must be enrolled in this course to attempt this assessment');
 
   await autoExpireOpenAttempt(assessmentId, userId);
 
@@ -365,10 +360,7 @@ const finalizeAttempt = async (attempt: AttemptWithQuiz) => {
   if (!attempt.quiz.module) throw new AppError('Attempt not found', 404);
   const userId = attempt.userId;
 
-  const enrollment = await prisma.enrollment.findUnique({
-    where: { userId_courseId: { userId, courseId: attempt.quiz.module.courseId } },
-  });
-  if (!enrollment) throw new AppError('You are not enrolled in this course', 403);
+  const enrollment = await assertCourseAccess(userId, attempt.quiz.module.courseId);
 
   const answers = Array.isArray(attempt.answers)
     ? (attempt.answers as unknown as { questionId: string; optionId: string }[])

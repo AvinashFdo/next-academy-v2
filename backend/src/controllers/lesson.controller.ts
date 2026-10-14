@@ -3,6 +3,7 @@ import fs from 'fs';
 import * as lessonService from '../services/lesson.service';
 import prisma from '../utils/prisma';
 import { safeResolvePath, UPLOAD_DIRS } from '../utils/files';
+import { hasCourseAccess } from '../services/courseAccess.service';
 
 export const getLessons = async (
   req: Request,
@@ -224,15 +225,7 @@ export const generateInteractiveToken = async (
 
     // Verify enrollment (admin bypass)
     if (req.user!.role !== 'ADMIN') {
-      const enrollment = await prisma.enrollment.findUnique({
-        where: {
-          userId_courseId: {
-            userId,
-            courseId: lesson.courseId,
-          },
-        },
-      });
-      if (!enrollment) {
+      if (!(await hasCourseAccess(userId, lesson.courseId))) {
         res.status(403).json({
           error: 'You must be enrolled to access this content',
         });

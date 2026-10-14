@@ -2,6 +2,8 @@ import prisma from '../utils/prisma';
 import { AppError } from '../utils/errors';
 import { Prisma, PaymentStatus } from '../generated/prisma';
 import { restoreEnrollmentProgress } from './moduleProgress.service';
+import { ACCESS_FILTER, hasAccessStatus } from './courseAccess.service';
+import { restoreRefundRevokedCertificates } from './refund.service';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -102,25 +104,26 @@ export const adminEnrollLearner = async (userId: string, courseId: string, grant
     where: { userId_courseId: { userId, courseId } },
   });
 
-  if (existing) {
+  // An enrolment that gives access blocks this. A REFUNDED one does not: the
+  // admin can give the learner access again, which reuses that row.
+  if (existing && hasAccessStatus(existing.paymentStatus)) {
     throw new AppError('This learner is already enrolled in this course', 409);
   }
 
+  // Enrolling someone in a paid course by hand takes no payment, so it is
+  // COMPLIMENTARY (no Transaction, never counted as revenue), not PAID.
+  const paymentStatus = course.type === 'FREE' ? 'FREE' : 'COMPLIMENTARY';
+
   return prisma.$transaction(async (tx) => {
-    const created = await tx.enrollment.create({
-      data: {
-        userId,
-        courseId,
-        // Enrolling someone in a paid course by hand takes no payment, so it is
-        // COMPLIMENTARY (no Transaction, never counted as revenue), not PAID.
-        paymentStatus: course.type === 'FREE' ? 'FREE' : 'COMPLIMENTARY',
-        grantedById,
-      },
-    });
+    const enrolment = existing
+      ? await tx.enrollment.update({ where: { id: existing.id }, data: { paymentStatus, grantedById } })
+      : await tx.enrollment.create({ data: { userId, courseId, paymentStatus, grantedById } });
     // Lesson progress is kept when an enrolment is removed: rebuild from it.
-    await restoreEnrollmentProgress(tx, created.id, userId, courseId);
+    await restoreEnrollmentProgress(tx, enrolment.id, userId, courseId);
+    // Access is back, so certificates revoked only because of the refund come back too.
+    if (existing) await restoreRefundRevokedCertificates(tx, userId, courseId);
     return tx.enrollment.findUniqueOrThrow({
-      where: { id: created.id },
+      where: { id: enrolment.id },
       include: {
         user: { select: { id: true, name: true, email: true } },
         course: { select: { id: true, title: true } },
@@ -160,7 +163,7 @@ export const enrollLearnerInCourse = async (userId: string, courseId: string) =>
   const existing = await prisma.enrollment.findUnique({
     where: { userId_courseId: { userId, courseId } },
   });
-  if (existing) {
+  if (existing && hasAccessStatus(existing.paymentStatus)) {
     throw new AppError('You are already enrolled in this course', 409);
   }
 
@@ -172,13 +175,10 @@ export const enrollLearnerInCourse = async (userId: string, courseId: string) =>
   }
 
   return prisma.$transaction(async (tx) => {
-    const created = await tx.enrollment.create({
-      data: {
-        userId,
-        courseId,
-        paymentStatus: 'FREE',
-      },
-    });
+    // (A leftover refunded row from when the course was paid is reused.)
+    const created = existing
+      ? await tx.enrollment.update({ where: { id: existing.id }, data: { paymentStatus: 'FREE' } })
+      : await tx.enrollment.create({ data: { userId, courseId, paymentStatus: 'FREE' } });
     // Lesson progress is kept when an enrolment is removed: rebuild from it.
     await restoreEnrollmentProgress(tx, created.id, userId, courseId);
     return tx.enrollment.findUniqueOrThrow({ where: { id: created.id }, include: { course: true } });
@@ -189,7 +189,8 @@ export const enrollLearnerInCourse = async (userId: string, courseId: string) =>
 
 export const getMyEnrollments = async (userId: string) => {
   const enrollments = await prisma.enrollment.findMany({
-    where: { userId },
+    // Refunded enrolments are not "my courses" any more.
+    where: { userId, ...ACCESS_FILTER },
     include: {
       course: {
         select: {
@@ -222,9 +223,13 @@ export const getMyEnrollments = async (userId: string) => {
 // ─── Check if learner is enrolled in a specific course ────────────────────────
 
 export const checkEnrollment = async (userId: string, courseId: string) => {
-  const enrollment = await prisma.enrollment.findUnique({
+  const row = await prisma.enrollment.findUnique({
     where: { userId_courseId: { userId, courseId } },
   });
+  // A refunded enrolment is reported as "not enrolled" (with a flag so the
+  // course page can say the earlier purchase was refunded).
+  const enrollment = row && hasAccessStatus(row.paymentStatus) ? row : null;
+  const refunded = row?.paymentStatus === 'REFUNDED';
 
   // Lessons the learner has finished — the course page's enrolled card shows
   // "N of M lessons to go" from this (progress % also counts assessments).
@@ -232,7 +237,7 @@ export const checkEnrollment = async (userId: string, courseId: string) => {
     ? await prisma.lessonProgress.count({ where: { userId, courseId, completed: true } })
     : 0;
 
-  return { isEnrolled: !!enrollment, enrollment, lessonsCompleted };
+  return { isEnrolled: !!enrollment, enrollment, lessonsCompleted, refunded };
 };
 
 // ─── Learner dashboard stats ───────────────────────────────────────────────────
@@ -242,7 +247,7 @@ export const getLearnerDashboardStats = async (userId: string) => {
   const [enrollments, allAttempts, passedAttempts, recentQuizAttempts] =
     await Promise.all([
       prisma.enrollment.findMany({
-        where: { userId },
+        where: { userId, ...ACCESS_FILTER },
         include: {
           course: {
             select: {
@@ -318,12 +323,12 @@ export const getLearnerDashboardStats = async (userId: string) => {
 
   const resumeEnrollment =
     (await prisma.enrollment.findFirst({
-      where: { userId, progress: { gt: 0, lt: 100 } },
+      where: { userId, ...ACCESS_FILTER, progress: { gt: 0, lt: 100 } },
       orderBy: { updatedAt: 'desc' },
       include: { course: { select: resumeCourseSelect } },
     })) ??
     (await prisma.enrollment.findFirst({
-      where: { userId, progress: 0 },
+      where: { userId, ...ACCESS_FILTER, progress: 0 },
       orderBy: { enrolledAt: 'desc' },
       include: { course: { select: resumeCourseSelect } },
     }));

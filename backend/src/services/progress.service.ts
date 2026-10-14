@@ -7,6 +7,7 @@ import {
   recomputeEnrollmentProgress,
   recomputeLessonsDoneAt,
 } from './moduleProgress.service';
+import { assertCourseAccess } from './courseAccess.service';
 
 // ─── Get full course learning data for an enrolled learner ────────────────────
 
@@ -15,13 +16,7 @@ export const getCourseLearningData = async (
   courseId: string
 ) => {
   // Enrollment check must be first - it's the gate
-  const enrollment = await prisma.enrollment.findUnique({
-    where: { userId_courseId: { userId, courseId } },
-  });
-
-  if (!enrollment) {
-    throw new AppError('You must be enrolled in this course to access it', 403);
-  }
+  const enrollment = await assertCourseAccess(userId, courseId, 'You must be enrolled in this course to access it');
 
   // Course, progress, and passed-quiz lookups are independent - run in parallel
   const [course, completedProgress, passedAttempts] = await Promise.all([
@@ -153,10 +148,7 @@ export const trackLessonView = async (userId: string, lessonId: string) => {
   const lesson = await prisma.lesson.findUnique({ where: { id: lessonId } });
   if (!lesson) throw new AppError('Lesson not found', 404);
 
-  const enrollment = await prisma.enrollment.findUnique({
-    where: { userId_courseId: { userId, courseId: lesson.courseId } },
-  });
-  if (!enrollment) throw new AppError('You are not enrolled in this course', 403);
+  await assertCourseAccess(userId, lesson.courseId);
 
   // Server-side gate: opening a lesson in a module that's locked behind an
   // unpassed previous-module assessment is blocked even if the UI link is
@@ -182,13 +174,7 @@ export const markLessonComplete = async (
 
   if (!lesson) throw new AppError('Lesson not found', 404);
 
-  const enrollment = await prisma.enrollment.findUnique({
-    where: { userId_courseId: { userId, courseId: lesson.courseId } },
-  });
-
-  if (!enrollment) {
-    throw new AppError('You are not enrolled in this course', 403);
-  }
+  await assertCourseAccess(userId, lesson.courseId);
 
   // Server-side gate: can't complete a lesson in a module that's locked
   // behind an unpassed previous-module assessment.

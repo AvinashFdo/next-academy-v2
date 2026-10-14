@@ -1,6 +1,7 @@
 import prisma from '../utils/prisma';
 import { AppError } from '../utils/errors';
 import { ReviewStatus } from '../generated/prisma';
+import { assertCourseAccess } from './courseAccess.service';
 
 // ─── Public: published reviews for a course, paginated ────────────────────────
 
@@ -61,12 +62,7 @@ export const createReview = async (
     throw new AppError('Rating must be between 1 and 5', 400);
   }
 
-  const enrollment = await prisma.enrollment.findUnique({
-    where: { userId_courseId: { userId, courseId } },
-  });
-  if (!enrollment) {
-    throw new AppError('You must be enrolled in this course to leave a review', 403);
-  }
+  await assertCourseAccess(userId, courseId, 'You must be enrolled in this course to leave a review');
 
   const existing = await prisma.review.findUnique({
     where: { userId_courseId: { userId, courseId } },

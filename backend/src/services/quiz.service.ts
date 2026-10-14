@@ -3,6 +3,7 @@ import prisma from '../utils/prisma';
 import { AppError } from '../utils/errors';
 import { Prisma } from '../generated/prisma';
 import { assertModuleUnlocked } from './moduleProgress.service';
+import { assertCourseAccess } from './courseAccess.service';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -257,22 +258,8 @@ export const getQuizForLearner = async (
 
   if (!quiz || !quiz.lesson) throw new AppError('Quiz not found', 404);
 
-  // Verify the learner is enrolled in this course
-  const enrollment = await prisma.enrollment.findUnique({
-    where: {
-      userId_courseId: {
-        userId,
-        courseId: quiz.lesson.courseId,
-      },
-    },
-  });
-
-  if (!enrollment) {
-    throw new AppError(
-      'You must be enrolled in this course to access this quiz',
-      403
-    );
-  }
+  // Verify the learner has access to this course (enrolled and not refunded)
+  await assertCourseAccess(userId, quiz.lesson.courseId, 'You must be enrolled in this course to access this quiz');
 
   // Server-side module lock: questions of a lesson in a module that is still
   // gated behind an unpassed assessment are not served (403 MODULE_GATED).
@@ -604,19 +591,8 @@ export const startQuizAttempt = async (
     throw new AppError('Quiz does not belong to this course', 403);
   }
 
-  // Verify the learner is actually enrolled in this course
-  const enrollment = await prisma.enrollment.findUnique({
-    where: {
-      userId_courseId: { userId, courseId },
-    },
-  });
-
-  if (!enrollment) {
-    throw new AppError(
-      'You must be enrolled in this course to attempt this quiz',
-      403
-    );
-  }
+  // Verify the learner has access to this course (enrolled and not refunded)
+  await assertCourseAccess(userId, courseId, 'You must be enrolled in this course to attempt this quiz');
 
   // Server-side gate: the lesson's module must not be locked behind a
   // previous, unpassed module assessment.
@@ -666,6 +642,9 @@ export const submitQuizAttempt = async (
   }
 
   if (attempt.submittedAt) throw new AppError('Quiz already submitted', 400);
+
+  // An attempt started before a refund cannot be finished afterwards.
+  await assertCourseAccess(userId, attempt.courseId, 'You must be enrolled in this course to submit this quiz');
 
   // Server-side timer enforcement
   if (attempt.quiz.timeLimitMinutes) {

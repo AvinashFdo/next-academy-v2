@@ -1,6 +1,7 @@
 import prisma from '../utils/prisma';
 import { AppError } from '../utils/errors';
 import type { Prisma } from '../generated/prisma';
+import { assertCourseAccess, getCourseAccess } from './courseAccess.service';
 
 // ─── Shared module-gating logic ────────────────────────────────────────────────
 // A module (after the first) is gated until the PREVIOUS module's assessment
@@ -127,10 +128,7 @@ export const assertModuleUnlocked = async (userId: string, lessonId: string) => 
   });
   if (!lesson) throw new AppError('Lesson not found', 404);
 
-  const enrollment = await prisma.enrollment.findUnique({
-    where: { userId_courseId: { userId, courseId: lesson.courseId } },
-  });
-  if (!enrollment) throw new AppError('You are not enrolled in this course', 403);
+  const enrollment = await assertCourseAccess(userId, lesson.courseId);
 
   const modules = await getOrderedModulesWithAssessment(lesson.courseId);
   const progressMap = await getModuleProgressMap(enrollment.id);
@@ -165,10 +163,7 @@ export const recomputeEnrollmentProgress = async (
   userId: string,
   courseId: string
 ) => {
-  const enrollment = await db.enrollment.findUnique({
-    where: { userId_courseId: { userId, courseId } },
-  });
-  if (!enrollment) throw new AppError('You are not enrolled in this course', 403);
+  const enrollment = await assertCourseAccess(userId, courseId, 'You are not enrolled in this course', db);
 
   const [totalLessons, completedLessons, modules, moduleProgress] = await Promise.all([
     db.lesson.count({ where: { courseId } }),
@@ -256,9 +251,7 @@ export const recomputeLessonsDoneAt = async (
   });
   if (!mod || !mod.assessment) return { assessmentUnlocked: false };
 
-  const enrollment = await prisma.enrollment.findUnique({
-    where: { userId_courseId: { userId, courseId: lesson.courseId } },
-  });
+  const enrollment = await getCourseAccess(userId, lesson.courseId);
   if (!enrollment) return { assessmentUnlocked: false };
 
   const existing = await prisma.moduleProgress.findUnique({

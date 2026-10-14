@@ -2,6 +2,7 @@ import prisma from '../utils/prisma';
 import { AppError } from '../utils/errors';
 import fs from 'fs';
 import { safeResolvePath, UPLOAD_DIRS } from '../utils/files';
+import { assertCourseAccess } from './courseAccess.service';
 
 // ─── Add resource to a lesson ─────────────────────────────────────────────────
 
@@ -80,21 +81,7 @@ export const getResourceForDownload = async (
   }
 
   // Learners must be enrolled in the course
-  const enrollment = await prisma.enrollment.findUnique({
-    where: {
-      userId_courseId: {
-        userId,
-        courseId: resource.lesson.courseId,
-      },
-    },
-  });
-
-  if (!enrollment) {
-    throw new AppError(
-      'You must be enrolled in this course to download resources',
-      403
-    );
-  }
+  await assertCourseAccess(userId, resource.lesson.courseId, 'You must be enrolled in this course to download resources');
 
   return resource;
 };
