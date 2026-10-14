@@ -1,5 +1,5 @@
 import prisma from '../utils/prisma';
-import { Prisma, TransactionStatus } from '../generated/prisma';
+import { Prisma, RefundStatus, TransactionStatus } from '../generated/prisma';
 import { toNumber } from '../utils/money';
 import { AppError } from '../utils/errors';
 
@@ -7,7 +7,11 @@ import { AppError } from '../utils/errors';
 //  • A payment counts in the period it was PAID (paidAt), never when its
 //    checkout was merely started (createdAt) — checkout rows are created for
 //    every attempt, including abandoned ones.
-//  • A refund counts in the period it was REFUNDED (refundedAt).
+//  • A refund counts in the period Stripe created it (the refunds ledger's
+//    refundedAt), whether it was full or partial. Only succeeded and pending
+//    refunds count; failed and cancelled ones never moved money.
+//  • A refund of a payment that was never counted as revenue (an amount
+//    mismatch, an unpaid checkout) stays in the ledger but is not subtracted.
 //  • Gross = payments received in the period. Refunds = refunds issued in the
 //    period. Net revenue (the headline) = gross − refunds.
 //  • COMPLIMENTARY (admin-granted) enrolments have no Transaction at all, so
@@ -15,6 +19,14 @@ import { AppError } from '../utils/errors';
 // A REFUNDED transaction was still a payment, so gross includes it; the refund
 // itself is subtracted in the month it happened.
 const PAID_STATUSES: TransactionStatus[] = ['COMPLETED', 'REFUNDED'];
+
+// The refunds that reduce revenue in a date range (one ledger row per Stripe refund).
+const COUNTED_REFUNDS: RefundStatus[] = ['SUCCEEDED', 'PENDING'];
+const revenueRefunds = (range: { gte?: Date; lt?: Date; lte?: Date }): Prisma.RefundWhereInput => ({
+  status: { in: COUNTED_REFUNDS },
+  refundedAt: range,
+  transaction: { status: { in: PAID_STATUSES } },
+});
 
 // ─── Shared: gross / refunds / net for a date range ───────────────────────────
 
@@ -27,8 +39,8 @@ export const getRevenueBetween = async (from: Date, to?: Date) => {
       _sum: { amount: true },
       _count: true,
     }),
-    prisma.transaction.aggregate({
-      where: { status: 'REFUNDED', refundedAt: range },
+    prisma.refund.aggregate({
+      where: revenueRefunds(range),
       _sum: { amount: true },
       _count: true,
     }),
@@ -89,8 +101,8 @@ export const getMonthlyRevenue = async (year?: number) => {
       where: { status: { in: PAID_STATUSES }, paidAt: { gte: start, lt: end } },
       select: { amount: true, paidAt: true },
     }),
-    prisma.transaction.findMany({
-      where: { status: 'REFUNDED', refundedAt: { gte: start, lt: end } },
+    prisma.refund.findMany({
+      where: revenueRefunds({ gte: start, lt: end }),
       select: { amount: true, refundedAt: true },
     }),
   ]);
@@ -119,9 +131,9 @@ export const getRevenueByCourse = async (year?: number) => {
       where: { status: { in: PAID_STATUSES }, paidAt: { gte: start, lt: end } },
       select: { amount: true, course: { select: { id: true, title: true } } },
     }),
-    prisma.transaction.findMany({
-      where: { status: 'REFUNDED', refundedAt: { gte: start, lt: end } },
-      select: { amount: true, course: { select: { id: true, title: true } } },
+    prisma.refund.findMany({
+      where: revenueRefunds({ gte: start, lt: end }),
+      select: { amount: true, transaction: { select: { course: { select: { id: true, title: true } } } } },
     }),
   ]);
 
@@ -139,7 +151,7 @@ export const getRevenueByCourse = async (year?: number) => {
     e.revenue += toNumber(t.amount);
     e.count += 1;
   }
-  for (const t of refunds) entry(t.course).revenue -= toNumber(t.amount);
+  for (const r of refunds) entry(r.transaction.course).revenue -= toNumber(r.amount);
 
   return [...byCourse.values()]
     .map((e) => ({ ...e, revenue: Math.round(e.revenue * 100) / 100 }))
@@ -167,6 +179,8 @@ const TRANSACTION_TABS: TransactionTab[] = ['PENDING', 'COMPLETED', 'FAILED', 'R
 // have no paidAt, so they use the attempt date (createdAt) instead.
 const dateClause = (tab: TransactionTab | undefined, range: { gte?: Date; lte?: Date }): Prisma.TransactionWhereInput => {
   if (tab === 'PENDING' || tab === 'FAILED') return { createdAt: range };
+  // The Refunded tab is dated by when the refund happened, like the revenue figures.
+  if (tab === 'REFUNDED') return { refundedAt: range };
   if (tab === 'ALL' || tab === 'NEEDS_REVIEW') return { OR: [{ paidAt: range }, { paidAt: null, createdAt: range }] };
   return { paidAt: range };
 };
@@ -210,6 +224,8 @@ const buildTransactionWhere = (filters: TransactionFilters): Prisma.TransactionW
 const orderFor = (status?: TransactionTab): Prisma.TransactionOrderByWithRelationInput[] =>
   status === 'PENDING' || status === 'FAILED'
     ? [{ createdAt: 'desc' }]
+    : status === 'REFUNDED'
+    ? [{ refundedAt: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }]
     : [{ paidAt: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }];
 
 // The id a finance user would look up in the Stripe dashboard: the payment
@@ -397,7 +413,7 @@ export const getReportData = async (from: Date, to: Date, sections: ReportSectio
     sections.includes('summary')
       ? Promise.all([
           prisma.transaction.aggregate({ where: { status: { in: PAID_STATUSES }, paidAt: range }, _sum: { amount: true }, _count: true }),
-          prisma.transaction.aggregate({ where: { status: 'REFUNDED', refundedAt: range }, _sum: { amount: true }, _count: true }),
+          prisma.refund.aggregate({ where: revenueRefunds(range), _sum: { amount: true }, _count: true }),
         ])
       : Promise.resolve(null),
     needLines
@@ -407,9 +423,9 @@ export const getReportData = async (from: Date, to: Date, sections: ReportSectio
         })
       : Promise.resolve([]),
     needLines
-      ? prisma.transaction.findMany({
-          where: { status: 'REFUNDED', refundedAt: range },
-          select: { amount: true, refundedAt: true, course: { select: { id: true, title: true } } },
+      ? prisma.refund.findMany({
+          where: revenueRefunds(range),
+          select: { amount: true, refundedAt: true, transaction: { select: { course: { select: { id: true, title: true } } } } },
         })
       : Promise.resolve([]),
   ]);
@@ -431,7 +447,7 @@ export const getReportData = async (from: Date, to: Date, sections: ReportSectio
     const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     const cell = (k: string) => byMonth.get(k) ?? byMonth.set(k, { gross: 0, refunds: 0 }).get(k)!;
     for (const t of payments) cell(key(t.paidAt!)).gross += toNumber(t.amount);
-    for (const t of refunds) cell(key(t.refundedAt!)).refunds += toNumber(t.amount);
+    for (const r of refunds) cell(key(r.refundedAt)).refunds += toNumber(r.amount);
     out.monthly = [...byMonth.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([month, v]) => ({ month, gross: round2(v.gross), refunds: round2(v.refunds), net: round2(v.gross - v.refunds) }));
@@ -442,7 +458,7 @@ export const getReportData = async (from: Date, to: Date, sections: ReportSectio
     const cell = (c: { id: string; title: string }) =>
       byCourse.get(c.id) ?? byCourse.set(c.id, { course: c.title, payments: 0, gross: 0, refunds: 0 }).get(c.id)!;
     for (const t of payments) { const e = cell(t.course); e.payments += 1; e.gross += toNumber(t.amount); }
-    for (const t of refunds) cell(t.course).refunds += toNumber(t.amount);
+    for (const r of refunds) cell(r.transaction.course).refunds += toNumber(r.amount);
     out.byCourse = [...byCourse.values()]
       .map((e) => ({ ...e, gross: round2(e.gross), refunds: round2(e.refunds), net: round2(e.gross - e.refunds) }))
       .sort((a, b) => b.net - a.net);

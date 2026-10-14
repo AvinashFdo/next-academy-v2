@@ -46,6 +46,8 @@ interface TransactionRow {
   amount: number;
   currency: string;
   paidAt: string | null;
+  refundedAt: string | null;
+  amountRefunded: number;
   createdAt: string;
   reviewReason: ReviewReason | null;
   needsReview: boolean;
@@ -71,8 +73,6 @@ interface TransactionDetail extends TransactionRow {
   stripeDashboardUrl: string | null;
   cardBrand: string | null;
   cardLast4: string | null;
-  refundedAt: string | null;
-  amountRefunded: number;
   /** What can still be refunded; null when the Refund button does not apply. */
   refundableAmount: number | null;
   refunds: { id: string; amount: number; status: RefundStatus; reason: string | null; refundedAt: string | null; createdAt: string; initiatedBy: { id: string; name: string } | null }[];
@@ -134,7 +134,8 @@ const COLUMNS: DataTableColumn<TransactionRow>[] = [
     key: 'date',
     header: 'Date',
     widthClassName: 'w-28',
-    render: (t) => <span className="text-sm text-subtle whitespace-nowrap">{shortDate(t.paidAt ?? t.createdAt)}</span>,
+    // A fully refunded order is dated by its refund, like the Refunded tab and the revenue figures.
+    render: (t) => <span className="text-sm text-subtle whitespace-nowrap">{shortDate((t.status === 'REFUNDED' ? t.refundedAt : null) ?? t.paidAt ?? t.createdAt)}</span>,
   },
   {
     key: 'order',
@@ -165,6 +166,9 @@ const COLUMNS: DataTableColumn<TransactionRow>[] = [
     render: (t) => (
       <span className={cn('text-sm font-bold tabular-nums', t.needsReview && t.reviewReason === 'AMOUNT_MISMATCH' && 'text-warning-text')}>
         {formatPrice(t.amount, { cents: true })}
+        {t.status === 'COMPLETED' && t.amountRefunded > 0 && (
+          <span className="block text-[11px] font-semibold text-subtle">−{formatPrice(t.amountRefunded, { cents: true })} refunded</span>
+        )}
       </span>
     ),
   },

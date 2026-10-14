@@ -50,7 +50,7 @@ export const getAdminDashboard = async () => {
         id: true, title: true, thumbnail: true, ratingAvg: true, ratingCount: true,
         _count: { select: { enrollments: { where: ACCESS_FILTER } } },
         enrollments: { where: ACCESS_FILTER, select: { progress: true } },
-        transactions: { where: { status: 'COMPLETED' }, select: { amount: true } },
+        transactions: { where: { status: 'COMPLETED' }, select: { amount: true, amountRefunded: true } },
       },
     }),
     prisma.enrollment.findMany({
@@ -97,7 +97,7 @@ export const getAdminDashboard = async () => {
       title: c.title,
       thumbnail: c.thumbnail,
       enrolled: c._count.enrollments,
-      revenue: c.transactions.reduce((sum, t) => sum + toNumber(t.amount), 0),
+      revenue: c.transactions.reduce((sum, t) => sum + toNumber(t.amount) - toNumber(t.amountRefunded), 0),
       ratingAvg: c.ratingAvg,
       ratingCount: c.ratingCount,
       completionRate: c.enrollments.length
