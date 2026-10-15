@@ -1,19 +1,18 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Download, Loader2, Mail, Plus, RefreshCw, ShieldOff, TriangleAlert, X } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
-import { apiGet, apiPatch, apiPost } from '@/lib/api';
+import api, { apiGet, apiPatch, apiPost } from '@/lib/api';
 import { downloadFile } from '@/lib/download';
-import { getImageUrl } from '@/lib/utils';
 import { useOpenSession } from '@/hooks/useOpenSession';
 import AsyncPicker, { type PickerOption } from '@/components/admin/AsyncPicker';
 import { searchCourses, searchLearners } from '@/components/admin/pickers';
 import DataTable, { type DataTableColumn } from '@/components/admin/DataTable';
 import ConfirmDialog from '@/components/common/ConfirmDialog';
-import Logo from '@/components/common/Logo';
 import SearchInput from '@/components/common/SearchInput';
 import StatusPill from '@/components/common/StatusPill';
 import { Button } from '@/components/ui/button';
@@ -89,9 +88,19 @@ const COLUMNS: DataTableColumn<AdminCertificate>[] = [
   },
 ];
 
+// useSearchParams (the alert email links here with ?search=<certificate number>) needs Suspense.
 export default function AdminCertificatesPage() {
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  return (
+    <Suspense fallback={null}>
+      <CertificatesView />
+    </Suspense>
+  );
+}
+
+function CertificatesView() {
+  const initialSearch = useSearchParams().get('search') ?? '';
+  const [search, setSearch] = useState(initialSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
   const [page, setPage] = useState(1);
   const [onlyAttention, setOnlyAttention] = useState(false);
   const [certificates, setCertificates] = useState<AdminCertificate[]>([]);
@@ -109,12 +118,6 @@ export default function AdminCertificatesPage() {
   const [revokeOpen, setRevokeOpen] = useState(false);
   const [resendOpen, setResendOpen] = useState(false);
   const [regenerateOpen, setRegenerateOpen] = useState(false);
-
-  // The alert email links here with ?search=<certificate number>.
-  useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get('search');
-    if (q) setSearch(q);
-  }, []);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -315,7 +318,24 @@ function PreviewCard({
   onClose: () => void;
 }) {
   const [downloading, setDownloading] = useState(false);
-  const [imageFailed, setImageFailed] = useState(false);
+  // The thumbnail needs the admin's token, so it is fetched as a blob (an <img> tag cannot send it).
+  const [thumb, setThumb] = useState<{ id: string; url: string | null } | null>(null);
+  useEffect(() => {
+    let objectUrl: string | null = null;
+    let active = true;
+    api
+      .get(`/api/certificates/${certificate.id}/thumbnail.png`, { responseType: 'blob' })
+      .then((res) => {
+        objectUrl = URL.createObjectURL(res.data as Blob);
+        if (active) setThumb({ id: certificate.id, url: objectUrl });
+      })
+      .catch(() => active && setThumb({ id: certificate.id, url: null }));
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [certificate.id, imageVersion]);
+  const thumbReady = thumb?.id === certificate.id;
   const revoked = !!certificate.revokedAt;
 
   const download = async () => {
@@ -342,40 +362,29 @@ function PreviewCard({
         >
           <X aria-hidden="true" />
         </Button>
-        {!revoked && !certificate.renderError && !imageFailed ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            key={imageVersion}
-            src={`${getImageUrl(`/api/certificates/verify/${encodeURIComponent(certificate.certificateNumber)}/thumbnail.png`)}?v=${imageVersion}`}
-            alt={`Certificate of completion for ${certificate.recipientName}, ${certificate.courseTitleSnapshot}`}
-            width={480}
-            height={339}
-            className="block w-full h-auto rounded-xl border border-border bg-white"
-            onError={() => setImageFailed(true)}
-          />
-        ) : (
-          <div
-            className={`bg-white rounded-xl px-6 py-[22px] border border-border ${revoked ? 'opacity-60' : ''}`}
-            style={{ boxShadow: 'inset 0 0 0 6px #fff, inset 0 0 0 7px #DCEAFB' }}
-          >
-            <div className="flex justify-between items-center gap-2">
-              <Logo variant="horizontal" tone="color" className="h-[23px] -ml-1" />
-              <span className="text-[10px] font-bold tracking-[.06em] text-faint whitespace-nowrap">
-                {certificate.certificateNumber}
+        <div className="relative aspect-[480/339] rounded-xl overflow-hidden border border-border bg-white">
+          {thumbReady && thumb.url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={thumb.url}
+              alt={`Certificate of completion for ${certificate.recipientName}, ${certificate.courseTitleSnapshot}`}
+              width={480}
+              height={339}
+              className={`block w-full h-full ${revoked ? 'opacity-70' : ''}`}
+            />
+          ) : (
+            <div className="absolute inset-0 grid place-items-center text-center px-6 text-sm text-subtle">
+              {thumbReady ? 'No preview available. The certificate has not been rendered.' : <Loader2 className="h-5 w-5 animate-spin text-accent" aria-label="Loading preview" />}
+            </div>
+          )}
+          {revoked && (
+            <div className="absolute inset-0 grid place-items-center pointer-events-none">
+              <span className="-rotate-12 rounded-lg border-[3px] border-danger/70 bg-white/80 px-4 py-1.5 text-[26px] font-extrabold tracking-[.12em] text-danger/80">
+                REVOKED
               </span>
             </div>
-            <div className="text-[10px] font-bold tracking-[.16em] text-accent mt-[18px]">CERTIFICATE OF COMPLETION</div>
-            <div className="text-2xl font-extrabold tracking-[-0.02em] mt-1.5 break-words">{certificate.recipientName}</div>
-            <div className="text-xs text-subtle mt-1.5">has successfully completed</div>
-            <div className="text-base font-bold mt-0.5">{certificate.courseTitleSnapshot}</div>
-            <div className="flex justify-between items-end mt-[18px] text-[11px] text-subtle">
-              <span>Issued {longDate(certificate.issuedAt)}</span>
-              <span aria-hidden="true" className="w-10 h-10 rounded-full bg-sun grid place-items-center font-extrabold text-ink text-sm">
-                ✓
-              </span>
-            </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       <div className="px-2 pt-4 pb-1.5">

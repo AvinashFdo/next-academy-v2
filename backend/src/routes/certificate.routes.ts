@@ -8,6 +8,7 @@ import {
   resendCertificate,
   revokeCertificate,
   regenerateCertificate,
+  adminCertificateThumbnail,
   certificateThumbnail,
   certificateShareImage,
 } from '../controllers/certificate.controller';
@@ -24,6 +25,7 @@ router.get('/verify/:number/share.png', certificateShareImage);
 router.get('/admin', authenticate, authorizeRoles('ADMIN'), getAdminCertificates);
 router.post('/', authenticate, authorizeRoles('ADMIN'), manuallyIssueCertificate);
 router.post('/:id/resend', authenticate, authorizeRoles('ADMIN'), resendCertificate);
+router.get('/:id/thumbnail.png', authenticate, authorizeRoles('ADMIN'), adminCertificateThumbnail);
 router.post('/:id/regenerate', authenticate, authorizeRoles('ADMIN'), regenerateCertificate);
 router.patch('/:id/revoke', authenticate, authorizeRoles('ADMIN'), revokeCertificate);
 

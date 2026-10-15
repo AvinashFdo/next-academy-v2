@@ -54,6 +54,16 @@ const publicImage = (kind: 'thumb' | 'share') => async (req: Request, res: Respo
 export const certificateThumbnail = publicImage('thumb');
 export const certificateShareImage = publicImage('share');
 
+export const adminCertificateThumbnail = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const file = await certificateService.getAdminCertificateThumbnail(String(req.params.id));
+    res.set('Cache-Control', 'private, no-store');
+    res.type('image/png').sendFile(file);
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const regenerateCertificate = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const certificate = await certificateService.regenerateCertificate(String(req.params.id));

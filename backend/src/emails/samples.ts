@@ -25,6 +25,7 @@ export const buildSamples = (): Samples => {
     linkedInUrl:
       'https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=Advanced%20Leadership&organizationName=Altitude%20Learning%20Lab&issueYear=2026&issueMonth=9&certId=ALL-2026-004817&certUrl=https%3A%2F%2Fexample.com',
     verifyUrl: `${origin}/certificates/verify/ALL-2026-004817`,
+    thumbnailUrl: `${origin}/images/marketing/catalog-1.jpg`,
   };
   const finance = {
     firstName: 'Rachel',

@@ -38,6 +38,13 @@ const linkedInUrl = (courseTitle: string, certificateNumber: string, issuedAt: D
     .toString()
     .replace(/\+/g, '%20');
 
+// Mail clients need an absolute, publicly reachable address (PUBLIC_API_URL; in
+// development the local API). Without one the email falls back to a text card.
+const thumbnailUrlFor = (certificateNumber: string): string | null => {
+  const base = process.env.PUBLIC_API_URL || (process.env.NODE_ENV !== 'production' ? `http://localhost:${process.env.PORT || 5000}` : '');
+  return base ? `${base.replace(/\/+$/, '')}/api/certificates/verify/${encodeURIComponent(certificateNumber)}/thumbnail.png` : null;
+};
+
 export const certificateEmailData = (
   user: { name: string; email: string },
   courseTitle: string,
@@ -56,6 +63,7 @@ export const certificateEmailData = (
     certificateUrl: `${appUrl()}/learner/certificates`,
     linkedInUrl: linkedInUrl(courseTitle, certificateNumber, issuedAt, verifyUrl),
     verifyUrl,
+    thumbnailUrl: thumbnailUrlFor(certificateNumber),
   };
 };
 
@@ -159,6 +167,16 @@ export const getCertificateForDownload = async (
     throw new AppError('Certificate file is not ready yet', 404);
   }
   return { kind: 'file', path: file, filename: `Certificate-${certificate.certificateNumber}.pdf` };
+};
+
+// ─── Admin thumbnail: any status (revoked included), rendered on demand if missing ─
+
+export const getAdminCertificateThumbnail = async (certificateId: string): Promise<string> => {
+  const certificate = await prisma.certificate.findUnique({ where: { id: certificateId } });
+  if (!certificate) throw new AppError('Certificate not found', 404);
+  const file = await storedFile(certificate, 'thumb');
+  if (!file) throw new AppError(certificate.renderError ?? 'The thumbnail is not available', 404);
+  return file;
 };
 
 // ─── Public images (thumbnail, share image) by certificate number ───────────────

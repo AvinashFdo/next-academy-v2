@@ -9,7 +9,7 @@ export const certificateIssued: TemplateDef<CertificateData> = {
   preheader: (d) => `Congratulations on finishing the course. Certificate ${d.certificateNumber} is ready to view and share.`,
   why: (d) => md`You're receiving this because a certificate was issued to ${d.email} on Altitude Learning Lab.`,
   blocks: (d) => [
-    { cert: { name: d.fullName, course: d.courseTitle, date: d.issuedAt, number: d.certificateNumber } },
+    { cert: { name: d.fullName, course: d.courseTitle, date: d.issuedAt, number: d.certificateNumber, img: d.thumbnailUrl } },
     { h1: `Congratulations, ${d.firstName}!` },
     { p: md`You've completed **${d.courseTitle}**. Your certificate is ready to download, print and share.` },
     { btns: [['View certificate', d.certificateUrl], ['Add to LinkedIn', d.linkedInUrl]] },

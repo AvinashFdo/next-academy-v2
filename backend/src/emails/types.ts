@@ -93,6 +93,8 @@ export type CertificateData = Recipient & {
   certificateUrl: string;
   linkedInUrl: string;
   verifyUrl: string;
+  /** Public address of the rendered thumbnail (null when none is configured). */
+  thumbnailUrl?: string | null;
 };
 
 export type FinanceAlertData = Recipient & {

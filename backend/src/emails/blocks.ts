@@ -23,7 +23,7 @@ export type Block =
   | { quote: [who: string, text: string] }
   | { kv: KvRow[] }
   | { course: { title: string; meta: string; img?: string | null } }
-  | { cert: { name: string; course: string; date: string; number: string } }
+  | { cert: { name: string; course: string; date: string; number: string; img?: string | null } }
   | { fallback: string };
 
 export const F = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
@@ -87,8 +87,12 @@ const HTML = {
         ? `<td width="88" valign="middle" style="padding:14px 0 14px 14px;"><img src="${esc(c.img)}" width="72" height="54" alt="" style="display:block;width:72px;height:54px;border-radius:8px;object-fit:cover;background:#DCEAFB;"></td><td valign="middle" style="padding:14px 16px 14px 4px;">`
         : `<td valign="middle" style="padding:14px 16px;">`
     }<p class="e-ink" style="margin:0;${ts(16, 1.35, 700, '#161B26')}">${esc(c.title)}</p><p class="e-muted" style="margin:4px 0 0;${ts(13, 1.4, 400, '#626B7A')}">${esc(c.meta)}</p></td></tr></table>`,
-  cert: (c: { name: string; course: string; date: string; number: string }) =>
-    `<table ${TBL} width="100%" style="margin:0 0 28px;"><tr><td class="e-but" bgcolor="#FFF1D6" align="center" style="background:#FFF1D6;border-radius:14px;padding:32px 24px;"><p class="e-but" style="margin:0;${ts(11, 1.3, 700, '#5C3D00')}letter-spacing:0.16em;background:transparent !important;">CERTIFICATE OF COMPLETION</p><p class="e-ink" style="margin:12px 0 0;${ts(26, 1.2, 800, '#161B26')}">${esc(c.name)}</p><p class="e-muted" style="margin:8px 0 0;${ts(14, 1.4, 400, '#5C3D00')}">has successfully completed</p><p class="e-ink" style="margin:4px 0 0;${ts(18, 1.35, 700, '#161B26')}">${esc(c.course)}</p><p class="e-muted" style="margin:16px 0 0;${ts(12, 1.4, 600, '#5C3D00')}">Issued ${esc(c.date)} &middot; ${esc(c.number)}</p></td></tr></table>`,
+  // The rendered certificate thumbnail (the same image as on the site). The drawn card
+  // below is only the fallback when no public image address is configured.
+  cert: (c: { name: string; course: string; date: string; number: string; img?: string | null }) =>
+    c.img
+      ? `<table ${TBL} width="100%" style="margin:0 0 28px;"><tr><td align="center"><img src="${esc(c.img)}" width="480" alt="Certificate of completion for ${esc(c.name)}, ${esc(c.course)}" style="display:block;width:100%;max-width:480px;height:auto;border:1px solid #E4EAF2;border-radius:12px;"></td></tr></table>`
+      : `<table ${TBL} width="100%" style="margin:0 0 28px;"><tr><td class="e-but" bgcolor="#FFF1D6" align="center" style="background:#FFF1D6;border-radius:14px;padding:32px 24px;"><p class="e-but" style="margin:0;${ts(11, 1.3, 700, '#5C3D00')}letter-spacing:0.16em;background:transparent !important;">CERTIFICATE OF COMPLETION</p><p class="e-ink" style="margin:12px 0 0;${ts(26, 1.2, 800, '#161B26')}">${esc(c.name)}</p><p class="e-muted" style="margin:8px 0 0;${ts(14, 1.4, 400, '#5C3D00')}">has successfully completed</p><p class="e-ink" style="margin:4px 0 0;${ts(18, 1.35, 700, '#161B26')}">${esc(c.course)}</p><p class="e-muted" style="margin:16px 0 0;${ts(12, 1.4, 600, '#5C3D00')}">Issued ${esc(c.date)} &middot; ${esc(c.number)}</p></td></tr></table>`,
   fallback: (u: string) =>
     `<p class="e-muted" style="margin:24px 0 0;${ts(13, 1.55, 400, '#626B7A')}">Button not working? Copy this link into your browser:<br><a href="${esc(safeHref(u))}" class="e-link" style="color:#2F6FDB;text-decoration:underline;word-break:break-all;">${esc(u)}</a></p>`,
 };
