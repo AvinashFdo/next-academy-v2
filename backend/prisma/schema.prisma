@@ -65,6 +65,12 @@ enum TransactionReviewReason {
   REFUND_FAILED
 }
 
+enum EmailStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
 enum RefundStatus {
   PENDING
   SUCCEEDED
@@ -568,4 +574,25 @@ model StripeEvent {
   processedAt DateTime @default(now())
 
   @@map("stripe_events")
+}
+
+// One row per email the platform tries to send: who, which template, whether it
+// went, and why not. No subject or body is stored. `dedupeKey` is unique, so an
+// email that must go out once per event (a receipt, a refund, an alert) is
+// claimed by inserting its key; a second attempt finds the row and does nothing.
+model EmailLog {
+  id        String      @id @default(cuid())
+  template  String
+  dedupeKey String?     @unique
+  toEmail   String
+  status    EmailStatus @default(PENDING)
+  attempts  Int         @default(0)
+  lastError String?
+  sentAt    DateTime?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@index([status, createdAt])
+  @@index([template, createdAt])
+  @@map("email_logs")
 }

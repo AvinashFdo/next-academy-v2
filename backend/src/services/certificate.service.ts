@@ -6,8 +6,7 @@ import prisma from '../utils/prisma';
 import { Prisma } from '../generated/prisma';
 import { AppError } from '../utils/errors';
 import { UPLOAD_DIRS, safeResolvePath } from '../utils/files';
-import { sendEmail } from '../utils/email';
-import { renderEmail } from '../emails';
+import { queueTemplate, sendTemplate } from '../emails/send';
 import { appUrl } from '../emails/config';
 import { firstNameOf, formatDate } from '../emails/format';
 import { hasAccessStatus } from './courseAccess.service';
@@ -198,10 +197,9 @@ export const issueCertificateIfEligible = async (userId: string, courseId: strin
   const updated = await prisma.certificate.update({ where: { id: certificate.id }, data: { fileUrl } });
 
   if (user.notifyCertificates) {
-    sendEmail({
-      to: user.email,
-      ...renderEmail('certificate-issued', certificateEmailData(user, course.title, certificateNumber, issuedAt)),
-    }).catch((err) => console.error('[issueCertificateIfEligible] email delivery failed:', err));
+    queueTemplate('certificate-issued', user.email, certificateEmailData(user, course.title, certificateNumber, issuedAt), {
+      dedupeKey: `certificate-issued:${certificate.id}`,
+    });
   }
 
   return updated;
@@ -357,18 +355,12 @@ export const resendCertificate = async (certificateId: string) => {
   if (!certificate) throw new AppError('Certificate not found', 404);
   if (certificate.revokedAt) throw new AppError('This certificate has been revoked', 409);
 
-  try {
-    await sendEmail({
-      to: certificate.user.email,
-      ...renderEmail(
-        'certificate-resend',
-        certificateEmailData(certificate.user, certificate.course.title, certificate.certificateNumber, certificate.issuedAt)
-      ),
-    });
-  } catch (err) {
-    console.error('[resendCertificate] email delivery failed:', err);
-    throw new AppError('We could not send the email. Please try again.', 502);
-  }
+  const result = await sendTemplate(
+    'certificate-resend',
+    certificate.user.email,
+    certificateEmailData(certificate.user, certificate.course.title, certificate.certificateNumber, certificate.issuedAt)
+  );
+  if (result !== 'sent') throw new AppError('We could not send the email. Please try again.', 502);
 };
 
 export const revokeCertificate = async (certificateId: string, reason: unknown, revokedById: string) => {

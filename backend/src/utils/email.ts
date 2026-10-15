@@ -35,6 +35,10 @@ const getTransporter = (): Transporter => {
     host: process.env.EMAIL_HOST,
     port,
     secure,
+    // A dead or unreachable server must fail fast, not hang the request.
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
     // Many dev servers (Mailpit) have no login; only authenticate when a user is set.
     ...(process.env.EMAIL_USER ? { auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS } } : {}),
   });

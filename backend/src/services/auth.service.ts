@@ -4,8 +4,7 @@ import { OAuth2Client } from 'google-auth-library';
 import prisma from '../utils/prisma';
 import { signToken } from '../utils/jwt';
 import { AppError } from '../utils/errors';
-import { sendEmail } from '../utils/email';
-import { renderEmail } from '../emails';
+import { sendTemplate, queueTemplate } from '../emails/send';
 import { appUrl } from '../emails/config';
 import { firstNameOf, formatDate } from '../emails/format';
 
@@ -209,19 +208,13 @@ export const forgotPassword = async (email: string) => {
 
   const resetUrl = `${appUrl()}/reset-password?token=${rawToken}`;
 
-  try {
-    await sendEmail({
-      to: user.email,
-      ...renderEmail('password-reset', {
-        firstName: firstNameOf(user.name),
-        email: user.email,
-        resetUrl,
-        expiresInMinutes: 30,
-      }),
-    });
-  } catch (emailErr) {
-    console.error('[forgotPassword] email delivery failed:', emailErr);
-  }
+  // In the background, so the response time does not reveal whether the account exists.
+  queueTemplate('password-reset', user.email, {
+    firstName: firstNameOf(user.name),
+    email: user.email,
+    resetUrl,
+    expiresInMinutes: 30,
+  });
 };
 
 // ─── Reset Password ───────────────────────────────────────────────────────────
@@ -341,20 +334,13 @@ export const sendPasswordResetEmailToUser = async (userId: string, actorId?: str
 
   const rawToken = await issuePasswordToken(user.id, RESET_TTL_MS);
   const resetUrl = `${appUrl()}/reset-password?token=${rawToken}`;
-  try {
-    await sendEmail({
-      to: user.email,
-      ...renderEmail('password-reset', {
-        firstName: firstNameOf(user.name),
-        email: user.email,
-        resetUrl,
-        expiresInMinutes: 30,
-      }),
-    });
-  } catch (err) {
-    console.error('[sendPasswordResetEmailToUser] email delivery failed:', err);
-    throw new AppError('We could not send the email. Please try again.', 502);
-  }
+  const result = await sendTemplate('password-reset', user.email, {
+    firstName: firstNameOf(user.name),
+    email: user.email,
+    resetUrl,
+    expiresInMinutes: 30,
+  });
+  if (result !== 'sent') throw new AppError('We could not send the email. Please try again.', 502);
 };
 
 const inviterNameOf = async (actorId?: string): Promise<string> => {
@@ -373,23 +359,15 @@ export const sendStaffInvite = async (
   inviterName = 'The Altitude team'
 ): Promise<boolean> => {
   const rawToken = await issuePasswordToken(user.id, INVITE_TTL_MS);
-  try {
-    await sendEmail({
-      to: user.email,
-      ...renderEmail('staff-invite', {
-        firstName: firstNameOf(user.name),
-        email: user.email,
-        inviterName,
-        roleLabel,
-        roleDescription: ROLE_DESCRIPTIONS[roleLabel],
-        inviteNote: note,
-        acceptUrl: `${appUrl()}/reset-password?token=${rawToken}`,
-        expiresAt: formatDate(new Date(Date.now() + INVITE_TTL_MS)),
-      }),
-    });
-    return true;
-  } catch (err) {
-    console.error('[sendStaffInvite] email delivery failed:', err);
-    return false;
-  }
+  const result = await sendTemplate('staff-invite', user.email, {
+    firstName: firstNameOf(user.name),
+    email: user.email,
+    inviterName,
+    roleLabel,
+    roleDescription: ROLE_DESCRIPTIONS[roleLabel],
+    inviteNote: note,
+    acceptUrl: `${appUrl()}/reset-password?token=${rawToken}`,
+    expiresAt: formatDate(new Date(Date.now() + INVITE_TTL_MS)),
+  });
+  return result === 'sent';
 };
