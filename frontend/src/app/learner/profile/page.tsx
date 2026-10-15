@@ -535,7 +535,7 @@ function ProfilePageContent() {
             {activeTab === 'details' && <DetailsPanel me={me} onUpdated={setMe} />}
             {activeTab === 'security' && <SecurityPanel me={me} />}
             {activeTab === 'notifications' && <NotificationsPanel />}
-            {activeTab === 'purchases' && <PurchaseHistory />}
+            {activeTab === 'purchases' && <PurchaseHistory initialReceiptId={searchParams.get('receipt')} />}
           </div>
         </section>
       </div>

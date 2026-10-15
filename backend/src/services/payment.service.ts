@@ -8,6 +8,7 @@ import { restoreEnrollmentProgress } from './moduleProgress.service';
 import { isDuplicateEvent, recordEventOnly, type WebhookResult } from './stripeEvents';
 import { processRefundEvent, restoreRefundRevokedCertificates } from './refund.service';
 import { getCourseAccess, hasAccessStatus } from './courseAccess.service';
+import { queuePurchaseReceipt } from './purchaseEmails';
 import { fromMinorUnits, paymentCurrency, toMinorUnits, toNumber } from '../utils/money';
 
 // ─── Payment rules (Phase 9) ──────────────────────────────────────────────────
@@ -470,6 +471,8 @@ const processCheckoutCompleted = async (event: Stripe.CheckoutSessionCompletedEv
   const charge = paymentIntent.latest_charge && typeof paymentIntent.latest_charge !== 'string' ? paymentIntent.latest_charge : null;
   const card = charge?.payment_method_details?.card;
 
+  // Set inside the transaction, read only after it has committed.
+  let hadAccess = false;
   try {
     await prisma.$transaction(async (db) => {
       // 1. Idempotency marker — same transaction as everything below. A replay
@@ -484,7 +487,7 @@ const processCheckoutCompleted = async (event: Stripe.CheckoutSessionCompletedEv
       });
       // A refunded enrolment gives no access, so paying again is a re-purchase
       // (the row is reused), not a duplicate.
-      const hadAccess = !!existing && hasAccessStatus(existing.paymentStatus);
+      hadAccess = !!existing && hasAccessStatus(existing.paymentStatus);
       if (hadAccess) {
         console.warn('[webhook] DUPLICATE PURCHASE — learner was already enrolled; payment recorded and flagged for review', {
           transactionId: tx.id, paymentIntentId: paymentIntent.id, userId: tx.userId, courseId: tx.courseId,
@@ -522,6 +525,12 @@ const processCheckoutCompleted = async (event: Stripe.CheckoutSessionCompletedEv
         await restoreRefundRevokedCertificates(db, tx.userId, tx.courseId);
       }
     });
+    // The transaction has committed, and only the delivery whose insert of the
+    // event row succeeded gets here (a replay returned 'duplicate' below), so
+    // the receipt goes out once. A duplicate payment (the learner already had
+    // access) gets no receipt: "you're enrolled" would be wrong, and it is
+    // flagged for finance instead.
+    if (!hadAccess) void queuePurchaseReceipt(tx.id);
     return 'processed';
   } catch (err) {
     // Replay / concurrent duplicate: the event row already exists, so every

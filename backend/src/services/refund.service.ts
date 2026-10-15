@@ -6,6 +6,7 @@ import { Prisma, RefundStatus } from '../generated/prisma';
 import { getStripe } from '../utils/stripe';
 import { fromMinorUnits, toMinorUnits } from '../utils/money';
 import { isDuplicateEvent, recordEventOnly, type WebhookResult } from './stripeEvents';
+import { queueRefundConfirmation, type RefundNotice } from './purchaseEmails';
 
 // ─── Refund rules (Phase 9b) ──────────────────────────────────────────────────
 // 1. Our database is changed ONLY by this webhook, never by the admin's Refund
@@ -90,8 +91,11 @@ export const processRefundEvent = async (event: Stripe.Event): Promise<WebhookRe
     ? new Set((await prisma.user.findMany({ where: { id: { in: requestedBy } }, select: { id: true } })).map((u) => u.id))
     : new Set<string>();
 
+  // Refund emails are collected in the transaction and sent only after it commits.
+  let notices: RefundNotice[] = [];
   try {
     await prisma.$transaction(async (db) => {
+      notices = [];
       // 1. Idempotency marker, in the same transaction as everything below.
       await db.stripeEvent.create({ data: { id: event.id, type: event.type } });
 
@@ -103,8 +107,11 @@ export const processRefundEvent = async (event: Stripe.Event): Promise<WebhookRe
         ])
       );
       let newlyFailed = false;
+      const newlySucceeded: Stripe.Refund[] = [];
       for (const r of refunds) {
         const status = mapStatus(r.status);
+        // A confirmation goes out the first time a refund is SUCCEEDED (not while it is still pending).
+        if (status === 'SUCCEEDED' && existing.get(r.id) !== 'SUCCEEDED') newlySucceeded.push(r);
         const initiatedById = r.metadata?.requestedBy && knownAdmins.has(r.metadata.requestedBy) ? r.metadata.requestedBy : null;
         if (status === 'FAILED' && existing.get(r.id) !== 'FAILED') newlyFailed = true;
         await db.refund.upsert({
@@ -156,6 +163,32 @@ export const processRefundEvent = async (event: Stripe.Event): Promise<WebhookRe
       }
       await db.transaction.update({ where: { id: tx.id }, data });
 
+      // Learner notices (only for a payment that had really been paid).
+      if (wasPaid && newlySucceeded.length) {
+        const holder = await db.enrollment.findUnique({
+          where: { userId_courseId: { userId: tx.userId, courseId: tx.courseId } },
+          select: { stripePaymentIntentId: true },
+        });
+        const givesAccess = holder?.stripePaymentIntentId === paymentIntentId;
+        const succeeded = refunds
+          .filter((r) => COUNTED.includes(mapStatus(r.status)))
+          .sort((a, b) => a.created - b.created || a.id.localeCompare(b.id));
+        for (const r of newlySucceeded) {
+          const cumulativeMinor = succeeded
+            .filter((x) => x.created < r.created || (x.created === r.created && x.id.localeCompare(r.id) <= 0))
+            .reduce((sum, x) => sum + x.amount, 0);
+          notices.push({
+            stripeRefundId: r.id,
+            transactionId: tx.id,
+            amountMinor: r.amount,
+            cumulativeMinor,
+            createdAt: new Date(r.created * 1000),
+            // "Your access has ended" only when this refund completed a full refund of the payment that gave the access.
+            endedAccess: givesAccess && cumulativeMinor >= toMinorUnits(tx.amount, tx.currency),
+          });
+        }
+      }
+
       // 4. Access and certificate, only for the enrolment this payment bought.
       if (revokeAccess || restoreAccess) {
         const enrolment = await db.enrollment.findUnique({
@@ -177,6 +210,8 @@ export const processRefundEvent = async (event: Stripe.Event): Promise<WebhookRe
         }
       }
     });
+    // Committed: now (and only for the delivery that wrote the event row) tell the learner.
+    for (const notice of notices) void queueRefundConfirmation(notice);
     return 'processed';
   } catch (err) {
     if (await isDuplicateEvent(err, event.id)) return 'duplicate';

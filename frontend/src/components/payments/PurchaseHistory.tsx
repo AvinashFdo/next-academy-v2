@@ -58,9 +58,10 @@ function CourseCell({ row }: { row: PaymentRow }) {
 
 // Profile → "Purchase history" tab. Reads GET /api/payments/me, which returns
 // only real purchases (paid or refunded), newest first.
-export default function PurchaseHistory() {
+export default function PurchaseHistory({ initialReceiptId }: { initialReceiptId?: string | null }) {
   const [payments, setPayments] = useState<PaymentRow[] | null>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
+  // A link from an email (?receipt=<id>) opens that receipt straight away.
+  const [openId, setOpenId] = useState<string | null>(initialReceiptId ?? null);
 
   useEffect(() => {
     let active = true;

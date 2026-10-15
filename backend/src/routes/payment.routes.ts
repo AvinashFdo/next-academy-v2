@@ -5,9 +5,10 @@ import {
   getMyPayments,
   getMyPayment,
   downloadReceiptPdf,
+  emailReceipt,
 } from '../controllers/payment.controller';
 import { authenticate, authorizeRoles } from '../middlewares/auth.middleware';
-import { checkoutRateLimiter } from '../middlewares/rateLimiter.middleware';
+import { checkoutRateLimiter, receiptEmailRateLimiter } from '../middlewares/rateLimiter.middleware';
 
 const router = Router();
 
@@ -20,5 +21,6 @@ router.get('/session/:sessionId', authenticate, authorizeRoles('LEARNER'), getSe
 router.get('/me', authenticate, authorizeRoles('LEARNER'), getMyPayments);
 router.get('/me/:transactionId', authenticate, authorizeRoles('LEARNER'), getMyPayment);
 router.get('/me/:transactionId/receipt.pdf', authenticate, authorizeRoles('LEARNER'), downloadReceiptPdf);
+router.post('/me/:transactionId/email-receipt', authenticate, authorizeRoles('LEARNER'), receiptEmailRateLimiter, emailReceipt);
 
 export default router;

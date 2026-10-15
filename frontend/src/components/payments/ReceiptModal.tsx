@@ -6,7 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Loader2, X } from 'lucide-react';
 import { toast } from 'sonner';
-import api, { apiGet } from '@/lib/api';
+import api, { apiGet, apiPost, getApiErrorMessage } from '@/lib/api';
 import { formatPrice, getImageUrl } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import Logo from '@/components/common/Logo';
@@ -105,6 +105,21 @@ export default function ReceiptModal({ paymentId, onClose }: ReceiptModalProps) 
       toast.error('Could not download the receipt. Please try again.', { duration: 6000 });
     } finally {
       setDownloading(false);
+    }
+  };
+
+  // "Email me a copy": sent to the learner's own address.
+  const [emailing, setEmailing] = useState(false);
+  const handleEmailCopy = async () => {
+    if (!payment) return;
+    setEmailing(true);
+    try {
+      await apiPost(`/api/payments/me/${payment.id}/email-receipt`);
+      toast.success('We have emailed you a copy of this receipt.');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Could not send the email. Please try again.'), { duration: 6000 });
+    } finally {
+      setEmailing(false);
     }
   };
 
@@ -226,6 +241,17 @@ export default function ReceiptModal({ paymentId, onClose }: ReceiptModalProps) 
               >
                 {downloading && <Loader2 className="h-4 w-4 animate-spin" />}
                 Download PDF
+              </Button>
+              <Button
+                type="button"
+                variant="outline-light"
+                size="md"
+                onClick={handleEmailCopy}
+                disabled={emailing}
+                className="flex-1 basis-[180px] bg-white"
+              >
+                {emailing && <Loader2 className="h-4 w-4 animate-spin" />}
+                Email me a copy
               </Button>
             </div>
 

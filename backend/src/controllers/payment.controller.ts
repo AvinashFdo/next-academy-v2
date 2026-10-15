@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import * as paymentService from '../services/payment.service';
 import { buildReceiptPdf } from '../services/receipt.service';
+import { sendReceiptCopy } from '../services/purchaseEmails';
 import { AppError } from '../utils/errors';
 
 // Stripe webhook — NOT authenticated: the signature is the only credential.
@@ -67,6 +68,19 @@ export const downloadReceiptPdf = async (req: Request, res: Response, next: Next
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
     res.status(200).send(buffer);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// "Email me a copy": sends the learner's own receipt to their own address.
+export const emailReceipt = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const result = await sendReceiptCopy(req.user!.id, String(req.params.transactionId));
+    // Same 404 whether it does not exist or belongs to someone else.
+    if (result === null) throw new AppError('Receipt not found', 404);
+    if (result !== 'sent') throw new AppError('We could not send the email. Please try again.', 502);
+    res.status(200).json({ sent: true });
   } catch (error) {
     next(error);
   }

@@ -4,6 +4,7 @@ import { Prisma, PaymentStatus } from '../generated/prisma';
 import { restoreEnrollmentProgress } from './moduleProgress.service';
 import { ACCESS_FILTER, hasAccessStatus } from './courseAccess.service';
 import { restoreRefundRevokedCertificates } from './refund.service';
+import { queueEnrolmentConfirmation } from './purchaseEmails';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -117,7 +118,7 @@ export const adminEnrollLearner = async (userId: string, courseId: string, grant
   // COMPLIMENTARY (no Transaction, never counted as revenue), not PAID.
   const paymentStatus = course.type === 'FREE' ? 'FREE' : 'COMPLIMENTARY';
 
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const enrolment = existing
       ? await tx.enrollment.update({ where: { id: existing.id }, data: { paymentStatus, grantedById } })
       : await tx.enrollment.create({ data: { userId, courseId, paymentStatus, grantedById } });
@@ -133,6 +134,9 @@ export const adminEnrollLearner = async (userId: string, courseId: string, grant
       },
     });
   });
+  // After the commit: the learner is told they were given access.
+  void queueEnrolmentConfirmation(userId, courseId, 'complimentary');
+  return result;
 };
 
 // ─── Remove an enrollment (admin action) ──────────────────────────────────────
@@ -177,7 +181,7 @@ export const enrollLearnerInCourse = async (userId: string, courseId: string) =>
     );
   }
 
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     // (A leftover refunded row from when the course was paid is reused.)
     const created = existing
       ? await tx.enrollment.update({ where: { id: existing.id }, data: { paymentStatus: 'FREE' } })
@@ -186,6 +190,8 @@ export const enrollLearnerInCourse = async (userId: string, courseId: string) =>
     await restoreEnrollmentProgress(tx, created.id, userId, courseId);
     return tx.enrollment.findUniqueOrThrow({ where: { id: created.id }, include: { course: true } });
   });
+  void queueEnrolmentConfirmation(userId, courseId, 'free');
+  return result;
 };
 
 // ─── Learner: get my enrollments ──────────────────────────────────────────────

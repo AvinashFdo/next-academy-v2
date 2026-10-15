@@ -24,6 +24,17 @@ export const generalRateLimiter = rateLimit({
 
 // Starting a Stripe Checkout Session creates a real object at Stripe, so it
 // gets its own tight per-USER budget (not per IP) on top of the general limiter.
+// "Email me a copy" of a receipt: a small per-USER budget, so it cannot be used to mail-bomb.
+export const receiptEmailRateLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  message: { error: 'Too many requests, please try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => req.user?.id ?? 'anonymous',
+  validate: { keyGeneratorIpFallback: false },
+});
+
 export const checkoutRateLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   max: 10,
