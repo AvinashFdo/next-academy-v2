@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
+import SafeImage from '@/components/common/SafeImage';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -153,7 +153,13 @@ function DetailsPanel({ me, onUpdated }: { me: Me; onUpdated: (me: Me) => void }
       <div className="flex items-center gap-4 mt-[22px] flex-wrap">
         <div className="relative w-[72px] h-[72px] rounded-[22px] overflow-hidden bg-tint-strong flex-none">
           {displayPhotoUrl ? (
-            <Image src={displayPhotoUrl} alt="" fill className="object-cover" sizes="72px" />
+            <SafeImage
+              src={displayPhotoUrl}
+              alt=""
+              className="object-cover"
+              sizes="72px"
+              fallback={<div className="w-full h-full grid place-items-center text-xl font-bold text-ink">{me.name.trim().charAt(0).toUpperCase() || '?'}</div>}
+            />
           ) : (
             <div className="w-full h-full grid place-items-center text-xl font-bold text-ink">
               {me.name.trim().charAt(0).toUpperCase() || '?'}
@@ -497,7 +503,13 @@ function ProfilePageContent() {
           <div className="max-w-[1240px] mx-auto px-7 pt-10 pb-9 flex items-center gap-5 flex-wrap">
             <div className="relative w-[88px] h-[88px] rounded-[28px] overflow-hidden bg-tint-strong border-4 border-white shadow-[0_16px_30px_-18px_rgba(20,35,70,.5)] flex-none">
               {avatarUrl ? (
-                <Image src={avatarUrl} alt="" fill className="object-cover" sizes="88px" />
+                <SafeImage
+                  src={avatarUrl}
+                  alt=""
+                  className="object-cover"
+                  sizes="88px"
+                  fallback={<div className="w-full h-full grid place-items-center text-3xl font-extrabold text-ink">{me.name.trim().charAt(0).toUpperCase() || '?'}</div>}
+                />
               ) : (
                 <div className="w-full h-full grid place-items-center text-3xl font-extrabold text-ink">
                   {me.name.trim().charAt(0).toUpperCase() || '?'}

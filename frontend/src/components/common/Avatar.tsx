@@ -1,5 +1,5 @@
-import Image from 'next/image';
 import { cn } from '@/lib/utils';
+import SafeImage from './SafeImage';
 import { getImageUrl } from '@/lib/utils';
 
 const TINTS = ['bg-tint-strong', 'bg-butter', 'bg-lavender', 'bg-mint'];
@@ -29,15 +29,7 @@ export default function Avatar({ name, profileImage, size = 'md', className }: A
   const imageUrl = getImageUrl(profileImage);
   const initial = name.trim().charAt(0).toUpperCase() || '?';
 
-  if (imageUrl) {
-    return (
-      <div className={cn('relative shrink-0 overflow-hidden rounded-full', SIZE_CLASSES[size], className)}>
-        <Image src={imageUrl} alt={name} fill className="object-cover" sizes="56px" />
-      </div>
-    );
-  }
-
-  return (
+  const initials = (
     <div
       className={cn(
         'flex shrink-0 items-center justify-center rounded-full font-semibold text-ink select-none',
@@ -46,6 +38,24 @@ export default function Avatar({ name, profileImage, size = 'md', className }: A
         className,
       )}
     >
+      {initial}
+    </div>
+  );
+
+  if (!imageUrl) return initials;
+
+  // A missing, broken or unlisted image falls back to the initials, never an error.
+  return (
+    <div className={cn('relative shrink-0 overflow-hidden rounded-full', SIZE_CLASSES[size], className)}>
+      <SafeImage src={imageUrl} alt={name} className="object-cover" sizes="56px" fallback={<InitialsFill initial={initial} name={name} />} />
+    </div>
+  );
+}
+
+// The initials shown inside the round frame when the picture cannot be shown.
+function InitialsFill({ initial, name }: { initial: string; name: string }) {
+  return (
+    <div className={cn('absolute inset-0 flex items-center justify-center font-semibold text-ink select-none', tintFor(name))}>
       {initial}
     </div>
   );
