@@ -125,8 +125,9 @@ export const getMyCertificates = async (userId: string) => {
     orderBy: { issuedAt: 'desc' },
   });
   // What the certificate says is the snapshot. `ready` is false while the PDF is being
-  // prepared (or could not be made: the learner is not told why; an admin is).
-  return rows.map(({ renderError, renderAttentionAt, ...c }) => ({ ...c, ready: !!c.fileUrl && !renderError }));
+  // prepared (or could not be made: the learner is not told why; an admin is). A certificate with
+  // an older-design PDF that cannot be re-rendered keeps it and stays downloadable..
+  return rows.map(({ renderError, renderAttentionAt, ...c }) => ({ ...c, ready: !!c.fileUrl }));
 };
 
 // ─── Download (owner or ADMIN) ──────────────────────────────────────────────────

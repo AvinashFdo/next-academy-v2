@@ -16,7 +16,8 @@
     "reset:learner": "ts-node --transpile-only scripts/reset-learner.ts",
     "repair:progress": "ts-node scripts/repair-progress.ts",
     "emails:check": "ts-node --transpile-only scripts/emails-check.ts",
-    "certificates:samples": "ts-node --transpile-only scripts/certificate-samples.ts"
+    "certificates:samples": "ts-node --transpile-only scripts/certificate-samples.ts",
+    "certificates:backfill": "ts-node --transpile-only scripts/backfill-certificates.ts"
   },
   "keywords": [],
   "author": "",
