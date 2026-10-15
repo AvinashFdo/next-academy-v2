@@ -332,6 +332,13 @@ Replaces phase 9 §1.6.
 
 ---
 
+### 4.15 Google sign-in linked · `google-linked` (added after build review)
+- **Trigger:** a Google sign-in links Google to an existing password account (same verified email). Sent once per user; not sent for new Google accounts (they get 4.11).
+- **Subject:** Google sign-in was added to your Altitude Learning Lab account
+- **Preheader:** If this was you, there's nothing else to do. If not, reset your password now.
+- **Body:** eyebrow SECURITY NOTICE; H1 "Google sign-in was added"; intro naming the Google account; key/value rows When, Google account, Device (hidden if unknown); "If this was you…"; danger note "Wasn't you? Reset your password straight away…"; **Reset password** → `/forgot-password`.
+- **Fields:** `googleEmail`, `linkedAt`, `device`, `resetUrl`.
+
 ## 5. Backend notes
 - **Structure:** `backend/src/emails/`
   - `layout.ts`: shell, CSS, preheader, footer.
