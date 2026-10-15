@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
   ArrowLeftRight,
   Check,
@@ -646,6 +647,20 @@ function TransactionsView() {
   const [fetchKey, setFetchKey] = useState(0);
   const [isExporting, setIsExporting] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
+
+  // A link from a finance alert email (?order=ALL-ORD-…) opens that order's drawer.
+  const orderParam = useSearchParams().get('order');
+  useEffect(() => {
+    if (!orderParam) return;
+    let active = true;
+    apiGet<TransactionsResponse>(`/api/finance/transactions?status=ALL&search=${encodeURIComponent(orderParam)}&limit=1`)
+      .then((res) => {
+        const match = res.data.transactions[0];
+        if (active && match) setOpenId(match.id);
+      })
+      .catch(() => { /* the list still works without it */ });
+    return () => { active = false; };
+  }, [orderParam]);
 
   useEffect(() => {
     const t = setTimeout(() => {

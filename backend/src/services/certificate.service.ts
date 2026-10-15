@@ -344,7 +344,17 @@ export const manuallyIssueCertificate = async (userId: string, courseId: string,
     issuedAt,
   });
 
-  return prisma.certificate.update({ where: { id: certificate.id }, data: { fileUrl } });
+  const issued = await prisma.certificate.update({ where: { id: certificate.id }, data: { fileUrl } });
+
+  // Same email as an automatic issue, and the same preference: a learner who
+  // turned certificate emails off does not get it.
+  if (user.notifyCertificates) {
+    queueTemplate('certificate-issued', user.email, certificateEmailData(user, course.title, certificateNumber, issuedAt), {
+      dedupeKey: `certificate-issued:${certificate.id}`,
+    });
+  }
+
+  return issued;
 };
 
 export const resendCertificate = async (certificateId: string) => {

@@ -7,6 +7,7 @@ import { getStripe } from '../utils/stripe';
 import { fromMinorUnits, toMinorUnits } from '../utils/money';
 import { isDuplicateEvent, recordEventOnly, type WebhookResult } from './stripeEvents';
 import { queueRefundConfirmation, type RefundNotice } from './purchaseEmails';
+import { queueFinanceAlert } from './financeAlerts';
 
 // ─── Refund rules (Phase 9b) ──────────────────────────────────────────────────
 // 1. Our database is changed ONLY by this webhook, never by the admin's Refund
@@ -93,9 +94,11 @@ export const processRefundEvent = async (event: Stripe.Event): Promise<WebhookRe
 
   // Refund emails are collected in the transaction and sent only after it commits.
   let notices: RefundNotice[] = [];
+  let failures: { stripeRefundId: string; amountMinor: number; reason: string | null }[] = [];
   try {
     await prisma.$transaction(async (db) => {
       notices = [];
+      failures = [];
       // 1. Idempotency marker, in the same transaction as everything below.
       await db.stripeEvent.create({ data: { id: event.id, type: event.type } });
 
@@ -108,12 +111,16 @@ export const processRefundEvent = async (event: Stripe.Event): Promise<WebhookRe
       );
       let newlyFailed = false;
       const newlySucceeded: Stripe.Refund[] = [];
+      const newlyFailedRefunds: Stripe.Refund[] = [];
       for (const r of refunds) {
         const status = mapStatus(r.status);
         // A confirmation goes out the first time a refund is SUCCEEDED (not while it is still pending).
         if (status === 'SUCCEEDED' && existing.get(r.id) !== 'SUCCEEDED') newlySucceeded.push(r);
         const initiatedById = r.metadata?.requestedBy && knownAdmins.has(r.metadata.requestedBy) ? r.metadata.requestedBy : null;
-        if (status === 'FAILED' && existing.get(r.id) !== 'FAILED') newlyFailed = true;
+        if (status === 'FAILED' && existing.get(r.id) !== 'FAILED') {
+          newlyFailed = true;
+          newlyFailedRefunds.push(r);
+        }
         await db.refund.upsert({
           where: { stripeRefundId: r.id },
           create: {
@@ -156,6 +163,7 @@ export const processRefundEvent = async (event: Stripe.Event): Promise<WebhookRe
         data.refundedAt = lastRefundAt;
       }
       if (newlyFailed && wasPaid) {
+        for (const r of newlyFailedRefunds) failures.push({ stripeRefundId: r.id, amountMinor: r.amount, reason: r.failure_reason ?? null });
         // Someone has to pay the customer back another way.
         data.reviewReason = 'REFUND_FAILED';
         data.reviewedAt = null;
@@ -212,6 +220,7 @@ export const processRefundEvent = async (event: Stripe.Event): Promise<WebhookRe
     });
     // Committed: now (and only for the delivery that wrote the event row) tell the learner.
     for (const notice of notices) void queueRefundConfirmation(notice);
+    for (const failure of failures) void queueFinanceAlert(tx.id, { kind: 'refund-failed', ...failure });
     return 'processed';
   } catch (err) {
     if (await isDuplicateEvent(err, event.id)) return 'duplicate';

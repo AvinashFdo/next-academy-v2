@@ -118,20 +118,23 @@ export const queueRefundConfirmation = async (notice: RefundNotice): Promise<voi
     const minor = (n: number) => n / 100;
     const paid = toNumber(tx.amount);
     const remaining = Math.round((paid - minor(notice.cumulativeMinor)) * 100) / 100;
-    const full = notice.endedAccess;
+    // A refund of a payment that was flagged as a duplicate gets its own wording:
+    // they were charged twice and their access is unaffected.
+    const duplicate = tx.reviewReason === 'DUPLICATE_PAYMENT';
+    const full = !duplicate && notice.endedAccess;
     queueTemplate(
       'refund-confirmation',
       tx.user.email,
       {
         firstName: firstNameOf(tx.user.name),
         email: tx.user.email,
-        kind: full ? 'full' : 'partial',
+        kind: duplicate ? 'duplicate' : full ? 'full' : 'partial',
         courseTitle: tx.course.title,
         orderRef: tx.orderRef,
         refundedAt: formatDate(notice.createdAt),
         originalAmount: formatMoney(paid, currency),
         refundAmount: formatMoney(minor(notice.amountMinor), currency),
-        remainingAmount: !full && remaining > 0 ? formatMoney(remaining, currency) : null,
+        remainingAmount: !full && !duplicate && remaining > 0 ? formatMoney(remaining, currency) : null,
         cardBrand: capitaliseBrand(tx.cardBrand),
         cardLast4: tx.cardLast4,
         receiptUrl: receiptUrl(tx.id),

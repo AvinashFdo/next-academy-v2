@@ -59,13 +59,41 @@ export const enrolmentConfirmation: TemplateDef<EnrolmentConfirmationData> = {
 
 // 4.6 Refund confirmation
 export const refundConfirmation: TemplateDef<RefundConfirmationData> = {
-  subject: (d) => (d.kind === 'full' ? `Your refund for ${d.courseTitle}` : `Partial refund for ${d.courseTitle}`),
+  subject: (d) =>
+    d.kind === 'duplicate'
+      ? `Refund for your duplicate payment – ${d.courseTitle}`
+      : d.kind === 'full'
+        ? `Your refund for ${d.courseTitle}`
+        : `Partial refund for ${d.courseTitle}`,
   preheader: (d) =>
     d.kind === 'full'
       ? `${d.refundAmount} is on its way back to your card. Your course access has ended.`
-      : `${d.refundAmount} is on its way back to your card. You keep full access to the course.`,
+      : d.kind === 'duplicate'
+        ? `You were charged twice. ${d.refundAmount} is on its way back to your card. Your access is unaffected.`
+        : `${d.refundAmount} is on its way back to your card. You keep full access to the course.`,
   why: (d) => md`You're receiving this because a refund was issued for an order placed with ${d.email}.`,
   blocks: (d) => {
+    if (d.kind === 'duplicate') {
+      return [
+        { eyebrow: ['info', 'DUPLICATE PAYMENT REFUNDED'] },
+        { h1: "We've refunded your duplicate payment" },
+        { p: md`Hi ${d.firstName}, you were charged twice for **${d.courseTitle}**. We've refunded the extra charge of **${d.refundAmount}**.` },
+        {
+          kv: [
+            ['Order reference', d.orderRef],
+            ['Charge refunded', d.originalAmount],
+            ['Refunded', d.refundAmount, 'total'],
+            ['Refunded to', cardLabel(d)],
+            ['Refund date', d.refundedAt],
+          ],
+        },
+        { note: ['success', md`**Your access is unaffected.** You're still enrolled in ${d.courseTitle}, with all your progress.`] },
+        { small: md`Refunds usually take 5–10 working days to appear on your statement, depending on your bank.` },
+        ...(d.learnUrl
+          ? ([{ btn: ['Continue learning', d.learnUrl] }, { link: ['View receipt', d.receiptUrl] }] as Block[])
+          : ([{ btn: ['View receipt', d.receiptUrl] }] as Block[])),
+      ];
+    }
     const full = d.kind === 'full';
     const rows: KvRow[] = [
       ['Order reference', d.orderRef],

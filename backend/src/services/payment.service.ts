@@ -9,6 +9,7 @@ import { isDuplicateEvent, recordEventOnly, type WebhookResult } from './stripeE
 import { processRefundEvent, restoreRefundRevokedCertificates } from './refund.service';
 import { getCourseAccess, hasAccessStatus } from './courseAccess.service';
 import { queuePurchaseReceipt } from './purchaseEmails';
+import { queueFinanceAlert } from './financeAlerts';
 import { fromMinorUnits, paymentCurrency, toMinorUnits, toNumber } from '../utils/money';
 
 // ─── Payment rules (Phase 9) ──────────────────────────────────────────────────
@@ -530,7 +531,8 @@ const processCheckoutCompleted = async (event: Stripe.CheckoutSessionCompletedEv
     // the receipt goes out once. A duplicate payment (the learner already had
     // access) gets no receipt: "you're enrolled" would be wrong, and it is
     // flagged for finance instead.
-    if (!hadAccess) void queuePurchaseReceipt(tx.id);
+    if (hadAccess) void queueFinanceAlert(tx.id, { kind: 'duplicate' });
+    else void queuePurchaseReceipt(tx.id);
     return 'processed';
   } catch (err) {
     // Replay / concurrent duplicate: the event row already exists, so every
@@ -589,6 +591,8 @@ const flagMismatch = async (
         },
       });
     });
+    // Committed, and only the delivery that wrote the event row gets here.
+    void queueFinanceAlert(transactionId, { kind: 'mismatch' });
   } catch (err) {
     if (!(await isDuplicateEvent(err, event.id))) throw err;
   }

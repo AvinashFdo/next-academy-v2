@@ -68,7 +68,8 @@ export type EnrolmentConfirmationData = Recipient & Course & { source: 'free' | 
 
 export type RefundConfirmationData = Recipient &
   CardInfo & {
-    kind: 'full' | 'partial';
+    /** 'duplicate': the refunded payment was a duplicate charge; access is unaffected. */
+    kind: 'full' | 'partial' | 'duplicate';
     courseTitle: string;
     orderRef: string;
     refundedAt: string;
@@ -77,7 +78,7 @@ export type RefundConfirmationData = Recipient &
     /** Partial only: what the learner has paid after this refund. */
     remainingAmount?: string | null;
     receiptUrl: string;
-    /** Partial only. */
+    /** Partial and duplicate. */
     learnUrl?: string | null;
   };
 
