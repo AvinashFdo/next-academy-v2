@@ -7,7 +7,7 @@ import { appUrl } from '../emails/config';
 import { firstNameOf, formatDate } from '../emails/format';
 import { hasAccessStatus } from './courseAccess.service';
 import { cleanText } from '../certificates';
-import { enqueueRender, renderNow, renderRevokedCopy, storedFile } from './certificateRender.service';
+import { enqueueRender, loadEmailThumbnail, renderNow, renderRevokedCopy, setAfterRender, storedFile } from './certificateRender.service';
 
 // ─── Readable certificate number: ALL-{YYYY}-{6 digits} ──────────────────────
 
@@ -38,18 +38,12 @@ const linkedInUrl = (courseTitle: string, certificateNumber: string, issuedAt: D
     .toString()
     .replace(/\+/g, '%20');
 
-// Mail clients need an absolute, publicly reachable address (PUBLIC_API_URL; in
-// development the local API). Without one the email falls back to a text card.
-const thumbnailUrlFor = (certificateNumber: string): string | null => {
-  const base = process.env.PUBLIC_API_URL || (process.env.NODE_ENV !== 'production' ? `http://localhost:${process.env.PORT || 5000}` : '');
-  return base ? `${base.replace(/\/+$/, '')}/api/certificates/verify/${encodeURIComponent(certificateNumber)}/thumbnail.png` : null;
-};
-
 export const certificateEmailData = (
   user: { name: string; email: string },
   courseTitle: string,
   certificateNumber: string,
-  issuedAt: Date
+  issuedAt: Date,
+  thumbnailPng: Buffer | null = null
 ) => {
   const verifyUrl = `${appUrl()}/certificates/verify/${encodeURIComponent(certificateNumber)}`;
   return {
@@ -63,7 +57,7 @@ export const certificateEmailData = (
     certificateUrl: `${appUrl()}/learner/certificates`,
     linkedInUrl: linkedInUrl(courseTitle, certificateNumber, issuedAt, verifyUrl),
     verifyUrl,
-    thumbnailUrl: thumbnailUrlFor(certificateNumber),
+    thumbnailPng,
   };
 };
 
@@ -112,13 +106,8 @@ export const issueCertificateIfEligible = async (userId: string, courseId: strin
       designVersion: 2,
     },
   });
+  // The issue email goes out once the render has finished, so it can carry the thumbnail.
   enqueueRender(certificate.id);
-
-  if (user.notifyCertificates) {
-    queueTemplate('certificate-issued', user.email, certificateEmailData({ name: certificate.recipientName, email: user.email }, certificate.courseTitleSnapshot, certificateNumber, issuedAt), {
-      dedupeKey: `certificate-issued:${certificate.id}`,
-    });
-  }
 
   return certificate;
 };
@@ -296,15 +285,8 @@ export const manuallyIssueCertificate = async (userId: string, courseId: string,
       designVersion: 2,
     },
   });
+  // The issue email goes out once the render has finished (same preference and dedupe as before).
   enqueueRender(issued.id);
-
-  // Same email as an automatic issue, and the same preference: a learner who
-  // turned certificate emails off does not get it.
-  if (user.notifyCertificates) {
-    queueTemplate('certificate-issued', user.email, certificateEmailData({ name: issued.recipientName, email: user.email }, issued.courseTitleSnapshot, certificateNumber, issuedAt), {
-      dedupeKey: `certificate-issued:${issued.id}`,
-    });
-  }
 
   return issued;
 };
@@ -317,10 +299,11 @@ export const resendCertificate = async (certificateId: string) => {
   if (!certificate) throw new AppError('Certificate not found', 404);
   if (certificate.revokedAt) throw new AppError('This certificate has been revoked', 409);
 
+  const thumbnail = await loadEmailThumbnail(certificate);
   const result = await sendTemplate(
     'certificate-resend',
     certificate.user.email,
-    certificateEmailData({ name: certificate.recipientName, email: certificate.user.email }, certificate.courseTitleSnapshot, certificate.certificateNumber, certificate.issuedAt)
+    certificateEmailData({ name: certificate.recipientName, email: certificate.user.email }, certificate.courseTitleSnapshot, certificate.certificateNumber, certificate.issuedAt, thumbnail)
   );
   if (result !== 'sent') throw new AppError('We could not send the email. Please try again.', 502);
 };
@@ -358,3 +341,18 @@ export const regenerateCertificate = async (certificateId: string) => {
   if (!outcome.ok) throw new AppError(outcome.message, 422, { code: 'UNSUPPORTED_CHARACTERS' });
   return prisma.certificate.findUniqueOrThrow({ where: { id: certificateId } });
 };
+
+// The "you've earned your certificate" email: sent after the render (so the thumbnail is
+// inside it), once per certificate (dedupe), only to learners who want certificate emails.
+export const sendIssuedEmail = async (certificateId: string): Promise<void> => {
+  const certificate = await prisma.certificate.findUnique({ where: { id: certificateId }, include: { user: true } });
+  if (!certificate || certificate.revokedAt || !certificate.user.notifyCertificates) return;
+  const thumbnail = await loadEmailThumbnail(certificate);
+  await sendTemplate(
+    'certificate-issued',
+    certificate.user.email,
+    certificateEmailData({ name: certificate.recipientName, email: certificate.user.email }, certificate.courseTitleSnapshot, certificate.certificateNumber, certificate.issuedAt, thumbnail),
+    { dedupeKey: `certificate-issued:${certificate.id}` }
+  );
+};
+setAfterRender(sendIssuedEmail);

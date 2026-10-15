@@ -11,6 +11,14 @@ export interface Recipient {
 /** What a template function receives: its data plus the support address. */
 export type WithContext<D> = D & { supportEmail: string };
 
+/** A file sent inside the email and referenced from its HTML as <img src="cid:...">. */
+export interface EmailAttachment {
+  filename: string;
+  content: Buffer;
+  cid: string;
+  contentType: string;
+}
+
 export interface TemplateDef<D> {
   subject(d: WithContext<D>): string;
   preheader(d: WithContext<D>): string;
@@ -19,6 +27,8 @@ export interface TemplateDef<D> {
   blocks(d: WithContext<D>): Block[];
   /** Send from the alerts address instead of the normal one. */
   from?: 'alerts';
+  /** Inline images (CID) the HTML refers to. */
+  attachments?(d: WithContext<D>): EmailAttachment[];
 }
 
 export type Course = { courseTitle: string; courseMeta: string; courseImageUrl?: string | null; learnUrl: string };
@@ -93,8 +103,8 @@ export type CertificateData = Recipient & {
   certificateUrl: string;
   linkedInUrl: string;
   verifyUrl: string;
-  /** Public address of the rendered thumbnail (null when none is configured). */
-  thumbnailUrl?: string | null;
+  /** The rendered certificate thumbnail (PNG), embedded in the email; null when it is not rendered yet (the email then shows a text card). */
+  thumbnailPng?: Buffer | null;
 };
 
 export type FinanceAlertData = Recipient & {

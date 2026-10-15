@@ -108,6 +108,8 @@ export interface RenderOptions {
   grayscale?: boolean;
   /** Preview only: a PNG screenshot of the PDF layout instead of a PDF. */
   png?: boolean;
+  /** Output scale (device pixel ratio); the thumbnail defaults to 2, an email-sized copy uses 1. */
+  scale?: number;
   /** Test only: called with the URL of every network request the page tried (all are blocked). */
   onBlockedRequest?: (url: string) => void;
 }
@@ -147,7 +149,7 @@ const renderHtml = async (variant: Variant, html: string, options: RenderOptions
   const viewport = VIEWPORTS[variant];
   const context = await b.newContext({
     viewport: { width: viewport.width, height: viewport.height },
-    deviceScaleFactor: viewport.deviceScaleFactor,
+    deviceScaleFactor: options.scale ?? viewport.deviceScaleFactor,
     offline: true,
     serviceWorkers: 'block',
     acceptDownloads: false,

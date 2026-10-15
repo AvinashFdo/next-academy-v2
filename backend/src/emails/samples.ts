@@ -1,8 +1,39 @@
+import zlib from 'zlib';
 import { appUrl } from './config';
 import type { EmailData, EmailName } from './index';
 
 // Sample data for every template and variant. Used by the dev-only preview route
 // and by `npm run emails:check`. Never used to send anything.
+
+// A plain pale-blue 480x339 PNG standing in for the rendered thumbnail (the dev preview
+// replaces it with a real render when Chromium is available).
+const crcTable = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+const crc32 = (buf: Buffer) => {
+  let c = 0xffffffff;
+  for (const byte of buf) c = crcTable[(c ^ byte) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+};
+const chunk = (type: string, data: Buffer) => {
+  const body = Buffer.concat([Buffer.from(type), data]);
+  const out = Buffer.alloc(body.length + 8);
+  out.writeUInt32BE(data.length, 0);
+  body.copy(out, 4);
+  out.writeUInt32BE(crc32(body), body.length + 4);
+  return out;
+};
+const solidPng = (width: number, height: number, [r, g, b]: [number, number, number]): Buffer => {
+  const row = Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: width }, () => [r, g, b]).flat())]);
+  const raw = Buffer.concat(Array.from({ length: height }, () => row));
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, 2, 0, 0, 0], 8);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', header), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+};
 
 type Samples = { [K in EmailName]: Record<string, EmailData[K]> };
 
@@ -25,7 +56,7 @@ export const buildSamples = (): Samples => {
     linkedInUrl:
       'https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=Advanced%20Leadership&organizationName=Altitude%20Learning%20Lab&issueYear=2026&issueMonth=9&certId=ALL-2026-004817&certUrl=https%3A%2F%2Fexample.com',
     verifyUrl: `${origin}/certificates/verify/ALL-2026-004817`,
-    thumbnailUrl: `${origin}/images/marketing/catalog-1.jpg`,
+    thumbnailPng: solidPng(480, 339, [220, 234, 251]),
   };
   const finance = {
     firstName: 'Rachel',

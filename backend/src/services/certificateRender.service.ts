@@ -162,6 +162,13 @@ let draining = false;
 const RETRY_DELAY_MS = 2000;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Runs after each queued render (success or final failure). The issue email is sent from
+// here, so it can carry the rendered thumbnail; set by certificate.service.
+let afterRender: ((certificateId: string) => Promise<void>) | null = null;
+export const setAfterRender = (fn: (certificateId: string) => Promise<void>): void => {
+  afterRender = fn;
+};
+
 const drain = async () => {
   if (draining) return;
   draining = true;
@@ -177,6 +184,11 @@ const drain = async () => {
           // After the second failure the files simply stay missing; a download or
           // image request renders on demand, and the admin can press Regenerate.
         }
+      }
+      try {
+        await afterRender?.(id);
+      } catch (err) {
+        console.error(`[certificate] follow-up for ${id} failed:`, err instanceof Error ? err.message : err);
       }
     }
   } finally {
@@ -236,5 +248,27 @@ export const renderRevokedCopy = async (certificate: CertificateRow): Promise<Bu
   } catch (err) {
     if (err instanceof UnsupportedCharactersError) throw new AppError(unsupportedMessage(err.characters), 422);
     throw err;
+  }
+};
+
+// --- Thumbnail for an email -----------------------------------------------------
+
+const MAX_EMAIL_IMAGE_BYTES = 150 * 1024;
+
+/**
+ * The stored thumbnail as an email attachment, or null when it is not rendered yet
+ * (the email then shows a text card instead of a broken image). A thumbnail over
+ * ~150 KB is re-rendered at normal size (480 px wide); if that is still too big, none.
+ */
+export const loadEmailThumbnail = async (certificate: CertificateRow): Promise<Buffer | null> => {
+  const file = fileFor(certificate.id, SUFFIX.thumb);
+  if (!fs.existsSync(file)) return null;
+  const stored = fs.readFileSync(file);
+  if (stored.length <= MAX_EMAIL_IMAGE_BYTES) return stored;
+  try {
+    const small = await renderCertificate('thumb', { ...dataOf(certificate), revokedAt: null }, { scale: 1 });
+    return small.length <= MAX_EMAIL_IMAGE_BYTES ? small : null;
+  } catch {
+    return null;
   }
 };

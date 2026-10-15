@@ -19,6 +19,7 @@ const KEEP = /(Url|kind|source|roleLabel|changedBy|expiresIn|expiresAt|Amount|am
 const hostile = (value: unknown, key = ''): unknown => {
   if (typeof value === 'string') return KEEP.test(key) ? value : HOSTILE;
   if (Array.isArray(value)) return value.map((v) => hostile(v, key));
+  if (Buffer.isBuffer(value)) return value;
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, hostile(v, k)]));
   return value;
 };
@@ -53,6 +54,19 @@ for (const name of EMAIL_NAMES) {
     const pre = (/color:#F3F7FC;">(.*?)&#8199;/.exec(mail.html)?.[1] ?? '').replace(/&#39;/g, "'");
     if (pre.length < 40 || pre.length > 110) console.log(`WARN  ${label}: preheader is ${pre.length} characters (brief aims for 40–110)`);
   }
+}
+
+// Certificate emails carry the thumbnail inside the message (CID), never a remote image.
+for (const name of ['certificate-issued', 'certificate-resend'] as const) {
+  const data = samples[name].default as { thumbnailPng?: Buffer | null };
+  const withImage = renderEmail(name, data as never);
+  check(`${name}: thumbnail is an inline CID attachment (one PNG, under 150 KB)`,
+    withImage.attachments?.length === 1 && withImage.attachments[0].cid === 'certificate-thumbnail' && withImage.attachments[0].contentType === 'image/png' &&
+      withImage.attachments[0].content.subarray(1, 4).toString() === 'PNG' && withImage.attachments[0].content.length < 150 * 1024, withImage.attachments?.map((a) => [a.cid, a.content.length]));
+  check(`${name}: the HTML points at cid: and no remote image`, withImage.html.includes('<img src="cid:certificate-thumbnail"') && ![...withImage.html.matchAll(/<img [^>]*src="([^"]*)"/g)].some((m) => /^https?:/.test(m[1]) && /thumbnail|certificate/i.test(m[1])));
+  check(`${name}: the image has no border, so a blocked image shows plain alt text`, /<img src="cid:certificate-thumbnail"[^>]*border:0/.test(withImage.html) && !/<img src="cid:certificate-thumbnail"[^>]*border:1px/.test(withImage.html));
+  const without = renderEmail(name, { ...data, thumbnailPng: null } as never);
+  check(`${name}: without a rendered thumbnail there is no image and no attachment (text card instead)`, !without.attachments && !/cid:certificate-thumbnail/.test(without.html) && (name === 'certificate-resend' || without.html.includes('has successfully completed')));
 }
 
 // Hostile URL fields (an address with quotes) are escaped inside attributes.

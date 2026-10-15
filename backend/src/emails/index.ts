@@ -61,6 +61,8 @@ export interface RenderedEmail {
   text: string;
   /** Full From header when this template uses a non-default sender (alerts). */
   from?: string;
+  /** Inline (CID) images for the HTML. */
+  attachments?: T.EmailAttachment[];
 }
 
 export const renderEmail = <K extends EmailName>(name: K, data: EmailData[K]): RenderedEmail => {
@@ -75,11 +77,13 @@ export const renderEmail = <K extends EmailName>(name: K, data: EmailData[K]): R
     assetBase: assetBase(),
     year: new Date().getFullYear(),
   };
+  const attachments = def.attachments?.(ctx) ?? [];
   return {
     subject: layout.subject,
     html: renderHtml(layout),
     text: renderText(layout),
     ...(def.from ? { from: fromAddress(def.from) } : {}),
+    ...(attachments.length ? { attachments } : {}),
   };
 };
 

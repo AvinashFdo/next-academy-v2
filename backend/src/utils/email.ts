@@ -19,6 +19,8 @@ export interface SendEmailOptions {
   replyTo?: string;
   /** Overrides EMAIL_FROM (finance alerts use the alerts address). */
   from?: string;
+  /** Inline images: referenced in the HTML as cid:<cid>. */
+  attachments?: { filename: string; content: Buffer; cid: string; contentType: string }[];
 }
 
 const isProduction = () => process.env.NODE_ENV === 'production';
@@ -62,6 +64,7 @@ export const sendEmail = async (options: SendEmailOptions): Promise<void> => {
     html: options.html,
     text: options.text,
     replyTo: options.replyTo ?? supportEmail(),
+    ...(options.attachments?.length ? { attachments: options.attachments.map((a) => ({ ...a, contentDisposition: 'inline' as const })) } : {}),
   });
 };
 
