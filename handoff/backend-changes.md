@@ -247,6 +247,9 @@ The production endpoint (Phase 10) needs the same six events.
 - **Email retry and monitoring:** a failed email is retried 3 times in the moment and then left FAILED in `email_logs`; nothing retries it later. Add a sweeper on a job runner (not an in-process timer, which would double-send with several instances), alerting when FAILED rows appear, and a way to clear rows left PENDING if the process died mid-send.
 - Run the manual email client matrix from the Phase 11 acceptance checklist (Gmail web/iOS/Android, Outlook desktop/Outlook.com/Mac, Apple Mail, light and dark): Outlook's VML button and the white logo in dark mode cannot be checked from Mailpit.
 
+## Phase 12 — Certificate redesign
+Brief: `phases/phase-12-certificate.md`; mockups: `mockups/Altitude Certificate.dc.html` (Turn 2 is the spec) and `mockups/CertThumb.dc.html`. Replaces the pdfkit layout in `certificate.service.ts`; adds snapshot fields on `Certificate`, a thumbnail and a social share image, and a REVOKED admin copy. (Planning notes and the as-built section are added when the phase is built.)
+
 ## Google sign-in (as built)
 - **Flow.** The styled "Continue with Google" button (`components/auth/GoogleLoginButton.tsx`) uses `@react-oauth/google`'s `useGoogleLogin({ flow: 'auth-code' })`. The popup returns a one-time `code`, posted to `POST /api/auth/google` as `{ code }`. The server exchanges it with `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` and redirect_uri `postmessage`, then verifies the returned ID token (audience = the client id). Missing secret = 503 "Google sign-in is not configured" (and a startup warning if the id is set without the secret); a bad or expired code = 400.
 - **Environment.** Backend: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (never in the browser). Frontend: `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (same client id; empty hides every Google button). See `backend/.env.example` and `frontend/.env.example`.
