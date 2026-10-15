@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Download, Loader2, Mail, Plus, ShieldOff, TriangleAlert, X } from 'lucide-react';
+import { Download, Loader2, Mail, Plus, RefreshCw, ShieldOff, TriangleAlert, X } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { apiGet, apiPatch, apiPost } from '@/lib/api';
 import { downloadFile } from '@/lib/download';
+import { getImageUrl } from '@/lib/utils';
 import { useOpenSession } from '@/hooks/useOpenSession';
 import AsyncPicker, { type PickerOption } from '@/components/admin/AsyncPicker';
 import { searchCourses, searchLearners } from '@/components/admin/pickers';
@@ -26,6 +27,9 @@ interface AdminCertificate {
   revokedReason: string | null;
   revokedBy: { id: string; name: string } | null;
   fileUrl: string | null;
+  recipientName: string;
+  courseTitleSnapshot: string;
+  renderError: string | null;
   user: { id: string; name: string; email: string };
   course: { id: string; title: string };
 }
@@ -35,7 +39,7 @@ interface CertificatesResponse {
   total: number;
   page: number;
   limit: number;
-  summary: { issued: number; issuedThisMonth: number; revoked: number };
+  summary: { issued: number; issuedThisMonth: number; revoked: number; needsAttention: number };
 }
 
 const PAGE_SIZE = 20;
@@ -60,7 +64,7 @@ const COLUMNS: DataTableColumn<AdminCertificate>[] = [
     header: 'Learner',
     render: (c) => (
       <div className="min-w-0">
-        <div className="text-sm font-bold text-ink truncate">{c.user.name}</div>
+        <div className="text-sm font-bold text-ink truncate">{c.recipientName}</div>
         <div className="text-xs text-faint truncate">{c.user.email}</div>
       </div>
     ),
@@ -68,7 +72,7 @@ const COLUMNS: DataTableColumn<AdminCertificate>[] = [
   {
     key: 'course',
     header: 'Course',
-    render: (c) => <span className="text-sm text-body line-clamp-2">{c.course.title}</span>,
+    render: (c) => <span className="text-sm text-body line-clamp-2">{c.courseTitleSnapshot}</span>,
   },
   {
     key: 'issued',
@@ -79,8 +83,9 @@ const COLUMNS: DataTableColumn<AdminCertificate>[] = [
   {
     key: 'status',
     header: 'Status',
-    widthClassName: 'w-28',
-    render: (c) => (c.revokedAt ? <StatusPill status="REVOKED" /> : <StatusPill status="PUBLISHED" label="Valid" />),
+    widthClassName: 'w-36',
+    render: (c) =>
+      c.revokedAt ? <StatusPill status="REVOKED" /> : c.renderError ? <StatusPill status="PENDING" label="Needs attention" /> : <StatusPill status="PUBLISHED" label="Valid" />,
   },
 ];
 
@@ -88,6 +93,7 @@ export default function AdminCertificatesPage() {
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [onlyAttention, setOnlyAttention] = useState(false);
   const [certificates, setCertificates] = useState<AdminCertificate[]>([]);
   const [total, setTotal] = useState(0);
   const [summary, setSummary] = useState<CertificatesResponse['summary'] | null>(null);
@@ -102,6 +108,13 @@ export default function AdminCertificatesPage() {
   const [issueOpen, setIssueOpen] = useState(false);
   const [revokeOpen, setRevokeOpen] = useState(false);
   const [resendOpen, setResendOpen] = useState(false);
+  const [regenerateOpen, setRegenerateOpen] = useState(false);
+
+  // The alert email links here with ?search=<certificate number>.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get('search');
+    if (q) setSearch(q);
+  }, []);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -119,6 +132,7 @@ export default function AdminCertificatesPage() {
       try {
         const params = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE) });
         if (debouncedSearch) params.set('search', debouncedSearch);
+        if (onlyAttention) params.set('attention', '1');
         const res = await apiGet<CertificatesResponse>(`/api/certificates/admin?${params}`);
         if (!active) return;
         setCertificates(res.data.certificates);
@@ -131,7 +145,7 @@ export default function AdminCertificatesPage() {
       }
     })();
     return () => { active = false; };
-  }, [debouncedSearch, page, fetchKey]);
+  }, [debouncedSearch, page, fetchKey, onlyAttention]);
 
   const selected = certificates.find((c) => c.id === selectedId) ?? null;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -169,6 +183,31 @@ export default function AdminCertificatesPage() {
           Issue manually
         </Button>
       </div>
+
+      {summary && summary.needsAttention > 0 && (
+        <div role="status" className="mt-5 flex items-start gap-3 rounded-[16px] bg-warning-bg px-4 py-3.5 text-sm text-warning-text">
+          <TriangleAlert className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
+          <div className="flex-1 min-w-0">
+            <b>
+              {summary.needsAttention} certificate{summary.needsAttention !== 1 ? 's need' : ' needs'} attention.
+            </b>{' '}
+            The name or course title has characters the certificate fonts can&rsquo;t display, so no PDF was made. Fix the
+            learner&rsquo;s name (or the course title), then select the certificate and press Regenerate.
+          </div>
+          <Button
+            type="button"
+            variant="outline-light"
+            size="sm"
+            className="bg-white shrink-0"
+            onClick={() => {
+              setOnlyAttention((v) => !v);
+              setPage(1);
+            }}
+          >
+            {onlyAttention ? 'Show all' : 'Show them'}
+          </Button>
+        </div>
+      )}
 
       <SearchInput
         aria-label="Search certificates"
@@ -223,6 +262,8 @@ export default function AdminCertificatesPage() {
               certificate={selected}
               onRevoke={() => setRevokeOpen(true)}
               onResend={() => setResendOpen(true)}
+              onRegenerate={() => setRegenerateOpen(true)}
+              imageVersion={fetchKey}
               onClose={() => setSelectedId(null)}
             />
           ) : (
@@ -249,6 +290,7 @@ export default function AdminCertificatesPage() {
         <>
           <RevokeDialog open={revokeOpen} onOpenChange={setRevokeOpen} certificate={selected} onRevoked={refresh} />
           <ResendDialog open={resendOpen} onOpenChange={setResendOpen} certificate={selected} />
+          <RegenerateDialog open={regenerateOpen} onOpenChange={setRegenerateOpen} certificate={selected} onDone={refresh} />
         </>
       )}
     </div>
@@ -261,20 +303,25 @@ function PreviewCard({
   certificate,
   onRevoke,
   onResend,
+  onRegenerate,
+  imageVersion,
   onClose,
 }: {
   certificate: AdminCertificate;
   onRevoke: () => void;
   onResend: () => void;
+  onRegenerate: () => void;
+  imageVersion: number;
   onClose: () => void;
 }) {
   const [downloading, setDownloading] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
   const revoked = !!certificate.revokedAt;
 
   const download = async () => {
     setDownloading(true);
     try {
-      await downloadFile(`/api/certificates/${certificate.id}/download`, `${certificate.certificateNumber}.pdf`);
+      await downloadFile(`/api/certificates/${certificate.id}/download`, `${revoked ? 'REVOKED-' : 'Certificate-'}${certificate.certificateNumber}.pdf`);
     } catch (err) {
       toast.error(errorMessage(err, 'Could not download the certificate.'), { duration: 6000 });
     } finally {
@@ -295,45 +342,72 @@ function PreviewCard({
         >
           <X aria-hidden="true" />
         </Button>
-        <div
-          className={`bg-white rounded-xl px-6 py-[22px] border border-border ${revoked ? 'opacity-60' : ''}`}
-          style={{ boxShadow: 'inset 0 0 0 6px #fff, inset 0 0 0 7px #DCEAFB' }}
-        >
-          <div className="flex justify-between items-center gap-2">
-            <Logo variant="horizontal" tone="color" className="h-[23px] -ml-1" />
-            <span className="text-[10px] font-bold tracking-[.06em] text-faint whitespace-nowrap">
-              {certificate.certificateNumber}
-            </span>
+        {!revoked && !certificate.renderError && !imageFailed ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={imageVersion}
+            src={`${getImageUrl(`/api/certificates/verify/${encodeURIComponent(certificate.certificateNumber)}/thumbnail.png`)}?v=${imageVersion}`}
+            alt={`Certificate of completion for ${certificate.recipientName}, ${certificate.courseTitleSnapshot}`}
+            width={480}
+            height={339}
+            className="block w-full h-auto rounded-xl border border-border bg-white"
+            onError={() => setImageFailed(true)}
+          />
+        ) : (
+          <div
+            className={`bg-white rounded-xl px-6 py-[22px] border border-border ${revoked ? 'opacity-60' : ''}`}
+            style={{ boxShadow: 'inset 0 0 0 6px #fff, inset 0 0 0 7px #DCEAFB' }}
+          >
+            <div className="flex justify-between items-center gap-2">
+              <Logo variant="horizontal" tone="color" className="h-[23px] -ml-1" />
+              <span className="text-[10px] font-bold tracking-[.06em] text-faint whitespace-nowrap">
+                {certificate.certificateNumber}
+              </span>
+            </div>
+            <div className="text-[10px] font-bold tracking-[.16em] text-accent mt-[18px]">CERTIFICATE OF COMPLETION</div>
+            <div className="text-2xl font-extrabold tracking-[-0.02em] mt-1.5 break-words">{certificate.recipientName}</div>
+            <div className="text-xs text-subtle mt-1.5">has successfully completed</div>
+            <div className="text-base font-bold mt-0.5">{certificate.courseTitleSnapshot}</div>
+            <div className="flex justify-between items-end mt-[18px] text-[11px] text-subtle">
+              <span>Issued {longDate(certificate.issuedAt)}</span>
+              <span aria-hidden="true" className="w-10 h-10 rounded-full bg-sun grid place-items-center font-extrabold text-ink text-sm">
+                ✓
+              </span>
+            </div>
           </div>
-          <div className="text-[10px] font-bold tracking-[.16em] text-accent mt-[18px]">CERTIFICATE OF COMPLETION</div>
-          <div className="text-2xl font-extrabold tracking-[-0.02em] mt-1.5 break-words">{certificate.user.name}</div>
-          <div className="text-xs text-subtle mt-1.5">has successfully completed</div>
-          <div className="text-base font-bold mt-0.5">{certificate.course.title}</div>
-          <div className="flex justify-between items-end mt-[18px] text-[11px] text-subtle">
-            <span>Issued {longDate(certificate.issuedAt)}</span>
-            <span aria-hidden="true" className="w-10 h-10 rounded-full bg-sun grid place-items-center font-extrabold text-ink text-sm">
-              ✓
-            </span>
-          </div>
-        </div>
+        )}
       </div>
 
       <div className="px-2 pt-4 pb-1.5">
         <div className="text-[13px] text-subtle break-words">{certificate.user.email}</div>
+        {certificate.renderError && !revoked && (
+          <div className="mt-3 rounded-[14px] bg-warning-bg px-3.5 py-3 text-sm text-warning-text" role="status">
+            <b>Needs attention.</b> {certificate.renderError}
+            <div className="text-xs mt-1 opacity-90">The learner sees “being prepared”. Fix the name, then Regenerate.</div>
+          </div>
+        )}
         {revoked ? (
           // A revoked certificate has no actions: the banner says what happened.
           <div className="mt-3 rounded-[14px] bg-danger-bg px-3.5 py-3 text-sm text-danger" role="status">
             <b>Revoked {longDate(certificate.revokedAt!)}{certificate.revokedBy ? ` by ${certificate.revokedBy.name}` : ''}.</b>{' '}
             {certificate.revokedReason ? `Reason: ${certificate.revokedReason}` : 'No reason was recorded.'}
             <div className="text-xs mt-1 opacity-90">It no longer verifies and the learner can’t see or download it.</div>
+            <Button type="button" variant="outline-light" size="sm" className="mt-3 bg-white text-ink" onClick={download} disabled={downloading}>
+              {downloading ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
+              Download revoked copy
+            </Button>
           </div>
         ) : (
           <div className="flex flex-col gap-2 mt-3">
-            <Button type="button" variant="primary" onClick={download} disabled={downloading || !certificate.fileUrl}>
+            <Button type="button" variant="primary" onClick={download} disabled={downloading || !!certificate.renderError}>
               {downloading ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
               Download PDF
             </Button>
-            {!certificate.fileUrl && <p className="text-xs text-subtle -mt-1">The PDF hasn’t been generated.</p>}
+            {!certificate.fileUrl && !certificate.renderError && <p className="text-xs text-subtle -mt-1">The PDF is still being prepared; downloading it now makes it on the spot.</p>}
+            <Button type="button" variant="outline-light" onClick={onRegenerate}>
+              <RefreshCw aria-hidden="true" />
+              Regenerate
+            </Button>
             <Button type="button" variant="outline-light" onClick={onResend}>
               <Mail aria-hidden="true" />
               Resend to learner
@@ -560,6 +634,49 @@ function RevokeForm({
         )}
       </div>
     </ConfirmDialog>
+  );
+}
+
+// ─── Regenerate ───────────────────────────────────────────────────────────────
+
+function RegenerateDialog({
+  open,
+  onOpenChange,
+  certificate,
+  onDone,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  certificate: AdminCertificate;
+  onDone: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+
+  const regenerate = async () => {
+    setBusy(true);
+    try {
+      await apiPost(`/api/certificates/${certificate.id}/regenerate`);
+      toast.success('Certificate regenerated');
+      onOpenChange(false);
+    } catch (err) {
+      toast.error(errorMessage(err, 'Could not regenerate the certificate.'), { duration: 8000 });
+    } finally {
+      setBusy(false);
+      // Refresh either way: a failed attempt can flag the certificate.
+      onDone();
+    }
+  };
+
+  return (
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Regenerate this certificate?"
+      description="This reads the learner’s current name and the course’s current title, then creates the PDF, thumbnail and share image again. The certificate number, issue date and verify link stay the same, and the signatory shown is the current one."
+      confirmLabel="Regenerate"
+      onConfirm={regenerate}
+      isLoading={busy}
+    />
   );
 }
 

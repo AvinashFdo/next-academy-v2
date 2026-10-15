@@ -3,16 +3,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Award, Download, Loader2 } from 'lucide-react';
+import { Award, Download, Link2, Loader2, Share2 } from 'lucide-react';
 import { toast } from 'sonner';
 import RequireAuth from '@/components/auth/RequireAuth';
 import ErrorMessage from '@/components/common/ErrorMessage';
-import Logo from '@/components/common/Logo';
 import Navbar from '@/components/layout/Navbar';
-import { useAuth } from '@/hooks/useAuth';
 import { apiGet } from '@/lib/api';
 import { getImageUrl, cn } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -21,6 +20,11 @@ interface Certificate {
   certificateNumber: string;
   issuedAt: string;
   fileUrl: string | null;
+  /** What the certificate says (fixed when it was issued). */
+  recipientName: string;
+  courseTitleSnapshot: string;
+  /** False while the PDF is being prepared. */
+  ready: boolean;
   course: { id: string; title: string; slug: string; thumbnail: string | null };
 }
 
@@ -36,8 +40,6 @@ interface DashboardStatsSlice {
   enrollments: EnrollmentSummary[];
 }
 
-const FRAME_CLASSES = ['bg-tint', 'bg-mint', 'bg-lavender', 'bg-butter'];
-
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function formatDate(iso: string): string {
@@ -46,16 +48,10 @@ function formatDate(iso: string): string {
 
 // ─── Certificate card ─────────────────────────────────────────────────────────
 
-function CertificateCard({
-  cert,
-  learnerName,
-  frameClass,
-}: {
-  cert: Certificate;
-  learnerName: string;
-  frameClass: string;
-}) {
+function CertificateCard({ cert }: { cert: Certificate }) {
   const [isDownloading, setIsDownloading] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
+  const thumbnail = getImageUrl(`/api/certificates/verify/${encodeURIComponent(cert.certificateNumber)}/thumbnail.png`);
 
   const verifyUrl =
     typeof window !== 'undefined'
@@ -69,7 +65,7 @@ function CertificateCard({
       const url = window.URL.createObjectURL(new Blob([res.data]));
       const link = document.createElement('a');
       link.href = url;
-      link.download = `${cert.certificateNumber}.pdf`;
+      link.download = `Certificate-${cert.certificateNumber}.pdf`;
       link.click();
       window.URL.revokeObjectURL(url);
     } catch {
@@ -83,7 +79,7 @@ function CertificateCard({
     const issued = new Date(cert.issuedAt);
     const params = new URLSearchParams({
       startTask: 'CERTIFICATION_NAME',
-      name: cert.course.title,
+      name: cert.courseTitleSnapshot,
       certUrl: verifyUrl,
       certId: cert.certificateNumber,
       issueYear: String(issued.getFullYear()),
@@ -103,57 +99,54 @@ function CertificateCard({
 
   return (
     <article className="bg-white border border-border rounded-[26px] p-3">
-      <div className={`${frameClass} rounded-[20px] p-[18px]`}>
-        <div
-          className="bg-white rounded-xl px-6 py-[22px] border border-border"
-          style={{ boxShadow: 'inset 0 0 0 6px #fff, inset 0 0 0 7px #DCEAFB' }}
-        >
-          <div className="flex justify-between items-center">
-            <Logo variant="horizontal" tone="color" className="h-[23px] -ml-1" />
-            <span className="text-[10px] font-bold tracking-[.12em] text-faint">{cert.certificateNumber}</span>
+      <div className="bg-header rounded-[20px] p-[18px] grid place-items-center">
+        {cert.ready && !imageFailed && thumbnail ? (
+          <Image
+            src={thumbnail}
+            alt={`Certificate of completion for ${cert.recipientName}, ${cert.courseTitleSnapshot}`}
+            width={328}
+            height={232}
+            unoptimized
+            className="block w-[328px] max-w-full h-auto rounded-[6px] shadow-[0_18px_36px_-20px_rgba(20,35,70,.45)]"
+            onError={() => setImageFailed(true)}
+          />
+        ) : (
+          <div className="w-[328px] max-w-full aspect-[480/339] rounded-[6px] bg-white border border-border grid place-items-center text-center px-6">
+            <div>
+              <Loader2 className={cn('h-5 w-5 mx-auto text-accent', cert.ready ? 'hidden' : 'animate-spin')} aria-hidden="true" />
+              <p className="text-sm font-bold mt-2">{cert.ready ? 'Preview unavailable' : 'Your certificate is being prepared'}</p>
+              {!cert.ready && <p className="text-xs text-subtle mt-1">It will appear here shortly.</p>}
+            </div>
           </div>
-          <div className="text-[10px] font-bold tracking-[.16em] text-accent mt-[18px]">CERTIFICATE OF COMPLETION</div>
-          <div className="text-2xl font-extrabold tracking-[-0.02em] mt-1.5">{learnerName}</div>
-          <div className="text-xs text-subtle mt-1.5">has successfully completed</div>
-          <div className="text-base font-bold mt-0.5">{cert.course.title}</div>
-          <div className="flex justify-between items-end mt-[18px] text-[11px] text-subtle">
-            <span>Issued {formatDate(cert.issuedAt)}</span>
-            <span className="w-10 h-10 rounded-full bg-sun grid place-items-center font-extrabold text-ink text-sm">✓</span>
-          </div>
-        </div>
+        )}
       </div>
       <div className="pt-4 px-2 pb-1.5">
-        <div className="font-extrabold text-[17px]">{cert.course.title}</div>
+        <div className="font-extrabold text-[17px]">{cert.courseTitleSnapshot}</div>
         <div className="text-[13px] text-subtle mt-0.5">
           Issued {formatDate(cert.issuedAt)} · {cert.certificateNumber}
         </div>
-        <div className="flex gap-2 mt-3.5 flex-wrap">
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={handleDownload}
-            disabled={isDownloading}
-            className="flex-1"
-          >
-            {isDownloading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+        <div className="flex gap-2 mt-3.5">
+          <Button variant="primary" onClick={handleDownload} disabled={isDownloading || !cert.ready} className="flex-1">
+            {isDownloading ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
             Download PDF
           </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleLinkedIn}
-            className="flex-1 bg-white"
-          >
-            Add to LinkedIn
-          </Button>
-          <Button
-            variant="outline-light"
-            size="sm"
-            onClick={handleCopyLink}
-            className="bg-white"
-          >
-            Copy link
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              className={cn(buttonVariants({ variant: 'outline', size: 'md' }), 'flex-1 bg-white')}
+              aria-label="Share this certificate"
+            >
+              <Share2 aria-hidden="true" />
+              Share
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={handleLinkedIn}>
+                <Award /> Add to LinkedIn
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleCopyLink}>
+                <Link2 /> Copy verification link
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
     </article>
@@ -195,7 +188,6 @@ function OnTheWayRow({ enrollment }: { enrollment: EnrollmentSummary }) {
 // ─── Page content ─────────────────────────────────────────────────────────────
 
 function CertificatesPageContent() {
-  const { user } = useAuth();
   const [certificates, setCertificates] = useState<Certificate[] | null>(null);
   const [enrollments, setEnrollments] = useState<EnrollmentSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -286,14 +278,9 @@ function CertificatesPageContent() {
           <>
             <section className="max-w-[1240px] mx-auto px-7 pt-3 pb-10">
               {certificates!.length > 0 ? (
-                <div className="grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))' }}>
-                  {certificates!.map((cert, i) => (
-                    <CertificateCard
-                      key={cert.id}
-                      cert={cert}
-                      learnerName={user?.name ?? ''}
-                      frameClass={FRAME_CLASSES[i % FRAME_CLASSES.length]}
-                    />
+                <div className="grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 380px), 1fr))' }}>
+                  {certificates!.map((cert) => (
+                    <CertificateCard key={cert.id} cert={cert} />
                   ))}
                 </div>
               ) : (

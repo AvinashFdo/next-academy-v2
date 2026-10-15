@@ -204,8 +204,8 @@ export const verifyCertificate = async (number: string) => {
 
 // ─── Admin ──────────────────────────────────────────────────────────────────────
 
-export const getAdminCertificates = async (search?: string, page = 1, limit = 20) => {
-  const where: Prisma.CertificateWhereInput | undefined = search
+export const getAdminCertificates = async (search?: string, page = 1, limit = 20, onlyNeedsAttention = false) => {
+  const searchWhere: Prisma.CertificateWhereInput | undefined = search
     ? {
         OR: [
           { certificateNumber: { contains: search, mode: 'insensitive' } },
@@ -217,6 +217,9 @@ export const getAdminCertificates = async (search?: string, page = 1, limit = 20
         ],
       }
     : undefined;
+  const where: Prisma.CertificateWhereInput | undefined = onlyNeedsAttention
+    ? { AND: [searchWhere ?? {}, { renderError: { not: null } }] }
+    : searchWhere;
 
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);

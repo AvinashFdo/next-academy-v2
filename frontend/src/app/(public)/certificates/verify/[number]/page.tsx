@@ -1,9 +1,9 @@
 import { cache } from 'react';
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { BadgeCheck, SearchX, ShieldOff } from 'lucide-react';
 import { buttonVariants } from '@/components/ui/button';
-import Logo from '@/components/common/Logo';
 
 // Public, server-rendered certificate check — the target of the learner's
 // "Add to LinkedIn" and "Copy link" buttons. It only ever shows what the
@@ -61,20 +61,20 @@ const longDate = (iso: string) =>
 
 type PageProps = { params: Promise<{ number: string }> };
 
+const apiBase = () => process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+const imageUrl = (number: string, file: 'thumbnail.png' | 'share.png') =>
+  `${apiBase()}/api/certificates/verify/${encodeURIComponent(number)}/${file}`;
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { number } = await params;
   const cert = await getCertificate(number);
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 
   const valid = cert?.status === 'VALID' ? cert : null;
-  const title = valid
-    ? `Verified certificate: ${valid.courseTitle}`
-    : cert
-      ? 'Certificate revoked'
-      : 'Certificate verification';
-  const description = valid
-    ? `${valid.learnerName} completed ${valid.courseTitle} with Altitude Learning Lab. Certificate number ${valid.certificateNumber}, issued ${longDate(valid.issuedAt)}.`
-    : 'Check a certificate issued by Altitude Learning Lab.';
+  const title = valid ? `${valid.learnerName} completed ${valid.courseTitle}` : cert ? 'Certificate revoked' : 'Certificate verification';
+  const description = valid ? 'Verified certificate from Altitude Learning Lab' : 'Check a certificate issued by Altitude Learning Lab.';
+  // Only a valid certificate has a share image; a revoked or unknown one has none.
+  const shareImage = valid ? imageUrl(valid.certificateNumber, 'share.png') : null;
 
   return {
     metadataBase: new URL(siteUrl),
@@ -87,9 +87,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       siteName: 'Altitude Learning Lab',
       title,
       description,
-      images: [{ url: '/brand/altitude-vertical.png', alt: 'Altitude Learning Lab' }],
+      ...(shareImage ? { images: [{ url: shareImage, width: 1200, height: 630, alt: `Certificate of completion for ${valid!.learnerName}, ${valid!.courseTitle}` }] } : {}),
     },
-    twitter: { card: 'summary', title, description },
+    twitter: { card: shareImage ? 'summary_large_image' : 'summary', title, description, ...(shareImage ? { images: [shareImage] } : {}) },
   };
 }
 
@@ -99,7 +99,7 @@ export default async function VerifyCertificatePage({ params }: PageProps) {
 
   return (
     <main className="bg-off min-h-[calc(100vh-4rem)] px-4 sm:px-7 py-[clamp(36px,6vw,72px)]">
-      <div className="max-w-[620px] mx-auto">
+      <div className={cert?.status === 'VALID' ? 'max-w-[1040px] mx-auto' : 'max-w-[620px] mx-auto'}>
         {cert?.status === 'REVOKED' ? (
           <div className="text-center pt-6 sm:pt-10">
             <div className="size-[84px] rounded-full bg-danger-bg grid place-items-center mx-auto">
@@ -123,8 +123,20 @@ export default async function VerifyCertificatePage({ params }: PageProps) {
             </dl>
           </div>
         ) : cert ? (
-          <>
-            <div className="text-center">
+          <div className="flex flex-wrap items-center justify-center gap-x-[clamp(28px,5vw,64px)] gap-y-8">
+            <div className="w-full max-w-[480px] bg-header rounded-[28px] p-3 shadow-[0_22px_40px_-22px_rgba(40,70,120,.3)] border border-border">
+              <Image
+                src={imageUrl(cert.certificateNumber, 'thumbnail.png')}
+                alt={`Certificate of completion for ${cert.learnerName}, ${cert.courseTitle}`}
+                width={480}
+                height={339}
+                unoptimized
+                priority
+                className="block w-full h-auto rounded-[18px]"
+              />
+            </div>
+
+            <div className="w-full max-w-[460px]">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-mint text-success-text text-sm font-bold px-3.5 py-1.5">
                 <BadgeCheck className="h-4 w-4" aria-hidden="true" />
                 Verified certificate
@@ -135,61 +147,36 @@ export default async function VerifyCertificatePage({ params }: PageProps) {
               <p className="mt-2 text-base text-muted text-pretty">
                 It was issued by Altitude Learning Lab to the learner named below.
               </p>
-            </div>
 
-            <article className="mt-8 bg-white border border-border rounded-[28px] p-3 shadow-[0_22px_40px_-22px_rgba(40,70,120,.3)]">
-              <div className="bg-tint rounded-[20px] p-[clamp(12px,3vw,18px)]">
-                <div
-                  className="bg-white rounded-xl px-[clamp(18px,4vw,32px)] py-[clamp(22px,4vw,30px)] border border-border"
-                  style={{ boxShadow: 'inset 0 0 0 6px #fff, inset 0 0 0 7px #DCEAFB' }}
-                >
-                  <div className="flex justify-between items-center gap-3">
-                    <Logo variant="horizontal" tone="color" className="h-[26px] -ml-1" />
-                    <span className="text-[10px] font-bold tracking-[.12em] text-faint break-all text-right">
-                      {cert.certificateNumber}
-                    </span>
-                  </div>
-                  <div className="text-[11px] font-bold tracking-[.16em] text-accent mt-6">CERTIFICATE OF COMPLETION</div>
-                  <div className="text-[clamp(24px,5vw,32px)] font-extrabold tracking-[-0.02em] mt-2 break-words text-balance">
-                    {cert.learnerName}
-                  </div>
-                  <div className="text-sm text-subtle mt-2">has successfully completed</div>
-                  <div className="text-lg font-bold mt-1 text-balance">{cert.courseTitle}</div>
-                  <div className="flex justify-between items-end mt-6 text-xs text-subtle">
-                    <span>Issued {longDate(cert.issuedAt)}</span>
-                    <span
-                      aria-hidden="true"
-                      className="w-11 h-11 rounded-full bg-sun grid place-items-center font-extrabold text-ink text-base"
-                    >
-                      ✓
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <dl className="grid gap-x-6 gap-y-3 px-3 sm:px-4 pt-4 pb-3 text-sm sm:grid-cols-3">
+              <dl className="mt-6 grid gap-3.5 text-sm bg-white border border-border rounded-[20px] px-5 py-4">
                 <div>
                   <dt className="text-[11px] font-bold tracking-[.1em] text-subtle">LEARNER</dt>
                   <dd className="font-bold mt-0.5 break-words">{cert.learnerName}</dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] font-bold tracking-[.1em] text-subtle">ISSUED</dt>
-                  <dd className="font-bold mt-0.5">{longDate(cert.issuedAt)}</dd>
+                  <dt className="text-[11px] font-bold tracking-[.1em] text-subtle">COURSE</dt>
+                  <dd className="font-bold mt-0.5 text-balance">{cert.courseTitle}</dd>
                 </div>
-                <div>
-                  <dt className="text-[11px] font-bold tracking-[.1em] text-subtle">CERTIFICATE NUMBER</dt>
-                  <dd className="font-bold mt-0.5 break-all">{cert.certificateNumber}</dd>
+                <div className="grid gap-3.5 sm:grid-cols-2">
+                  <div>
+                    <dt className="text-[11px] font-bold tracking-[.1em] text-subtle">ISSUED</dt>
+                    <dd className="font-bold mt-0.5">{longDate(cert.issuedAt)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] font-bold tracking-[.1em] text-subtle">CERTIFICATE NUMBER</dt>
+                    <dd className="font-bold mt-0.5 whitespace-nowrap">{cert.certificateNumber}</dd>
+                  </div>
                 </div>
               </dl>
-            </article>
 
-            <p className="mt-6 text-center text-sm text-subtle">
-              Want to learn something new?{' '}
-              <Link href="/catalog" className="font-bold text-accent hover:text-accent-hover">
-                Browse courses
-              </Link>
-            </p>
-          </>
+              <p className="mt-6 text-sm text-subtle">
+                Want to learn something new?{' '}
+                <Link href="/catalog" className="font-bold text-accent hover:text-accent-hover">
+                  Browse courses
+                </Link>
+              </p>
+            </div>
+          </div>
         ) : (
           <div className="text-center pt-6 sm:pt-10">
             <div className="size-[84px] rounded-full bg-tint grid place-items-center mx-auto">
