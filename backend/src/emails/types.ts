@@ -44,6 +44,9 @@ export type PasswordChangedData = Recipient & { changedAt: string; device?: stri
 /** `email` is the OLD address (the recipient). */
 export type EmailChangedData = Recipient & { newEmailMasked: string; changedAt: string; changedBy: 'You' | 'The Altitude team' };
 
+/** A password account had Google sign-in linked (security notice). */
+export type GoogleLinkedData = Recipient & { googleEmail: string; linkedAt: string; device?: string | null; resetUrl: string };
+
 export type AccountDeactivatedData = Recipient & { deactivatedAt: string };
 
 export type WelcomeData = Recipient & { browseUrl: string; verify?: { verifyUrl: string; expiresInHours: number } | null };

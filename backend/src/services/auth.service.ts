@@ -6,10 +6,9 @@ import { signToken } from '../utils/jwt';
 import { AppError } from '../utils/errors';
 import { sendTemplate, queueTemplate } from '../emails/send';
 import { appUrl } from '../emails/config';
+import { isGoogleOnly, withAuthFlags } from '../utils/authFlags';
 import { describeDevice, firstNameOf, formatDate, formatDateTime } from '../emails/format';
 import { Prisma } from '../generated/prisma';
-
-const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 // ─── Register ────────────────────────────────────────────────────────────────
 
@@ -89,7 +88,7 @@ export const loginUser = async (data: {
 
   if (!user.password) {
     // An invited staff member who hasn't set a password yet is not a Google account.
-    if (user.authProvider !== 'GOOGLE') {
+    if (!isGoogleOnly(user)) {
       throw new AppError('This account has no password yet. Use the link in your invitation email, or reset your password.', 400);
     }
     throw new AppError('This account uses Google sign-in. Please log in with Google.', 400);
@@ -116,98 +115,112 @@ export const loginUser = async (data: {
 };
 
 // ─── Google Login ─────────────────────────────────────────────────────────────
+// Authorisation-code flow: the browser popup returns a one-time `code`; the
+// server exchanges it (client id + client SECRET, redirect_uri "postmessage")
+// for tokens and verifies the returned ID token. The secret never reaches the
+// browser.
 
-export const googleLogin = async (idToken: string) => {
-  const ticket = await googleClient.verifyIdToken({
-    idToken,
-    audience: process.env.GOOGLE_CLIENT_ID,
-  });
+const GOOGLE_NOT_CONFIGURED = 'Google sign-in is not configured.';
 
-  const payload = ticket.getPayload();
-  if (!payload || !payload.email) {
+interface GoogleIdentity {
+  googleId: string;
+  email: string;
+  emailVerified: boolean;
+  name: string | null;
+  picture: string | null;
+}
+
+const exchangeGoogleCode = async (code: string): Promise<GoogleIdentity> => {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  if (!clientId || !clientSecret) throw new AppError(GOOGLE_NOT_CONFIGURED, 503);
+
+  const client = new OAuth2Client(clientId, clientSecret, 'postmessage');
+  let idToken: string | null | undefined;
+  try {
+    idToken = (await client.getToken(code)).tokens.id_token;
+  } catch (err) {
+    console.error('[googleLogin] code exchange failed:', err instanceof Error ? err.message : err);
+    throw new AppError('Google sign-in failed. Please try again.', 400);
+  }
+  if (!idToken) throw new AppError('Google sign-in failed. Please try again.', 400);
+
+  let payload;
+  try {
+    payload = (await client.verifyIdToken({ idToken, audience: clientId })).getPayload();
+  } catch (err) {
+    console.error('[googleLogin] ID token verification failed:', err instanceof Error ? err.message : err);
     throw new AppError('Invalid Google token', 400);
   }
+  if (!payload?.sub || !payload.email) throw new AppError('Invalid Google token', 400);
 
-  const { email, name, sub: googleId, picture } = payload;
+  return {
+    googleId: payload.sub,
+    email: payload.email,
+    emailVerified: payload.email_verified === true,
+    name: payload.name ?? null,
+    picture: payload.picture ?? null,
+  };
+};
 
-  const existingUser = await prisma.user.findUnique({ where: { email } });
+const PUBLIC_USER = { id: true, name: true, email: true, role: true, status: true, profileImage: true } as const;
+type PublicUser = { id: string; name: string; email: string; role: string; status: string; profileImage: string | null };
 
-  if (existingUser) {
-    if (existingUser.role === 'ADMIN' || existingUser.role === 'FINANCE') {
-      throw new AppError('Staff accounts cannot use Google sign-in', 403);
-    }
+const signedIn = (user: PublicUser) => ({
+  user: { id: user.id, name: user.name, email: user.email, role: user.role, status: user.status, profileImage: user.profileImage },
+  token: signToken({ id: user.id, email: user.email, role: user.role }),
+});
 
-    if (existingUser.status === 'INACTIVE') {
-      throw new AppError('Your account has been deactivated. Please contact support.', 403);
-    }
+const assertMayUseGoogle = (user: { role: string; status: string }) => {
+  if (user.role === 'ADMIN' || user.role === 'FINANCE') throw new AppError('Staff accounts cannot use Google sign-in', 403);
+  if (user.status === 'INACTIVE') throw new AppError('Your account has been deactivated. Please contact support.', 403);
+};
 
-    if (!existingUser.googleId) {
-      await prisma.user.update({
-        where: { id: existingUser.id },
-        data: { googleId, authProvider: 'GOOGLE' },
-      });
-    }
+// Which existing account does this Google identity belong to?
+//  1. the account that already has this Google id;
+//  2. otherwise the account with this email (case-insensitive).
+const findAccountFor = async (g: GoogleIdentity) => {
+  const byGoogleId = await prisma.user.findUnique({ where: { googleId: g.googleId } });
+  if (byGoogleId) return { user: byGoogleId, matchedBy: 'googleId' as const };
+  const byEmail = await prisma.user.findFirst({ where: { email: { equals: g.email, mode: 'insensitive' } } });
+  return byEmail ? { user: byEmail, matchedBy: 'email' as const } : null;
+};
 
-    const token = signToken({
-      id: existingUser.id,
-      email: existingUser.email,
-      role: existingUser.role,
-    });
+export const googleLogin = async (code: string, userAgent?: string) => {
+  const g = await exchangeGoogleCode(code);
 
-    return {
-      user: {
-        id: existingUser.id,
-        name: existingUser.name,
-        email: existingUser.email,
-        role: existingUser.role,
-        status: existingUser.status,
-        profileImage: existingUser.profileImage,
-      },
-      token,
-    };
+  const found = await findAccountFor(g);
+  if (found) return signInExisting(g, found, userAgent);
+
+  // New account. An unverified Google email may not create one.
+  if (!g.emailVerified) {
+    throw new AppError('Google has not verified this email address, so we cannot create an account with it.', 403);
   }
 
-  let newUser;
+  let newUser: PublicUser;
   try {
     newUser = await prisma.user.create({
       data: {
-        name: name || email.split('@')[0],
-        email,
-        googleId,
-        profileImage: picture,
+        name: g.name || g.email.split('@')[0],
+        email: g.email,
+        googleId: g.googleId,
+        profileImage: g.picture,
         role: 'LEARNER',
         status: 'ACTIVE',
         authProvider: 'GOOGLE',
       },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        status: true,
-        profileImage: true,
-      },
+      select: PUBLIC_USER,
     });
   } catch (err) {
-    // Two first sign-ins at once: the other request created the account. This one
-    // signs in to it (above) and sends no welcome.
+    // Two first sign-ins at once: the other request created the account. This
+    // one signs in to it and sends no welcome.
     if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002')) throw err;
-    const created = await prisma.user.findUnique({
-      where: { email },
-      select: { id: true, name: true, email: true, role: true, status: true, profileImage: true },
-    });
-    if (!created) throw err;
-    return { user: created, token: signToken({ id: created.id, email: created.email, role: created.role }) };
+    const raced = await findAccountFor(g);
+    if (!raced) throw err;
+    return signInExisting(g, raced, userAgent);
   }
 
-  const token = signToken({
-    id: newUser.id,
-    email: newUser.email,
-    role: newUser.role,
-  });
-
-  // The first Google sign-in that creates the account (linking Google to an
-  // existing account, or any later sign-in, sends nothing).
+  // Only the request whose insert succeeded sends the welcome.
   queueTemplate(
     'welcome-google',
     newUser.email,
@@ -215,7 +228,72 @@ export const googleLogin = async (idToken: string) => {
     { dedupeKey: `welcome:${newUser.id}` }
   );
 
-  return { user: newUser, token };
+  return signedIn(newUser);
+};
+
+const signInExisting = async (
+  g: GoogleIdentity,
+  found: { user: Prisma.UserGetPayload<object>; matchedBy: 'googleId' | 'email' },
+  userAgent?: string
+) => {
+  const { user, matchedBy } = found;
+  assertMayUseGoogle(user);
+
+  // Matched by Google id: this Google account is already theirs. (The account's
+  // email is deliberately not changed if Google's differs.)
+  if (matchedBy === 'googleId') return signedIn(user);
+
+  // Matched by email only. A stored Google id is never overwritten.
+  if (user.googleId) {
+    throw new AppError(
+      'This email address is already linked to a different Google account. Sign in with the Google account you used before, or with your password.',
+      403
+    );
+  }
+  // Linking an existing account is only safe when Google vouches for the email.
+  if (!g.emailVerified) {
+    throw new AppError(
+      'Google has not verified this email address, so we cannot link it to your existing account. Please sign in with your email and password.',
+      403
+    );
+  }
+
+  // Link: set the Google id only where none is set, so two requests cannot both
+  // link, and `authProvider` is left alone (password tools keep working).
+  let linked: { count: number };
+  try {
+    linked = await prisma.user.updateMany({ where: { id: user.id, googleId: null }, data: { googleId: g.googleId } });
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+      throw new AppError('This Google account is already linked to a different account.', 403);
+    }
+    throw err;
+  }
+  if (linked.count === 0) {
+    // Someone linked it a moment ago: fine if it was this same Google account.
+    const now = await prisma.user.findUnique({ where: { id: user.id } });
+    if (!now || now.googleId !== g.googleId) {
+      throw new AppError('This email address is already linked to a different Google account.', 403);
+    }
+    return signedIn(now);
+  }
+
+  if (user.password) {
+    queueTemplate(
+      'google-linked',
+      user.email,
+      {
+        firstName: firstNameOf(user.name),
+        email: user.email,
+        googleEmail: g.email,
+        linkedAt: formatDateTime(new Date()),
+        device: describeDevice(userAgent),
+        resetUrl: `${appUrl()}/forgot-password`,
+      },
+      { dedupeKey: `google-linked:${user.id}` }
+    );
+  }
+  return signedIn(user);
 };
 
 // ─── Forgot Password ──────────────────────────────────────────────────────────
@@ -223,7 +301,8 @@ export const googleLogin = async (idToken: string) => {
 export const forgotPassword = async (email: string) => {
   const user = await prisma.user.findUnique({ where: { email } });
 
-  if (!user || user.authProvider === 'GOOGLE') return;
+  // Nothing to reset for an account that only signs in with Google (no password hash).
+  if (!user || isGoogleOnly(user)) return;
 
   const rawToken = crypto.randomBytes(32).toString('hex');
   const hashedToken = crypto.createHash('sha256').update(rawToken).digest('hex');
@@ -326,6 +405,8 @@ export const getCurrentUser = async (userId: string) => {
       status: true,
       profileImage: true,
       authProvider: true,
+      password: true,
+      googleId: true,
       createdAt: true,
       _count: {
         select: {
@@ -340,7 +421,7 @@ export const getCurrentUser = async (userId: string) => {
     throw new AppError('User not found', 404);
   }
 
-  return user;
+  return withAuthFlags(user);
 };
 
 // ─── Staff: password reset email and invites ─────────────────────────────────
@@ -372,7 +453,7 @@ const ROLE_DESCRIPTIONS = {
 export const sendPasswordResetEmailToUser = async (userId: string, actorId?: string) => {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw new AppError('User not found', 404);
-  if (user.authProvider === 'GOOGLE') throw new AppError('This user signs in with Google, so there is no password to reset', 400);
+  if (isGoogleOnly(user)) throw new AppError('This user signs in with Google, so there is no password to reset', 400);
   if (user.status !== 'ACTIVE') throw new AppError('Reactivate the account before sending a password reset', 400);
 
   if (!user.password && (user.role === 'ADMIN' || user.role === 'FINANCE')) {

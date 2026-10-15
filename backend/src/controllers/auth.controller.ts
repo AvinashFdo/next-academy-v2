@@ -55,14 +55,14 @@ export const googleLogin = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const { idToken } = req.body;
+    const { code } = req.body ?? {};
 
-    if (!idToken) {
-      res.status(400).json({ error: 'Google ID token is required' });
+    if (typeof code !== 'string' || !code || code.length > 2048) {
+      res.status(400).json({ error: 'Google authorisation code is required' });
       return;
     }
 
-    const result = await authService.googleLogin(idToken);
+    const result = await authService.googleLogin(code, req.get('user-agent'));
     res.status(200).json({
       message: 'Logged in with Google successfully',
       user: result.user,

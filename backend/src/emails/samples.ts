@@ -67,6 +67,7 @@ export const buildSamples = (): Samples => {
     },
     'email-changed': { default: { ...person, newEmailMasked: 's***@gmail.com', changedAt: '14 Oct 2026, 09:42 BST', changedBy: 'The Altitude team' } },
     'account-deactivated': { default: { ...person, deactivatedAt: '14 Oct 2026' } },
+    'google-linked': { default: { ...person, googleEmail: 'sarah.mitchell@email.com', linkedAt: '14 Oct 2026, 09:42 BST', device: 'Chrome on macOS', resetUrl: `${origin}/forgot-password` } },
     welcome: {
       default: { ...person, browseUrl: `${origin}/catalog` },
       verify: { ...person, browseUrl: `${origin}/catalog`, verify: { verifyUrl: `${origin}/verify-email?token=4b9ea07c`, expiresInHours: 24 } },

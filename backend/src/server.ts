@@ -223,6 +223,11 @@ app.listen(PORT, () => {
   console.log(`Backend running on port ${PORT} in ${process.env.NODE_ENV} mode`);
 });
 
+// Google sign-in needs both halves of the OAuth client.
+if (process.env.GOOGLE_CLIENT_ID && !process.env.GOOGLE_CLIENT_SECRET) {
+  console.warn('[google] GOOGLE_CLIENT_ID is set but GOOGLE_CLIENT_SECRET is not: Google sign-in will answer 503 until it is.');
+}
+
 // Email settings: in production a missing one stops the server; in development
 // this only warns and tests the SMTP connection.
 checkEmailConfig().catch((err) => {

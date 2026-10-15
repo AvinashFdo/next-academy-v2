@@ -5,6 +5,7 @@ import { toNumber } from '../utils/money';
 import { AppError } from '../utils/errors';
 import { sendStaffInvite } from './auth.service';
 import { queueTemplate } from '../emails/send';
+import { isGoogleOnly, withAuthFlags } from '../utils/authFlags';
 import { appUrl } from '../emails/config';
 import { describeDevice, firstNameOf, formatDate, formatDateTime, maskEmail } from '../emails/format';
 import { Prisma, UserRole, UserStatus } from '../generated/prisma';
@@ -58,6 +59,8 @@ export const getAllUsers = async (filters: UserFilters = {}) => {
         role: true,
         status: true,
         authProvider: true,
+        password: true,
+        googleId: true,
         profileImage: true,
         createdAt: true,
         _count: {
@@ -82,7 +85,7 @@ export const getAllUsers = async (filters: UserFilters = {}) => {
   ]);
 
   return {
-    users,
+    users: users.map(withAuthFlags),
     total,
     page,
     limit,
@@ -108,6 +111,8 @@ export const getUserById = async (userId: string) => {
       role: true,
       status: true,
       authProvider: true,
+      password: true,
+      googleId: true,
       profileImage: true,
       createdAt: true,
       _count: {
@@ -117,7 +122,7 @@ export const getUserById = async (userId: string) => {
   });
 
   if (!user) throw new AppError('User not found', 404);
-  return user;
+  return withAuthFlags(user);
 };
 
 // ─── Create user (admin or finance only — never learner) ──────────────────────
@@ -278,8 +283,8 @@ export const changeUserRole = async (userId: string, role: UserRole, actorId?: s
     }
     if (role !== 'ADMIN') await assertNotLastActiveAdmin(tx, user);
 
-    if ((role === 'ADMIN' || role === 'FINANCE') && user.authProvider === 'GOOGLE') {
-      throw new AppError('Google sign-in accounts cannot be promoted to staff roles', 400);
+    if ((role === 'ADMIN' || role === 'FINANCE') && isGoogleOnly(user)) {
+      throw new AppError('Google sign-in accounts without a password cannot be promoted to staff roles', 400);
     }
 
     return tx.user.update({ where: { id: userId }, data: { role }, select: STAFF_SELECT });
@@ -316,8 +321,9 @@ export const changeMyPassword = async (
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw new AppError('User not found', 404);
 
-  if (user.authProvider !== 'LOCAL' || !user.password) {
-    throw new AppError('Google sign-in accounts cannot change their password here', 400);
+  // Depends on whether a password exists, not on how the account was created.
+  if (!user.password) {
+    throw new AppError('This account signs in with Google and has no password to change', 400);
   }
 
   const isValid = await bcrypt.compare(currentPassword, user.password);

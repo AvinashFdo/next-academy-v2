@@ -2,6 +2,7 @@ import { md, mdLink } from '../markup';
 import type {
   AccountDeactivatedData,
   EmailChangedData,
+  GoogleLinkedData,
   PasswordChangedData,
   PasswordResetData,
   StaffInviteData,
@@ -82,6 +83,22 @@ export const emailChanged: TemplateDef<EmailChangedData> = {
     },
     { p: md`If this was you, there's nothing else to do. Future emails will go to the new address.` },
     { note: ['danger', md`**Wasn't you?** Email ${supportLink(d)} straight away, or reply to this email, so we can secure your account.`] },
+  ],
+};
+
+// Google sign-in linked to an existing password account (not in the original mockup)
+export const googleLinked: TemplateDef<GoogleLinkedData> = {
+  subject: () => 'Google sign-in was added to your Altitude Learning Lab account',
+  preheader: () => "If this was you, there's nothing else to do. If not, reset your password now.",
+  why: () => md`You're receiving this security notice because Google sign-in was linked to your Altitude Learning Lab account. We send it whenever that happens.`,
+  blocks: (d) => [
+    { eyebrow: ['info', 'SECURITY NOTICE'] },
+    { h1: 'Google sign-in was added' },
+    { p: md`Hi ${d.firstName}, someone signed in to Altitude Learning Lab with the Google account **${d.googleEmail}**, which uses the same email address as your account. We linked it, so you can now sign in with Google or with your password.` },
+    { kv: [['When', d.linkedAt], ['Google account', d.googleEmail], ...(d.device ? [['Device', d.device] as [string, string]] : [])] },
+    { p: md`If this was you, there's nothing else to do.` },
+    { note: ['danger', md`**Wasn't you?** Reset your password straight away, then email ${supportLink(d)} so we can check your account.`] },
+    { btn: ['Reset password', d.resetUrl] },
   ],
 };
 

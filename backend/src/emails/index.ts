@@ -2,7 +2,7 @@ import { appUrl, assetBase, fromAddress, supportEmail } from './config';
 import { renderHtml, renderText } from './layout';
 import { oneLine } from './markup';
 import type { Block } from './blocks';
-import { accountDeactivated, emailChanged, passwordChanged, passwordReset, staffInvite } from './templates/account';
+import { accountDeactivated, emailChanged, googleLinked, passwordChanged, passwordReset, staffInvite } from './templates/account';
 import { certificateIssued, certificateResend } from './templates/certificates';
 import { financeAlert } from './templates/finance';
 import { enrolmentConfirmation, purchaseReceipt, refundConfirmation } from './templates/purchases';
@@ -19,6 +19,7 @@ export interface EmailData {
   'password-changed': T.PasswordChangedData;
   'email-changed': T.EmailChangedData;
   'account-deactivated': T.AccountDeactivatedData;
+  'google-linked': T.GoogleLinkedData;
   welcome: T.WelcomeData;
   'welcome-google': T.WelcomeGoogleData;
   'verify-email': T.VerifyEmailData;
@@ -37,6 +38,7 @@ const TEMPLATES: { [K in EmailName]: T.TemplateDef<EmailData[K]> } = {
   'password-changed': passwordChanged,
   'email-changed': emailChanged,
   'account-deactivated': accountDeactivated,
+  'google-linked': googleLinked,
   welcome,
   'welcome-google': welcomeGoogle,
   'verify-email': verifyEmail,
