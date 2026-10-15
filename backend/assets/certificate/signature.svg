@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- PLACEHOLDER signature (not a real person's signature). Replace it with the signatory's
+     real signature: a transparent PNG (>= 750 x 150 px) or SVG, and point CERT_SIGNATURE_PATH at it. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 150" width="750" height="150">
+  <g fill="none" stroke="#1E2A44" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M30 105 C55 40, 95 30, 100 62 C104 90, 70 120, 60 96 C52 76, 98 54, 122 78 C140 96, 150 100, 170 70"/>
+    <path d="M170 70 C185 45, 205 50, 200 78 C197 98, 214 98, 232 70"/>
+    <path d="M232 70 C245 48, 262 52, 258 80 C256 96, 272 94, 285 72 C300 50, 318 58, 312 84 C308 100, 326 92, 340 70"/>
+    <path d="M360 40 C372 70, 374 100, 372 112 M360 78 C385 60, 405 62, 400 86 C398 102, 418 96, 432 76"/>
+    <path d="M432 76 C450 52, 470 56, 466 82 C463 100, 485 92, 505 66 C520 48, 540 58, 534 82 C530 98, 556 92, 600 78"/>
+    <path d="M40 128 C180 112, 360 134, 620 112"/>
+  </g>
+</svg>

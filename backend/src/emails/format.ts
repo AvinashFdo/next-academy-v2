@@ -21,6 +21,14 @@ export const formatDate = (date: Date): string => {
   return `${Number(get('day'))} ${MONTHS[Number(get('month')) - 1]} ${get('year')}`;
 };
 
+const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** 14 October 2026 (UK time) */
+export const formatLongDate = (date: Date): string => {
+  const { get } = parts(date, false);
+  return `${Number(get('day'))} ${MONTHS_LONG[Number(get('month')) - 1]} ${get('year')}`;
+};
+
 /** 14 Oct 2026, 09:42 BST */
 export const formatDateTime = (date: Date): string => {
   const { get } = parts(date, true);

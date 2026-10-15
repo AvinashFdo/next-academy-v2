@@ -15,7 +15,8 @@
     "reset:demo": "ts-node scripts/reset-for-demo.ts",
     "reset:learner": "ts-node --transpile-only scripts/reset-learner.ts",
     "repair:progress": "ts-node scripts/repair-progress.ts",
-    "emails:check": "ts-node --transpile-only scripts/emails-check.ts"
+    "emails:check": "ts-node --transpile-only scripts/emails-check.ts",
+    "certificates:samples": "ts-node --transpile-only scripts/certificate-samples.ts"
   },
   "keywords": [],
   "author": "",
@@ -38,7 +39,9 @@
     "nodemailer": "^9.0.1",
     "pdfkit": "^0.20.2",
     "pg": "^8.22.0",
+    "playwright-core": "1.63.0",
     "prisma": "^7.8.0",
+    "qrcode": "1.5.4",
     "stripe": "^22.3.0",
     "zod": "^4.6.5"
   },
@@ -54,6 +57,7 @@
     "@types/nodemailer": "^8.0.1",
     "@types/pdfkit": "^0.17.6",
     "@types/pg": "^8.20.0",
+    "@types/qrcode": "1.5.6",
     "ts-node": "^10.9.2",
     "ts-node-dev": "^2.0.0",
     "typescript": "^6.0.3"
