@@ -1,7 +1,7 @@
 import { escapeHtml as esc } from '../utils/html';
 import { formatDate, formatLongDate } from '../emails/format';
-import { fontFaceCss, logoHorizontal, logoVertical, qrDataUri, signatureImage } from './assets';
-import { signatory, verifyUrlFor, verifyUrlLabel } from './config';
+import { fontFaceCss, logoHorizontal, imageFile, logoVertical, qrDataUri } from './assets';
+import { endorsement, signatory, verifyUrlFor, verifyUrlLabel } from './config';
 import { cleanText, courseFontSize, nameFontSize } from './layout';
 
 // One HTML template for every certificate output (Phase 12 §11), ported from the
@@ -28,6 +28,17 @@ export const NAME_MAX_LINES = 2;
 
 const FONT_STACK = "'Plus Jakarta Sans','Noto Sans','Helvetica Neue',Arial,sans-serif";
 
+const LABEL = 'font-size:11px;font-weight:800;letter-spacing:.14em;color:#838B99';
+
+/**
+ * The verify address as text (no scheme). It may only break after a "/": each
+ * part is unbreakable, so the certificate number is never split.
+ */
+const verifyLabelHtml = (certificateNumber: string): string => {
+  const parts = verifyUrlLabel(certificateNumber).split(/(?=\/)/);
+  return parts.map((p) => `<span style="white-space:nowrap">${esc(p)}</span>`).join('<wbr>');
+};
+
 const clampLines = (lines: number) =>
   `display:-webkit-box;-webkit-line-clamp:${lines};-webkit-box-orient:vertical;overflow:hidden;`;
 
@@ -40,7 +51,6 @@ const nameStyle = (size: number, lineHeight: number, letterSpacing: string, marg
 // ─── Thumbnail (also shown inside the share image) ───────────────────────────
 
 const thumbMarkup = (d: Required<Pick<CertificateData, 'recipientName' | 'courseTitle' | 'certificateNumber' | 'issuedAt'>>, grayscale = false) => {
-  const sig = signatureImage();
   return `<div style="width:480px;height:339px;display:flex;background:#FFFFFF;position:relative;overflow:hidden;font-family:${FONT_STACK};color:#161B26;${grayscale ? 'filter:grayscale(1);' : ''}">
   <div style="flex:none;width:137px;background:#DCEAFB;padding:22px 16px 18px 20px;display:flex;flex-direction:column;position:relative;overflow:hidden">
     <div style="position:absolute;right:-40px;top:108px;width:128px;height:128px;border-radius:50%;border:19px solid #C9DCF7"></div>
@@ -60,7 +70,7 @@ const thumbMarkup = (d: Required<Pick<CertificateData, 'recipientName' | 'course
     </div>
     <div style="display:flex;gap:20px;align-items:flex-end;border-top:1px solid #E4EAF2;padding-top:9px">
       <div><div style="font-size:7px;font-weight:800;letter-spacing:.12em;color:#838B99">COMPLETED ON</div><div style="font-size:10px;font-weight:800;margin-top:2px">${esc(formatDate(d.issuedAt))}</div></div>
-      ${sig ? `<img src="${sig}" alt="" style="height:22px;width:auto;display:block;margin-left:auto;margin-bottom:-2px">` : ''}
+      <div style="margin-left:auto;text-align:right"><div style="font-size:7px;font-weight:800;letter-spacing:.12em;color:#838B99">ISSUED BY</div><div style="font-size:10px;font-weight:800;margin-top:2px">Altitude Learning Lab</div></div>
     </div>
   </div>
 </div>`;
@@ -89,7 +99,22 @@ const shareMarkup = (d: CertificateData, grayscale: boolean) => `<div style="wid
 
 const pdfMarkup = async (d: CertificateData, revoked: boolean, grayscale: boolean) => {
   const sign = signatory();
-  const sig = signatureImage();
+  const sig = imageFile(sign?.signaturePath ?? null);
+  const endorse = endorsement();
+  const endorseLogo = imageFile(endorse?.logoPath ?? null);
+  const signBlock = sign
+    ? `<div style="flex:0 1 250px;min-width:0">
+        ${sig ? `<img src="${sig}" alt="Signature of ${esc(sign.name)}" style="height:44px;width:auto;max-width:250px;display:block;margin-top:-10px">` : '<div style="height:34px"></div>'}
+        <div style="font-size:14px;font-weight:800;margin-top:6px">${esc(sign.name)}</div>
+        ${sign.title ? `<div style="font-size:12px;color:#626B7A;margin-top:2px">${esc(sign.title)}</div>` : ''}
+      </div>`
+    : '';
+  const endorseBlock = endorse
+    ? `<div style="display:flex;align-items:center;gap:16px;margin-top:30px">
+        ${endorseLogo ? `<img src="${endorseLogo}" alt="" style="height:40px;width:auto;max-width:200px;display:block;flex:none">` : ''}
+        ${endorse.text ? `<div style="font-size:15px;font-weight:600;color:#394152;line-height:1.35;max-width:420px">${esc(endorse.text)}</div>` : ''}
+      </div>`
+    : '';
   const qr = await qrDataUri(verifyUrlFor(d.certificateNumber));
   const revokedDate = d.revokedAt ? formatDate(d.revokedAt).toUpperCase() : '';
   return `<div class="page" style="position:relative;background:#FFFFFF;display:flex;font-family:${FONT_STACK};color:#161B26;${grayscale ? 'filter:grayscale(1);' : ''}">
@@ -100,7 +125,7 @@ const pdfMarkup = async (d: CertificateData, revoked: boolean, grayscale: boolea
     <div style="position:relative;background:#fff;border-radius:16px;padding:16px;align-self:flex-start"><img src="${qr}" alt="QR code to verify this certificate" style="width:112px;height:112px;display:block"></div>
     <div style="position:relative;font-size:11px;font-weight:800;letter-spacing:.14em;color:#1E4F9E;margin-top:18px">VERIFY THIS CERTIFICATE</div>
     <div style="position:relative;font-size:16px;font-weight:800;margin-top:6px;font-variant-numeric:tabular-nums">${esc(d.certificateNumber)}</div>
-    <div style="position:relative;font-size:12px;color:#394152;margin-top:4px;line-height:1.4;word-break:break-all">${esc(verifyUrlLabel(d.certificateNumber))}</div>
+    <div style="position:relative;font-size:12px;color:#394152;margin-top:4px;line-height:1.5">${verifyLabelHtml(d.certificateNumber)}</div>
   </div>
   <div style="flex:1;min-width:0;padding:68px 72px 52px 68px;display:flex;flex-direction:column">
     <div style="font-size:18px;font-weight:800;letter-spacing:.22em;color:#2F6FDB">CERTIFICATE OF COMPLETION</div>
@@ -110,15 +135,12 @@ const pdfMarkup = async (d: CertificateData, revoked: boolean, grayscale: boolea
       <div style="width:72px;height:6px;border-radius:3px;background:#2F6FDB;margin-top:24px"></div>
       <div style="font-size:18px;font-weight:600;color:#626B7A;margin-top:22px">for successfully completing</div>
       <div data-fit="course" style="font-size:${courseFontSize(d.courseTitle, 'pdf')}px;font-weight:700;line-height:1.18;letter-spacing:-0.02em;margin-top:6px;text-wrap:balance;hyphens:none;${clampLines(2)}">${esc(d.courseTitle)}</div>
+      ${endorseBlock}
     </div>
     <div style="display:flex;gap:56px;align-items:flex-end;border-top:1.5px solid #E4EAF2;padding-top:22px">
-      <div style="flex:none;white-space:nowrap"><div style="font-size:11px;font-weight:800;letter-spacing:.14em;color:#838B99">COMPLETED ON</div><div style="font-size:20px;font-weight:800;margin-top:6px">${esc(formatLongDate(d.issuedAt))}</div></div>
-      <div style="flex:0 1 250px;min-width:0">
-        ${sig ? `<img src="${sig}" alt="Signature of ${esc(sign.name)}" style="height:44px;width:auto;max-width:250px;display:block;margin-top:-10px">` : '<div style="height:34px"></div>'}
-        <div style="font-size:14px;font-weight:800;margin-top:6px">${esc(sign.name)}</div>
-        <div style="font-size:12px;color:#626B7A;margin-top:2px">${esc(sign.title)}</div>
-      </div>
-      <div style="flex:none;white-space:nowrap;margin-left:auto;font-size:12px;font-weight:700;color:#838B99;text-align:right">Issued by<br><span style="color:#161B26;font-size:14px">Altitude Learning Lab</span></div>
+      <div style="flex:none;white-space:nowrap"><div style="${LABEL}">COMPLETED ON</div><div style="font-size:20px;font-weight:800;margin-top:6px">${esc(formatLongDate(d.issuedAt))}</div></div>
+      ${signBlock}
+      <div style="flex:none;white-space:nowrap;margin-left:auto;text-align:right"><div style="${LABEL}">ISSUED BY</div><div style="font-size:20px;font-weight:800;margin-top:6px">Altitude Learning Lab</div></div>
     </div>
   </div>
   ${

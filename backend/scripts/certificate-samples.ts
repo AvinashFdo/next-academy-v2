@@ -45,6 +45,22 @@ const CASES: [string, Partial<CertificateData>][] = [
 const pageCount = (pdf: Buffer) => (pdf.toString('latin1').match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length;
 const pngSize = (png: Buffer) => ({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) });
 
+// Lays the verify address out in Chromium and returns its visual lines.
+const verifyLines = async (): Promise<string[]> => {
+  const { chromium } = await import('playwright-core');
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || undefined });
+  try {
+    const page = await b.newPage({ viewport: { width: 1123, height: 794 } });
+    await page.setContent(await buildHtml('pdf', base));
+    return (await page.evaluate(`(() => {
+      const box = [...document.querySelectorAll('div')].find((d) => d.children.length && d.children[0].tagName === 'SPAN' && d.textContent.includes('/certificates'));
+      const lines = new Map();
+      for (const span of box.querySelectorAll('span')) { const top = Math.round(span.getBoundingClientRect().top); lines.set(top, (lines.get(top) || '') + span.textContent); }
+      return [...lines.values()];
+    })()`)) as string[];
+  } finally { await b.close(); }
+};
+
 (async () => {
   console.log(`Output: ${outDir}\n`);
   const blocked: string[] = [];
@@ -62,6 +78,38 @@ const pngSize = (png: Buffer) => ({ width: png.readUInt32BE(16), height: png.rea
       pdf.subarray(0, 5).toString() === '%PDF-' && pageCount(pdf) === 1 && /\/MediaBox\s*\[\s*0\s+0\s+84[12]\.\d+\s+59[45]\.\d+\s*\]/.test(text) && /\/FontFile/.test(text) && /\/ToUnicode/.test(text),
       { pages: pageCount(pdf), media: /\/MediaBox\s*\[[^\]]*\]/.exec(text)?.[0], fontFile: /\/FontFile/.test(text), toUnicode: /\/ToUnicode/.test(text) });
   }
+
+  // optional blocks: hidden by default; filled with placeholders they show where they go
+  const html0 = await buildHtml('pdf', base);
+  check('default design has no signature, signatory name or endorsement', !/Signature of|Endorsed by|Eleanor Hart/.test(html0) && !html0.includes('CERT_'));
+  const savedEnv = { ...process.env };
+  const placeholderLogo = path.join(outDir, 'placeholder-endorsement-logo.svg');
+  fs.writeFileSync(placeholderLogo, '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="60" viewBox="0 0 200 60"><rect width="200" height="60" rx="10" fill="#EEF2F8"/><circle cx="30" cy="30" r="16" fill="#8FB8F5"/><text x="56" y="36" font-family="Arial" font-size="18" font-weight="700" fill="#394152">Awarding Body</text></svg>');
+  process.env.CERT_ENDORSEMENT_TEXT = 'Endorsed by the Example Awarding Body';
+  process.env.CERT_ENDORSEMENT_LOGO_PATH = placeholderLogo;
+  fs.writeFileSync(path.join(outDir, 'endorsement.pdf'), await renderCertificate('pdf', base, { onBlockedRequest }));
+  fs.writeFileSync(path.join(outDir, 'endorsement.png'), await renderCertificate('pdf', base, { png: true, onBlockedRequest }));
+  process.env.CERT_SIGNATORY_NAME = 'Sample Person';
+  process.env.CERT_SIGNATORY_TITLE = 'Placeholder Title';
+  const withBoth = await renderCertificate('pdf', base, { onBlockedRequest });
+  fs.writeFileSync(path.join(outDir, 'endorsement-and-signatory.pdf'), withBoth);
+  fs.writeFileSync(path.join(outDir, 'endorsement-and-signatory.png'), await renderCertificate('pdf', base, { png: true, onBlockedRequest }));
+  check('endorsement + signatory render on one page', pageCount(withBoth) === 1);
+  for (const k of ['CERT_ENDORSEMENT_TEXT', 'CERT_ENDORSEMENT_LOGO_PATH', 'CERT_SIGNATORY_NAME', 'CERT_SIGNATORY_TITLE']) delete process.env[k];
+  Object.assign(process.env, { FRONTEND_URL: savedEnv.FRONTEND_URL });
+  if (savedEnv.FRONTEND_URL === undefined) delete process.env.FRONTEND_URL;
+
+  // long production domain: the verify address never breaks inside the certificate number
+  process.env.FRONTEND_URL = 'https://learn.altitudelearninglab.com';
+  const longDomain = { ...base, recipientName: 'Maria Alejandra Fernández-Castellanos de la Vega' };
+  const ldPng = await renderCertificate('pdf', longDomain, { png: true, onBlockedRequest });
+  fs.writeFileSync(path.join(outDir, 'long-domain.png'), ldPng);
+  fs.writeFileSync(path.join(outDir, 'long-domain.pdf'), await renderCertificate('pdf', longDomain, { onBlockedRequest }));
+  const ldHtml = await buildHtml('pdf', base);
+  check('verify address: every part is unbreakable and the number is its own part', ldHtml.includes('<span style="white-space:nowrap">/ALL-2026-004817</span>') && ldHtml.includes('<span style="white-space:nowrap">learn.altitudelearninglab.com</span>'));
+  const lines = await verifyLines();
+  check('verify address in the browser: number on one line, never split', lines.some((l) => l.includes('ALL-2026-004817')) && !lines.some((l) => /\/AL$|^L-2026/.test(l)), lines);
+  if (savedEnv.FRONTEND_URL === undefined) delete process.env.FRONTEND_URL; else process.env.FRONTEND_URL = savedEnv.FRONTEND_URL;
 
   // black and white, revoked
   fs.writeFileSync(path.join(outDir, 'bw.png'), await renderCertificate('pdf', base, { png: true, grayscale: true, onBlockedRequest }));

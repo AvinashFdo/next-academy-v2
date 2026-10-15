@@ -51,3 +51,6 @@ SECURITY_AUDIT.md
 PERFORMANCE_AUDIT.md
 ERROR_HANDLING_AUDIT.md
 certificate-samples/
+
+# local sample output
+backend/tmp/

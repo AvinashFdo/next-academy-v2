@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import QRCode from 'qrcode';
-import { ASSETS_DIR, signatory } from './config';
+import { ASSETS_DIR } from './config';
 
 // Everything the template embeds is read from local files and inlined as data
 // URIs, so the renderer never needs the network.
@@ -41,12 +41,12 @@ export const fontFaceCss = (): string =>
 export const logoVertical = (): string => once('logo-v', () => dataUri(path.join(ASSETS_DIR, 'certificate/altitude-vertical.png'), 'image/png'));
 export const logoHorizontal = (): string => once('logo-h', () => dataUri(path.join(ASSETS_DIR, 'certificate/altitude-horizontal.png'), 'image/png'));
 
-/** The signature image as a data URI, or null when the file is missing. */
-export const signatureImage = (): string | null => {
-  const file = signatory().signaturePath;
-  if (!fs.existsSync(file)) return null;
-  const mime = file.toLowerCase().endsWith('.svg') ? 'image/svg+xml' : 'image/png';
-  return once(`sig:${file}`, () => dataUri(file, mime));
+/** A local image (signature, endorsement logo) as a data URI, or null when unset or missing. */
+export const imageFile = (file: string | null): string | null => {
+  if (!file || !fs.existsSync(file)) return null;
+  const ext = path.extname(file).toLowerCase();
+  const mime = ext === '.svg' ? 'image/svg+xml' : ext === '.jpg' || ext === '.jpeg' ? 'image/jpeg' : 'image/png';
+  return once(`img:${file}:${fs.statSync(file).mtimeMs}`, () => dataUri(file, mime));
 };
 
 /** QR code (SVG, error correction M, no margin: the white tile is the quiet zone) as a data URI. */
