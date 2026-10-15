@@ -6,7 +6,8 @@ import { signToken } from '../utils/jwt';
 import { AppError } from '../utils/errors';
 import { sendTemplate, queueTemplate } from '../emails/send';
 import { appUrl } from '../emails/config';
-import { firstNameOf, formatDate } from '../emails/format';
+import { describeDevice, firstNameOf, formatDate, formatDateTime } from '../emails/format';
+import { Prisma } from '../generated/prisma';
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
@@ -56,6 +57,14 @@ export const registerUser = async (data: {
   });
 
   const token = signToken({ id: user.id, email: user.email, role: user.role });
+
+  // Only the request whose insert succeeded gets here, so one welcome per account.
+  queueTemplate(
+    'welcome',
+    user.email,
+    { firstName: firstNameOf(user.name), email: user.email, browseUrl: `${appUrl()}/catalog` },
+    { dedupeKey: `welcome:${user.id}` }
+  );
 
   return { user, token };
 };
@@ -158,31 +167,53 @@ export const googleLogin = async (idToken: string) => {
     };
   }
 
-  const newUser = await prisma.user.create({
-    data: {
-      name: name || email.split('@')[0],
-      email,
-      googleId,
-      profileImage: picture,
-      role: 'LEARNER',
-      status: 'ACTIVE',
-      authProvider: 'GOOGLE',
-    },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      role: true,
-      status: true,
-      profileImage: true,
-    },
-  });
+  let newUser;
+  try {
+    newUser = await prisma.user.create({
+      data: {
+        name: name || email.split('@')[0],
+        email,
+        googleId,
+        profileImage: picture,
+        role: 'LEARNER',
+        status: 'ACTIVE',
+        authProvider: 'GOOGLE',
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        status: true,
+        profileImage: true,
+      },
+    });
+  } catch (err) {
+    // Two first sign-ins at once: the other request created the account. This one
+    // signs in to it (above) and sends no welcome.
+    if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002')) throw err;
+    const created = await prisma.user.findUnique({
+      where: { email },
+      select: { id: true, name: true, email: true, role: true, status: true, profileImage: true },
+    });
+    if (!created) throw err;
+    return { user: created, token: signToken({ id: created.id, email: created.email, role: created.role }) };
+  }
 
   const token = signToken({
     id: newUser.id,
     email: newUser.email,
     role: newUser.role,
   });
+
+  // The first Google sign-in that creates the account (linking Google to an
+  // existing account, or any later sign-in, sends nothing).
+  queueTemplate(
+    'welcome-google',
+    newUser.email,
+    { firstName: firstNameOf(newUser.name), email: newUser.email, browseUrl: `${appUrl()}/catalog` },
+    { dedupeKey: `welcome:${newUser.id}` }
+  );
 
   return { user: newUser, token };
 };
@@ -222,6 +253,8 @@ export const forgotPassword = async (email: string) => {
 export const resetPassword = async (data: {
   token: string;
   password: string;
+  /** User-Agent of the request, shown in the "password changed" notice. */
+  userAgent?: string;
 }) => {
   const { token, password } = data;
 
@@ -232,7 +265,11 @@ export const resetPassword = async (data: {
   const hashedToken = hashToken(token);
 
   // Cheap early check so a spent or expired link fails before the slow hash.
-  if (!(await isResetTokenValid(token))) {
+  const target = await prisma.user.findFirst({
+    where: { passwordResetToken: hashedToken, passwordResetExpires: { gt: new Date() } },
+    select: { id: true, name: true, email: true, password: true },
+  });
+  if (!target) {
     throw new AppError('This link has expired or has already been used', 400);
   }
 
@@ -249,6 +286,18 @@ export const resetPassword = async (data: {
   });
   if (claimed.count !== 1) {
     throw new AppError('This link has expired or has already been used', 400);
+  }
+
+  // Security notice. Not sent when this was the first password (a new staff
+  // member accepting an invite): there was no earlier password to be changed.
+  if (target.password) {
+    queueTemplate('password-changed', target.email, {
+      firstName: firstNameOf(target.name),
+      email: target.email,
+      changedAt: formatDateTime(new Date()),
+      device: describeDevice(data.userAgent),
+      resetUrl: `${appUrl()}/forgot-password`,
+    });
   }
 };
 

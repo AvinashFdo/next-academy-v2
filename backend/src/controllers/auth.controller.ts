@@ -109,7 +109,7 @@ export const resetPassword = async (
       return;
     }
 
-    await authService.resetPassword({ token, password });
+    await authService.resetPassword({ token, password, userAgent: req.get('user-agent') });
     res.status(200).json({ message: 'Password reset successfully' });
   } catch (error) {
     next(error);

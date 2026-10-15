@@ -4,6 +4,9 @@ import { ACCESS_FILTER } from './courseAccess.service';
 import { toNumber } from '../utils/money';
 import { AppError } from '../utils/errors';
 import { sendStaffInvite } from './auth.service';
+import { queueTemplate } from '../emails/send';
+import { appUrl } from '../emails/config';
+import { describeDevice, firstNameOf, formatDate, formatDateTime, maskEmail } from '../emails/format';
 import { Prisma, UserRole, UserStatus } from '../generated/prisma';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -177,7 +180,8 @@ export const createStaffUser = async (data: CreateUserData, actorId?: string) =>
 
 export const updateUser = async (
   userId: string,
-  data: { name?: string; email?: string }
+  data: { name?: string; email?: string },
+  actorId?: string
 ) => {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw new AppError('User not found', 404);
@@ -196,7 +200,7 @@ export const updateUser = async (
     }
   }
 
-  return prisma.user.update({
+  const updated = await prisma.user.update({
     where: { id: userId },
     data,
     select: {
@@ -207,6 +211,19 @@ export const updateUser = async (
       status: true,
     },
   });
+
+  // Security notice to the OLD address (never the new one, which is only shown masked).
+  if (data.email && data.email !== user.email) {
+    queueTemplate('email-changed', user.email, {
+      firstName: firstNameOf(user.name),
+      email: user.email,
+      newEmailMasked: maskEmail(data.email),
+      changedAt: formatDateTime(new Date()),
+      changedBy: actorId && actorId === userId ? 'You' : 'The Altitude team',
+    });
+  }
+
+  return updated;
 };
 
 // ─── Change user role ─────────────────────────────────────────────────────────
@@ -293,7 +310,8 @@ export const updateMyProfile = async (
 export const changeMyPassword = async (
   userId: string,
   currentPassword: string,
-  newPassword: string
+  newPassword: string,
+  userAgent?: string
 ) => {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw new AppError('User not found', 404);
@@ -311,6 +329,14 @@ export const changeMyPassword = async (
 
   const hashedPassword = await bcrypt.hash(newPassword, 12);
   await prisma.user.update({ where: { id: userId }, data: { password: hashedPassword } });
+
+  queueTemplate('password-changed', user.email, {
+    firstName: firstNameOf(user.name),
+    email: user.email,
+    changedAt: formatDateTime(new Date()),
+    device: describeDevice(userAgent),
+    resetUrl: `${appUrl()}/forgot-password`,
+  });
 };
 
 // ─── Learner: notification preferences ─────────────────────────────────────────
@@ -381,7 +407,10 @@ export const changeUserStatus = async (
     throw new AppError(`Status must be one of: ${USER_STATUSES.join(', ')}`, 400);
   }
 
-  return runSerializable(async (tx) => {
+  let deactivated: { name: string; email: string } | null = null;
+
+  const updated = await runSerializable(async (tx) => {
+    deactivated = null; // the transaction can be retried
     const user = await tx.user.findUnique({ where: { id: userId } });
     if (!user) throw new AppError('User not found', 404);
 
@@ -390,6 +419,21 @@ export const changeUserStatus = async (
       await assertNotLastActiveAdmin(tx, user);
     }
 
+    // Only a real ACTIVE → INACTIVE change is announced.
+    if (status === 'INACTIVE' && user.status === 'ACTIVE') deactivated = { name: user.name, email: user.email };
+
     return tx.user.update({ where: { id: userId }, data: { status }, select: STAFF_SELECT });
   });
+
+  // After the transaction has committed.
+  const notice = deactivated as { name: string; email: string } | null;
+  if (notice) {
+    queueTemplate('account-deactivated', notice.email, {
+      firstName: firstNameOf(notice.name),
+      email: notice.email,
+      deactivatedAt: formatDate(new Date()),
+    });
+  }
+
+  return updated;
 };

@@ -79,7 +79,8 @@ export const updateUser = async (
   try {
     const user = await userService.updateUser(
       String(req.params.id),
-      req.body
+      req.body,
+      req.user!.id
     );
     res.status(200).json({
       message: 'User updated successfully',
@@ -145,7 +146,7 @@ export const changeMyPassword = async (req: Request, res: Response, next: NextFu
       res.status(400).json({ error: 'Current and new password are required' });
       return;
     }
-    await userService.changeMyPassword(req.user!.id, currentPassword, newPassword);
+    await userService.changeMyPassword(req.user!.id, currentPassword, newPassword, req.get('user-agent'));
     res.status(200).json({ message: 'Password changed successfully' });
   } catch (error) {
     next(error);
