@@ -25,6 +25,10 @@ interface Me {
   email: string;
   profileImage: string | null;
   authProvider: 'LOCAL' | 'GOOGLE';
+  /** A password exists (password tools apply), whatever the sign-up method. */
+  hasPassword: boolean;
+  /** Google sign-in is linked to this account. */
+  googleLinked: boolean;
   createdAt: string;
 }
 
@@ -72,7 +76,8 @@ function DetailsPanel({ me, onUpdated }: { me: Me; onUpdated: (me: Me) => void }
     };
   }, [photoPreview]);
 
-  const isGoogle = me.authProvider === 'GOOGLE';
+  // Password tools depend on whether a password exists, not on how the account was created.
+  const noPassword = !me.hasPassword;
   const currentPhotoUrl = getImageUrl(me.profileImage);
   const displayPhotoUrl = pendingRemove ? null : (photoPreview ?? currentPhotoUrl);
   const isDirty = name.trim() !== me.name || photoFile !== null || pendingRemove;
@@ -200,7 +205,7 @@ function DetailsPanel({ me, onUpdated }: { me: Me; onUpdated: (me: Me) => void }
         </label>
       </div>
 
-      {isGoogle && (
+      {noPassword && me.googleLinked && (
         <div className="mt-3 flex gap-2.5 items-center bg-header rounded-xl px-3.5 py-3 text-sm text-body">
           <span className="w-[22px] h-[22px] rounded-full bg-white grid place-items-center font-extrabold text-[11px] text-accent flex-none">
             G
@@ -250,7 +255,8 @@ function SecurityPanel({ me }: { me: Me }) {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isSaving, setIsSaving] = useState(false);
-  const isGoogle = me.authProvider === 'GOOGLE';
+  // Password tools depend on whether a password exists, not on how the account was created.
+  const noPassword = !me.hasPassword;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -276,15 +282,11 @@ function SecurityPanel({ me }: { me: Me }) {
     }
   };
 
-  const handleGoogleClick = () => {
-    toast('Google account linking isn’t available yet.');
-  };
-
   return (
     <>
       <h2 className="text-[22px] font-extrabold">Password &amp; security</h2>
 
-      {isGoogle ? (
+      {noPassword ? (
         <p className="mt-3.5 text-[15px] text-muted leading-relaxed">
           You sign in with Google, so there&apos;s no password to manage here.
         </p>
@@ -336,26 +338,21 @@ function SecurityPanel({ me }: { me: Me }) {
         </form>
       )}
 
-      <h3 className="text-[17px] font-extrabold mt-8">Connected accounts</h3>
-      <div className="mt-3 flex items-center gap-3.5 border border-border rounded-2xl px-4 py-3.5">
-        <span className="w-[38px] h-[38px] rounded-[11px] bg-tint grid place-items-center font-extrabold text-accent flex-none">
-          G
-        </span>
-        <div className="flex-1 min-w-0">
-          <div className="font-bold">Google</div>
-          <div className="text-[13px] text-subtle">
-            {isGoogle ? `Connected · ${me.email}` : 'Not connected'}
+      {/* Read-only for now; linking and unlinking come later. */}
+      {me.googleLinked && (
+        <>
+          <h3 className="text-[17px] font-extrabold mt-8">Connected accounts</h3>
+          <div className="mt-3 flex items-center gap-3.5 border border-border rounded-2xl px-4 py-3.5">
+            <span className="w-[38px] h-[38px] rounded-[11px] bg-tint grid place-items-center font-extrabold text-accent flex-none">
+              G
+            </span>
+            <div className="flex-1 min-w-0">
+              <div className="font-bold">Signed in with Google</div>
+              <div className="text-[13px] text-subtle truncate">{me.email}</div>
+            </div>
           </div>
-        </div>
-        <Button
-          variant="outline-light"
-          size="sm"
-          onClick={handleGoogleClick}
-          className="bg-white"
-        >
-          {isGoogle ? 'Disconnect' : 'Connect'}
-        </Button>
-      </div>
+        </>
+      )}
     </>
   );
 }

@@ -14,7 +14,7 @@ import { loginSchema, type LoginFormData } from '@/lib/validations';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import GoogleLoginButton from './GoogleLoginButton';
+import GoogleLoginButton from '@/components/auth/GoogleLoginButton';
 
 const GOOGLE_CONFIGURED = !!process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 

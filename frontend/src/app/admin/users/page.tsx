@@ -37,6 +37,8 @@ interface User {
   role: Role;
   status: 'ACTIVE' | 'INACTIVE';
   authProvider: 'LOCAL' | 'GOOGLE';
+  hasPassword: boolean;
+  googleLinked: boolean;
   createdAt: string;
   _count: { enrollments: number };
 }
@@ -178,7 +180,8 @@ function UsersView() {
   // Disabled items stay visible and say why, rather than silently disappearing.
   const menuItems = (u: User): RowMenuItem[] => {
     const isMe = u.id === me?.id;
-    const google = u.authProvider === 'GOOGLE';
+    // Google-only = no password to reset or promote; a password account that also linked Google is not.
+    const google = !u.hasPassword && (u.googleLinked || u.authProvider === 'GOOGLE');
     const inactive = u.status === 'INACTIVE';
     return [
       { key: 'edit', label: 'Edit details', onSelect: () => setEditTarget(u) },
@@ -251,7 +254,11 @@ function UsersView() {
       key: 'signin',
       header: 'Sign-in',
       widthClassName: 'w-24',
-      render: (u) => <span className="text-sm text-body">{u.authProvider === 'GOOGLE' ? 'Google' : 'Email'}</span>,
+      render: (u) => (
+        <span className="text-sm text-body">
+          {!u.hasPassword && (u.googleLinked || u.authProvider === 'GOOGLE') ? 'Google' : u.googleLinked ? 'Email + Google' : 'Email'}
+        </span>
+      ),
     },
     {
       key: 'status',

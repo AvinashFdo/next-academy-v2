@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { apiPost } from '@/lib/api';
 import { setAuth, type StoredUser } from '@/lib/auth';
 import { getSafeRedirectFromLocation } from '@/lib/redirect';
+import { cn } from '@/lib/utils';
 
 interface AuthResponse {
   message: string;
@@ -18,9 +19,17 @@ interface AuthResponse {
 
 interface GoogleLoginButtonProps {
   label?: string;
+  /** Where to go after signing in (same-site path). Default: ?redirect= in the URL, else the role's home. */
+  redirectTo?: string;
+  /** Called once the user is signed in (e.g. to close a modal). */
+  onSignedIn?: () => void;
+  className?: string;
 }
 
-export default function GoogleLoginButton({ label = 'Continue with Google' }: GoogleLoginButtonProps) {
+// "Continue with Google": Google's authorisation-code flow. The popup returns a
+// one-time code; the server exchanges it (with the client secret, which never
+// reaches the browser) and answers with our own session token.
+export default function GoogleLoginButton({ label = 'Continue with Google', redirectTo, onSignedIn, className }: GoogleLoginButtonProps) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -31,21 +40,21 @@ export default function GoogleLoginButton({ label = 'Continue with Google' }: Go
   };
 
   const handleGoogleLogin = useGoogleLogin({
-    onSuccess: async (tokenResponse) => {
+    flow: 'auth-code',
+    onSuccess: async ({ code }) => {
       setIsLoading(true);
       try {
-        const res = await apiPost<AuthResponse>('/api/auth/google', {
-          idToken: tokenResponse.access_token,
-        });
+        const res = await apiPost<AuthResponse>('/api/auth/google', { code });
         const { user, token } = res.data;
         setAuth(token, user);
-        // Honour ?redirect= (e.g. back to checkout), same-site paths only.
-        const redirect = getSafeRedirectFromLocation();
+        onSignedIn?.();
+        // Same-site paths only (a ?redirect= from the URL is checked; a prop is ours).
+        const redirect = redirectTo ?? getSafeRedirectFromLocation();
         if (redirect) router.push(redirect);
         else redirectByRole(user.role);
       } catch (err: unknown) {
         if (axios.isAxiosError(err) && err.response?.data?.error) {
-          toast.error(err.response.data.error, { duration: 6000 });
+          toast.error(err.response.data.error, { duration: 8000 });
         } else {
           toast.error('Google sign-in failed. Please try again.', { duration: 6000 });
         }
@@ -56,6 +65,10 @@ export default function GoogleLoginButton({ label = 'Continue with Google' }: Go
     onError: () => {
       toast.error('Google sign-in was cancelled or failed.', { duration: 6000 });
     },
+    onNonOAuthError: () => {
+      // The popup was closed or blocked: nothing to report beyond a short note.
+      toast.error('Google sign-in was cancelled.', { duration: 4000 });
+    },
   });
 
   return (
@@ -65,7 +78,7 @@ export default function GoogleLoginButton({ label = 'Continue with Google' }: Go
       size="lg"
       onClick={() => handleGoogleLogin()}
       disabled={isLoading}
-      className="w-full bg-white"
+      className={cn('w-full bg-white', className)}
     >
       <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" aria-hidden="true">
         <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
