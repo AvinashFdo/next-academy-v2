@@ -5,6 +5,7 @@ import type { Block } from './blocks';
 import { accountDeactivated, emailChanged, googleLinked, passwordChanged, passwordReset, staffInvite } from './templates/account';
 import { certificateIssued, certificateResend } from './templates/certificates';
 import { financeAlert } from './templates/finance';
+import { certificateAttention } from './templates/certificateAttention';
 import { enrolmentConfirmation, purchaseReceipt, refundConfirmation } from './templates/purchases';
 import { verifyEmail, welcome, welcomeGoogle } from './templates/signup';
 import type * as T from './types';
@@ -29,6 +30,7 @@ export interface EmailData {
   'certificate-issued': T.CertificateData;
   'certificate-resend': T.CertificateData;
   'finance-alert': T.FinanceAlertData;
+  'certificate-attention': T.CertificateAttentionData;
 }
 export type EmailName = keyof EmailData;
 
@@ -48,6 +50,7 @@ const TEMPLATES: { [K in EmailName]: T.TemplateDef<EmailData[K]> } = {
   'certificate-issued': certificateIssued,
   'certificate-resend': certificateResend,
   'finance-alert': financeAlert,
+  'certificate-attention': certificateAttention,
 };
 
 export const EMAIL_NAMES = Object.keys(TEMPLATES) as EmailName[];

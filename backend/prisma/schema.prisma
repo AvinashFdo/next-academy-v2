@@ -145,7 +145,7 @@ model User {
   grantedEnrollments   Enrollment[]  @relation("EnrollmentGrantedBy")
   revokedCertificates  Certificate[] @relation("CertificateRevokedBy")
   initiatedRefunds     Refund[]      @relation("RefundInitiatedBy")
-  reviews        Review[]
+  reviews              Review[]
 
   @@index([email])
   @@index([passwordResetToken])
@@ -471,18 +471,30 @@ model ModuleProgress {
 }
 
 model Certificate {
-  id                String    @id @default(cuid())
-  userId            String
-  courseId          String
+  id                  String            @id @default(cuid())
+  userId              String
+  courseId            String
   // Readable format generated in the service layer: ALL-{YYYY}-{6 digits}
-  certificateNumber String    @unique
-  fileUrl           String?
-  issuedAt          DateTime  @default(now())
-  revokedAt         DateTime?
-  revokedReason     String?
-  revokedById       String?
+  certificateNumber   String            @unique
+  fileUrl             String?
+  // What the certificate says is fixed at issue (a later rename of the learner or
+  // course does not change it); the admin Regenerate action re-snapshots on purpose.
+  recipientName       String
+  courseTitleSnapshot String
+  // 1 = the old pdfkit design, 2 = the HTML/Chromium design.
+  designVersion       Int               @default(1)
+  thumbnailUrl        String?
+  shareImageUrl       String?
+  // Set when the certificate could not be rendered and needs an admin
+  // (e.g. the name has characters the embedded fonts cannot display).
+  renderError         String?
+  renderAttentionAt   DateTime?
+  issuedAt            DateTime          @default(now())
+  revokedAt           DateTime?
+  revokedReason       String?
+  revokedById         String?
   // Null while the certificate is valid.
-  revocationSource  RevocationSource?
+  revocationSource    RevocationSource?
 
   user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   course    Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
@@ -494,21 +506,21 @@ model Certificate {
 }
 
 model Transaction {
-  id                      String            @id @default(cuid())
+  id                      String                   @id @default(cuid())
   userId                  String
   courseId                String
   // Human-readable reference, e.g. ALL-7Q4K-2918 (generated server-side)
-  orderRef                String            @unique
-  stripeCheckoutSessionId String            @unique
+  orderRef                String                   @unique
+  stripeCheckoutSessionId String                   @unique
   // Not known until the payment completes
-  stripePaymentIntentId   String?           @unique
+  stripePaymentIntentId   String?                  @unique
   // Money is exact decimal, never float. Prices are snapshotted here so a
   // receipt can't change if the course price changes later.
-  originalAmount          Decimal           @db.Decimal(10, 2)
-  discountAmount          Decimal           @default(0) @db.Decimal(10, 2)
-  amount                  Decimal           @db.Decimal(10, 2)
-  currency                String            @default("USD")
-  status                  TransactionStatus @default(PENDING)
+  originalAmount          Decimal                  @db.Decimal(10, 2)
+  discountAmount          Decimal                  @default(0) @db.Decimal(10, 2)
+  amount                  Decimal                  @db.Decimal(10, 2)
+  currency                String                   @default("USD")
+  status                  TransactionStatus        @default(PENDING)
   receiptEmail            String
   cardBrand               String?
   cardLast4               String?
@@ -516,20 +528,20 @@ model Transaction {
   refundedAt              DateTime?
   // What Stripe reported when it differs from the price we recorded (amount or
   // currency mismatch). The recorded amount stays the expected price.
-  amountReceived          Decimal?          @db.Decimal(10, 2)
+  amountReceived          Decimal?                 @db.Decimal(10, 2)
   currencyReceived        String?
   // Needs-review flag, set by the webhook. Open while reviewedAt is null.
   reviewReason            TransactionReviewReason?
   reviewedAt              DateTime?
   reviewedById            String?
   // Sum of this payment's refunds that are succeeded or pending (the refunds ledger is the source of truth).
-  amountRefunded          Decimal           @default(0) @db.Decimal(10, 2)
-  createdAt               DateTime          @default(now())
-  updatedAt               DateTime          @updatedAt
+  amountRefunded          Decimal                  @default(0) @db.Decimal(10, 2)
+  createdAt               DateTime                 @default(now())
+  updatedAt               DateTime                 @updatedAt
 
-  user       User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  course     Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
-  reviewedBy User?  @relation("TransactionReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course     Course   @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  reviewedBy User?    @relation("TransactionReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
   refunds    Refund[]
 
   @@index([userId])

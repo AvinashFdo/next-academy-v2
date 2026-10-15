@@ -27,6 +27,7 @@ import moduleRoutes from './routes/module.routes';
 import reviewRoutes from './routes/review.routes';
 import assessmentRoutes from './routes/assessment.routes';
 import adminRoutes from './routes/admin.routes';
+import { resumePendingRenders } from './services/certificateRender.service';
 import attemptRoutes from './routes/attempt.routes';
 import { AppError } from './utils/errors';
 import { generalRateLimiter } from './middlewares/rateLimiter.middleware';
@@ -222,6 +223,9 @@ app.use((error: Error | AppError, req: Request, res: Response, _next: NextFuncti
 app.listen(PORT, () => {
   console.log(`Backend running on port ${PORT} in ${process.env.NODE_ENV} mode`);
 });
+
+// Certificates issued but not yet rendered (e.g. the server restarted mid-queue).
+setTimeout(() => void resumePendingRenders(), 5000).unref();
 
 // Google sign-in needs both halves of the OAuth client.
 if (process.env.GOOGLE_CLIENT_ID && !process.env.GOOGLE_CLIENT_SECRET) {

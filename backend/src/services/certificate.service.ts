@@ -1,19 +1,13 @@
-import fs from 'fs';
-import path from 'path';
 import crypto from 'crypto';
-import PDFDocument from 'pdfkit';
 import prisma from '../utils/prisma';
 import { Prisma } from '../generated/prisma';
 import { AppError } from '../utils/errors';
-import { UPLOAD_DIRS, safeResolvePath } from '../utils/files';
 import { queueTemplate, sendTemplate } from '../emails/send';
 import { appUrl } from '../emails/config';
 import { firstNameOf, formatDate } from '../emails/format';
 import { hasAccessStatus } from './courseAccess.service';
-
-const ensureDir = (dir: string) => {
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-};
+import { cleanText } from '../certificates';
+import { enqueueRender, renderNow, renderRevokedCopy, storedFile } from './certificateRender.service';
 
 // ─── Readable certificate number: ALL-{YYYY}-{6 digits} ──────────────────────
 
@@ -65,87 +59,6 @@ export const certificateEmailData = (
   };
 };
 
-// ─── PDF generation ─────────────────────────────────────────────────────────────
-
-const LOGO_PATH = path.resolve(__dirname, '../../../frontend/public/brand/altitude-vertical.png');
-
-const generateCertificatePdf = async (params: {
-  certificateId: string;
-  learnerName: string;
-  courseTitle: string;
-  certificateNumber: string;
-  issuedAt: Date;
-}): Promise<string> => {
-  ensureDir(UPLOAD_DIRS.certificates);
-  const fileName = `${params.certificateId}.pdf`;
-  const filePath = path.join(UPLOAD_DIRS.certificates, fileName);
-
-  const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 0 });
-  const stream = fs.createWriteStream(filePath);
-  doc.pipe(stream);
-
-  const { width, height } = doc.page;
-
-  // Off-white background with an ink border frame
-  doc.rect(0, 0, width, height).fill('#F7F9FC');
-  doc.rect(24, 24, width - 48, height - 48).lineWidth(2).stroke('#161B26');
-  doc.rect(34, 34, width - 68, height - 68).lineWidth(0.75).stroke('#2F6FDB');
-
-  if (fs.existsSync(LOGO_PATH)) {
-    doc.image(LOGO_PATH, width / 2 - 45, 60, { width: 90 });
-  }
-
-  doc
-    .font('Helvetica')
-    .fontSize(13)
-    .fillColor('#626B7A')
-    .text('CERTIFICATE OF COMPLETION', 0, 170, { align: 'center', characterSpacing: 3 });
-
-  doc
-    .font('Helvetica-Bold')
-    .fontSize(20)
-    .fillColor('#394152')
-    .text('This certifies that', 0, 210, { align: 'center' });
-
-  doc
-    .font('Helvetica-Bold')
-    .fontSize(38)
-    .fillColor('#161B26')
-    .text(params.learnerName, 0, 245, { align: 'center' });
-
-  doc
-    .font('Helvetica')
-    .fontSize(18)
-    .fillColor('#394152')
-    .text('has successfully completed the course', 0, 305, { align: 'center' });
-
-  doc
-    .font('Helvetica-Bold')
-    .fontSize(26)
-    .fillColor('#2F6FDB')
-    .text(params.courseTitle, 60, 340, { align: 'center', width: width - 120 });
-
-  const issuedDate = params.issuedAt.toLocaleDateString('en-US', {
-    year: 'numeric', month: 'long', day: 'numeric',
-  });
-
-  doc
-    .font('Helvetica')
-    .fontSize(11)
-    .fillColor('#626B7A')
-    .text(`Issued ${issuedDate}`, 0, height - 90, { align: 'center' })
-    .text(`Certificate No. ${params.certificateNumber}`, 0, height - 74, { align: 'center' });
-
-  doc.end();
-
-  await new Promise<void>((resolve, reject) => {
-    stream.on('finish', () => resolve());
-    stream.on('error', reject);
-  });
-
-  return `/uploads/certificates/${fileName}`;
-};
-
 // ─── Issue automatically when an enrollment reaches 100% ──────────────────────
 // Safe to call unconditionally — no-op if one already exists (unique
 // [userId, courseId] constraint) or if progress is below 100.
@@ -182,58 +95,80 @@ export const issueCertificateIfEligible = async (userId: string, courseId: strin
   const certificateNumber = await generateCertificateNumber();
   const issuedAt = new Date();
 
+  // What the certificate says is fixed here; the files are rendered in the background.
   const certificate = await prisma.certificate.create({
-    data: { userId, courseId, certificateNumber, issuedAt },
+    data: {
+      userId, courseId, certificateNumber, issuedAt,
+      recipientName: cleanText(user.name),
+      courseTitleSnapshot: cleanText(course.title),
+      designVersion: 2,
+    },
   });
-
-  const fileUrl = await generateCertificatePdf({
-    certificateId: certificate.id,
-    learnerName: user.name,
-    courseTitle: course.title,
-    certificateNumber,
-    issuedAt,
-  });
-
-  const updated = await prisma.certificate.update({ where: { id: certificate.id }, data: { fileUrl } });
+  enqueueRender(certificate.id);
 
   if (user.notifyCertificates) {
-    queueTemplate('certificate-issued', user.email, certificateEmailData(user, course.title, certificateNumber, issuedAt), {
+    queueTemplate('certificate-issued', user.email, certificateEmailData({ name: certificate.recipientName, email: user.email }, certificate.courseTitleSnapshot, certificateNumber, issuedAt), {
       dedupeKey: `certificate-issued:${certificate.id}`,
     });
   }
 
-  return updated;
+  return certificate;
 };
 
 // ─── Learner: my certificates ───────────────────────────────────────────────────
 
 export const getMyCertificates = async (userId: string) => {
-  return prisma.certificate.findMany({
+  const rows = await prisma.certificate.findMany({
     // A revoked certificate is no longer the learner's to show or download.
     where: { userId, revokedAt: null },
     include: { course: { select: { id: true, title: true, slug: true, thumbnail: true } } },
     orderBy: { issuedAt: 'desc' },
   });
+  // What the certificate says is the snapshot. `ready` is false while the PDF is being
+  // prepared (or could not be made: the learner is not told why; an admin is).
+  return rows.map(({ renderError, renderAttentionAt, ...c }) => ({ ...c, ready: !!c.fileUrl && !renderError }));
 };
 
 // ─── Download (owner or ADMIN) ──────────────────────────────────────────────────
+
+export type CertificateDownload =
+  | { kind: 'file'; path: string; filename: string }
+  | { kind: 'buffer'; data: Buffer; filename: string };
 
 export const getCertificateForDownload = async (
   certificateId: string,
   requesterId: string,
   requesterRole: string
-) => {
+): Promise<CertificateDownload> => {
   const certificate = await prisma.certificate.findUnique({ where: { id: certificateId } });
   if (!certificate) throw new AppError('Certificate not found', 404);
   if (certificate.userId !== requesterId && requesterRole !== 'ADMIN') {
     throw new AppError('You do not have permission to access this certificate', 403);
   }
-  // Revoked certificates look as if they don't exist to the learner. Admins
-  // can still fetch the file (e.g. to see what was revoked).
-  if (certificate.revokedAt && requesterRole !== 'ADMIN') throw new AppError('Certificate not found', 404);
-  if (!certificate.fileUrl) throw new AppError('Certificate file is not ready yet', 404);
+  // Revoked certificates look as if they don't exist to the learner. An admin gets
+  // a revoked copy (banner and watermark), never the clean PDF.
+  if (certificate.revokedAt) {
+    if (requesterRole !== 'ADMIN') throw new AppError('Certificate not found', 404);
+    return { kind: 'buffer', data: await renderRevokedCopy(certificate), filename: `REVOKED-${certificate.certificateNumber}.pdf` };
+  }
 
-  return safeResolvePath(certificate.fileUrl, UPLOAD_DIRS.certificates);
+  const file = await storedFile(certificate, 'pdf');
+  if (!file) {
+    if (certificate.renderError && requesterRole === 'ADMIN') throw new AppError(certificate.renderError, 409);
+    throw new AppError('Certificate file is not ready yet', 404);
+  }
+  return { kind: 'file', path: file, filename: `Certificate-${certificate.certificateNumber}.pdf` };
+};
+
+// ─── Public images (thumbnail, share image) by certificate number ───────────────
+
+export const getPublicCertificateImage = async (number: string, kind: 'thumb' | 'share'): Promise<string> => {
+  const certificate = await prisma.certificate.findUnique({ where: { certificateNumber: number } });
+  // A revoked certificate has no public image.
+  if (!certificate || certificate.revokedAt) throw new AppError('Not found', 404);
+  const file = await storedFile(certificate, kind);
+  if (!file) throw new AppError('Not found', 404);
+  return file;
 };
 
 // ─── Public: verify by certificate number (hides revoked) ─────────────────────
@@ -241,10 +176,6 @@ export const getCertificateForDownload = async (
 export const verifyCertificate = async (number: string) => {
   const certificate = await prisma.certificate.findUnique({
     where: { certificateNumber: number },
-    include: {
-      user: { select: { name: true } },
-      course: { select: { title: true } },
-    },
   });
 
   if (!certificate) {
@@ -258,15 +189,15 @@ export const verifyCertificate = async (number: string) => {
     return {
       status: 'REVOKED' as const,
       certificateNumber: certificate.certificateNumber,
-      courseTitle: certificate.course.title,
+      courseTitle: certificate.courseTitleSnapshot,
     };
   }
 
   return {
     status: 'VALID' as const,
     certificateNumber: certificate.certificateNumber,
-    learnerName: certificate.user.name,
-    courseTitle: certificate.course.title,
+    learnerName: certificate.recipientName,
+    courseTitle: certificate.courseTitleSnapshot,
     issuedAt: certificate.issuedAt,
   };
 };
@@ -281,6 +212,8 @@ export const getAdminCertificates = async (search?: string, page = 1, limit = 20
           { user: { name: { contains: search, mode: 'insensitive' } } },
           { user: { email: { contains: search, mode: 'insensitive' } } },
           { course: { title: { contains: search, mode: 'insensitive' } } },
+          { recipientName: { contains: search, mode: 'insensitive' } },
+          { courseTitleSnapshot: { contains: search, mode: 'insensitive' } },
         ],
       }
     : undefined;
@@ -288,7 +221,7 @@ export const getAdminCertificates = async (search?: string, page = 1, limit = 20
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
-  const [certificates, total, issued, issuedThisMonth, revoked] = await Promise.all([
+  const [certificates, total, issued, issuedThisMonth, revoked, needsAttention] = await Promise.all([
     prisma.certificate.findMany({
       where,
       include: {
@@ -305,9 +238,10 @@ export const getAdminCertificates = async (search?: string, page = 1, limit = 20
     prisma.certificate.count({ where: { revokedAt: null } }),
     prisma.certificate.count({ where: { revokedAt: null, issuedAt: { gte: startOfMonth } } }),
     prisma.certificate.count({ where: { revokedAt: { not: null } } }),
+    prisma.certificate.count({ where: { renderError: { not: null } } }),
   ]);
 
-  return { certificates, total, page, limit, summary: { issued, issuedThisMonth, revoked } };
+  return { certificates, total, page, limit, summary: { issued, issuedThisMonth, revoked, needsAttention } };
 };
 
 export const manuallyIssueCertificate = async (userId: string, courseId: string, issuedAtInput?: unknown) => {
@@ -332,25 +266,21 @@ export const manuallyIssueCertificate = async (userId: string, courseId: string,
 
   const certificateNumber = await generateCertificateNumber();
 
-  const certificate = await prisma.certificate.create({
-    data: { userId, courseId, certificateNumber, issuedAt },
+  const issued = await prisma.certificate.create({
+    data: {
+      userId, courseId, certificateNumber, issuedAt,
+      recipientName: cleanText(user.name),
+      courseTitleSnapshot: cleanText(course.title),
+      designVersion: 2,
+    },
   });
-
-  const fileUrl = await generateCertificatePdf({
-    certificateId: certificate.id,
-    learnerName: user.name,
-    courseTitle: course.title,
-    certificateNumber,
-    issuedAt,
-  });
-
-  const issued = await prisma.certificate.update({ where: { id: certificate.id }, data: { fileUrl } });
+  enqueueRender(issued.id);
 
   // Same email as an automatic issue, and the same preference: a learner who
   // turned certificate emails off does not get it.
   if (user.notifyCertificates) {
-    queueTemplate('certificate-issued', user.email, certificateEmailData(user, course.title, certificateNumber, issuedAt), {
-      dedupeKey: `certificate-issued:${certificate.id}`,
+    queueTemplate('certificate-issued', user.email, certificateEmailData({ name: issued.recipientName, email: user.email }, issued.courseTitleSnapshot, certificateNumber, issuedAt), {
+      dedupeKey: `certificate-issued:${issued.id}`,
     });
   }
 
@@ -368,7 +298,7 @@ export const resendCertificate = async (certificateId: string) => {
   const result = await sendTemplate(
     'certificate-resend',
     certificate.user.email,
-    certificateEmailData(certificate.user, certificate.course.title, certificate.certificateNumber, certificate.issuedAt)
+    certificateEmailData({ name: certificate.recipientName, email: certificate.user.email }, certificate.courseTitleSnapshot, certificate.certificateNumber, certificate.issuedAt)
   );
   if (result !== 'sent') throw new AppError('We could not send the email. Please try again.', 502);
 };
@@ -386,4 +316,23 @@ export const revokeCertificate = async (certificateId: string, reason: unknown, 
     where: { id: certificateId },
     data: { revokedAt: new Date(), revokedReason: trimmed, revokedById, revocationSource: 'MANUAL' },
   });
+};
+
+// Re-snapshot the learner's current name and the course's current title, render
+// again (current signatory) and keep the number, issue date and verify link.
+export const regenerateCertificate = async (certificateId: string) => {
+  const certificate = await prisma.certificate.findUnique({
+    where: { id: certificateId },
+    include: { user: { select: { name: true } }, course: { select: { title: true } } },
+  });
+  if (!certificate) throw new AppError('Certificate not found', 404);
+
+  await prisma.certificate.update({
+    where: { id: certificateId },
+    data: { recipientName: cleanText(certificate.user.name), courseTitleSnapshot: cleanText(certificate.course.title) },
+  });
+
+  const outcome = await renderNow(certificateId);
+  if (!outcome.ok) throw new AppError(outcome.message, 422, { code: 'UNSUPPORTED_CHARACTERS' });
+  return prisma.certificate.findUniqueOrThrow({ where: { id: certificateId } });
 };

@@ -110,3 +110,15 @@ export type FinanceAlertData = Recipient & {
   flaggedAt: string;
   adminUrl: string;
 };
+
+export type CertificateAttentionData = Recipient & {
+  certificateNumber: string;
+  learnerName: string;
+  learnerEmail: string;
+  courseTitle: string;
+  /** Which text has the problem: "name", "course title" or "name and course title". */
+  field: string;
+  problemCharacters: string;
+  flaggedAt: string;
+  adminUrl: string;
+};

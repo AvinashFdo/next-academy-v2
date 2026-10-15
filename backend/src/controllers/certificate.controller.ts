@@ -12,12 +12,21 @@ export const getMyCertificates = async (req: Request, res: Response, next: NextF
 
 export const downloadCertificate = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const filePath = await certificateService.getCertificateForDownload(
+    const download = await certificateService.getCertificateForDownload(
       String(req.params.id),
       req.user!.id,
       req.user!.role
     );
-    res.download(filePath);
+    res.set('Cache-Control', 'private, no-store');
+    if (download.kind === 'buffer') {
+      res.set({
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `attachment; filename="${download.filename}"`,
+      });
+      res.send(download.data);
+      return;
+    }
+    res.download(download.path, download.filename);
   } catch (error) {
     next(error);
   }
@@ -27,6 +36,28 @@ export const verifyCertificate = async (req: Request, res: Response, next: NextF
   try {
     const result = await certificateService.verifyCertificate(String(req.params.number));
     res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+const publicImage = (kind: 'thumb' | 'share') => async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const file = await certificateService.getPublicCertificateImage(String(req.params.number), kind);
+    // Short cache: Regenerate can change the image.
+    res.set('Cache-Control', 'public, max-age=300');
+    res.type('image/png').sendFile(file);
+  } catch (error) {
+    next(error);
+  }
+};
+export const certificateThumbnail = publicImage('thumb');
+export const certificateShareImage = publicImage('share');
+
+export const regenerateCertificate = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const certificate = await certificateService.regenerateCertificate(String(req.params.id));
+    res.status(200).json({ message: 'Certificate regenerated', certificate });
   } catch (error) {
     next(error);
   }

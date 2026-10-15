@@ -155,5 +155,19 @@ export const buildSamples = (): Samples => {
       duplicate: { ...finance, kind: 'duplicate', amountPaid: '$129.00', relatedOrderRef: 'ALL-ORD-10478', learnerName: 'Priya Nair', learnerEmail: 'priya.nair@email.com', courseTitle: 'UX Design Foundations' },
       'refund-failed': { ...finance, kind: 'refund-failed', refundAmount: '$149.00', stripeFailureReason: 'expired_or_canceled_card' },
     },
+    'certificate-attention': {
+      default: {
+        firstName: 'Avinash',
+        email: 'admin@altitudelearninglab.com',
+        certificateNumber: 'ALL-2026-004817',
+        learnerName: '王小明',
+        learnerEmail: 'xiaoming@email.com',
+        courseTitle: 'Advanced Leadership',
+        field: 'name',
+        problemCharacters: '王 小 明',
+        flaggedAt: '15 Oct 2026, 14:32',
+        adminUrl: `${origin}/admin/certificates?search=ALL-2026-004817`,
+      },
+    },
   };
 };
