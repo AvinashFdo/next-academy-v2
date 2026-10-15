@@ -1,13 +1,14 @@
+// Load .env before anything else. This must stay the very first import: imports run in
+// order, and modules such as utils/prisma read process.env (DATABASE_URL) the moment
+// they are first imported, so a later dotenv.config() call is too late for them.
+import 'dotenv/config';
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
-import dotenv from 'dotenv';
 import path from 'path';
 import multer from 'multer';
 import { Prisma } from './generated/prisma';
-
-dotenv.config();
 
 import authRoutes from './routes/auth.routes';
 import courseRoutes from './routes/course.routes';
