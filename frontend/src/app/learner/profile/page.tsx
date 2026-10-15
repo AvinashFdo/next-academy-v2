@@ -362,11 +362,11 @@ function SecurityPanel({ me }: { me: Me }) {
 
 // ─── Notifications panel ──────────────────────────────────────────────────────
 
+// Only preferences that something actually honours are shown. Course updates,
+// Quiz results and New courses & offers have no emails behind them yet (the
+// columns and API fields stay), so they are hidden until those emails exist.
 const NOTIFICATION_ITEMS: { key: keyof NotificationPrefs; title: string; desc: string }[] = [
-  { key: 'notifyCourseUpdates', title: 'Course updates', desc: 'New lessons or changes to courses you are enrolled in' },
-  { key: 'notifyQuizResults', title: 'Quiz results', desc: 'A summary each time you complete a quiz' },
-  { key: 'notifyCertificates', title: 'Certificates', desc: 'When a new certificate is ready to download' },
-  { key: 'notifyMarketing', title: 'New courses & offers', desc: 'Occasional emails about new courses' },
+  { key: 'notifyCertificates', title: 'Certificates', desc: 'An email when a new certificate is ready to download' },
 ];
 
 function NotificationsPanel() {

@@ -159,7 +159,7 @@ Replaces phase 9 §1.6.
 - **Fields:** `courseTitle`, `courseMeta`, `courseImageUrl`, `learnUrl`, `source` (free | complimentary).
 
 ### 4.6 Refund confirmation · `refund-confirmation`
-- **Trigger:** `charge.refunded`. **Full** if `amount_refunded === amount`, otherwise **partial**. One email per refund event.
+- **Trigger:** the refund sync, once per Stripe refund, the first time its ledger row is SUCCEEDED (not while PENDING). **Full** if this refund brought the total refunded to the amount paid and the payment is the one that gave the learner access, otherwise **partial**. **Duplicate** whenever the refunded transaction was flagged `DUPLICATE_PAYMENT` (full or partial).
 - **Subject:**
   - Full: Your refund for {courseTitle}
   - Partial: Partial refund for {courseTitle}
@@ -177,6 +177,19 @@ Replaces phase 9 §1.6.
     - Partial: **Continue learning** + View receipt link
 - **Fields:** `courseTitle`, `orderRef`, `refundedAt`, `originalAmount`, `refundAmount`, `remainingAmount`, `cardBrand`, `cardLast4`, `receiptUrl`, `learnUrl`.
 - **Backend:** partial refunds keep the enrolment active. Only a full refund sets `paymentStatus: REFUNDED`.
+
+**Duplicate variant (added after build review).**
+- **Subject:** Refund for your duplicate payment – {courseTitle}
+- **Preheader:** You were charged twice. {refundAmount} is on its way back to your card. Your access is unaffected.
+- **Body:**
+  - Eyebrow DUPLICATE PAYMENT REFUNDED (info)
+  - H1 "We've refunded your duplicate payment"
+  - "Hi {firstName}, you were charged twice for **{courseTitle}**. We've refunded the extra charge of **{refundAmount}**."
+  - Key/value rows: Order reference (the duplicate order), Charge refunded, **Refunded**, Refunded to, Refund date
+  - Success note "**Your access is unaffected.** You're still enrolled in {courseTitle}, with all your progress."
+  - "5–10 working days" line
+  - **Continue learning** + View receipt link
+- Used for a full or a partial refund of the duplicate charge. The learner's access and certificate are never touched by it.
 
 ### 4.7 Certificate issued · `certificate-issued`
 - **Trigger:** certificate created, either automatically on completion or by an admin issue (phase 10).
