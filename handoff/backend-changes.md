@@ -239,6 +239,7 @@ The production endpoint (Phase 10) needs the same six events.
 - Revoke existing sessions on password reset/change (`tokenVersion` on `User`, checked in `authenticate`). Also check the current JWT expiry and shorten it if long (today `JWT_EXPIRES_IN` falls back to 7 days when unset).
 
 ## Phase 11 notes (email and notifications)
+Full brief: `phases/phase-11-emails.md` (14 templates, triggers, backend structure, acceptance checklist); mockup: `mockups/Altitude Emails.dc.html`. The notes below are findings from the earlier email audit that the brief must cover.
 - Manually issued certificates ("Issue manually" by an admin) send no email to the learner.
 - The certificate resend email has no verify or download link: it only repeats the course title and certificate number.
 - See the email audit for other gaps (purchase receipt, enrolment confirmation, welcome, refund notices).
