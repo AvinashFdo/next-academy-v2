@@ -119,7 +119,7 @@ export const getUserById = async (userId: string) => {
 
 // ─── Create user (admin or finance only — never learner) ──────────────────────
 
-export const createStaffUser = async (data: CreateUserData) => {
+export const createStaffUser = async (data: CreateUserData, actorId?: string) => {
   const { name, email, password, role, note } = data;
 
   if (role === 'LEARNER') {
@@ -168,7 +168,8 @@ export const createStaffUser = async (data: CreateUserData) => {
   });
 
   if (password !== undefined) return { ...user, inviteSent: null as boolean | null };
-  const inviteSent = await sendStaffInvite(user, role === 'ADMIN' ? 'Admin' : 'Finance', note?.trim() || undefined);
+  const actor = actorId ? await prisma.user.findUnique({ where: { id: actorId }, select: { name: true } }) : null;
+  const inviteSent = await sendStaffInvite(user, role === 'ADMIN' ? 'Admin' : 'Finance', note?.trim() || undefined, actor?.name);
   return { ...user, inviteSent };
 };
 

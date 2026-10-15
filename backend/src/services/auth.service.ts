@@ -5,7 +5,9 @@ import prisma from '../utils/prisma';
 import { signToken } from '../utils/jwt';
 import { AppError } from '../utils/errors';
 import { sendEmail } from '../utils/email';
-import { escapeHtml } from '../utils/html';
+import { renderEmail } from '../emails';
+import { appUrl } from '../emails/config';
+import { firstNameOf, formatDate } from '../emails/format';
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
@@ -205,24 +207,17 @@ export const forgotPassword = async (email: string) => {
     },
   });
 
-  const resetUrl = `${process.env.FRONTEND_URL}/reset-password?token=${rawToken}`;
+  const resetUrl = `${appUrl()}/reset-password?token=${rawToken}`;
 
   try {
     await sendEmail({
       to: user.email,
-      subject: 'Reset your Altitude Learning Lab password',
-      html: `
-        <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
-          <h2 style="color: #161B26;">Reset your password</h2>
-          <p style="color: #394152;">Hi ${escapeHtml(user.name)},</p>
-          <p style="color: #394152;">You requested a password reset for your Altitude Learning Lab account. Click the button below to set a new password.</p>
-          <a href="${escapeHtml(resetUrl)}"
-             style="display: inline-block; margin: 24px 0; padding: 12px 24px; background: #2F6FDB; color: white; text-decoration: none; border-radius: 8px; font-weight: 600;">
-            Reset password
-          </a>
-          <p style="color: #838B99; font-size: 14px;">This link expires in 30 minutes. If you did not request this, you can safely ignore this email.</p>
-        </div>
-      `,
+      ...renderEmail('password-reset', {
+        firstName: firstNameOf(user.name),
+        email: user.email,
+        resetUrl,
+        expiresInMinutes: 30,
+      }),
     });
   } catch (emailErr) {
     console.error('[forgotPassword] email delivery failed:', emailErr);
@@ -323,35 +318,38 @@ const issuePasswordToken = async (userId: string, ttlMs: number): Promise<string
   return rawToken;
 };
 
-const button = (url: string, label: string) => `
-  <a href="${escapeHtml(url)}"
-     style="display: inline-block; margin: 24px 0; padding: 12px 24px; background: #2F6FDB; color: white; text-decoration: none; border-radius: 8px; font-weight: 600;">
-    ${escapeHtml(label)}
-  </a>`;
+const ROLE_DESCRIPTIONS = {
+  Admin: 'Full access: courses, learners, certificates, finance and settings.',
+  Finance: 'Finance overview and transactions. Read-only.',
+} as const;
 
 // Admin-triggered reset for another user. Unlike the public "forgot password"
-// flow, the admin is told when the email could not be sent.
-export const sendPasswordResetEmailToUser = async (userId: string) => {
+// flow, the admin is told when the email could not be sent. A staff member who
+// has never set a password gets the invite (a fresh 7-day link) instead, since a
+// "reset" email makes no sense to them.
+export const sendPasswordResetEmailToUser = async (userId: string, actorId?: string) => {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw new AppError('User not found', 404);
   if (user.authProvider === 'GOOGLE') throw new AppError('This user signs in with Google, so there is no password to reset', 400);
   if (user.status !== 'ACTIVE') throw new AppError('Reactivate the account before sending a password reset', 400);
 
+  if (!user.password && (user.role === 'ADMIN' || user.role === 'FINANCE')) {
+    const sent = await sendStaffInvite(user, user.role === 'ADMIN' ? 'Admin' : 'Finance', undefined, await inviterNameOf(actorId));
+    if (!sent) throw new AppError('We could not send the email. Please try again.', 502);
+    return;
+  }
+
   const rawToken = await issuePasswordToken(user.id, RESET_TTL_MS);
-  const resetUrl = `${process.env.FRONTEND_URL}/reset-password?token=${rawToken}`;
+  const resetUrl = `${appUrl()}/reset-password?token=${rawToken}`;
   try {
     await sendEmail({
       to: user.email,
-      subject: 'Reset your Altitude Learning Lab password',
-      html: `
-        <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
-          <h2 style="color: #161B26;">Reset your password</h2>
-          <p style="color: #394152;">Hi ${escapeHtml(user.name)},</p>
-          <p style="color: #394152;">An administrator has sent you a link to set a new password for your Altitude Learning Lab account.</p>
-          ${button(resetUrl, 'Set a new password')}
-          <p style="color: #838B99; font-size: 14px;">This link expires in 30 minutes. If you weren't expecting this, you can safely ignore this email.</p>
-        </div>
-      `,
+      ...renderEmail('password-reset', {
+        firstName: firstNameOf(user.name),
+        email: user.email,
+        resetUrl,
+        expiresInMinutes: 30,
+      }),
     });
   } catch (err) {
     console.error('[sendPasswordResetEmailToUser] email delivery failed:', err);
@@ -359,30 +357,35 @@ export const sendPasswordResetEmailToUser = async (userId: string) => {
   }
 };
 
+const inviterNameOf = async (actorId?: string): Promise<string> => {
+  if (!actorId) return 'The Altitude team';
+  const actor = await prisma.user.findUnique({ where: { id: actorId }, select: { name: true } });
+  return actor?.name || 'The Altitude team';
+};
+
 // Invitation for a new staff account: sets the password through the reset link.
 // Returns false (rather than throwing) when the email could not be delivered, so
 // the caller can keep the created account and tell the admin.
 export const sendStaffInvite = async (
   user: { id: string; name: string; email: string },
-  roleLabel: string,
-  note?: string
+  roleLabel: 'Admin' | 'Finance',
+  note?: string,
+  inviterName = 'The Altitude team'
 ): Promise<boolean> => {
   const rawToken = await issuePasswordToken(user.id, INVITE_TTL_MS);
-  const setupUrl = `${process.env.FRONTEND_URL}/reset-password?token=${rawToken}`;
   try {
     await sendEmail({
       to: user.email,
-      subject: 'You’ve been invited to Altitude Learning Lab',
-      html: `
-        <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
-          <h2 style="color: #161B26;">You’re invited</h2>
-          <p style="color: #394152;">Hi ${escapeHtml(user.name)},</p>
-          <p style="color: #394152;">You’ve been given a <strong>${escapeHtml(roleLabel)}</strong> account on Altitude Learning Lab. Set your password to get started.</p>
-          ${note ? `<p style="color: #394152; border-left: 3px solid #DCEAFB; padding-left: 12px;">${escapeHtml(note)}</p>` : ''}
-          ${button(setupUrl, 'Set your password')}
-          <p style="color: #838B99; font-size: 14px;">This invitation expires in 7 days.</p>
-        </div>
-      `,
+      ...renderEmail('staff-invite', {
+        firstName: firstNameOf(user.name),
+        email: user.email,
+        inviterName,
+        roleLabel,
+        roleDescription: ROLE_DESCRIPTIONS[roleLabel],
+        inviteNote: note,
+        acceptUrl: `${appUrl()}/reset-password?token=${rawToken}`,
+        expiresAt: formatDate(new Date(Date.now() + INVITE_TTL_MS)),
+      }),
     });
     return true;
   } catch (err) {

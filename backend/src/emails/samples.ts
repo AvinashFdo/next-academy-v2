@@ -1,0 +1,145 @@
+import { appUrl } from './config';
+import type { EmailData, EmailName } from './index';
+
+// Sample data for every template and variant. Used by the dev-only preview route
+// and by `npm run emails:check`. Never used to send anything.
+
+type Samples = { [K in EmailName]: Record<string, EmailData[K]> };
+
+export const buildSamples = (): Samples => {
+  const origin = appUrl();
+  const person = { firstName: 'Sarah', email: 'sarah.mitchell@email.com' };
+  const course = {
+    courseTitle: 'Advanced Leadership',
+    courseMeta: 'Lifetime access · 12 lessons',
+    courseImageUrl: `${origin}/images/marketing/catalog-1.jpg`,
+    learnUrl: `${origin}/learner/courses/crs_18/learn`,
+  };
+  const cert = {
+    ...person,
+    fullName: 'Sarah Mitchell',
+    courseTitle: 'Advanced Leadership',
+    certificateNumber: 'ALL-2026-004817',
+    issuedAt: '24 Sep 2026',
+    certificateUrl: `${origin}/learner/certificates`,
+    linkedInUrl:
+      'https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=Advanced%20Leadership&organizationName=Altitude%20Learning%20Lab&issueYear=2026&issueMonth=9&certId=ALL-2026-004817&certUrl=https%3A%2F%2Fexample.com',
+    verifyUrl: `${origin}/certificates/verify/ALL-2026-004817`,
+  };
+  const finance = {
+    firstName: 'Rachel',
+    email: 'finance@altitudelearninglab.com',
+    orderRef: 'ALL-ORD-10485',
+    learnerName: 'Daniel Kovac',
+    learnerEmail: 'd.kovac@email.com',
+    courseTitle: 'Data Analysis with Excel',
+    stripePaymentIntentId: 'pi_3Q8b11LkT9wXa9Zr',
+    flaggedAt: '23 Sep 2026, 16:03 BST',
+    adminUrl: `${origin}/finance/transactions?order=ALL-ORD-10485`,
+  };
+
+  return {
+    'password-reset': { default: { ...person, resetUrl: `${origin}/reset-password?token=8f3c1be21a`, expiresInMinutes: 30 } },
+    'staff-invite': {
+      default: {
+        firstName: 'Rachel',
+        email: 'rachel.green@altitudelearninglab.com',
+        inviterName: 'Avinash F.',
+        roleLabel: 'Finance',
+        roleDescription: 'Finance overview and transactions. Read-only.',
+        inviteNote: "Hi Rachel — you'll use this to check monthly revenue and Stripe payments.",
+        acceptUrl: `${origin}/reset-password?token=c71e90ab`,
+        expiresAt: '21 Oct 2026',
+      },
+      'no-note': {
+        firstName: 'Rachel',
+        email: 'rachel.green@altitudelearninglab.com',
+        inviterName: 'Avinash F.',
+        roleLabel: 'Admin',
+        roleDescription: 'Full access: courses, learners, certificates, finance and settings.',
+        acceptUrl: `${origin}/reset-password?token=c71e90ab`,
+        expiresAt: '21 Oct 2026',
+      },
+    },
+    'password-changed': {
+      default: { ...person, changedAt: '14 Oct 2026, 09:42 BST', device: 'Chrome on macOS', resetUrl: `${origin}/forgot-password` },
+      'unknown-device': { ...person, changedAt: '14 Oct 2026, 09:42 BST', device: null, resetUrl: `${origin}/forgot-password` },
+    },
+    'email-changed': { default: { ...person, newEmailMasked: 's***@gmail.com', changedAt: '14 Oct 2026, 09:42 BST', changedBy: 'The Altitude team' } },
+    'account-deactivated': { default: { ...person, deactivatedAt: '14 Oct 2026' } },
+    welcome: {
+      default: { ...person, browseUrl: `${origin}/catalog` },
+      verify: { ...person, browseUrl: `${origin}/catalog`, verify: { verifyUrl: `${origin}/verify-email?token=4b9ea07c`, expiresInHours: 24 } },
+    },
+    'welcome-google': { default: { ...person, browseUrl: `${origin}/catalog` } },
+    'verify-email': { default: { ...person, verifyUrl: `${origin}/verify-email?token=4b9ea07c`, expiresInHours: 24 } },
+    'purchase-receipt': {
+      discount: {
+        ...person,
+        ...course,
+        orderRef: 'ALL-ORD-10488',
+        paidAt: '24 Sep 2026',
+        originalAmount: '$199.00',
+        discount: { amount: '−$50.00', label: '25% off' },
+        amountPaid: '$149.00',
+        cardBrand: 'Visa',
+        cardLast4: '4242',
+        receiptUrl: `${origin}/learner/profile?tab=purchases&receipt=txn_10488`,
+      },
+      plain: {
+        ...person,
+        ...course,
+        courseTitle: 'Digital Marketing Fundamentals',
+        courseMeta: 'Lifetime access · 11 lessons',
+        courseImageUrl: null,
+        orderRef: 'ALL-ORD-10489',
+        paidAt: '24 Sep 2026',
+        originalAmount: '$79.00',
+        discount: null,
+        amountPaid: '$79.00',
+        cardBrand: null,
+        cardLast4: null,
+        receiptUrl: `${origin}/learner/profile?tab=purchases&receipt=txn_10489`,
+      },
+    },
+    'enrolment-confirmation': {
+      free: { ...person, ...course, courseTitle: 'Python for Beginners', courseMeta: 'Free · 20 lessons', source: 'free' },
+      complimentary: { ...person, ...course, courseTitle: 'UX Design Foundations', courseMeta: 'Lifetime access · 16 lessons', source: 'complimentary' },
+    },
+    'refund-confirmation': {
+      full: {
+        ...person,
+        kind: 'full',
+        courseTitle: 'Advanced Leadership',
+        orderRef: 'ALL-ORD-10471',
+        refundedAt: '22 Sep 2026',
+        originalAmount: '$149.00',
+        refundAmount: '$149.00',
+        cardBrand: 'Visa',
+        cardLast4: '3184',
+        receiptUrl: `${origin}/learner/profile?tab=purchases&receipt=txn_10471`,
+      },
+      partial: {
+        ...person,
+        kind: 'partial',
+        courseTitle: 'Advanced Leadership',
+        orderRef: 'ALL-ORD-10471',
+        refundedAt: '22 Sep 2026',
+        originalAmount: '$149.00',
+        refundAmount: '$50.00',
+        remainingAmount: '$99.00',
+        cardBrand: 'Visa',
+        cardLast4: '3184',
+        receiptUrl: `${origin}/learner/profile?tab=purchases&receipt=txn_10471`,
+        learnUrl: `${origin}/learner/courses/crs_18/learn`,
+      },
+    },
+    'certificate-issued': { default: cert },
+    'certificate-resend': { default: cert },
+    'finance-alert': {
+      mismatch: { ...finance, kind: 'mismatch', expectedAmount: '$89.00', amountPaid: '$8.90' },
+      duplicate: { ...finance, kind: 'duplicate', amountPaid: '$129.00', relatedOrderRef: 'ALL-ORD-10478', learnerName: 'Priya Nair', learnerEmail: 'priya.nair@email.com', courseTitle: 'UX Design Foundations' },
+      'refund-failed': { ...finance, kind: 'refund-failed', refundAmount: '$149.00', stripeFailureReason: 'expired_or_canceled_card' },
+    },
+  };
+};

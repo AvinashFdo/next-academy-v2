@@ -7,7 +7,9 @@ import { Prisma } from '../generated/prisma';
 import { AppError } from '../utils/errors';
 import { UPLOAD_DIRS, safeResolvePath } from '../utils/files';
 import { sendEmail } from '../utils/email';
-import { escapeHtml } from '../utils/html';
+import { renderEmail } from '../emails';
+import { appUrl } from '../emails/config';
+import { firstNameOf, formatDate } from '../emails/format';
 import { hasAccessStatus } from './courseAccess.service';
 
 const ensureDir = (dir: string) => {
@@ -25,6 +27,43 @@ const generateCertificateNumber = async (): Promise<string> => {
     if (!existing) return number;
   }
   throw new AppError('Could not generate a unique certificate number, please try again', 500);
+};
+
+// ─── Certificate emails ────────────────────────────────────────────────────────
+
+const linkedInUrl = (courseTitle: string, certificateNumber: string, issuedAt: Date, verifyUrl: string) =>
+  'https://www.linkedin.com/profile/add?' +
+  new URLSearchParams({
+    startTask: 'CERTIFICATION_NAME',
+    name: courseTitle,
+    organizationName: 'Altitude Learning Lab',
+    issueYear: String(issuedAt.getFullYear()),
+    issueMonth: String(issuedAt.getMonth() + 1),
+    certId: certificateNumber,
+    certUrl: verifyUrl,
+  })
+    .toString()
+    .replace(/\+/g, '%20');
+
+export const certificateEmailData = (
+  user: { name: string; email: string },
+  courseTitle: string,
+  certificateNumber: string,
+  issuedAt: Date
+) => {
+  const verifyUrl = `${appUrl()}/certificates/verify/${encodeURIComponent(certificateNumber)}`;
+  return {
+    firstName: firstNameOf(user.name),
+    email: user.email,
+    fullName: user.name,
+    courseTitle,
+    certificateNumber,
+    issuedAt: formatDate(issuedAt),
+    // The PDF needs a signed-in session, so the button goes to the certificates page.
+    certificateUrl: `${appUrl()}/learner/certificates`,
+    linkedInUrl: linkedInUrl(courseTitle, certificateNumber, issuedAt, verifyUrl),
+    verifyUrl,
+  };
 };
 
 // ─── PDF generation ─────────────────────────────────────────────────────────────
@@ -161,14 +200,7 @@ export const issueCertificateIfEligible = async (userId: string, courseId: strin
   if (user.notifyCertificates) {
     sendEmail({
       to: user.email,
-      subject: `Your certificate for ${course.title}`,
-      html: `
-        <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
-          <h2 style="color: #161B26;">Congratulations, ${escapeHtml(user.name)}!</h2>
-          <p style="color: #394152;">You've completed <strong>${escapeHtml(course.title)}</strong> and your certificate is ready.</p>
-          <p style="color: #626B7A; font-size: 14px;">Certificate No. ${escapeHtml(certificateNumber)}</p>
-        </div>
-      `,
+      ...renderEmail('certificate-issued', certificateEmailData(user, course.title, certificateNumber, issuedAt)),
     }).catch((err) => console.error('[issueCertificateIfEligible] email delivery failed:', err));
   }
 
@@ -323,19 +355,20 @@ export const resendCertificate = async (certificateId: string) => {
     include: { user: true, course: { select: { title: true } } },
   });
   if (!certificate) throw new AppError('Certificate not found', 404);
-  if (certificate.revokedAt) throw new AppError('This certificate has been revoked', 400);
+  if (certificate.revokedAt) throw new AppError('This certificate has been revoked', 409);
 
-  await sendEmail({
-    to: certificate.user.email,
-    subject: `Your certificate for ${certificate.course.title}`,
-    html: `
-      <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
-        <h2 style="color: #161B26;">Your certificate</h2>
-        <p style="color: #394152;">Here's a reminder of your certificate for <strong>${escapeHtml(certificate.course.title)}</strong>.</p>
-        <p style="color: #626B7A; font-size: 14px;">Certificate No. ${escapeHtml(certificate.certificateNumber)}</p>
-      </div>
-    `,
-  });
+  try {
+    await sendEmail({
+      to: certificate.user.email,
+      ...renderEmail(
+        'certificate-resend',
+        certificateEmailData(certificate.user, certificate.course.title, certificate.certificateNumber, certificate.issuedAt)
+      ),
+    });
+  } catch (err) {
+    console.error('[resendCertificate] email delivery failed:', err);
+    throw new AppError('We could not send the email. Please try again.', 502);
+  }
 };
 
 export const revokeCertificate = async (certificateId: string, reason: unknown, revokedById: string) => {

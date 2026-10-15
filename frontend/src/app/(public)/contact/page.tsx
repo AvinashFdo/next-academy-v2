@@ -2,8 +2,12 @@ import type { Metadata } from 'next';
 import { Mail, MessageSquare } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Contact Us - NEXT Academy',
+  title: 'Contact Us - Altitude Learning Lab',
 };
+
+// Public addresses; production sets these (see backend-changes.md → Phase 10).
+const GENERAL_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'hello@altitudelearninglab.com';
+const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@altitudelearninglab.com';
 
 export default function ContactPage() {
   return (
@@ -28,10 +32,10 @@ export default function ContactPage() {
               Questions about courses, accounts, or the platform.
             </p>
             <a
-              href="mailto:hello@nextacademy.com"
+              href={`mailto:${GENERAL_EMAIL}`}
               className="text-sm font-medium text-[#2563EB] hover:underline"
             >
-              hello@nextacademy.com
+              {GENERAL_EMAIL}
             </a>
           </div>
 
@@ -44,10 +48,10 @@ export default function ContactPage() {
               Issues with course content, payments, or your account.
             </p>
             <a
-              href="mailto:support@nextacademy.com"
+              href={`mailto:${SUPPORT_EMAIL}`}
               className="text-sm font-medium text-[#2563EB] hover:underline"
             >
-              support@nextacademy.com
+              {SUPPORT_EMAIL}
             </a>
           </div>
         </div>

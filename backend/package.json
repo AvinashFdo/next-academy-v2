@@ -14,7 +14,8 @@
     "seed:test-course": "ts-node --transpile-only scripts/seed-test-course.ts",
     "reset:demo": "ts-node scripts/reset-for-demo.ts",
     "reset:learner": "ts-node --transpile-only scripts/reset-learner.ts",
-    "repair:progress": "ts-node scripts/repair-progress.ts"
+    "repair:progress": "ts-node scripts/repair-progress.ts",
+    "emails:check": "ts-node --transpile-only scripts/emails-check.ts"
   },
   "keywords": [],
   "author": "",

@@ -51,13 +51,16 @@ export const createStaffUser = async (
       return;
     }
 
-    const user = await userService.createStaffUser({
-      name,
-      email,
-      password,
-      role,
-      note: typeof note === 'string' ? note : undefined,
-    });
+    const user = await userService.createStaffUser(
+      {
+        name,
+        email,
+        password,
+        role,
+        note: typeof note === 'string' ? note : undefined,
+      },
+      req.user!.id
+    );
 
     res.status(201).json({
       message: 'User created successfully',
@@ -207,7 +210,7 @@ export const changeUserStatus = async (
 // Admin sends another user a password-reset link.
 export const sendPasswordReset = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    await sendPasswordResetEmailToUser(String(req.params.id));
+    await sendPasswordResetEmailToUser(String(req.params.id), req.user!.id);
     res.status(200).json({ message: 'Password reset email sent' });
   } catch (error) {
     next(error);

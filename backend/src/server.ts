@@ -30,6 +30,7 @@ import adminRoutes from './routes/admin.routes';
 import attemptRoutes from './routes/attempt.routes';
 import { AppError } from './utils/errors';
 import { generalRateLimiter } from './middlewares/rateLimiter.middleware';
+import { checkEmailConfig } from './utils/email';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -95,6 +96,12 @@ app.use('/api/users', userRoutes);
 app.use('/api/certificates', certificateRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/finance', financeRoutes);
+
+// Email template preview: development only, never mounted in production.
+if (process.env.NODE_ENV !== 'production') {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  app.use('/api/dev/emails', require('./routes/devEmails.routes').default);
+}
 app.use('/api/categories', categoryRoutes);
 app.use('/api/instructors', instructorRoutes);
 app.use('/api/modules', moduleRoutes);
@@ -214,6 +221,13 @@ app.use((error: Error | AppError, req: Request, res: Response, _next: NextFuncti
 
 app.listen(PORT, () => {
   console.log(`Backend running on port ${PORT} in ${process.env.NODE_ENV} mode`);
+});
+
+// Email settings: in production a missing one stops the server; in development
+// this only warns and tests the SMTP connection.
+checkEmailConfig().catch((err) => {
+  console.error(err instanceof Error ? err.message : err);
+  process.exit(1);
 });
 
 export default app;
