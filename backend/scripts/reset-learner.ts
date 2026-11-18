@@ -7,11 +7,17 @@
 //   add --clear-stripe-events to also empty the stripe_events table
 //   add --include-reviews to also delete the learner's reviews (off by default)
 //
+// Certificate files (PDF, thumbnail, share image) are deleted after the database
+// transaction commits.
+//
 // Never touches the user record, profile photo, courses or other users' data.
 // Refuses to run against ADMIN users.
 import dotenv from 'dotenv';
 dotenv.config();
+import fs from 'fs';
+import path from 'path';
 import prisma from '../src/utils/prisma';
+import { removeCertificateFiles, UPLOAD_DIRS } from '../src/utils/files';
 
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(`--${name}`);
@@ -73,11 +79,14 @@ async function resetLearner() {
   console.log(`${confirm ? 'RESET' : 'DRY RUN'}: ${user.email}${courseSlug ? ` (course: ${courseSlug})` : ' (all courses)'}`);
 
   const results: { label: string; count: number }[] = [];
+  let certificateIds: string[] = [];
 
   if (!confirm) {
     for (const step of steps) results.push({ label: step.label, count: await step.count() });
+    certificateIds = (await prisma.certificate.findMany({ where: byUserCourse, select: { id: true } })).map((c) => c.id);
     if (clearStripeEvents) results.push({ label: 'StripeEvents (all)', count: await prisma.stripeEvent.count() });
   } else {
+    certificateIds = (await prisma.certificate.findMany({ where: byUserCourse, select: { id: true } })).map((c) => c.id);
     await prisma.$transaction(async (tx) => {
       for (const step of steps) {
         const { count } = await step.del(tx as unknown as typeof prisma);
@@ -89,6 +98,12 @@ async function resetLearner() {
       }
     });
   }
+
+  // Files go only after the transaction has committed. In a dry run, count what is on disk.
+  const fileCount = confirm
+    ? removeCertificateFiles(certificateIds)
+    : certificateIds.reduce((n, id) => n + ['.pdf', '-thumb.png', '-share.png'].filter((x) => fs.existsSync(path.join(UPLOAD_DIRS.certificates, `${id}${x}`))).length, 0);
+  results.push({ label: 'Certificate files', count: fileCount });
 
   console.log(confirm ? 'Deleted:' : 'Would delete:');
   for (const r of results) console.log(`  ${r.label.padEnd(20)} ${r.count}`);

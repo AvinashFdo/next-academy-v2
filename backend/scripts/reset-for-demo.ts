@@ -14,11 +14,15 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 import prisma from '../src/utils/prisma';
+import { removeCertificateFiles } from '../src/utils/files';
 
 const KEEP_EMAILS = ['second@example.com', 'test@example.com'];
 
 async function main() {
   console.log('Resetting database for demo — keeping:', KEEP_EMAILS.join(', '));
+
+  // Every certificate goes (directly, or through its user), so every stored file goes too.
+  const certificateIds = (await prisma.certificate.findMany({ select: { id: true } })).map((c) => c.id);
 
   const steps: [string, () => Promise<{ count: number }>][] = [
     ['QuizAttempt', () => prisma.quizAttempt.deleteMany({})],
