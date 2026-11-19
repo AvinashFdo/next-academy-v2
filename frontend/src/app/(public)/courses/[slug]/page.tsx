@@ -174,7 +174,7 @@ export default async function CourseDetailPage(
             style={{ background: categoryColor }}
           />
         </div>
-        <div className="max-w-[1240px] mx-auto px-7 pt-9 pb-[180px] relative z-[1]">
+        <div className="max-w-[1240px] mx-auto px-4 sm:px-7 pt-7 sm:pt-9 pb-[150px] sm:pb-[180px] relative z-[1]">
           <div className="max-w-[760px]">
             <p className="text-[13px] text-subtle">
               <Link href="/" className="text-ink font-semibold hover:text-accent transition-colors">Home</Link>
@@ -191,10 +191,10 @@ export default async function CourseDetailPage(
                 {LEVEL_LABELS[course.level]}
               </span>
             </div>
-            <h1 className="mt-4 text-[clamp(36px,4.4vw,56px)] leading-[1.06] tracking-[-0.03em] font-extrabold">
+            <h1 className="mt-4 text-[clamp(30px,4.4vw,56px)] leading-[1.06] tracking-[-0.03em] font-extrabold">
               {course.title}
             </h1>
-            <p className="mt-4 text-lg leading-relaxed text-body">
+            <p className="mt-4 text-base sm:text-lg leading-relaxed text-body">
               {course.shortDescription}
             </p>
             <div className="flex gap-5 items-center mt-5 flex-wrap text-[15px]">
@@ -216,7 +216,7 @@ export default async function CourseDetailPage(
         </div>
       </section>
 
-      <section className="relative z-10 max-w-[1240px] mx-auto px-7 pb-[100px] -mt-[120px] flex flex-col lg:flex-row-reverse gap-8 items-start flex-wrap">
+      <section className="relative z-10 max-w-[1240px] mx-auto px-4 sm:px-7 pb-[72px] sm:pb-[100px] -mt-[100px] sm:-mt-[120px] flex flex-col lg:flex-row-reverse gap-8 items-start lg:flex-wrap">
 
         {/* Enrol card (md+) and sticky mobile bottom bar — client-side, because the
             visitor's sign-in / enrolment state can't be known in this cacheable
@@ -238,20 +238,20 @@ export default async function CourseDetailPage(
         />
 
         {/* Main content */}
-        <div className="flex-[1_1_400px] min-w-0">
+        <div className="w-full min-w-0 lg:flex-[1_1_400px]">
 
           {/* Stats strip — plain text, no icons, matching the mockup exactly */}
-          <div className="bg-white rounded-[20px] shadow-[0_20px_50px_-30px_rgba(20,35,70,.35)] grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
-            <div className="px-[22px] py-5 border-r border-border">
-              <div className="text-[22px] font-extrabold">{course.totals.lessons} lesson{course.totals.lessons !== 1 ? 's' : ''}</div>
+          <div className="bg-white rounded-[20px] shadow-[0_20px_50px_-30px_rgba(20,35,70,.35)] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border">
+            <div className="px-5 sm:px-[22px] py-4 sm:py-5">
+              <div className="text-xl sm:text-[22px] font-extrabold">{course.totals.lessons} lesson{course.totals.lessons !== 1 ? 's' : ''}</div>
               <div className="text-[13px] text-subtle mt-0.5">Video + exercises</div>
             </div>
-            <div className="px-[22px] py-5 border-r border-border">
-              <div className="text-[22px] font-extrabold">{course.duration}</div>
+            <div className="px-5 sm:px-[22px] py-4 sm:py-5">
+              <div className="text-xl sm:text-[22px] font-extrabold">{course.duration}</div>
               <div className="text-[13px] text-subtle mt-0.5">Start anytime, learn your way</div>
             </div>
-            <div className="px-[22px] py-5">
-              <div className="text-[22px] font-extrabold">Certificate</div>
+            <div className="px-5 sm:px-[22px] py-4 sm:py-5">
+              <div className="text-xl sm:text-[22px] font-extrabold">Certificate</div>
               <div className="text-[13px] text-subtle mt-0.5">Shareable on LinkedIn</div>
             </div>
           </div>

@@ -90,7 +90,7 @@ export default function CourseEnrolPanel({ course }: CourseEnrolPanelProps) {
           required for `position: sticky` to take effect on a flex child.
           Hidden below 768px, where the bottom bar below replaces it. */}
       <aside className="hidden md:block flex-[0_1_360px] min-w-[300px] w-full lg:sticky lg:top-[84px] lg:self-start z-[5] bg-white rounded-[24px] shadow-[0_30px_60px_-30px_rgba(20,35,70,.4)] border border-border overflow-hidden">
-        <div className="relative h-[190px] bg-tint-strong">
+        <div className="relative h-[150px] lg:h-[190px] bg-tint-strong">
           {thumbnailUrl ? (
             <Image src={thumbnailUrl} alt={course.title} fill className="object-cover" priority sizes="360px" />
           ) : (

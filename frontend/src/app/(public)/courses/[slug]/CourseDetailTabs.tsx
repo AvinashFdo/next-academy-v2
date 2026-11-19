@@ -82,21 +82,25 @@ export default function CourseDetailTabs({
   const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
   const navRef = useRef<HTMLDivElement>(null);
 
-  // Scrollspy: a section becomes active the moment its top reaches just below the
-  // sticky nav. It reads every section's live position on scroll (throttled to one
-  // check per frame), so it never works from stale offsets. Near the very bottom of
-  // the page the last section wins, because it may never be able to reach the nav.
+  // Scrollspy: a section becomes active when its HEADING reaches the sticky nav (not the
+  // section's top edge, which sits higher because of the heading's margin). Positions are
+  // read live on scroll, one check per frame. Near the very bottom of the page the last
+  // section wins, because it may never be able to reach the nav.
+  const anchorOf = (id: string): HTMLElement | null => {
+    const section = document.getElementById(id);
+    return section?.querySelector<HTMLElement>('h2') ?? section;
+  };
+  const NAV_GAP = 12; // px between the nav's bottom edge and the heading it lands on
   useEffect(() => {
-    const SLACK = 24; // px below the nav's bottom edge (also covers the scroll-mt on click)
     let frame = 0;
 
     const update = () => {
       frame = 0;
       const navBottom = navRef.current?.getBoundingClientRect().bottom ?? 112;
-      const line = navBottom + SLACK;
+      const line = navBottom + NAV_GAP + 8; // a little tolerance so a clicked section always reads as active
       let current: SectionId = tabs[0]?.id ?? 'overview';
       for (const tab of tabs) {
-        const el = document.getElementById(tab.id);
+        const el = anchorOf(tab.id);
         if (el && el.getBoundingClientRect().top <= line) current = tab.id;
       }
       const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
@@ -117,10 +121,21 @@ export default function CourseDetailTabs({
     };
   }, [tabs]);
 
+  // On a phone the tab strip scrolls sideways: keep the active tab in view (the strip only, never the page).
+  useEffect(() => {
+    const nav = navRef.current;
+    const link = nav?.querySelector<HTMLElement>(`a[href="#${activeTab}"]`);
+    if (!nav || !link) return;
+    nav.scrollTo({ left: link.offsetLeft - (nav.clientWidth - link.offsetWidth) / 2, behavior: 'smooth' });
+  }, [activeTab]);
+
   const scrollToSection = (id: SectionId) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    const link = navRef.current?.querySelector<HTMLElement>(`a[href="#${id}"]`);
-    link?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    // Land the section's heading just under the sticky nav.
+    const target = anchorOf(id);
+    if (target) {
+      const navBottom = navRef.current?.getBoundingClientRect().bottom ?? 112;
+      window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - navBottom - NAV_GAP, behavior: 'smooth' });
+    }
   };
 
 
@@ -163,7 +178,7 @@ export default function CourseDetailTabs({
 
       {/* OVERVIEW — About → Course highlights → What sets this course apart */}
       <section id="overview" data-section-id="overview" className="scroll-mt-[120px]">
-        <h2 className="mt-9 text-[30px] tracking-[-0.02em] font-extrabold">About this course</h2>
+        <h2 className="mt-9 text-[26px] sm:text-[30px] tracking-[-0.02em] font-extrabold">About this course</h2>
         <div className="mt-3.5">
           {course.description.split('\n').map((para, i) => (
             para.trim() && (
@@ -189,7 +204,7 @@ export default function CourseDetailTabs({
         )}
 
         {/* Always shown — a platform-wide section, not per-course data */}
-        <div className="mt-11 bg-[#EEF3FA] rounded-[28px] p-8">
+        <div className="mt-11 bg-[#EEF3FA] rounded-[28px] p-5 sm:p-8">
           <h2 className="text-[26px] tracking-[-0.02em] font-extrabold">What sets this course apart</h2>
           <p className="mt-2 text-sm text-muted">Flexible learning, real support, and extras included with every enrolment.</p>
           <div className="grid gap-3.5 mt-5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
@@ -225,7 +240,7 @@ export default function CourseDetailTabs({
 
       {/* WHO'S IT FOR? */}
       {course.whoIsItFor.length > 0 && (
-        <section id="whos-it-for" data-section-id="whos-it-for" className="scroll-mt-[120px] mt-11 bg-butter rounded-[28px] pt-[30px] px-8 flex gap-6 items-end flex-wrap overflow-hidden">
+        <section id="whos-it-for" data-section-id="whos-it-for" className="scroll-mt-[120px] mt-11 bg-butter rounded-[28px] pt-[30px] px-5 sm:px-8 flex gap-6 items-end flex-wrap overflow-hidden">
           <div className="flex-[1_1_320px] pb-[30px]">
             <h2 className="text-[26px] tracking-[-0.02em] font-extrabold">Who is this course for?</h2>
             <div className="flex flex-col gap-2.5 mt-4 text-[15px] text-body leading-normal">
@@ -296,7 +311,7 @@ export default function CourseDetailTabs({
                   {isOpen ? <ChevronUp className="h-4 w-4 text-subtle" /> : <ChevronDown className="h-4 w-4 text-subtle" />}
                 </button>
                 {isOpen && (
-                  <div className="pt-1.5 pb-4 pl-[68px] pr-5 flex flex-col">
+                  <div className="pt-1.5 pb-4 pl-14 sm:pl-[68px] pr-4 sm:pr-5 flex flex-col">
                     {module.lessons.map((lesson) => (
                       <div key={lesson.id} className="flex justify-between gap-3 py-2.5 border-b border-dashed border-border last:border-b-0 text-sm text-body">
                         <span>{lesson.title}</span>
@@ -343,7 +358,7 @@ export default function CourseDetailTabs({
       )}
 
       {/* CERTIFICATE BANNER — sits between Instructor and Reviews, not a tab */}
-      <div className="mt-11 bg-tint-strong rounded-[28px] pt-[30px] px-8 flex gap-6 items-end flex-wrap overflow-hidden">
+      <div className="mt-11 bg-tint-strong rounded-[28px] pt-[30px] px-5 sm:px-8 flex gap-6 items-end flex-wrap overflow-hidden">
         <div className="flex-[1_1_320px] pb-[30px]">
           <p className="text-sm font-semibold text-accent-deep">When you finish</p>
           <h2 className="mt-1.5 text-[26px] tracking-[-0.02em] font-extrabold">Earn a certificate you can be proud of</h2>
@@ -510,7 +525,7 @@ function ReviewsSection({
         </select>
       </div>
 
-      <div className="mt-4 bg-header rounded-[24px] px-[26px] py-6 flex gap-7 flex-wrap items-center">
+      <div className="mt-4 bg-header rounded-[24px] px-5 sm:px-[26px] py-6 flex gap-7 flex-wrap items-center">
         <div className="flex-none text-center min-w-[150px]">
           <div className="text-[56px] font-extrabold tracking-[-0.04em] leading-none">{ratingAvg.toFixed(1)}</div>
           <div className="flex justify-center gap-0.5 text-star mt-1.5">
