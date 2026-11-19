@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { BadgeCheck, SearchX, ShieldOff } from 'lucide-react';
 import { buttonVariants } from '@/components/ui/button';
+import { formatDateLong } from '@/lib/utils';
 
 // Public, server-rendered certificate check — the target of the learner's
 // "Add to LinkedIn" and "Copy link" buttons. It only ever shows what the
@@ -55,9 +56,6 @@ const getCertificate = cache(async (number: string): Promise<VerifiedCertificate
     return null;
   }
 });
-
-const longDate = (iso: string) =>
-  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso));
 
 type PageProps = { params: Promise<{ number: string }> };
 
@@ -160,7 +158,7 @@ export default async function VerifyCertificatePage({ params }: PageProps) {
                 <div className="grid gap-3.5 sm:grid-cols-2">
                   <div>
                     <dt className="text-[11px] font-bold tracking-[.1em] text-subtle">ISSUED</dt>
-                    <dd className="font-bold mt-0.5">{longDate(cert.issuedAt)}</dd>
+                    <dd className="font-bold mt-0.5">{formatDateLong(cert.issuedAt)}</dd>
                   </div>
                   <div>
                     <dt className="text-[11px] font-bold tracking-[.1em] text-subtle">CERTIFICATE NUMBER</dt>

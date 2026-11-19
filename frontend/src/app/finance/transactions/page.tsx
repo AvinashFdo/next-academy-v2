@@ -21,7 +21,7 @@ import ConfirmDialog from '@/components/common/ConfirmDialog';
 import { Input } from '@/components/ui/input';
 import { downloadFile } from '@/lib/download';
 import { PRESET_LABELS, formatRangeValue, valueForPreset } from '@/lib/dateRange';
-import { formatPrice } from '@/lib/utils';
+import { formatPrice, formatDate, formatDateTime, money } from '@/lib/utils';
 import { useDateRangeParams } from '@/hooks/useDateRangeParams';
 import DataTable, { type DataTableColumn } from '@/components/admin/DataTable';
 import DateRangePicker from '@/components/common/DateRangePicker';
@@ -102,11 +102,7 @@ const EMPTY: Record<Tab, { icon: LucideIcon; tile: string; title: string; descri
 
 const PAGE_SIZE = 20;
 
-const shortDate = (iso: string) =>
-  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
 
-const longDateTime = (iso: string) =>
-  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
 
 // What the status pill shows. FAILED means a checkout that expired or was never
 // paid (not a card failure), so it reads as a neutral "Abandoned". A mismatched
@@ -136,7 +132,7 @@ const COLUMNS: DataTableColumn<TransactionRow>[] = [
     header: 'Date',
     widthClassName: 'w-28',
     // A fully refunded order is dated by its refund, like the Refunded tab and the revenue figures.
-    render: (t) => <span className="text-sm text-subtle whitespace-nowrap">{shortDate((t.status === 'REFUNDED' ? t.refundedAt : null) ?? t.paidAt ?? t.createdAt)}</span>,
+    render: (t) => <span className="text-sm text-subtle whitespace-nowrap">{formatDate((t.status === 'REFUNDED' ? t.refundedAt : null) ?? t.paidAt ?? t.createdAt)}</span>,
   },
   {
     key: 'order',
@@ -188,16 +184,13 @@ const COLUMNS: DataTableColumn<TransactionRow>[] = [
 
 // ─── Drawer ───────────────────────────────────────────────────────────────────
 
-const money = (amount: number, currency: string) =>
-  currency === 'USD' ? formatPrice(amount, { cents: true }) : `${amount.toFixed(2)} ${currency}`;
-
 function statusNote(t: TransactionDetail): string {
   if (t.reviewReason === 'AMOUNT_MISMATCH') return 'Payment received. Learner not enrolled.';
   if (t.reviewReason === 'DUPLICATE_PAYMENT') return 'Paid. The learner was already enrolled, so no second enrolment was made.';
   if (t.status === 'COMPLETED' && t.amountRefunded > 0) return `Paid and enrolled. ${money(t.amountRefunded, t.currency)} refunded so far.`;
   if (t.status === 'COMPLETED') return 'Paid and enrolled';
   if (t.status === 'PENDING') return 'Waiting for Stripe to confirm';
-  if (t.status === 'REFUNDED') return t.refundedAt ? `Refunded on ${shortDate(t.refundedAt)}` : 'Refunded';
+  if (t.status === 'REFUNDED') return t.refundedAt ? `Refunded on ${formatDate(t.refundedAt)}` : 'Refunded';
   return 'Checkout opened, not paid. The session expired.';
 }
 
@@ -482,7 +475,7 @@ function TransactionDrawer({
           {!detail.needsReview && !justReviewed && detail.reviewReason && detail.reviewedAt && (
             <div className="rounded-[14px] bg-off px-3.5 py-3 text-[13px] text-muted">
               {reviewLabel(detail.reviewReason)} · reviewed
-              {detail.reviewedBy ? ` by ${detail.reviewedBy.name}` : ''} on {shortDate(detail.reviewedAt)}
+              {detail.reviewedBy ? ` by ${detail.reviewedBy.name}` : ''} on {formatDate(detail.reviewedAt)}
             </div>
           )}
 
@@ -523,7 +516,7 @@ function TransactionDrawer({
                     <div className="min-w-0">
                       <div className="font-bold text-ink">{money(r.amount, detail.currency)}</div>
                       <div className="truncate text-xs text-subtle">
-                        {shortDate(r.refundedAt ?? r.createdAt)}
+                        {formatDate(r.refundedAt ?? r.createdAt)}
                         {r.initiatedBy ? ` · by ${r.initiatedBy.name}` : ' · in Stripe'}
                         {r.reason ? ` · ${r.reason.replace(/_/g, ' ')}` : ''}
                       </div>
@@ -571,7 +564,7 @@ function TransactionDrawer({
               </dd>
               <dt className="text-subtle">Paid on</dt>
               <dd className={cn('font-semibold', !detail.paidAt && 'text-faint')}>
-                {detail.paidAt ? longDateTime(detail.paidAt) : 'Not paid'}
+                {detail.paidAt ? formatDateTime(detail.paidAt) : 'Not paid'}
               </dd>
               <dt className="text-subtle">Status</dt>
               <dd className="text-[13px] text-body">{statusNote(detail)}</dd>

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, CheckCheck, Clock, EyeOff, Loader2, MessageSquareText, Star, type LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiGet, apiPatch } from '@/lib/api';
-import { cn } from '@/lib/utils';
+import { cn, formatDate } from '@/lib/utils';
 import Avatar from '@/components/common/Avatar';
 import EmptyState from '@/components/common/EmptyState';
 import SegmentedTabs from '@/components/common/SegmentedTabs';
@@ -48,8 +48,6 @@ const EMPTY: Record<Filter, { icon: LucideIcon; tile: string; title: string; des
 
 const FILTER_NOUN: Record<Filter, string> = { ALL: '', PENDING: 'pending ', PUBLISHED: 'published ', HIDDEN: 'hidden ' };
 
-const shortDate = (iso: string) =>
-  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
 
 function Stars({ rating }: { rating: number }) {
   return (
@@ -215,7 +213,7 @@ export default function AdminReviewsPage() {
                   <b className="text-sm">{r.user.name}</b>
                   <Stars rating={r.rating} />
                   <span className="text-xs text-faint">
-                    {r.course.title} · {shortDate(r.createdAt)}
+                    {r.course.title} · {formatDate(r.createdAt)}
                   </span>
                 </div>
                 {r.comment ? (

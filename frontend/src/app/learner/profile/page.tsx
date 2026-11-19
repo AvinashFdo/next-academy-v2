@@ -14,7 +14,7 @@ import PurchaseHistory from '@/components/payments/PurchaseHistory';
 import Toggle from '@/components/common/Toggle';
 import { updateStoredUser } from '@/lib/auth';
 import { apiGet, apiPatch } from '@/lib/api';
-import { getImageUrl } from '@/lib/utils';
+import { getImageUrl, formatMonthYear } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -493,7 +493,7 @@ function ProfilePageContent() {
   }
 
   const avatarUrl = getImageUrl(me.profileImage);
-  const learnerSince = new Date(me.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const learnerSince = formatMonthYear(me.createdAt);
 
   return (
     <>

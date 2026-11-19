@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Download } from 'lucide-react';
 import { apiGet } from '@/lib/api';
-import { cn, formatPrice, formatPriceCompact } from '@/lib/utils';
+import { cn, formatPrice, formatPriceCompact, formatMonthYear } from '@/lib/utils';
 import ExportReportDialog from '@/components/admin/ExportReportDialog';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -100,7 +100,7 @@ export default function FinanceDashboardPage() {
         {
           label: 'Net revenue this month',
           value: formatPrice(summary.revenueThisMonth, { cents: true }),
-          note: new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(new Date()),
+          note: formatMonthYear(new Date()),
           bg: 'bg-tint-strong',
         },
         {

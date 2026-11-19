@@ -25,12 +25,25 @@ export function formatPriceCompact(amount: number): string {
   }).format(amount);
 }
 
-export function formatDate(date: string | Date): string {
-  return new Intl.DateTimeFormat('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  }).format(new Date(date));
+// Dates are always en-GB: "5 Nov 2026", "5 November 2026", "5 Nov 2026, 14:30".
+// Each helper takes an ISO string or Date and returns `fallback` for an empty value.
+type DateInput = string | Date | null | undefined;
+const dateFormatter = (options: Intl.DateTimeFormatOptions) => {
+  const f = new Intl.DateTimeFormat('en-GB', options);
+  return (date: DateInput, fallback = '—'): string => (date ? f.format(new Date(date)) : fallback);
+};
+
+export const formatDate = dateFormatter({ day: 'numeric', month: 'short', year: 'numeric' });
+export const formatDateLong = dateFormatter({ day: 'numeric', month: 'long', year: 'numeric' });
+export const formatDateTime = dateFormatter({ day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+// Variants for tight spaces and greetings.
+export const formatDayMonth = dateFormatter({ day: 'numeric', month: 'short' });
+export const formatMonthYear = dateFormatter({ month: 'long', year: 'numeric' });
+export const formatWeekdayDate = dateFormatter({ weekday: 'long', day: 'numeric', month: 'long' });
+
+// A payment amount with its currency: USD in the house format, anything else as a plain figure.
+export function money(amount: number, currency: string): string {
+  return currency === 'USD' ? formatPrice(amount, { cents: true }) : `${amount.toFixed(2)} ${currency}`;
 }
 
 export function truncate(str: string, length: number): string {

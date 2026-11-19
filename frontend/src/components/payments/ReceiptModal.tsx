@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { Loader2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import api, { apiGet, apiPost, getApiErrorMessage } from '@/lib/api';
-import { formatPrice, getImageUrl } from '@/lib/utils';
+import { formatPrice, getImageUrl, formatDateLong } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import Logo from '@/components/common/Logo';
 import StatusPill from '@/components/common/StatusPill';
@@ -30,8 +30,6 @@ export interface PaymentDetail {
   billedTo: { name: string; email: string };
 }
 
-const longDate = (iso: string | null) =>
-  iso ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso)) : '—';
 
 interface ReceiptModalProps {
   paymentId: string;
@@ -173,12 +171,12 @@ export default function ReceiptModal({ paymentId, onClose }: ReceiptModalProps) 
               <StatusPill status={refunded ? 'REFUNDED' : 'PAID'} />
             </div>
             <div className="text-sm text-subtle mt-1">
-              Order {payment.orderRef} · {longDate(payment.paidAt)}
+              Order {payment.orderRef} · {formatDateLong(payment.paidAt)}
             </div>
 
             {refunded && (
               <div className="mt-3.5 bg-header rounded-xl px-3.5 py-[11px] text-sm text-body">
-                Refunded in full on {longDate(payment.refundedAt)}. It can take 5–10 working days to reach your account.
+                Refunded in full on {formatDateLong(payment.refundedAt)}. It can take 5–10 working days to reach your account.
               </div>
             )}
 

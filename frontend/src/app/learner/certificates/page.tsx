@@ -9,7 +9,7 @@ import RequireAuth from '@/components/auth/RequireAuth';
 import ErrorMessage from '@/components/common/ErrorMessage';
 import Navbar from '@/components/layout/Navbar';
 import { apiGet } from '@/lib/api';
-import { getImageUrl, cn } from '@/lib/utils';
+import { getImageUrl, cn, formatDateLong } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
@@ -41,10 +41,6 @@ interface DashboardStatsSlice {
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-}
 
 // ─── Certificate card ─────────────────────────────────────────────────────────
 
@@ -123,7 +119,7 @@ function CertificateCard({ cert }: { cert: Certificate }) {
       <div className="pt-4 px-2 pb-1.5">
         <div className="font-extrabold text-[17px]">{cert.courseTitleSnapshot}</div>
         <div className="text-[13px] text-subtle mt-0.5">
-          Issued {formatDate(cert.issuedAt)} · {cert.certificateNumber}
+          Issued {formatDateLong(cert.issuedAt)} · {cert.certificateNumber}
         </div>
         <div className="flex gap-2 mt-3.5">
           <Button variant="primary" onClick={handleDownload} disabled={isDownloading || !cert.ready} className="flex-1">

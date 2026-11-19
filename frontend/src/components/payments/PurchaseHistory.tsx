@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { BookOpen, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiGet } from '@/lib/api';
-import { formatPrice, getImageUrl } from '@/lib/utils';
+import { formatPrice, getImageUrl, formatDate } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
 import StatusPill from '@/components/common/StatusPill';
 import ReceiptModal from './ReceiptModal';
@@ -22,8 +22,6 @@ interface PaymentRow {
   course: { id: string; title: string; slug: string; thumbnail: string | null };
 }
 
-const shortDate = (iso: string | null) =>
-  iso ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso)) : '—';
 
 // A partial refund leaves the order "Paid"; this line says how much came back.
 function PartialRefundNote({ row }: { row: PaymentRow }) {
@@ -126,7 +124,7 @@ export default function PurchaseHistory({ initialReceiptId }: { initialReceiptId
                 style={{ gridTemplateColumns: COLUMNS }}
               >
                 <CourseCell row={p} />
-                <span className="text-subtle">{shortDate(p.paidAt)}</span>
+                <span className="text-subtle">{formatDate(p.paidAt)}</span>
                 <span className="font-bold tabular-nums">{formatPrice(p.amount, { cents: true })}</span>
                 <span>
                   <StatusPill status={p.status === 'REFUNDED' ? 'REFUNDED' : 'PAID'} />
@@ -151,7 +149,7 @@ export default function PurchaseHistory({ initialReceiptId }: { initialReceiptId
               <div key={p.id} className="border border-border rounded-2xl p-3.5 bg-white">
                 <CourseCell row={p} />
                 <div className="flex items-center gap-2.5 mt-3 text-sm flex-wrap">
-                  <span className="text-subtle">{shortDate(p.paidAt)}</span>
+                  <span className="text-subtle">{formatDate(p.paidAt)}</span>
                   <span aria-hidden="true" className="text-faint">·</span>
                   <span className="font-bold tabular-nums">{formatPrice(p.amount, { cents: true })}</span>
                   <StatusPill status={p.status === 'REFUNDED' ? 'REFUNDED' : 'PAID'} className="ml-auto" />

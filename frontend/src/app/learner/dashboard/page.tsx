@@ -10,7 +10,7 @@ import ErrorMessage from '@/components/common/ErrorMessage';
 import Navbar from '@/components/layout/Navbar';
 import { useAuth } from '@/hooks/useAuth';
 import { apiGet } from '@/lib/api';
-import { getImageUrl, formatPrice, cn } from '@/lib/utils';
+import { getImageUrl, formatPrice, cn, formatDayMonth, formatWeekdayDate } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
 
 // ─── Types — shaped to match enrollment.service.ts's getLearnerDashboardStats() ──
@@ -88,15 +88,6 @@ interface DashboardStats {
 type CourseTab = 'in-progress' | 'completed' | 'all';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function formatDate(iso: string | null): string {
-  if (!iso) return '';
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-}
-
-function todayLabel(): string {
-  return new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
-}
 
 const STAT_TINTS = ['bg-tint-strong', 'bg-mint', 'bg-lavender', 'bg-butter'];
 
@@ -194,7 +185,7 @@ function DashboardContent() {
           <div className="max-w-[1240px] mx-auto px-7 pt-10 pb-11">
             <div className="flex justify-between items-end gap-5 flex-wrap">
               <div>
-                <div className="text-sm font-semibold text-subtle">{todayLabel()}</div>
+                <div className="text-sm font-semibold text-subtle">{formatWeekdayDate(new Date())}</div>
                 <h1 className="mt-1.5 text-[clamp(34px,4vw,48px)] leading-[1.05] tracking-[-0.035em] font-extrabold">
                   Welcome back, <span className="text-accent">{user?.name?.split(' ')[0] ?? 'there'}</span>
                 </h1>
@@ -339,7 +330,7 @@ function DashboardContent() {
                         <div className="flex-1 min-w-0">
                           <div className="text-sm font-bold truncate">{q.quiz.title}</div>
                           <div className="text-xs text-subtle mt-0.5 truncate">
-                            {q.quiz.lesson?.title ?? q.quiz.module?.title ?? 'Module Assessment'}{formatDate(q.submittedAt) && ` · ${formatDate(q.submittedAt)}`}
+                            {q.quiz.lesson?.title ?? q.quiz.module?.title ?? 'Module Assessment'}{q.submittedAt && ` · ${formatDayMonth(q.submittedAt)}`}
                           </div>
                         </div>
                         <div className="text-right shrink-0">

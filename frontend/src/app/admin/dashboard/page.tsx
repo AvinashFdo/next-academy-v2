@@ -13,7 +13,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { apiGet } from '@/lib/api';
-import { cn, formatPrice, getImageUrl } from '@/lib/utils';
+import { cn, formatPrice, getImageUrl, formatDayMonth, formatWeekdayDate } from '@/lib/utils';
 
 interface DashboardData {
   kpis: {
@@ -66,8 +66,6 @@ function timeAgo(iso: string): string {
   return `${n} ${label}${n === 1 ? '' : 's'} ago`;
 }
 
-const shortDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
 
 const CARD = 'bg-white border border-border rounded-[22px]';
 
@@ -128,7 +126,7 @@ export default function AdminDashboardPage() {
   }, [fetchKey]);
 
   const chartData = useMemo(
-    () => (data?.weeklyEnrollments ?? []).map((w) => ({ ...w, label: shortDate(w.weekStart) })),
+    () => (data?.weeklyEnrollments ?? []).map((w) => ({ ...w, label: formatDayMonth(w.weekStart) })),
     [data],
   );
 
@@ -163,7 +161,7 @@ export default function AdminDashboardPage() {
       <div className="flex justify-between items-end gap-4 flex-wrap">
         <div>
           <div className="text-sm text-subtle font-semibold min-h-5">
-            {now.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' })}
+            {formatWeekdayDate(now)}
           </div>
           <h1 className="mt-1 text-[32px] tracking-[-0.03em] font-extrabold">
             {greeting(now)}{firstName ? `, ${firstName}` : ''}

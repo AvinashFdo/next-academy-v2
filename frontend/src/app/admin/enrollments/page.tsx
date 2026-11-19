@@ -24,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { formatDate } from '@/lib/utils';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -61,8 +62,6 @@ const PAYMENT_OPTIONS: { value: string; label: string }[] = [
   { value: 'REFUNDED', label: 'Refunded' },
 ];
 
-const shortDate = (iso: string) =>
-  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
 
 const errorMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? fallback;
@@ -210,7 +209,7 @@ export default function AdminEnrollmentsPage() {
       key: 'enrolled',
       header: 'Enrolled',
       widthClassName: 'w-32',
-      render: (e) => <span className="text-sm text-subtle whitespace-nowrap">{shortDate(e.enrolledAt)}</span>,
+      render: (e) => <span className="text-sm text-subtle whitespace-nowrap">{formatDate(e.enrolledAt)}</span>,
     },
     {
       key: 'completed',
@@ -218,7 +217,7 @@ export default function AdminEnrollmentsPage() {
       widthClassName: 'w-32',
       render: (e) =>
         e.completedAt ? (
-          <span className="text-sm text-subtle whitespace-nowrap">{shortDate(e.completedAt)}</span>
+          <span className="text-sm text-subtle whitespace-nowrap">{formatDate(e.completedAt)}</span>
         ) : (
           <span className="text-sm text-faint">—</span>
         ),

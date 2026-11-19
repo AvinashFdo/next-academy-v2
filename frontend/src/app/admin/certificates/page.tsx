@@ -17,6 +17,7 @@ import SearchInput from '@/components/common/SearchInput';
 import StatusPill from '@/components/common/StatusPill';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { formatDate, formatDateLong } from '@/lib/utils';
 
 interface AdminCertificate {
   id: string;
@@ -43,10 +44,6 @@ interface CertificatesResponse {
 
 const PAGE_SIZE = 20;
 
-const longDate = (iso: string) =>
-  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso));
-const shortDate = (iso: string) =>
-  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
 
 const errorMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? fallback;
@@ -77,7 +74,7 @@ const COLUMNS: DataTableColumn<AdminCertificate>[] = [
     key: 'issued',
     header: 'Issued',
     widthClassName: 'w-32',
-    render: (c) => <span className="text-sm text-body whitespace-nowrap">{shortDate(c.issuedAt)}</span>,
+    render: (c) => <span className="text-sm text-body whitespace-nowrap">{formatDate(c.issuedAt)}</span>,
   },
   {
     key: 'status',
@@ -398,7 +395,7 @@ function PreviewCard({
         {revoked ? (
           // A revoked certificate has no actions: the banner says what happened.
           <div className="mt-3 rounded-[14px] bg-danger-bg px-3.5 py-3 text-sm text-danger" role="status">
-            <b>Revoked {longDate(certificate.revokedAt!)}{certificate.revokedBy ? ` by ${certificate.revokedBy.name}` : ''}.</b>{' '}
+            <b>Revoked {formatDateLong(certificate.revokedAt!)}{certificate.revokedBy ? ` by ${certificate.revokedBy.name}` : ''}.</b>{' '}
             {certificate.revokedReason ? `Reason: ${certificate.revokedReason}` : 'No reason was recorded.'}
             <div className="text-xs mt-1 opacity-90">It no longer verifies and the learner can’t see or download it.</div>
             <Button type="button" variant="outline-light" size="sm" className="mt-3 bg-white text-ink" onClick={download} disabled={downloading}>
@@ -615,7 +612,7 @@ function RevokeForm({
       <div className="rounded-[14px] bg-off px-3.5 py-3 text-sm">
         <div className="font-bold text-ink">{certificate.course.title}</div>
         <div className="mt-0.5 text-subtle">
-          {certificate.user.name} · {certificate.user.email} · issued {longDate(certificate.issuedAt)}
+          {certificate.user.name} · {certificate.user.email} · issued {formatDateLong(certificate.issuedAt)}
         </div>
       </div>
       <div className="flex items-start gap-2.5 rounded-[14px] bg-danger-bg px-3.5 py-3 text-[13px] leading-[1.5] text-danger">

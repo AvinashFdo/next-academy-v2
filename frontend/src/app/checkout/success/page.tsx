@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { ArrowRight, Check } from 'lucide-react';
 import { apiGet } from '@/lib/api';
 import { getToken, getUser } from '@/lib/auth';
-import { cn, formatPrice, getImageUrl } from '@/lib/utils';
+import { cn, formatPrice, getImageUrl, formatDateLong } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
 
@@ -49,8 +49,6 @@ interface SessionResponse {
 
 type View = 'checking' | 'pending' | 'confirmed' | 'timedOut';
 
-const longDate = (iso: string | null) =>
-  iso ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso)) : '—';
 
 function SuccessContent() {
   const router = useRouter();
@@ -132,7 +130,7 @@ function SuccessContent() {
     const thumb = getImageUrl(r.courseThumbnail);
     const rows: [string, string][] = [
       ['Amount paid', `${formatPrice(r.amount, { cents: true })} ${r.currency}`],
-      ['Date', longDate(r.paidAt)],
+      ['Date', formatDateLong(r.paidAt)],
       ['Order reference', r.orderRef],
       ['Billed to', r.receiptEmail],
     ];

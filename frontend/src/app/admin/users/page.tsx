@@ -24,7 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { cn } from '@/lib/utils';
+import { cn, formatDate } from '@/lib/utils';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -58,8 +58,6 @@ const LIMIT = 20;
 
 const ROLE_LABELS: Record<Role, string> = { LEARNER: 'Learner', ADMIN: 'Admin', FINANCE: 'Finance' };
 
-const shortDate = (iso: string) =>
-  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
 
 const errorMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? fallback;
@@ -285,7 +283,7 @@ function UsersView() {
       key: 'joined',
       header: 'Joined',
       widthClassName: 'w-32',
-      render: (u) => <span className="text-sm text-subtle whitespace-nowrap">{shortDate(u.createdAt)}</span>,
+      render: (u) => <span className="text-sm text-subtle whitespace-nowrap">{formatDate(u.createdAt)}</span>,
     },
     {
       key: 'actions',
