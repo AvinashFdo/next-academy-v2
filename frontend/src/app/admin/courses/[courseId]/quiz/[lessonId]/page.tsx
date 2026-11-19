@@ -1257,28 +1257,16 @@ export default function AdminQuizBuilderPage() {
             <div className="grid grid-cols-2 gap-2.5">
               <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
                 Pass mark
-                <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-control overflow-hidden focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/20">
-                  <input
-                    type="number" min={0} max={100}
+                <Input addonEnd="%" type="number" min={0} max={100}
                     value={createPassMark}
-                    onChange={(e) => setCreatePassMark(isNaN(e.target.valueAsNumber) ? 70 : e.target.valueAsNumber)}
-                    className="h-full w-full min-w-0 text-sm px-3 outline-none"
-                  />
-                  <span className="flex items-center bg-header px-2.5 text-xs text-subtle">%</span>
-                </div>
+                    onChange={(e) => setCreatePassMark(isNaN(e.target.valueAsNumber) ? 70 : e.target.valueAsNumber)} />
               </label>
               <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
                 Time limit
-                <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-control overflow-hidden focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/20">
-                  <input
-                    type="number" min={1}
+                <Input addonEnd="min" type="number" min={1}
                     value={createTimeLimit}
                     onChange={(e) => setCreateTimeLimit(e.target.value)}
-                    placeholder="No limit"
-                    className="h-full w-full min-w-0 text-sm px-3 outline-none"
-                  />
-                  <span className="flex items-center bg-header px-2.5 text-xs text-subtle">min</span>
-                </div>
+                    placeholder="No limit" />
               </label>
             </div>
             <Button type="submit" variant="primary" disabled={isCreatingQuiz || !createTitle.trim()} className="mt-1">
@@ -1312,28 +1300,16 @@ export default function AdminQuizBuilderPage() {
             </label>
             <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
               Pass mark
-              <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-control overflow-hidden focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/20">
-                <input
-                  type="number" min={0} max={100}
+              <Input addonEnd="%" type="number" min={0} max={100}
                   value={settingsPassMark}
-                  onChange={(e) => setSettingsPassMark(e.target.value)}
-                  className="h-full w-full min-w-0 text-sm px-3 outline-none"
-                />
-                <span className="flex items-center bg-header px-2.5 text-xs text-subtle">%</span>
-              </div>
+                  onChange={(e) => setSettingsPassMark(e.target.value)} />
             </label>
             <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
               Time limit
-              <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-control overflow-hidden focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/20">
-                <input
-                  type="number" min={1}
+              <Input addonEnd="min" type="number" min={1}
                   value={settingsTimeLimit}
                   onChange={(e) => setSettingsTimeLimit(e.target.value)}
-                  placeholder="No limit"
-                  className="h-full w-full min-w-0 text-sm px-3 outline-none"
-                />
-                <span className="flex items-center bg-header px-2.5 text-xs text-subtle">min</span>
-              </div>
+                  placeholder="No limit" />
             </label>
             </div>
           </div>

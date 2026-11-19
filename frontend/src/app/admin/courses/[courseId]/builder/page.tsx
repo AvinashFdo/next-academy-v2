@@ -598,15 +598,9 @@ function LessonEditorPanel({
           </label>
           <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
             Duration
-            <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-control overflow-hidden focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/20">
-              <input
-                type="number" min="0" step="1"
+            <Input addonEnd="min" type="number" min="0" step="1"
                 value={fields.durationMinutes}
-                onChange={(e) => setFields((f) => ({ ...f, durationMinutes: e.target.value }))}
-                className="h-full w-full min-w-0 text-sm px-2.5 outline-none"
-              />
-              <span className="flex items-center bg-header px-2 text-xs text-subtle">min</span>
-            </div>
+                onChange={(e) => setFields((f) => ({ ...f, durationMinutes: e.target.value }))} />
           </label>
         </div>
 

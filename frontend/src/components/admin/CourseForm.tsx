@@ -633,15 +633,9 @@ export default function CourseForm({
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Price</FormLabel>
-                          <div className="box-border flex h-10 rounded-xl border-[1.5px] border-border-strong overflow-hidden focus-within:border-accent">
-                            <span className="flex items-center bg-header px-3 text-sm text-subtle">USD</span>
-                            <input
-                              type="number" min="0" step="0.01" placeholder="0.00"
+                          <Input addonStart="USD" type="number" min="0" step="0.01" placeholder="0.00"
                               value={field.value ?? ''}
-                              onChange={(e) => { const raw = e.target.value; field.onChange(raw === '' ? undefined : (isNaN(e.target.valueAsNumber) ? undefined : e.target.valueAsNumber)); }}
-                              className="h-full flex-1 min-w-0 px-3 text-sm outline-none"
-                            />
-                          </div>
+                              onChange={(e) => { const raw = e.target.value; field.onChange(raw === '' ? undefined : (isNaN(e.target.valueAsNumber) ? undefined : e.target.valueAsNumber)); }} />
                           <FormMessage />
                         </FormItem>
                       )}
@@ -655,15 +649,9 @@ export default function CourseForm({
                             <FormLabel>Compare-at price</FormLabel>
                             <span className="text-xs text-faint font-medium">Optional, shown crossed out</span>
                           </div>
-                          <div className="box-border flex h-10 rounded-xl border-[1.5px] border-border-strong overflow-hidden focus-within:border-accent">
-                            <span className="flex items-center bg-header px-3 text-sm text-subtle">USD</span>
-                            <input
-                              type="number" min="0" step="0.01" placeholder="199.00"
+                          <Input addonStart="USD" type="number" min="0" step="0.01" placeholder="199.00"
                               value={field.value ?? ''}
-                              onChange={(e) => { const raw = e.target.value; field.onChange(raw === '' ? null : (isNaN(e.target.valueAsNumber) ? null : e.target.valueAsNumber)); }}
-                              className="h-full flex-1 min-w-0 px-3 text-sm outline-none"
-                            />
-                          </div>
+                              onChange={(e) => { const raw = e.target.value; field.onChange(raw === '' ? null : (isNaN(e.target.valueAsNumber) ? null : e.target.valueAsNumber)); }} />
                         </FormItem>
                       )}
                     />

@@ -326,35 +326,23 @@ export default function CatalogClient({
           <div className="flex flex-col gap-2.5 mt-3.5">
             <label className="flex items-center justify-between gap-2 text-sm text-body">
               Min price
-              <span className="flex items-center gap-1 text-faint">
-                $
-                <input
-                  type="number"
+              <Input addonStart="$" className="w-28 bg-white" type="number"
                   min={0}
                   max={PRICE_MAX}
                   step={PRICE_STEP}
                   value={minPrice}
                   onChange={(e) => setMinPrice(Math.min(Math.max(Number(e.target.value), 0), maxPrice - PRICE_STEP))}
-                  aria-label="Minimum price"
-                  className="w-16 h-10 box-border rounded-lg border border-border-strong px-2 text-sm text-ink outline-none focus-visible:border-faint"
-                />
-              </span>
+                  aria-label="Minimum price" />
             </label>
             <label className="flex items-center justify-between gap-2 text-sm text-body">
               Max price
-              <span className="flex items-center gap-1 text-faint">
-                $
-                <input
-                  type="number"
+              <Input addonStart="$" className="w-28 bg-white" type="number"
                   min={0}
                   max={PRICE_MAX}
                   step={PRICE_STEP}
                   value={maxPrice}
                   onChange={(e) => setMaxPrice(Math.max(Math.min(Number(e.target.value), PRICE_MAX), minPrice + PRICE_STEP))}
-                  aria-label="Maximum price"
-                  className="w-16 h-10 box-border rounded-lg border border-border-strong px-2 text-sm text-ink outline-none focus-visible:border-faint"
-                />
-              </span>
+                  aria-label="Maximum price" />
             </label>
           </div>
         </div>

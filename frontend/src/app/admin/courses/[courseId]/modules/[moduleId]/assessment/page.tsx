@@ -596,29 +596,17 @@ export default function AdminAssessmentBuilderPage() {
           </label>
           <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
             Pass mark
-            <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-control overflow-hidden focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/20">
-              <input
-                type="number" min={50} max={100}
+            <Input addonEnd="%" type="number" min={50} max={100}
                 value={settingsPassMark}
-                onChange={(e) => setSettingsPassMark(e.target.value)}
-                className="h-full w-full min-w-0 text-sm px-3 outline-none"
-              />
-              <span className="flex items-center bg-header px-2.5 text-xs text-subtle">%</span>
-            </div>
+                onChange={(e) => setSettingsPassMark(e.target.value)} />
             <span className="text-xs text-faint font-medium">= {passCount} of {quiz.questions.length} correct</span>
           </label>
           <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
             Time limit
-            <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-control overflow-hidden focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/20">
-              <input
-                type="number" min={5} max={180}
+            <Input addonEnd="min" type="number" min={5} max={180}
                 value={settingsTimeLimit}
                 onChange={(e) => setSettingsTimeLimit(e.target.value)}
-                placeholder="30"
-                className="h-full w-full min-w-0 text-sm px-3 outline-none"
-              />
-              <span className="flex items-center bg-header px-2.5 text-xs text-subtle">min</span>
-            </div>
+                placeholder="30" />
             <span className="text-xs text-faint font-medium">Auto-submits at zero</span>
           </label>
         </div>
