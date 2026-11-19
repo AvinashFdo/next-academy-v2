@@ -103,3 +103,26 @@ export const createCertificate = (userId: string, courseId: string, extra: { rev
       ...(extra.revoked ? { revokedAt: new Date(), revokedReason: extra.revoked === 'REFUND' ? 'Payment refunded' : 'Admin revoked', revocationSource: extra.revoked } : {}),
     },
   });
+
+/**
+ * A second checkout attempt that exists at "Stripe" and in the database, created without going
+ * through the API (which would refuse a learner who already owns the course). Used to simulate
+ * two browser tabs both paying.
+ */
+export const manualPending = async (user: TestUser, course: { id: string; price: number }) => {
+  const minor = Math.round(course.price * 100);
+  const orderRef = `ALL-T${crypto.randomBytes(2).toString('hex').toUpperCase().slice(0, 3)}-${Math.floor(Math.random() * 9000 + 1000)}`;
+  const created = await prisma.transaction.create({
+    data: {
+      userId: user.id, courseId: course.id, orderRef, stripeCheckoutSessionId: `pending_${orderRef}`,
+      originalAmount: course.price, discountAmount: 0, amount: course.price, currency: 'USD', status: 'PENDING', receiptEmail: user.email,
+    },
+  });
+  const session = await stripeFake.client.checkout.sessions.create({
+    mode: 'payment',
+    line_items: [{ quantity: 1, price_data: { currency: 'usd', unit_amount: minor, product_data: { name: 'x' } } }],
+    metadata: { userId: user.id, courseId: course.id, transactionId: created.id },
+  });
+  const tx = await prisma.transaction.update({ where: { id: created.id }, data: { stripeCheckoutSessionId: session.id } });
+  return { tx, session: stripeFake.sessions.get(session.id)! };
+};
