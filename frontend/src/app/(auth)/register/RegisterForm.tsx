@@ -12,6 +12,7 @@ import { apiPost } from '@/lib/api';
 import { setAuth, type StoredUser } from '@/lib/auth';
 import { getSafeRedirectFromLocation, withRedirect } from '@/lib/redirect';
 import { registerSchema, type RegisterFormData } from '@/lib/validations';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -226,7 +227,7 @@ export default function RegisterForm() {
         </div>
 
         <label className="flex items-start gap-2.5 mt-4 text-sm text-body leading-[1.5]">
-          <input type="checkbox" className="accent-accent size-4 mt-0.5" required />
+          <Checkbox required className="mt-0.5" />
           I agree to the Terms of Service and Privacy Policy
         </label>
 

@@ -11,6 +11,7 @@ import { apiPost } from '@/lib/api';
 import { setAuth, type StoredUser } from '@/lib/auth';
 import { getSafeRedirectFromLocation, withRedirect } from '@/lib/redirect';
 import { loginSchema, type LoginFormData } from '@/lib/validations';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -156,7 +157,7 @@ export default function LoginForm() {
 
         <div className="flex justify-between items-center mt-3.5 text-sm">
           <label className="flex items-center gap-2 text-body py-2">
-            <input type="checkbox" className="accent-accent size-4" />
+            <Checkbox />
             Remember me
           </label>
           <Link href="/forgot-password" className="text-accent font-semibold hover:underline py-2">

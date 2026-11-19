@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { BookOpen, ChevronDown, ChevronRight, Search, SlidersHorizontal } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -286,11 +287,9 @@ export default function CatalogClient({
           <div className="flex flex-col gap-2.5 mt-3.5">
             {categories.map((cat) => (
               <label key={cat.id} className="flex items-center gap-2.5 text-sm text-body cursor-pointer">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={category === cat.slug}
-                  onChange={() => { setCategory((c) => (c === cat.slug ? '' : cat.slug)); setPage(1); }}
-                  className="accent-accent size-4"
+                  onCheckedChange={() => { setCategory((c) => (c === cat.slug ? '' : cat.slug)); setPage(1); }}
                 />
                 {cat.name}
                 <span className="ml-auto text-faint text-xs">{cat._count.courses}</span>

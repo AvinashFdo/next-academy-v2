@@ -7,6 +7,7 @@ import { PRESET_LABELS, fromIsoDate, toIsoDate, valueForPreset, type DateRangePr
 import { useOpenSession } from '@/hooks/useOpenSession';
 import ConfirmDialog from '@/components/common/ConfirmDialog';
 import DatePicker from '@/components/common/DatePicker';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 type Section = 'summary' | 'monthly' | 'by-course';
@@ -119,11 +120,10 @@ function ExportForm({ open, onOpenChange }: { open: boolean; onOpenChange: (open
             key={s.value}
             className="flex cursor-pointer items-start gap-3 rounded-[12px] border border-border-strong bg-white px-3 py-2.5 has-[:checked]:border-accent has-[:checked]:bg-tint"
           >
-            <input
-              type="checkbox"
+            <Checkbox
               checked={sections.includes(s.value)}
-              onChange={() => toggle(s.value)}
-              className="mt-0.5 size-4 accent-[var(--color-accent)]"
+              onCheckedChange={() => toggle(s.value)}
+              className="mt-0.5"
             />
             <span>
               <span className="block text-sm font-bold text-ink">{s.label}</span>

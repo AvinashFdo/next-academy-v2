@@ -7,6 +7,7 @@ import { apiDelete, apiPatch } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import ConfirmDialog from '@/components/common/ConfirmDialog';
 import { Button } from '@/components/ui/button';
+import { Radio, RadioGroup } from '@/components/ui/radio-group';
 import {
   Dialog,
   DialogContent,
@@ -176,7 +177,7 @@ export default function CourseLifecycleActions({ course, variant, onChanged, onD
               Choose how &ldquo;{course.title}&rdquo; should come back.
             </DialogDescription>
           </DialogHeader>
-          <div role="radiogroup" aria-label="Restore as" className="grid gap-2">
+          <RadioGroup aria-label="Restore as" value={restoreAs} onValueChange={(v) => setRestoreAs(v as typeof restoreAs)}>
             {([
               ['DRAFT', 'Draft', 'Stays hidden until you publish it.'],
               ['PUBLISHED', 'Published', 'Visible in the catalogue and open for enrolment straight away.'],
@@ -188,21 +189,14 @@ export default function CourseLifecycleActions({ course, variant, onChanged, onD
                   restoreAs === value ? 'border-accent bg-tint' : 'border-border hover:bg-off'
                 )}
               >
-                <input
-                  type="radio"
-                  name="restore-as"
-                  value={value}
-                  checked={restoreAs === value}
-                  onChange={() => setRestoreAs(value)}
-                  className="mt-1 accent-accent"
-                />
+                <Radio value={value} className="mt-0.5" />
                 <span>
                   <span className="block text-sm font-bold text-ink">{label}</span>
                   <span className="block text-xs text-subtle mt-0.5">{hint}</span>
                 </span>
               </label>
             ))}
-          </div>
+          </RadioGroup>
           <DialogFooter className="gap-2 sm:gap-0">
             <Button type="button" variant="outline-light" onClick={() => setDialog(null)} disabled={busy}>
               Cancel
