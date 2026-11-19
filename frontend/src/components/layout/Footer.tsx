@@ -11,13 +11,14 @@ const LEARN_LINKS = [
 
 const COMPANY_LINKS = [
   { label: 'About', href: '/about' },
+  { label: 'Contact', href: '/contact' },
 ];
 
 const SUPPORT_LINKS = [
   { label: 'Help centre', href: '/contact' },
-  { label: 'Verify certificate', href: '/certificates/verify' },
-  { label: 'Privacy', href: '/privacy' },
-  { label: 'Terms', href: '/terms' },
+  { label: 'Verify a certificate', href: '/certificates/verify' },
+  { label: 'Terms of use', href: '/terms' },
+  { label: 'Privacy policy', href: '/privacy' },
 ];
 
 function FooterColumn({ title, links }: { title: string; links: { label: string; href: string }[] }) {

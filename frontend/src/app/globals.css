@@ -392,6 +392,21 @@ input[type="password"]::-ms-clear {
   text-wrap: balance;
   color: var(--color-ink);
 }
+@utility heading-title {
+  /* title of a public page that is not a hero (Contact, Verify, Terms): 36 to 56px */
+  font-weight: 800;
+  font-size: clamp(36px, 5vw, 56px);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+@utility eyebrow {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
 @utility heading-section {
   /* section title on public pages */
   font-weight: 800;
