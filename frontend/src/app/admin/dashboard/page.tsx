@@ -7,6 +7,7 @@ import type { LucideIcon } from 'lucide-react';
 import { ArrowRight, Award, BookOpen, CheckCircle2, CreditCard, FilePen, ImageOff, MessageSquareText, Plus, Star } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import ErrorMessage from '@/components/common/ErrorMessage';
+import PageHeader from '@/components/common/PageHeader';
 import Avatar from '@/components/common/Avatar';
 import ProgressBar from '@/components/common/ProgressBar';
 import StatusPill from '@/components/common/StatusPill';
@@ -242,26 +243,21 @@ function AdminDashboardContent() {
   return (
     <div>
       {/* Header */}
-      <div className="flex justify-between items-end gap-4 flex-wrap">
-        <div>
-          <div className="text-sm text-subtle font-semibold min-h-5">
-            {formatWeekdayDate(now)}
-          </div>
-          <h1 className="mt-1 text-[32px] tracking-[-0.03em] font-extrabold">
-            {greeting(now)}{firstName ? `, ${firstName}` : ''}
-          </h1>
-        </div>
-        {/* Below sm the two controls stack, each full width; from sm up they sit side by side. */}
-        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-          <DateRangePicker value={range} onChange={setRange} className="w-full sm:w-auto min-w-0 justify-start" />
-          <Link
-            href="/admin/courses/create"
-            className={cn(buttonVariants({ variant: 'primary', size: 'md' }), 'w-full sm:w-auto justify-center')}
-          >
-            <Plus className="h-4 w-4" strokeWidth={3} /> New course
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow={formatWeekdayDate(now)}
+        title={`${greeting(now)}${firstName ? `, ${firstName}` : ''}`}
+        action={
+          <>
+            <DateRangePicker value={range} onChange={setRange} className="w-full sm:w-auto min-w-0 justify-start" />
+            <Link
+              href="/admin/courses/create"
+              className={cn(buttonVariants({ variant: 'primary', size: 'md' }), 'w-full sm:w-auto justify-center')}
+            >
+              <Plus className="h-4 w-4" strokeWidth={3} /> New course
+            </Link>
+          </>
+        }
+      />
 
       {/* KPI cards */}
       <div className="grid gap-3.5 mt-[22px]" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))' }}>

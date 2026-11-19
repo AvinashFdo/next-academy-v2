@@ -11,6 +11,7 @@ import SegmentedTabs from '@/components/common/SegmentedTabs';
 import StatusPill from '@/components/common/StatusPill';
 import { Button } from '@/components/ui/button';
 
+import PageHeader from '@/components/common/PageHeader';
 type ReviewStatus = 'PENDING' | 'PUBLISHED' | 'HIDDEN';
 type Filter = 'ALL' | ReviewStatus;
 
@@ -159,11 +160,7 @@ export default function AdminReviewsPage() {
 
   return (
     <div>
-      <div className="flex items-end justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-[30px] font-extrabold tracking-[-0.03em] text-ink">Reviews</h1>
-          <p className="text-sm text-subtle mt-1">
-            {summary && summary.published > 0 ? (
+      <PageHeader title="Reviews" description={<>{summary && summary.published > 0 ? (
               <>
                 Average rating {summary.ratingAvg.toFixed(1)} · {summary.published.toLocaleString('en-GB')} published review
                 {summary.published !== 1 ? 's' : ''}
@@ -171,10 +168,7 @@ export default function AdminReviewsPage() {
             ) : (
               'No published reviews yet'
             )}
-            {summary && summary.pending > 0 && <> · {summary.pending} awaiting approval</>}
-          </p>
-        </div>
-      </div>
+            {summary && summary.pending > 0 && <> · {summary.pending} awaiting approval</>}</>} />
 
       <SegmentedTabs
         aria-label="Review status"

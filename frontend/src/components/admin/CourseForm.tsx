@@ -357,7 +357,7 @@ export default function CourseForm({
         <div className="flex items-end justify-between gap-4 flex-wrap">
           <div>
             <div className="flex items-center flex-wrap gap-x-2.5 gap-y-1">
-              <h1 className="text-[30px] font-extrabold tracking-[-0.03em] text-ink">
+              <h1 className="heading-page">
                 {mode === 'create' ? 'Create course' : (watchTitle || 'Edit course')}
               </h1>
               <StatusPill status={watchStatus} />

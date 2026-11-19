@@ -242,7 +242,7 @@ function CertificatesPageContent() {
               clipPath: 'polygon(0 0,100% 0,100% 82%,0 100%)',
             }}
           />
-          <div className="relative max-w-[1240px] mx-auto px-7 pt-11 pb-20 flex justify-between items-end gap-5 flex-wrap">
+          <div className="relative content-wrap pt-11 pb-20 flex justify-between items-end gap-5 flex-wrap">
             <div>
               <h1 className="text-[clamp(36px,4.4vw,56px)] tracking-[-0.035em] font-extrabold text-balance">
                 My certificates
@@ -272,7 +272,7 @@ function CertificatesPageContent() {
           </div>
         ) : (
           <>
-            <section className="max-w-[1240px] mx-auto px-7 pt-3 pb-10">
+            <section className="content-wrap pt-3 pb-10">
               {certificates!.length > 0 ? (
                 <div className="grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 380px), 1fr))' }}>
                   {certificates!.map((cert) => (
@@ -300,7 +300,7 @@ function CertificatesPageContent() {
 
             {onTheWay.length > 0 && (
               <section className="bg-off">
-                <div className="max-w-[1240px] mx-auto px-7 pt-[50px] pb-[70px]">
+                <div className="content-wrap pt-[50px] pb-[70px]">
                   <h2 className="text-[26px] tracking-[-0.02em] font-extrabold">On your way</h2>
                   <p className="mt-1.5 text-[15px] text-muted">Finish these courses to earn your next certificates.</p>
                   <div className="flex flex-col gap-3 mt-5">

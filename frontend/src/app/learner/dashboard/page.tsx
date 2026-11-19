@@ -182,7 +182,7 @@ function DashboardContent() {
 
         {/* Hero band — white to tint gradient */}
         <section style={{ background: 'linear-gradient(180deg, #FFFFFF 0%, #EAF2FC 100%)' }}>
-          <div className="max-w-[1240px] mx-auto px-4 sm:px-7 pt-8 sm:pt-10 pb-11">
+          <div className="content-wrap pt-8 sm:pt-10 pb-11">
             <div className="flex justify-between items-end gap-5 flex-wrap">
               <div>
                 <div className="text-sm font-semibold text-subtle">{formatWeekdayDate(new Date())}</div>
@@ -281,7 +281,7 @@ function DashboardContent() {
         {/* My courses + Recent results / Certificates */}
         {hasEnrollments && (
           <section className="bg-white">
-            <div className="max-w-[1240px] mx-auto px-4 sm:px-7 pt-10 sm:pt-12 pb-[60px] flex flex-col lg:flex-row gap-7 lg:flex-wrap items-start">
+            <div className="content-wrap pt-10 sm:pt-12 pb-[60px] flex flex-col lg:flex-row gap-7 lg:flex-wrap items-start">
               <div className="w-full min-w-0 lg:flex-[1_1_600px]">
                 <div className="flex justify-between items-center gap-3.5 flex-wrap">
                   <h2 className="text-[28px] tracking-[-0.025em] font-extrabold">My courses</h2>
@@ -386,7 +386,7 @@ function DashboardContent() {
               className="absolute inset-0 bg-tint"
               style={{ clipPath: 'polygon(0 14%, 100% 0, 100% 100%, 0 100%)' }}
             />
-            <div className="relative max-w-[1240px] mx-auto px-4 sm:px-7 pt-[90px] pb-20">
+            <div className="relative content-wrap pt-[90px] pb-20">
               <div className="flex justify-between items-end gap-4 flex-wrap">
                 <div>
                   <div className="text-[13px] font-bold tracking-[.1em] text-accent uppercase">Recommended for you</div>

@@ -1241,7 +1241,7 @@ export default function CourseBuilderPage() {
       {/* ── Header ── */}
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-[30px] font-extrabold tracking-[-0.03em] text-ink">{course.title}</h1>
+          <h1 className="heading-page">{course.title}</h1>
           <p className="text-sm text-subtle mt-1">
             {modules.length} module{modules.length === 1 ? '' : 's'} · {totalLessons} lesson{totalLessons === 1 ? '' : 's'} · {formatMinutes(totalMinutes)}
           </p>

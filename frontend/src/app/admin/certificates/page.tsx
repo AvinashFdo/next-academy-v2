@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { formatDate, formatDateLong } from '@/lib/utils';
 
+import PageHeader from '@/components/common/PageHeader';
 interface AdminCertificate {
   id: string;
   certificateNumber: string;
@@ -164,25 +165,17 @@ function CertificatesView() {
 
   return (
     <div>
-      <div className="flex items-end justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-[30px] font-extrabold tracking-[-0.03em] text-ink">Certificates</h1>
-          <p className="text-sm text-subtle mt-1">
-            {summary ? (
+      <PageHeader title="Certificates" description={<>{summary ? (
               <>
                 {summary.issued.toLocaleString('en-GB')} issued · {summary.issuedThisMonth.toLocaleString('en-GB')} this month
                 {summary.revoked > 0 && <> · {summary.revoked} revoked</>} · issued automatically on course completion
               </>
             ) : (
               'Loading…'
-            )}
-          </p>
-        </div>
-        <Button type="button" variant="primary" onClick={() => setIssueOpen(true)}>
+            )}</>} action={<><Button type="button" variant="primary" onClick={() => setIssueOpen(true)}>
           <Plus aria-hidden="true" />
           Issue manually
-        </Button>
-      </div>
+        </Button></>} />
 
       {summary && summary.needsAttention > 0 && (
         <div role="status" className="mt-5 flex items-start gap-3 rounded-[16px] bg-warning-bg px-4 py-3.5 text-sm text-warning-text">

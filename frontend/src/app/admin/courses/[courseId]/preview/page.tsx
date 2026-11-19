@@ -131,7 +131,7 @@ export default function CoursePreviewPage() {
                 style={{ background: course.categoryDetail?.color ?? 'var(--color-tint-strong)' }}
               />
             </div>
-            <div className="max-w-[1240px] mx-auto px-7 pt-9 pb-[180px] relative z-[1]">
+            <div className="content-wrap pt-9 pb-[180px] relative z-[1]">
               <div className="max-w-[760px]">
                 <p className="text-[13px] text-subtle">{course.category}</p>
                 <div className="flex gap-2 mt-7 flex-wrap">
@@ -167,7 +167,7 @@ export default function CoursePreviewPage() {
             </div>
           </section>
 
-          <section className="relative z-10 max-w-[1240px] mx-auto px-7 pb-[100px] -mt-[120px] flex flex-col lg:flex-row-reverse gap-8 items-start flex-wrap">
+          <section className="relative z-10 content-wrap pb-[100px] -mt-[120px] flex flex-col lg:flex-row-reverse gap-8 items-start flex-wrap">
             <aside className="flex-[0_1_360px] min-w-[300px] w-full lg:sticky lg:top-[84px] lg:self-start z-[5] bg-white rounded-[24px] shadow-modal border border-border overflow-hidden">
               <div className="relative h-[210px] bg-tint-strong">
                 {getImageUrl(course.thumbnail) ? (

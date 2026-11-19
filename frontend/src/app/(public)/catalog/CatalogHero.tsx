@@ -24,7 +24,7 @@ export default function CatalogHero({ totalCourses, totalCategories }: CatalogHe
           clipPath: 'polygon(0 0, 100% 0, 100% 86%, 0 100%)',
         }}
       />
-      <div className="relative max-w-[1240px] mx-auto px-7 pt-9 pb-[90px] flex items-center gap-10 flex-wrap">
+      <div className="relative content-wrap pt-9 pb-[90px] flex items-center gap-10 flex-wrap">
         <div className="flex-[1_1_480px]">
           <p className="text-[13px] text-muted">
             <Link href="/" className="cursor-pointer text-ink font-semibold hover:text-accent transition-colors">

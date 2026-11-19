@@ -145,7 +145,7 @@ function AssessmentStartScreen({ intro, courseId, courseThumbnail, isStarting, o
     <div className="min-h-screen bg-off">
       <LearnerNav backLabel="Back to lesson" backHref={`/learner/courses/${courseId}/learn`} />
 
-      <div className="max-w-[1100px] mx-auto px-6 py-7">
+      <div className="focus-wrap py-7">
         {/* Dark hero */}
         <div className="relative overflow-hidden bg-ink text-white rounded-[32px] p-3.5 flex gap-3.5 flex-wrap">
           <div className="absolute -right-[110px] -top-[140px] w-[380px] h-[380px] rounded-full bg-accent opacity-[.28]" />
@@ -431,7 +431,7 @@ function AssessmentInProgress({ intro, courseId, attempt, questions, initialAnsw
     <div className="min-h-screen bg-off">
       <LearnerNav backLabel="Back to lesson" backHref={`/learner/courses/${courseId}/learn`} />
 
-      <div className="max-w-[1100px] mx-auto px-6 py-7">
+      <div className="focus-wrap py-7">
         {/* Header card */}
         <div className="relative overflow-hidden bg-ink text-white rounded-card p-[20px_24px] flex items-center gap-5 flex-wrap">
           <div className="absolute -right-[60px] -top-[90px] w-[220px] h-[220px] rounded-full bg-accent opacity-25" />
@@ -618,7 +618,7 @@ function AssessmentResultScreen({ intro, result, courseId, courseThumbnail, onRe
     <div className="min-h-screen bg-off">
       <LearnerNav backLabel="Back to lesson" backHref={`/learner/courses/${courseId}/learn`} />
 
-      <div className="max-w-[1100px] mx-auto px-6 py-7">
+      <div className="focus-wrap py-7">
         <div className={`${heroBg} rounded-frame p-8 flex gap-8 items-center flex-wrap`}>
           <div
             className="flex-none size-[180px] rounded-full grid place-items-center relative"

@@ -14,6 +14,7 @@ import StatusPill from '@/components/common/StatusPill';
 import SegmentedTabs from '@/components/common/SegmentedTabs';
 import SearchInput from '@/components/common/SearchInput';
 import { Button, buttonVariants } from '@/components/ui/button';
+import PageHeader from '@/components/common/PageHeader';
 import {
   Select,
   SelectContent,
@@ -296,19 +297,11 @@ export default function AdminCoursesPage() {
   return (
     <div>
       {/* Header */}
-      <div className="flex items-end justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-[30px] font-extrabold tracking-[-0.03em] text-ink">Courses</h1>
-          <p className="text-sm text-subtle mt-1">
-            {total} course{total !== 1 ? 's' : ''}
-            {publishedCount != null && <> · {publishedCount} published</>}
-          </p>
-        </div>
-        <Button variant="primary" onClick={() => router.push('/admin/courses/create')}>
+      <PageHeader title="Courses" description={<>{total} course{total !== 1 ? 's' : ''}
+            {publishedCount != null && <> · {publishedCount} published</>}</>} action={<><Button variant="primary" onClick={() => router.push('/admin/courses/create')}>
           <Plus className="h-4 w-4" />
           New course
-        </Button>
-      </div>
+        </Button></>} />
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2.5 mt-5">

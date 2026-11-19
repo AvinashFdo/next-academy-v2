@@ -82,7 +82,7 @@ export default function HeroSection() {
       </div>
 
       {/* Bento grid */}
-      <div className="relative z-10 max-w-[1240px] mx-auto px-7 pt-2.5 pb-[90px] flex flex-col gap-4">
+      <div className="relative z-10 content-wrap pt-2.5 pb-[90px] flex flex-col gap-4">
         {/* Row 1 */}
         <div className="flex gap-4 flex-wrap">
           {/* Hero reel card */}

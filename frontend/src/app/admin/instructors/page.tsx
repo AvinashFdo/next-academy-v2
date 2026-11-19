@@ -12,6 +12,7 @@ import ErrorMessage from '@/components/common/ErrorMessage';
 import EmptyState from '@/components/common/EmptyState';
 import ConfirmDialog from '@/components/common/ConfirmDialog';
 import { Button } from '@/components/ui/button';
+import PageHeader from '@/components/common/PageHeader';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
@@ -319,15 +320,9 @@ export default function AdminInstructorsPage() {
 
   return (
     <div>
-      <div className="flex items-end justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-[30px] font-extrabold tracking-[-0.03em] text-ink">Instructors</h1>
-          <p className="text-sm text-subtle mt-1">Optional per course. Courses without one hide the instructor section</p>
-        </div>
-        <Button type="button" variant="primary" onClick={openCreate}>
+      <PageHeader title="Instructors" description="Optional per course. Courses without one hide the instructor section" action={<><Button type="button" variant="primary" onClick={openCreate}>
           + Add instructor
-        </Button>
-      </div>
+        </Button></>} />
 
       {instructors.length === 0 ? (
         <div className="bg-white border border-border rounded-[20px] mt-4">

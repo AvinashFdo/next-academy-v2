@@ -15,7 +15,7 @@ const STEPS = [
 export default function HowItWorks() {
   return (
     <section className="bg-white">
-      <div className="max-w-[1240px] mx-auto px-7 py-[100px] flex gap-14 items-center flex-wrap">
+      <div className="content-wrap py-[100px] flex gap-14 items-center flex-wrap">
         {/* Framed reel */}
         <div className="flex-[1_1_480px] relative h-[520px]">
           <div className="absolute right-0 top-0 w-[78%] h-[86%] rounded-[32px] bg-tint-strong" />

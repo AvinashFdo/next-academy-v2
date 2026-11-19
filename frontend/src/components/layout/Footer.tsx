@@ -40,7 +40,7 @@ function FooterColumn({ title, links }: { title: string; links: { label: string;
 export default function Footer() {
   return (
     <footer className="bg-[#EEF3F9]">
-      <div className="max-w-[1440px] mx-auto px-7 pt-16 pb-7">
+      <div className="content-wrap pt-16 pb-7">
         <div className="flex flex-wrap gap-12">
           {/* Brand + newsletter */}
           <div className="flex-[1.4_1_300px]">

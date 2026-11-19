@@ -1,27 +1,29 @@
 import { cn } from '@/lib/utils';
 
 interface PageHeaderProps {
+  /** The page's one H1. */
   title: string;
-  description?: string;
+  /** One line of context under the title: counts, a short hint. */
+  description?: React.ReactNode;
+  /** A small line above the title, e.g. today's date. */
+  eyebrow?: React.ReactNode;
+  /** The page's main actions (buttons), on the right; they drop below the title on a phone. */
   action?: React.ReactNode;
   className?: string;
 }
 
-export default function PageHeader({
-  title,
-  description,
-  action,
-  className,
-}: PageHeaderProps) {
+// The standard header for admin and finance pages: title in the `heading-page`
+// style, an optional one-line description, and actions on the right. Spacing below
+// it is set by the page (usually mt-5 on the next block).
+export default function PageHeader({ title, description, eyebrow, action, className }: PageHeaderProps) {
   return (
-    <div className={cn('flex items-start justify-between gap-4 mb-8', className)}>
-      <div>
-        <h1 className="text-2xl font-bold text-ink tracking-tight">{title}</h1>
-        {description && (
-          <p className="mt-1 text-sm text-faint">{description}</p>
-        )}
+    <div className={cn('flex flex-wrap items-end justify-between gap-4', className)}>
+      <div className="min-w-0">
+        {eyebrow && <div className="min-h-5 text-sm font-semibold text-subtle">{eyebrow}</div>}
+        <h1 className="heading-page">{title}</h1>
+        {description && <p className="mt-1 text-sm text-subtle">{description}</p>}
       </div>
-      {action && <div className="shrink-0">{action}</div>}
+      {action && <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">{action}</div>}
     </div>
   );
 }

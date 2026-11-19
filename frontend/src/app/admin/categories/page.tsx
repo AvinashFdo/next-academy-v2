@@ -25,6 +25,7 @@ import ErrorMessage from '@/components/common/ErrorMessage';
 import ConfirmDialog from '@/components/common/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 
+import PageHeader from '@/components/common/PageHeader';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface CategoryRow {
@@ -383,16 +384,10 @@ export default function AdminCategoriesPage() {
 
   return (
     <div>
-      <div className="flex items-end justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-[30px] font-extrabold tracking-[-0.03em] text-ink">Categories</h1>
-          <p className="text-sm text-subtle mt-1">Drive the &quot;Explore courses&quot; menu and catalogue filters</p>
-        </div>
-        <Button type="button" variant="primary" disabled={isAddingCategory} onClick={handleNewCategory}>
+      <PageHeader title="Categories" description="Drive the &quot;Explore courses&quot; menu and catalogue filters" action={<><Button type="button" variant="primary" disabled={isAddingCategory} onClick={handleNewCategory}>
           {isAddingCategory && <Loader2 className="h-4 w-4 animate-spin" />}
           + New category
-        </Button>
-      </div>
+        </Button></>} />
 
       <div className="flex gap-[18px] mt-4 flex-wrap items-start">
         <div className="flex-[0_1_360px] min-w-[280px] bg-white border border-border rounded-[20px] overflow-hidden">

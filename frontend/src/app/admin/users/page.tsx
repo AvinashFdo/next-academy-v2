@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/select';
 import { cn, formatDate } from '@/lib/utils';
 
+import PageHeader from '@/components/common/PageHeader';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type Role = 'LEARNER' | 'ADMIN' | 'FINANCE';
@@ -301,20 +302,12 @@ function UsersView() {
 
   return (
     <div>
-      <div className="flex items-end justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-[30px] font-extrabold tracking-[-0.03em] text-ink">Users</h1>
-          <p className="text-sm text-subtle mt-1">
-            {roleCounts
+      <PageHeader title="Users" description={<>{roleCounts
               ? `${roleCounts.LEARNER.toLocaleString('en-GB')} learner${roleCounts.LEARNER !== 1 ? 's' : ''} · ${staffCount} staff`
-              : 'Loading…'}
-          </p>
-        </div>
-        <Button type="button" variant="primary" onClick={() => setAddOpen(true)}>
+              : 'Loading…'}</>} action={<><Button type="button" variant="primary" onClick={() => setAddOpen(true)}>
           <Plus aria-hidden="true" />
           Add staff user
-        </Button>
-      </div>
+        </Button></>} />
 
       <div className="flex flex-wrap items-center gap-2.5 mt-5">
         <SegmentedTabs

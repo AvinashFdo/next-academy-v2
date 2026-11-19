@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/select';
 import { formatDate } from '@/lib/utils';
 
+import PageHeader from '@/components/common/PageHeader';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type PaymentStatus = 'FREE' | 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED' | 'COMPLIMENTARY';
@@ -249,26 +250,16 @@ export default function AdminEnrollmentsPage() {
 
   return (
     <div>
-      <div className="flex items-end justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-[30px] font-extrabold tracking-[-0.03em] text-ink">Enrolments</h1>
-          <p className="text-sm text-subtle mt-1">
-            {averageProgress === null
+      <PageHeader title="Enrolments" description={<>{averageProgress === null
               ? 'Loading…'
-              : `${total.toLocaleString('en-GB')} total · ${averageProgress}% average completion`}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button type="button" variant="outline-light" onClick={exportCsv} disabled={isExporting || total === 0}>
+              : `${total.toLocaleString('en-GB')} total · ${averageProgress}% average completion`}</>} action={<><Button type="button" variant="outline-light" onClick={exportCsv} disabled={isExporting || total === 0}>
             {isExporting ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
             Export CSV
           </Button>
           <Button type="button" variant="primary" onClick={() => setEnrolOpen(true)}>
             <Plus aria-hidden="true" />
             Enrol a learner
-          </Button>
-        </div>
-      </div>
+          </Button></>} />
 
       <div className="flex flex-wrap items-center gap-2.5 mt-5">
         <SearchInput

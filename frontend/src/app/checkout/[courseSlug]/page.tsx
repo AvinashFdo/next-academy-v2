@@ -156,7 +156,7 @@ export default function CheckoutReviewPage() {
     <>
       <TestModeBanner />
 
-      <main className="max-w-[1120px] mx-auto px-4 sm:px-7 pt-[22px] pb-16">
+      <main className="checkout-wrap pt-[22px] pb-16">
         <h1 className="text-[clamp(28px,4vw,38px)] tracking-[-0.03em] font-extrabold leading-[1.1]">Review your order</h1>
         <p className="mt-2 text-[15px] leading-relaxed text-muted text-pretty">
           Check the details below, then continue to secure payment.

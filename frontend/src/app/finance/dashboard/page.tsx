@@ -7,6 +7,7 @@ import { cn, formatPrice, formatPriceCompact, formatMonthYear } from '@/lib/util
 import ExportReportDialog from '@/components/admin/ExportReportDialog';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import PageHeader from '@/components/common/PageHeader';
 import {
   Select,
   SelectContent,
@@ -128,13 +129,7 @@ export default function FinanceDashboardPage() {
 
   return (
     <div>
-      <div className="flex items-end justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-[30px] font-extrabold tracking-[-0.03em] text-ink">Finance overview</h1>
-          <p className="text-sm text-subtle mt-1">Read-only for Finance users · payments via Stripe</p>
-        </div>
-        <div className="flex gap-2">
-          <Select
+      <PageHeader title="Finance overview" description="Read-only for Finance users · payments via Stripe" action={<><Select
             value={String(year)}
             onValueChange={(v) => v && setYear(Number(v))}
             items={years.map((y) => ({ value: String(y), label: String(y) }))}
@@ -151,9 +146,7 @@ export default function FinanceDashboardPage() {
           <Button type="button" variant="outline" onClick={() => setExportOpen(true)}>
             <Download aria-hidden="true" />
             Export report
-          </Button>
-        </div>
-      </div>
+          </Button></>} />
 
       {error ? (
         <div className="mt-5 rounded-2xl border border-border bg-white py-14 text-center">

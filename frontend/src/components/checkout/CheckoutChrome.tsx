@@ -29,7 +29,7 @@ export default function CheckoutChrome({ children }: { children: React.ReactNode
     <BackLinkContext.Provider value={setBackHref}>
       <div className="min-h-screen bg-off text-ink">
         <header className="bg-white border-b border-border">
-          <div className="max-w-[1120px] mx-auto px-4 sm:px-7 py-2.5 min-h-16 flex items-center justify-between gap-3">
+          <div className="checkout-wrap py-2.5 min-h-16 flex items-center justify-between gap-3">
             <Logo variant="horizontal" className="h-[38px]" />
             {backHref && (
               <Link

@@ -33,6 +33,7 @@ import StatusPill, { type StatusPillStatus } from '@/components/common/StatusPil
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
+import PageHeader from '@/components/common/PageHeader';
 type TransactionStatus = 'PENDING' | 'COMPLETED' | 'FAILED' | 'REFUNDED';
 type ReviewReason = 'AMOUNT_MISMATCH' | 'DUPLICATE_PAYMENT' | 'REFUND_FAILED';
 type RefundStatus = 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'CANCELED';
@@ -739,20 +740,12 @@ function TransactionsView() {
 
   return (
     <div>
-      <div className="flex items-end justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-[30px] font-extrabold tracking-[-0.03em] text-ink">Transactions</h1>
-          <p className="text-sm text-subtle mt-1">
-            {isLoading && rows.length === 0
+      <PageHeader title="Transactions" description={<>{isLoading && rows.length === 0
               ? 'Loading…'
-              : `${total.toLocaleString('en-GB')} ${unpaidTab ? 'checkout attempt' : 'transaction'}${total !== 1 ? 's' : ''}`}
-          </p>
-        </div>
-        <Button type="button" variant="outline" onClick={exportCsv} disabled={isExporting || total === 0}>
+              : `${total.toLocaleString('en-GB')} ${unpaidTab ? 'checkout attempt' : 'transaction'}${total !== 1 ? 's' : ''}`}</>} action={<><Button type="button" variant="outline" onClick={exportCsv} disabled={isExporting || total === 0}>
           {isExporting ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
           Export CSV
-        </Button>
-      </div>
+        </Button></>} />
 
       <div className="mt-5 flex flex-wrap items-center gap-2.5">
         <SegmentedTabs

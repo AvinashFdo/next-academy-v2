@@ -24,7 +24,7 @@ export default function Reviews() {
           style={{ clipPath: 'polygon(0 0, 100% 18%, 100% 100%, 0 100%)' }}
         />
         <div
-          className="relative max-w-[1240px] mx-auto px-7 grid gap-4"
+          className="relative content-wrap grid gap-4"
           style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}
         >
           {REVIEWS.map((r) => (

@@ -1206,7 +1206,7 @@ export default function AdminQuizBuilderPage() {
           >
             <ChevronLeft className="h-3.5 w-3.5" /> Back to curriculum
           </Link>
-          <h1 className="text-[30px] font-extrabold tracking-[-0.03em] text-ink mt-1.5">
+          <h1 className="heading-page mt-1.5">
             {quiz ? quiz.title : lesson?.title ?? 'Quiz'}
           </h1>
           {lesson && quiz && <p className="text-sm text-subtle mt-1">Quiz for {lesson.title}</p>}

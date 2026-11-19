@@ -199,7 +199,7 @@ function StartScreen({ quiz, eyebrow, startContext, latestAttempt, isStarting, c
     <div className="min-h-screen bg-off">
       <LearnerNav backLabel="Back to lesson" backHref={`/learner/courses/${courseId}/learn`} />
 
-      <div className="max-w-[1100px] mx-auto px-6 py-8 pb-20">
+      <div className="focus-wrap py-8 pb-20">
         <div className="flex gap-7 flex-wrap items-stretch">
           {/* Framed lesson image */}
           <div className={`flex-[1_1_380px] min-h-[460px] relative rounded-frame p-3 ${hasAttempt ? 'bg-butter' : 'bg-tint'}`}>
@@ -576,7 +576,7 @@ function QuizInProgress({ quiz, eyebrow, courseId, attemptId, startedAt, onCompl
     <div className="min-h-screen bg-off">
       <LearnerNav backLabel="Back to lesson" backHref={`/learner/courses/${courseId}/learn`} />
 
-      <div className="max-w-[1100px] mx-auto px-6 py-7">
+      <div className="focus-wrap py-7">
 
         {/* Header card */}
         <div className="bg-white border border-border rounded-card px-6 py-5 flex items-center gap-5 flex-wrap">
@@ -871,7 +871,7 @@ function ResultScreen({ result, passMark, quizTitle, courseId, lessonId, onRetak
     <div className="min-h-screen bg-off">
       <LearnerNav backLabel="Back to lesson" backHref={`/learner/courses/${courseId}/learn`} />
 
-      <div className="max-w-[1100px] mx-auto px-6 py-7">
+      <div className="focus-wrap py-7">
         <div className={`${heroBg} rounded-frame p-8 flex gap-8 items-center flex-wrap`}>
           <div
             className="flex-none size-[180px] rounded-full grid place-items-center"

@@ -544,7 +544,7 @@ export default function AdminAssessmentBuilderPage() {
               MODULE {String(data.module.order).padStart(2, '0')}
             </span>
           </div>
-          <h1 className="text-[30px] font-extrabold tracking-[-0.03em] text-ink mt-1.5">{data.module.title}</h1>
+          <h1 className="heading-page mt-1.5">{data.module.title}</h1>
           <p className="text-sm text-subtle mt-1">
             {data.courseTitle} · Multiple choice only · {quiz.questions.length} question{quiz.questions.length === 1 ? '' : 's'}
           </p>

@@ -500,7 +500,7 @@ function ProfilePageContent() {
       <Navbar />
       <div className="pt-16 bg-off min-h-screen">
         <section style={{ background: 'linear-gradient(180deg, #FFFFFF 0%, #EAF2FC 100%)' }}>
-          <div className="max-w-[1240px] mx-auto px-4 sm:px-7 pt-8 sm:pt-10 pb-9 flex items-center gap-5 flex-wrap">
+          <div className="content-wrap pt-8 sm:pt-10 pb-9 flex items-center gap-5 flex-wrap">
             <div className="relative w-[88px] h-[88px] rounded-frame overflow-hidden bg-tint-strong border-4 border-white shadow-[0_16px_30px_-18px_rgba(20,35,70,.5)] flex-none">
               {avatarUrl ? (
                 <SafeImage
@@ -525,7 +525,7 @@ function ProfilePageContent() {
           </div>
         </section>
 
-        <section className="max-w-[1240px] mx-auto px-4 sm:px-7 pt-6 sm:pt-7 pb-20 flex flex-col lg:flex-row gap-4 lg:gap-6 lg:flex-wrap items-start">
+        <section className="content-wrap pt-6 sm:pt-7 pb-20 flex flex-col lg:flex-row gap-4 lg:gap-6 lg:flex-wrap items-start">
           <nav aria-label="Profile sections" className="w-full lg:w-auto lg:flex-[0_1_250px] lg:min-w-[220px] bg-white border border-border rounded-[20px] p-2 flex flex-row lg:flex-col gap-1 lg:gap-0.5 overflow-x-auto">
             {TABS.map((t) => (
               <button

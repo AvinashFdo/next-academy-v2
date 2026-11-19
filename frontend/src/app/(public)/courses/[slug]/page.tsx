@@ -174,7 +174,7 @@ export default async function CourseDetailPage(
             style={{ background: categoryColor }}
           />
         </div>
-        <div className="max-w-[1240px] mx-auto px-4 sm:px-7 pt-7 sm:pt-9 pb-[150px] sm:pb-[180px] relative z-[1]">
+        <div className="content-wrap pt-7 sm:pt-9 pb-[150px] sm:pb-[180px] relative z-[1]">
           <div className="max-w-[760px]">
             <p className="text-[13px] text-subtle">
               <Link href="/" className="text-ink font-semibold hover:text-accent transition-colors">Home</Link>
@@ -216,7 +216,7 @@ export default async function CourseDetailPage(
         </div>
       </section>
 
-      <section className="relative z-10 max-w-[1240px] mx-auto px-4 sm:px-7 pb-[72px] sm:pb-[100px] -mt-[100px] sm:-mt-[120px] flex flex-col lg:flex-row-reverse gap-8 items-start lg:flex-wrap">
+      <section className="relative z-10 content-wrap pb-[72px] sm:pb-[100px] -mt-[100px] sm:-mt-[120px] flex flex-col lg:flex-row-reverse gap-8 items-start lg:flex-wrap">
 
         {/* Enrol card (md+) and sticky mobile bottom bar — client-side, because the
             visitor's sign-in / enrolment state can't be known in this cacheable

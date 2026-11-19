@@ -246,7 +246,7 @@ export default function CatalogClient({
   // ─── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <div className="max-w-[1240px] mx-auto px-4 sm:px-7 pt-2.5 pb-[100px] flex flex-col lg:flex-row gap-6 lg:gap-9 items-start lg:flex-wrap">
+    <div className="content-wrap pt-2.5 pb-[100px] flex flex-col lg:flex-row gap-6 lg:gap-9 items-start lg:flex-wrap">
 
       {/* ── Sidebar filters ── */}
       <aside className="w-full lg:w-auto lg:flex-[0_1_250px] lg:min-w-[230px] flex flex-col gap-1.5">
