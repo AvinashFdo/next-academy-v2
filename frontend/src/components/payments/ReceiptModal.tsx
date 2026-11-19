@@ -176,13 +176,13 @@ export default function ReceiptModal({ paymentId, onClose }: ReceiptModalProps) 
 
             {refunded && (
               <div className="mt-3.5 bg-header rounded-xl px-3.5 py-[11px] text-sm text-body">
-                Refunded in full on {formatDateLong(payment.refundedAt)}. It can take 5–10 working days to reach your account.
+                Refunded in full on {formatDateLong(payment.refundedAt)}. It can take 5 to 10 working days to reach your account.
               </div>
             )}
 
             {!refunded && payment.amountRefunded > 0 && (
               <div className="mt-3.5 bg-header rounded-xl px-3.5 py-[11px] text-sm text-body">
-                Partially refunded {formatPrice(payment.amountRefunded, { cents: true })}. It can take 5–10 working days to reach your account.
+                Partially refunded {formatPrice(payment.amountRefunded, { cents: true })}. It can take 5 to 10 working days to reach your account.
               </div>
             )}
 

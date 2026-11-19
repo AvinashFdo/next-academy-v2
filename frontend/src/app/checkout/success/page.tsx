@@ -269,7 +269,7 @@ function SuccessContent() {
 
         <p className="mt-[18px] mx-auto text-[13px] leading-relaxed text-subtle max-w-[440px]">
           {view === 'timedOut'
-            ? "This is taking longer than usual. You don't need to pay again — your course will appear in your dashboard as soon as your payment is confirmed, and your receipt will be in your purchase history."
+            ? "This is taking longer than usual. You don't need to pay again. Your course will appear in your dashboard as soon as your payment is confirmed, and your receipt will be in your purchase history."
             : "Taking longer than usual? Your course will appear in your dashboard as soon as it's confirmed, and your receipt will be in your purchase history."}
         </p>
 

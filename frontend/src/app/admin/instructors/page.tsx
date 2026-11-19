@@ -322,7 +322,7 @@ export default function AdminInstructorsPage() {
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-[30px] font-extrabold tracking-[-0.03em] text-ink">Instructors</h1>
-          <p className="text-sm text-subtle mt-1">Optional per course — courses without one hide the instructor section</p>
+          <p className="text-sm text-subtle mt-1">Optional per course. Courses without one hide the instructor section</p>
         </div>
         <Button type="button" variant="primary" onClick={openCreate}>
           + Add instructor

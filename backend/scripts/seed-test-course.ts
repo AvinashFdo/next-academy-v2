@@ -46,9 +46,9 @@ async function main() {
       slug: COURSE_SLUG,
       shortDescription: 'A complete, project-based path from HTML fundamentals to shipping a modern, full-stack web application.',
       description:
-        "Whether you're starting from scratch or filling gaps in your knowledge, this course walks through the entire modern web stack — markup, styling, JavaScript, and the tools professional teams use every day.\n\n" +
+        "Whether you're starting from scratch or filling gaps in your knowledge, this course walks through the entire modern web stack: markup, styling, JavaScript, and the tools professional teams use every day.\n\n" +
         "You'll start with the fundamentals of HTML, CSS and JavaScript, then move into component-based UI development, state management, and working with real APIs. Every module pairs short video lessons with hands-on exercises so concepts stick.\n\n" +
-        "By the second half of the course, you'll be building a complete application from the ground up — including authentication, data fetching, and deployment — using the same patterns and tools used in production codebases.\n\n" +
+        "By the second half of the course, you'll be building a complete application from the ground up, including authentication, data fetching, and deployment, using the same patterns and tools used in production codebases.\n\n" +
         'You will finish with a portfolio-ready project, a solid mental model of how the pieces of a modern web app fit together, and the confidence to keep learning on your own.',
       category: { connect: { id: category.id } },
       subCategory: { connect: { id: subCategory.id } },
@@ -97,7 +97,7 @@ async function main() {
         { question: 'Do I need any prior coding experience?', answer: 'Basic HTML/CSS familiarity helps, but every fundamental is covered from first principles before we build on it.' },
         { question: 'What will I have built by the end?', answer: 'A complete, deployed full-stack web application you can add to your portfolio, plus the smaller exercise projects from each module.' },
         { question: 'How long do I have access to the course?', answer: 'Lifetime access. You can revisit every lesson, resource and future update whenever you like.' },
-        { question: 'Do I get a certificate?', answer: 'Yes — complete every module and pass the quizzes to receive a downloadable certificate of completion.' },
+        { question: 'Do I get a certificate?', answer: 'Yes. Complete every module and pass the quizzes to receive a downloadable certificate of completion.' },
       ],
     },
   });
@@ -198,7 +198,7 @@ async function main() {
 
   console.log('Seeding reviewer accounts and reviews...');
   const REVIEWERS = [
-    { name: 'Demo Learner', email: 'demo.learner@example.com', rating: 5, comment: 'Exactly what I needed — went from patchy knowledge to feeling genuinely confident building real projects.' },
+    { name: 'Demo Learner', email: 'demo.learner@example.com', rating: 5, comment: 'Exactly what I needed. I went from patchy knowledge to feeling genuinely confident building real projects.' },
     { name: 'Jordan Ellis', email: 'jordan.ellis.reviewer@example.com', rating: 4, comment: 'Really solid course. The authentication module especially was worth the price on its own.' },
     { name: 'Casey Morgan', email: 'casey.morgan.reviewer@example.com', rating: 3, comment: "Good content overall, though a couple of the later lessons moved faster than I'd have liked." },
   ];

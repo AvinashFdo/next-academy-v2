@@ -13,7 +13,7 @@ export default function TestModeBanner() {
           TEST MODE
         </span>
         <span>
-          Demo mode — no real payment will be taken. Use test card{' '}
+          Demo mode: no real payment will be taken. Use test card{' '}
           <b className="whitespace-nowrap tabular-nums text-[#3D2C08]">4242 4242 4242 4242</b>.
         </span>
       </div>

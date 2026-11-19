@@ -242,7 +242,7 @@ function CertificatesView() {
           {!isLoading && !error && total > 0 && (
             <div className="flex items-center justify-between px-1 py-3.5">
               <span className="text-[13px] text-subtle">
-                Showing {fromRow}–{toRow} of {total}
+                Showing {fromRow} to {toRow} of {total}
               </span>
               <div className="flex gap-1.5">
                 <Button type="button" variant="outline-light" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}>

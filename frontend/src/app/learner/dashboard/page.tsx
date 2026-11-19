@@ -233,7 +233,7 @@ function DashboardContent() {
                   <div className="flex-[2_1_560px] bg-white rounded-[28px] shadow-[0_24px_50px_-34px_rgba(20,35,70,.35)] p-7 flex items-center justify-center text-center">
                     <div>
                       <p className="text-lg font-bold">You&apos;re all caught up</p>
-                      <p className="text-sm text-body mt-1.5">Every course you&apos;ve started is complete — nice work.</p>
+                      <p className="text-sm text-body mt-1.5">Every course you&apos;ve started is complete. Nice work.</p>
                     </div>
                   </div>
                 ) : (

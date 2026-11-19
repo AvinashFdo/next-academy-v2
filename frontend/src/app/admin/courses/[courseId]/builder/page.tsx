@@ -263,7 +263,7 @@ function LessonRow({ lesson, selected, onSelect }: LessonRowProps) {
         )}
       </div>
       <span className="shrink-0 text-[13px] text-muted whitespace-nowrap">
-        {lesson.durationMinutes ? `${lesson.durationMinutes}m` : '—'}
+        {lesson.durationMinutes ? `${lesson.durationMinutes}m` : 'Not set'}
       </span>
     </div>
   );
@@ -321,7 +321,7 @@ function AssessmentRow({ courseId, moduleId, assessment, unlockLabel, onAdd, isA
       </span>
       <div className="min-w-[180px] flex-1">
         <div className="text-sm font-bold text-muted">Assessment</div>
-        <div className="mt-0.5 text-xs text-faint">None — learners go straight to the next module</div>
+        <div className="mt-0.5 text-xs text-faint">None. Learners go straight to the next module</div>
       </div>
       <Button
         type="button"
@@ -640,7 +640,7 @@ function LessonEditorPanel({
                 className="mt-2 w-full text-sm px-3 py-2.5 border-[1.5px] border-border-strong rounded-[10px] outline-none focus:border-accent resize-none font-mono text-xs"
               />
               <p className="mt-1.5 text-xs text-faint">
-                For SharePoint, OneDrive, Google Drive or any platform that provides an embed code — paste the full iframe code here.
+                For SharePoint, OneDrive, Google Drive or any platform that provides an embed code. Paste the full iframe code here.
               </p>
             </>
           )}
@@ -1353,7 +1353,7 @@ export default function CourseBuilderPage() {
         title="Delete module"
         description={
           deleteModuleTarget && deleteModuleTarget.lessons.length > 0
-            ? `"${deleteModuleTarget.title}" has ${deleteModuleTarget.lessons.length} lesson${deleteModuleTarget.lessons.length === 1 ? '' : 's'} — they'll be moved into another module.`
+            ? `"${deleteModuleTarget.title}" has ${deleteModuleTarget.lessons.length} lesson${deleteModuleTarget.lessons.length === 1 ? '' : 's'}, and they'll be moved into another module.`
             : deleteModuleTarget
               ? `"${deleteModuleTarget.title}" will be permanently deleted.`
               : undefined

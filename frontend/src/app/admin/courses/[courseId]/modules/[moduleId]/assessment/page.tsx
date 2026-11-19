@@ -86,7 +86,7 @@ function validateQuestion(q: AssessmentQuestion): string | null {
   if (!q.text.trim()) return 'is missing question text';
   if (q.options.length < 2) return 'needs at least 2 options';
   if (q.options.filter((o) => o.isCorrect).length !== 1) return 'needs exactly 1 correct option';
-  if (!q.topicLessonId) return "needs a covered lesson (its lesson may have been deleted — pick a new one)";
+  if (!q.topicLessonId) return "needs a covered lesson (its lesson may have been deleted, so pick a new one)";
   return null;
 }
 
@@ -211,7 +211,7 @@ function QuestionEditorPanel({
       />
 
       <div className="text-[13px] font-bold mt-4">
-        Answer options <span className="font-medium text-faint">— click the circle to mark the correct answer</span>
+        Answer options <span className="font-medium text-faint">(click the circle to mark the correct answer)</span>
       </div>
       <div className="flex flex-col gap-2 mt-2">
         {options.map((opt, i) => (
@@ -370,7 +370,7 @@ export default function AdminAssessmentBuilderPage() {
   const validationErrors: string[] = [];
   if (quiz) {
     if (quiz.questions.length < 5) {
-      validationErrors.push(`Add at least 5 questions (recommended 15–25) — currently ${quiz.questions.length}.`);
+      validationErrors.push(`Add at least 5 questions (recommended 15 to 25). You currently have ${quiz.questions.length}.`);
     }
     quiz.questions.forEach((q, i) => {
       const issue = validateQuestion(q);
@@ -574,7 +574,7 @@ export default function AdminAssessmentBuilderPage() {
 
       {data.enrollmentCount > 0 && (
         <div className="mt-3.5 bg-warning-bg text-[#8A5A00] rounded-xl px-4 py-2.5 text-[13px] font-semibold">
-          {data.enrollmentCount} learner{data.enrollmentCount === 1 ? ' is' : 's are'} already enrolled in this course — changes here affect their gate immediately.
+          {data.enrollmentCount} learner{data.enrollmentCount === 1 ? ' is' : 's are'} already enrolled in this course. Changes here affect their gate immediately.
         </div>
       )}
 
@@ -645,7 +645,7 @@ export default function AdminAssessmentBuilderPage() {
         <div className="flex-[0_1_360px] min-w-[270px] bg-white border border-border rounded-[20px] overflow-hidden">
           <div className="px-4 py-3.5 font-extrabold text-[15px] border-b border-[#EEF2F8] flex justify-between items-center gap-2 flex-wrap">
             <span className="whitespace-nowrap">Questions ({quiz.questions.length})</span>
-            <span className="text-xs font-normal text-faint whitespace-nowrap">Recommended 15–25</span>
+            <span className="text-xs font-normal text-faint whitespace-nowrap">Recommended 15 to 25</span>
           </div>
           <div className="max-h-[600px] overflow-y-auto">
             <SortableList
@@ -700,7 +700,7 @@ export default function AdminAssessmentBuilderPage() {
         open={deleteAssessmentOpen}
         onOpenChange={setDeleteAssessmentOpen}
         title="Delete assessment"
-        description="This removes the gate immediately — every learner can move on to the next module without passing it. The assessment and all its questions will be permanently deleted."
+        description="This removes the gate immediately. Every learner can move on to the next module without passing it. The assessment and all its questions will be permanently deleted."
         confirmLabel="Delete assessment"
         onConfirm={handleDeleteAssessment}
         isLoading={isDeletingAssessment}

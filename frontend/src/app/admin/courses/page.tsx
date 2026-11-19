@@ -170,7 +170,7 @@ export default function AdminCoursesPage() {
                 {c.title}
               </Link>
               <p className="text-xs text-subtle truncate mt-0.5">
-                {c.categoryDetail?.name ?? '—'}
+                {c.categoryDetail?.name ?? 'None'}
                 {c.subCategoryDetail && <> › {c.subCategoryDetail.name}</>}
                 {' · '}{c._count.lessons} lesson{c._count.lessons !== 1 ? 's' : ''}
               </p>
@@ -234,7 +234,7 @@ export default function AdminCoursesPage() {
       header: 'Rating',
       widthClassName: 'w-20',
       render: (c) => (
-        <span className="text-sm text-body">{c.ratingCount > 0 ? `★ ${c.ratingAvg.toFixed(1)}` : '—'}</span>
+        <span className="text-sm text-body">{c.ratingCount > 0 ? `★ ${c.ratingAvg.toFixed(1)}` : 'No ratings'}</span>
       ),
     },
     {
@@ -387,14 +387,14 @@ export default function AdminCoursesPage() {
           emptyState={
             hasFilters
               ? 'No courses match your filters.'
-              : 'No courses yet — create your first one.'
+              : 'No courses yet. Create your first one.'
           }
         />
 
         {!isLoading && total > 0 && (
           <div className="flex items-center justify-between px-1 py-3.5">
             <span className="text-[13px] text-subtle">
-              Showing {from}–{to} of {total}
+              Showing {from} to {to} of {total}
             </span>
             <div className="flex gap-1.5">
               <Button

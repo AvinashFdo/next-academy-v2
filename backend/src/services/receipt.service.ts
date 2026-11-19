@@ -13,7 +13,7 @@ const money = (amount: number, currency: string) =>
   new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(amount);
 
 const longDate = (d: Date | null) =>
-  d ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).format(d) : '—';
+  d ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).format(d) : 'Not available';
 
 export const buildReceiptPdf = async (userId: string | null, transactionId: string) => {
   const receipt = await getMyPayment(userId, transactionId);
@@ -40,13 +40,13 @@ export const buildReceiptPdf = async (userId: string | null, transactionId: stri
 
   if (refunded) {
     doc.font('Helvetica').fontSize(10).fillColor('#525B6B')
-      .text(`Refunded in full on ${longDate(receipt.refundedAt)}. It can take 5–10 working days to reach your account.`, left, 205, { width: right - left });
+      .text(`Refunded in full on ${longDate(receipt.refundedAt)}. It can take 5 to 10 working days to reach your account.`, left, 205, { width: right - left });
   }
 
   const partlyRefunded = !refunded && receipt.amountRefunded > 0;
   if (partlyRefunded) {
     doc.font('Helvetica').fontSize(10).fillColor('#525B6B')
-      .text(`${money(receipt.amountRefunded, receipt.currency)} of this payment has been refunded. It can take 5–10 working days to reach your account.`, left, 205, { width: right - left });
+      .text(`${money(receipt.amountRefunded, receipt.currency)} of this payment has been refunded. It can take 5 to 10 working days to reach your account.`, left, 205, { width: right - left });
   }
 
   let y = refunded || partlyRefunded ? 240 : 225;

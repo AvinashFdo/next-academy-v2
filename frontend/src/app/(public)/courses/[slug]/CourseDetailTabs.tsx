@@ -348,7 +348,7 @@ export default function CourseDetailTabs({
           <p className="text-sm font-semibold text-accent-deep">When you finish</p>
           <h2 className="mt-1.5 text-[26px] tracking-[-0.02em] font-extrabold">Earn a certificate you can be proud of</h2>
           <p className="mt-2.5 text-[15px] leading-relaxed text-body">
-            Complete every module to receive a digital certificate — ready to download, add to your CV and share on LinkedIn.
+            Complete every module to receive a digital certificate. Download it, add it to your CV and share it on LinkedIn.
           </p>
           <div className="flex gap-2 flex-wrap mt-4">
             {['Instant PDF download', 'Shareable link', 'Unique certificate ID'].map((t) => (

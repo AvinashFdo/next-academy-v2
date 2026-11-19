@@ -219,7 +219,7 @@ export default function AdminEnrollmentsPage() {
         e.completedAt ? (
           <span className="text-sm text-subtle whitespace-nowrap">{formatDate(e.completedAt)}</span>
         ) : (
-          <span className="text-sm text-faint">—</span>
+          <span className="text-sm text-faint">In progress</span>
         ),
     },
     {
@@ -343,7 +343,7 @@ export default function AdminEnrollmentsPage() {
         {!isLoading && !error && total > 0 && (
           <div className="flex items-center justify-between px-1 py-3.5">
             <span className="text-[13px] text-subtle">
-              Showing {fromRow}–{toRow} of {total}
+              Showing {fromRow} to {toRow} of {total}
             </span>
             <div className="flex gap-1.5">
               <Button type="button" variant="outline-light" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}>
@@ -508,7 +508,7 @@ function EnrolForm({
       )}
       {course?.isPaid && (
         <p className="rounded-[14px] bg-tint px-3.5 py-3 text-[13px] leading-[1.5] text-accent-deep">
-          This enrolment will be complimentary — no payment is recorded. It won’t count towards revenue.
+          This enrolment will be complimentary, so no payment is recorded. It won’t count towards revenue.
         </p>
       )}
     </ConfirmDialog>

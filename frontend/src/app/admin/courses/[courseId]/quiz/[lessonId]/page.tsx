@@ -469,7 +469,7 @@ function QuestionEditorPanel({
   // Drives both the disabled Save button and its inline error message.
   const dndError = type !== 'DRAG_DROP' ? null
     : dndZones.some((z) => !z.label.trim()) ? 'Every zone needs a name.'
-    : dndItems.some((it) => !it.zoneId) ? 'Every item needs a zone — pick one below.'
+    : dndItems.some((it) => !it.zoneId) ? 'Every item needs a zone. Pick one below.'
     : null;
 
   const handleSave = () => {
@@ -566,7 +566,7 @@ function QuestionEditorPanel({
       {type === 'MCQ' && (
         <>
           <div className="text-[13px] font-bold mt-4">
-            Answer options <span className="font-medium text-faint">— click the circle to mark the correct answer</span>
+            Answer options <span className="font-medium text-faint">(click the circle to mark the correct answer)</span>
           </div>
           <div className="flex flex-col gap-2 mt-2">
             {options.map((opt, i) => (
@@ -624,7 +624,7 @@ function QuestionEditorPanel({
       {type === 'SHORT_ANSWER' && (
         <>
           <div className="text-[13px] font-bold mt-4">
-            Correct answer <span className="font-medium text-faint">— learners can answer with any of these</span>
+            Correct answer <span className="font-medium text-faint">(learners can answer with any of these)</span>
           </div>
           <div className="grid gap-2 items-center mt-2" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.2fr)' }}>
             <input
@@ -659,7 +659,7 @@ function QuestionEditorPanel({
       {type === 'TRUE_FALSE' && (
         <>
           <div className="text-[13px] font-bold mt-4">
-            Correct answer <span className="font-medium text-faint">— click to mark</span>
+            Correct answer <span className="font-medium text-faint">(click to mark)</span>
           </div>
           <div className="grid grid-cols-2 gap-2.5 mt-2">
             {[true, false].map((v) => {
@@ -695,7 +695,7 @@ function QuestionEditorPanel({
         <>
           <div className="flex justify-between items-end gap-2.5 mt-4 flex-wrap">
             <div className="text-[13px] font-bold">
-              Sentence <span className="font-medium text-faint">— type [blank] where each gap goes</span>
+              Sentence <span className="font-medium text-faint">(type [blank] where each gap goes)</span>
             </div>
             <Button type="button" variant="outline-light" size="sm" onClick={insertBlank} className="bg-white text-accent">
               + Insert [blank]
@@ -738,7 +738,7 @@ function QuestionEditorPanel({
           {fillBlanks.length > 0 && (
             <>
               <div className="text-[13px] font-bold mt-4">
-                Correct answers <span className="font-medium text-faint">— {fillBlanks.length} blank{fillBlanks.length !== 1 ? 's' : ''}</span>
+                Correct answers <span className="font-medium text-faint">({fillBlanks.length} blank{fillBlanks.length !== 1 ? 's' : ''})</span>
               </div>
               <div className="flex flex-col gap-2 mt-2">
                 {fillBlanks.map((b, i) => (
@@ -792,7 +792,7 @@ function QuestionEditorPanel({
         <>
           <div className="flex justify-between items-center gap-2.5 mt-4 flex-wrap">
             <div className="text-[13px] font-bold">
-              Drop zones <span className="font-medium text-faint">— up to 4 groups</span>
+              Drop zones <span className="font-medium text-faint">(up to 4 groups)</span>
             </div>
             {dndZones.length < 4 && (
               <Button type="button" variant="outline-light" size="sm" onClick={addDndZone} className="bg-white text-accent">
@@ -837,7 +837,7 @@ function QuestionEditorPanel({
 
           <div className="flex justify-between items-center gap-2.5 mt-4 flex-wrap">
             <div className="text-[13px] font-bold">
-              Draggable items <span className="font-medium text-faint">— pick the correct zone for each</span>
+              Draggable items <span className="font-medium text-faint">(pick the correct zone for each)</span>
             </div>
             {dndItems.length < 12 && (
               <Button type="button" variant="outline-light" size="sm" onClick={addDndItem} className="bg-white text-accent">
@@ -1224,7 +1224,7 @@ export default function AdminQuizBuilderPage() {
         <div className="mt-4">
           {quiz.isHidden && (
             <div className="bg-warning-bg text-[#8A5A00] rounded-xl px-3.5 py-2.5 text-[13px] font-semibold mb-2.5">
-              This quiz is hidden — learners cannot see it
+              This quiz is hidden, so learners cannot see it
             </div>
           )}
           <div className="flex items-center gap-3 px-3.5 py-3 border border-border rounded-xl bg-white">

@@ -48,9 +48,9 @@ function scoreColor(score: number): string {
 
 function scoreHint(score: number): string {
   if (score === 0) return '';
-  if (score === 1) return 'Weak — add more characters, a number and a symbol';
-  if (score === 2) return 'Fair — add an uppercase letter or a symbol';
-  if (score === 3) return 'Good — add a symbol to make it stronger';
+  if (score === 1) return 'Weak: add more characters, a number and a symbol';
+  if (score === 2) return 'Fair: add an uppercase letter or a symbol';
+  if (score === 3) return 'Good: add a symbol to make it stronger';
   return 'Strong password';
 }
 

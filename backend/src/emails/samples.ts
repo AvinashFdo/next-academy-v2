@@ -79,7 +79,7 @@ export const buildSamples = (): Samples => {
         inviterName: 'Avinash F.',
         roleLabel: 'Finance',
         roleDescription: 'Finance overview and transactions. Read-only.',
-        inviteNote: "Hi Rachel — you'll use this to check monthly revenue and Stripe payments.",
+        inviteNote: "Hi Rachel, you'll use this to check monthly revenue and Stripe payments.",
         acceptUrl: `${origin}/reset-password?token=c71e90ab`,
         expiresAt: '21 Oct 2026',
       },

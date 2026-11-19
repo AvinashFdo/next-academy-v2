@@ -723,7 +723,7 @@ export const submitQuizAttempt = async (
 
       const anyFilled = submitted.some((v) => typeof v === 'string' && v.trim());
       yourAnswer = anyFilled
-        ? blanks.map((_, i) => `${i + 1}. ${(submitted[i] && String(submitted[i]).trim()) || '—'}`).join('   ')
+        ? blanks.map((_, i) => `${i + 1}. ${(submitted[i] && String(submitted[i]).trim()) || 'No answer'}`).join('   ')
         : 'No answer';
 
       const hits = blanks.filter((b, i) =>

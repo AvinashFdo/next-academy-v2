@@ -228,9 +228,9 @@ function AssessmentStartScreen({ intro, courseId, courseThumbnail, isStarting, o
               <Check className="h-4 w-4" strokeWidth={3} />
             </span>
             <div>
-              <div className="font-extrabold text-base">You passed this assessment — best score {lastScore}%</div>
+              <div className="font-extrabold text-base">You passed this assessment. Best score: {lastScore}%</div>
               <div className="text-sm text-[#2F4A3B] mt-1 leading-relaxed">
-                You can retake it to improve your score. {unlockTargetLabel} stays unlocked either way — passing once is enough.
+                You can retake it to improve your score. {unlockTargetLabel} stays unlocked either way, because passing once is enough.
               </div>
             </div>
           </div>
@@ -241,7 +241,7 @@ function AssessmentStartScreen({ intro, courseId, courseThumbnail, isStarting, o
               <div className="font-extrabold text-base">You must pass to unlock {intro.isLastModule ? 'your certificate' : 'the next module'}</div>
               <div className="text-sm text-[#5A4A22] mt-1 leading-relaxed">
                 {unlockTargetLabel} stays locked until you score {intro.passMark}% or more.
-                You can retry as many times as you need — only your best score counts.
+                You can retry as many times as you need. Only your best score counts.
               </div>
             </div>
           </div>
@@ -278,7 +278,7 @@ function AssessmentStartScreen({ intro, courseId, courseThumbnail, isStarting, o
               {intro.timeLimitMinutes ? (
                 <span>The {intro.timeLimitMinutes}-minute timer keeps running if you leave the page. It submits automatically at zero.</span>
               ) : (
-                <span>Take your time — this assessment has no time limit.</span>
+                <span>Take your time. This assessment has no time limit.</span>
               )}
             </div>
             <div className="flex gap-3 text-sm text-body leading-relaxed">
@@ -647,12 +647,12 @@ function AssessmentResultScreen({ intro, result, courseId, courseThumbnail, onRe
               </span>
             </div>
             <h1 className="mt-3.5 text-[clamp(30px,3.6vw,42px)] tracking-[-0.035em] font-extrabold text-balance">
-              {passed ? 'Congratulations — you passed!' : 'Not quite — you can do this'}
+              {passed ? 'Congratulations, you passed!' : 'Not quite, but you can do this'}
             </h1>
             <p className="mt-2 text-base text-body leading-relaxed text-pretty">
               {passed
                 ? `You scored ${score}% on the ${intro.module.title} assessment. ${intro.isLastModule ? 'Your certificate is now ready.' : `${unlockTarget} is now unlocked and ready when you are.`}`
-                : `You scored ${score}%. The pass mark is ${result.passMark}% — that's ${need} more correct answer${need === 1 ? '' : 's'}. ${unlockTarget} stays locked until you pass.`}
+                : `You scored ${score}%. The pass mark is ${result.passMark}%, which is ${need} more correct answer${need === 1 ? '' : 's'}. ${unlockTarget} stays locked until you pass.`}
             </p>
             <div className="flex gap-2 flex-wrap mt-4">
               <span className="bg-white rounded-full px-3 py-1.5 text-[13px] font-semibold">{result.correct} of {result.total} correct</span>
@@ -691,7 +691,7 @@ function AssessmentResultScreen({ intro, result, courseId, courseThumbnail, onRe
                     <span className="bg-success-bg text-success-text rounded-full px-2.5 py-1 text-xs font-extrabold tracking-[.06em]">READY</span>
                   </div>
                   <div className="font-extrabold text-xl tracking-[-0.02em] mt-2">Your certificate</div>
-                  <div className="text-sm text-subtle mt-1">Course complete — download it any time from My certificates.</div>
+                  <div className="text-sm text-subtle mt-1">Course complete. Download it any time from My certificates.</div>
                 </>
               ) : result.nextModule ? (
                 <>
@@ -745,7 +745,7 @@ function AssessmentResultScreen({ intro, result, courseId, courseThumbnail, onRe
               <p className="mt-1.5 text-sm text-muted leading-relaxed">
                 {passed
                   ? 'A quick look at your strongest and weakest topics in this module.'
-                  : "Start with the lessons below pass mark — they'll make the biggest difference on your next attempt. Correct answers aren't shown so the assessment stays fair."}
+                  : "Start with the lessons below the pass mark. They'll make the biggest difference on your next attempt. Correct answers aren't shown so the assessment stays fair."}
               </p>
             </div>
           </div>

@@ -275,7 +275,7 @@ function AdminDashboardContent() {
               sub={`Previous period ${formatPrice(kpis.revenuePrevious, { cents: true })}`}
               pill={
                 delta === null || delta === undefined ? (
-                  <WhitePill className="text-subtle">—</WhitePill>
+                  <WhitePill className="text-subtle">n/a</WhitePill>
                 ) : (
                   <WhitePill className={delta >= 0 ? 'text-success-text' : 'text-danger'}>
                     {delta >= 0 ? '+' : ''}{delta}%
@@ -435,7 +435,7 @@ function AdminDashboardContent() {
                       {c.ratingCount > 0 ? (
                         <><Star className="h-3.5 w-3.5 fill-star text-star" />{c.ratingAvg.toFixed(1)}</>
                       ) : (
-                        <span className="text-faint">—</span>
+                        <span className="text-faint">No ratings</span>
                       )}
                     </span>
                     <div className="flex items-center gap-2">

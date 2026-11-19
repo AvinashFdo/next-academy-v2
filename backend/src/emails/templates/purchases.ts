@@ -61,7 +61,7 @@ export const enrolmentConfirmation: TemplateDef<EnrolmentConfirmationData> = {
 export const refundConfirmation: TemplateDef<RefundConfirmationData> = {
   subject: (d) =>
     d.kind === 'duplicate'
-      ? `Refund for your duplicate payment – ${d.courseTitle}`
+      ? `Refund for your duplicate payment: ${d.courseTitle}`
       : d.kind === 'full'
         ? `Your refund for ${d.courseTitle}`
         : `Partial refund for ${d.courseTitle}`,
@@ -88,7 +88,7 @@ export const refundConfirmation: TemplateDef<RefundConfirmationData> = {
           ],
         },
         { note: ['success', md`**Your access is unaffected.** You're still enrolled in ${d.courseTitle}, with all your progress.`] },
-        { small: md`Refunds usually take 5–10 working days to appear on your statement, depending on your bank.` },
+        { small: md`Refunds usually take 5 to 10 working days to appear on your statement, depending on your bank.` },
         ...(d.learnUrl
           ? ([{ btn: ['Continue learning', d.learnUrl] }, { link: ['View receipt', d.receiptUrl] }] as Block[])
           : ([{ btn: ['View receipt', d.receiptUrl] }] as Block[])),
@@ -113,7 +113,7 @@ export const refundConfirmation: TemplateDef<RefundConfirmationData> = {
           ? ['warn', md`**Your access to ${d.courseTitle} has ended.** Your progress is saved, so it'll still be there if you enrol again.`]
           : ['success', md`**You keep full access** to ${d.courseTitle}, including your progress.`],
       },
-      { small: md`Refunds usually take 5–10 working days to appear on your statement, depending on your bank.` },
+      { small: md`Refunds usually take 5 to 10 working days to appear on your statement, depending on your bank.` },
     ];
     if (full || !d.learnUrl) blocks.push({ btn: ['View receipt', d.receiptUrl] });
     else blocks.push({ btn: ['Continue learning', d.learnUrl] }, { link: ['View receipt', d.receiptUrl] });

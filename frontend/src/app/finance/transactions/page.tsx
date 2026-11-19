@@ -215,7 +215,7 @@ function CopyRow({ label, value }: { label: string; value: string | null }) {
     <div className="flex items-center gap-2.5 border-b border-[#EEF2F8] px-3.5 py-[11px]">
       <div className="min-w-0 flex-1">
         <div className="text-xs font-bold text-faint">{label}</div>
-        <div className="mt-0.5 truncate font-mono text-[13px] text-ink">{value ?? '—'}</div>
+        <div className="mt-0.5 truncate font-mono text-[13px] text-ink">{value ?? 'None'}</div>
       </div>
       {value && (
         <Button
@@ -493,7 +493,7 @@ function TransactionDrawer({
                     <span className="text-faint">{Math.round((detail.discountAmount / detail.originalAmount) * 100)}% off</span>
                   )}
                 </span>
-                <span>{detail.discountAmount > 0 ? `−${formatPrice(detail.discountAmount, { cents: true })}` : '—'}</span>
+                <span>{detail.discountAmount > 0 ? `−${formatPrice(detail.discountAmount, { cents: true })}` : 'None'}</span>
               </div>
               {mismatch && (
                 <div className="flex justify-between font-bold text-warning-text">
@@ -559,7 +559,7 @@ function TransactionDrawer({
                     <span className="font-semibold">•••• {detail.cardLast4}</span>
                   </>
                 ) : (
-                  <span className="text-faint">—</span>
+                  <span className="text-faint">None</span>
                 )}
               </dd>
               <dt className="text-subtle">Paid on</dt>
@@ -807,7 +807,7 @@ function TransactionsView() {
         {!isLoading && !error && total > 0 && (
           <div className="flex items-center justify-between px-1 py-3.5">
             <span className="text-[13px] text-subtle">
-              Showing {fromRow}–{toRow} of {total}
+              Showing {fromRow} to {toRow} of {total}
             </span>
             <div className="flex gap-1.5">
               <Button type="button" variant="outline-light" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}>

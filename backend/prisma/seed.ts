@@ -110,7 +110,7 @@ const COURSES: {
   {
     title: 'Leading High-Performing Teams',
     shortDescription: 'Practical leadership skills for new and experienced managers.',
-    description: 'Move from individual contributor thinking to leading a team — delegation, feedback, and building trust.',
+    description: 'Move from individual contributor thinking to leading a team: delegation, feedback, and building trust.',
     category: 'Business', subCategory: 'Leadership', instructor: 'Marcus Chen',
     type: 'PAID', level: 'INTERMEDIATE', price: 119, compareAtPrice: 159, duration: '5 weeks', isFeatured: true,
     learningOutcomes: ['Delegate effectively', 'Give and receive feedback', 'Build psychological safety', 'Run better 1:1s'],
@@ -145,7 +145,7 @@ const COURSES: {
   {
     title: 'UX/UI Design Foundations',
     shortDescription: 'Learn the fundamentals of user experience and interface design.',
-    description: 'From user research to wireframes to polished UI — a practical foundation in product design.',
+    description: 'From user research to wireframes to polished UI: a practical foundation in product design.',
     category: 'Design', subCategory: 'UX/UI Design', instructor: 'Priya Patel',
     type: 'PAID', level: 'BEGINNER', price: 89, compareAtPrice: 129, duration: '6 weeks',
     learningOutcomes: ['Run lightweight user research', 'Wireframe and prototype', 'Apply visual design principles', 'Build a simple design system'],
@@ -177,7 +177,7 @@ const COURSES: {
   {
     title: 'Photography Basics for Beginners',
     shortDescription: 'Learn the fundamentals of composition, light and your camera.',
-    description: 'A friendly introduction to photography — no fancy gear required, just your camera or phone.',
+    description: 'A friendly introduction to photography. No fancy gear is required, just your camera or phone.',
     category: 'Creative', instructor: 'Priya Patel',
     type: 'PAID', level: 'BEGINNER', price: 49, duration: '3 weeks',
     learningOutcomes: ['Understand exposure basics', 'Compose stronger shots', 'Use natural light well', 'Edit photos with confidence'],

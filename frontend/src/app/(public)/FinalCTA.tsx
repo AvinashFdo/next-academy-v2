@@ -13,7 +13,7 @@ export default function FinalCTA() {
             Your first lesson is only a minute away
           </h2>
           <p className="mt-3 text-base leading-relaxed text-body max-w-[460px]">
-            Create your account, pick a course, and start learning at your own pace — on any device.
+            Create your account, pick a course, and start learning at your own pace, on any device.
           </p>
           <div className="flex gap-3 mt-6 flex-wrap">
             <Link

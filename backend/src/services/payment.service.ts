@@ -76,7 +76,7 @@ export const createCheckoutSession = async (userId: string, courseId: string) =>
     },
   });
   if (!course || course.status !== 'PUBLISHED') throw new AppError('This course is not available for purchase', 400);
-  if (course.type !== 'PAID' || course.price <= 0) throw new AppError('This course is free — no payment is needed', 400);
+  if (course.type !== 'PAID' || course.price <= 0) throw new AppError('This course is free, so no payment is needed', 400);
 
   // Only an enrolment that gives access blocks a purchase. A refunded one does
   // not: the learner may buy the course again (the old row is reused).

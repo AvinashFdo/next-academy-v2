@@ -35,7 +35,7 @@ export default function VideoModal({ open, onOpenChange, title }: VideoModalProp
           ) : (
             <div className="w-full h-full flex items-center justify-center text-center px-8">
               <p className="text-white/70 text-sm">
-                Video coming soon — this is where &quot;{title}&quot; will play.
+                Video coming soon. This is where &quot;{title}&quot; will play.
               </p>
             </div>
           )}

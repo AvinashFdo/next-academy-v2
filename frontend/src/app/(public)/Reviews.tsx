@@ -3,7 +3,7 @@
 // `GET /api/courses/:courseId/reviews`) — using representative placeholder
 // quotes until one exists.
 const REVIEWS = [
-  { bg: 'bg-tint-strong', quote: 'The lessons are so practical — I started applying what I learned the same week.', name: 'Priya S.', course: 'Project Management' },
+  { bg: 'bg-tint-strong', quote: 'The lessons are so practical, and I started applying what I learned the same week.', name: 'Priya S.', course: 'Project Management' },
   { bg: 'bg-butter', quote: 'Clear, well-paced, and the certificate helped me stand out when I applied for a promotion.', name: 'Marcus T.', course: 'Advanced Leadership' },
   { bg: 'bg-lavender', quote: 'I could learn on my commute and pick up right where I left off. Loved the flexibility.', name: 'Elena R.', course: 'UX/UI Design Foundations' },
   { bg: 'bg-mint', quote: 'Instructors actually respond to questions. It felt like a real classroom, not a video dump.', name: 'Jordan K.', course: 'Data Analysis with Python' },

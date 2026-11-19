@@ -34,7 +34,7 @@ export const getCourseReviewBreakdown = async (req: Request, res: Response, next
 export const createReview = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const review = await reviewService.createReview(req.user!.id, String(req.params.courseId), req.body);
-    res.status(201).json({ message: 'Review submitted — it will appear once approved', review });
+    res.status(201).json({ message: 'Review submitted. It will appear once approved', review });
   } catch (error) {
     next(error);
   }

@@ -181,16 +181,16 @@ function StartScreen({ quiz, eyebrow, startContext, latestAttempt, isStarting, c
     ? [
         'Review the lesson again if a question caught you off guard.',
         quiz.timeLimitMinutes
-          ? `You'll have ${quiz.timeLimitMinutes} minutes once you start — the timer keeps running even if you leave this page.`
-          : 'Take your time — this quiz has no time limit.',
+          ? `You'll have ${quiz.timeLimitMinutes} minutes once you start. The timer keeps running even if you leave this page.`
+          : 'Take your time. This quiz has no time limit.',
         latestAttempt?.passed
           ? `You already passed with ${lastScore}%. Retake it to try for a higher score.`
           : `You need ${gapCount} more correct answer${gapCount !== 1 ? 's' : ''} to pass this time.`,
       ]
     : [
         quiz.timeLimitMinutes
-          ? `Once you start, you'll have ${quiz.timeLimitMinutes} minutes — the timer keeps running even if you leave this page.`
-          : 'Take your time — this quiz has no time limit.',
+          ? `Once you start, you'll have ${quiz.timeLimitMinutes} minutes. The timer keeps running even if you leave this page.`
+          : 'Take your time. This quiz has no time limit.',
         `You need ${quiz.passMark}% (${neededCorrect} of ${total} correct) to pass and unlock the next lesson.`,
         'You can retake the quiz as many times as you need.',
       ];
@@ -402,7 +402,7 @@ function DragDropQuestion({ config, placement, onChange }: DragDropQuestionProps
     <div className="mt-6">
       <div className="flex justify-between items-center gap-2.5 flex-wrap">
         <span className="text-sm text-body font-semibold">
-          {selectedId ? 'Now tap a group to place the selected card.' : 'Drag each card into the right group — or tap a card, then tap a group.'}
+          {selectedId ? 'Now tap a group to place the selected card.' : 'Drag each card into the right group, or tap a card and then tap a group.'}
         </span>
         <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-header text-subtle whitespace-nowrap">
           {placedCount} of {config.items.length} placed
@@ -711,7 +711,7 @@ function QuizInProgress({ quiz, eyebrow, courseId, attemptId, startedAt, onCompl
                 <div className="flex gap-2 items-center text-[13px] text-subtle mt-2.5">
                   <span className="w-[18px] h-[18px] rounded-full bg-tint text-accent grid place-items-center text-[11px] font-extrabold">i</span>
                   {fillConfig.caseSensitive
-                    ? 'Answers are case-sensitive — check capital letters.'
+                    ? 'Answers are case-sensitive, so check your capital letters.'
                     : "Capital letters don't matter, but spelling does."}
                 </div>
               </>
@@ -889,12 +889,12 @@ function ResultScreen({ result, passMark, quizTitle, courseId, lessonId, onRetak
               {passed ? 'PASSED' : 'NOT PASSED'}
             </span>
             <h1 className="mt-3.5 text-[clamp(30px,3.6vw,42px)] tracking-[-0.035em] font-extrabold">
-              {passed ? 'Nice work — you passed!' : "You didn't pass this time"}
+              {passed ? 'Nice work, you passed!' : "You didn't pass this time"}
             </h1>
             <p className="mt-2 text-base text-body leading-relaxed">
               {passed
                 ? "You've unlocked the next lesson."
-                : `Review the material and try again — you need ${passMark}% to pass.`}
+                : `Review the material and try again. You need ${passMark}% to pass.`}
             </p>
             <div className="flex gap-2 flex-wrap mt-4">
               <span className="bg-white rounded-full px-3 py-1.5 text-[13px] font-semibold">

@@ -84,11 +84,11 @@ export const formatRange = (from: Date | undefined, to: Date | undefined): strin
   if (!from) return '';
   if (!to) return fmt(from, 'd MMM yyyy');
   if (toIsoDate(from) === toIsoDate(to)) return fmt(from, 'd MMM yyyy');
-  if (from.getFullYear() === to.getFullYear()) return `${fmt(from, 'd MMM')} – ${fmt(to, 'd MMM yyyy')}`;
-  return `${fmt(from, 'd MMM yyyy')} – ${fmt(to, 'd MMM yyyy')}`;
+  if (from.getFullYear() === to.getFullYear()) return `${fmt(from, 'd MMM')} to ${fmt(to, 'd MMM yyyy')}`;
+  return `${fmt(from, 'd MMM yyyy')} to ${fmt(to, 'd MMM yyyy')}`;
 };
 
 export const formatRangeValue = (value: DateRangeValue): string =>
   formatRange(fromIsoDate(value.from), fromIsoDate(value.to));
 
-export const formatDay = (d: Date | undefined): string => (d ? fmt(d, 'd MMM yyyy') : '—');
+export const formatDay = (d: Date | undefined): string => (d ? fmt(d, 'd MMM yyyy') : 'Select a date');

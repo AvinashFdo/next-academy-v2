@@ -80,7 +80,7 @@ export default function CoursePreviewPage() {
       {!bannerDismissed && course && (
         <div className="sticky top-0 z-50 bg-sun text-ink px-6 py-2.5 text-sm font-bold flex items-center justify-between gap-4 flex-wrap">
           <span>
-            Preview mode — this course is {STATUS_COPY[course.status] ?? course.status} and not visible to learners
+            Preview mode: this course is {STATUS_COPY[course.status] ?? course.status} and not visible to learners
           </span>
           <div className="flex items-center gap-4 shrink-0">
             <Link href={`/admin/courses/${courseId}/edit`} className="underline font-extrabold">

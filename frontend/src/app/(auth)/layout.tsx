@@ -34,7 +34,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             />
             <div className="absolute left-10 right-10 bottom-10 text-white">
               <p className="text-[30px] leading-[1.2] font-extrabold tracking-[-0.02em]" style={{ textWrap: 'balance' } as React.CSSProperties}>
-                &ldquo;The lessons fit into my lunch break — I used the frameworks with my team the same week.&rdquo;
+                &ldquo;The lessons fit into my lunch break, and I used the frameworks with my team the same week.&rdquo;
               </p>
               <div className="flex items-center gap-3 mt-[18px]">
                 <Image

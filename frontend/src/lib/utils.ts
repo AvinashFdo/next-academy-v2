@@ -30,7 +30,7 @@ export function formatPriceCompact(amount: number): string {
 type DateInput = string | Date | null | undefined;
 const dateFormatter = (options: Intl.DateTimeFormatOptions) => {
   const f = new Intl.DateTimeFormat('en-GB', options);
-  return (date: DateInput, fallback = '—'): string => (date ? f.format(new Date(date)) : fallback);
+  return (date: DateInput, fallback = 'Not available'): string => (date ? f.format(new Date(date)) : fallback);
 };
 
 export const formatDate = dateFormatter({ day: 'numeric', month: 'short', year: 'numeric' });

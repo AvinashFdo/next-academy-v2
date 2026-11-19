@@ -510,7 +510,7 @@ export default function CourseForm({
                     <FormItem>
                       <FormLabel>Full description</FormLabel>
                       <FormControl>
-                        <Textarea placeholder="Great leaders aren't born — they're built…" className="resize-none min-h-32" {...field} />
+                        <Textarea placeholder="Great leaders aren't born, they're built…" className="resize-none min-h-32" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -653,7 +653,7 @@ export default function CourseForm({
                         <FormItem>
                           <div className="flex items-baseline gap-1.5">
                             <FormLabel>Compare-at price</FormLabel>
-                            <span className="text-xs text-faint font-medium">Optional — shown crossed out</span>
+                            <span className="text-xs text-faint font-medium">Optional, shown crossed out</span>
                           </div>
                           <div className="box-border flex h-10 rounded-xl border-[1.5px] border-border-strong overflow-hidden focus-within:border-accent">
                             <span className="flex items-center bg-header px-3 text-sm text-subtle">USD</span>
