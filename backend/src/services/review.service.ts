@@ -1,6 +1,7 @@
 import prisma from '../utils/prisma';
 import { AppError } from '../utils/errors';
 import { Prisma, ReviewEventKind, ReviewStatus } from '../generated/prisma';
+import { recomputeCourseRating } from './courseRating.service';
 import { getCourseAccess, assertCourseAccess, hasAccessStatus } from './courseAccess.service';
 
 // ─── Rules (Phase 13) ─────────────────────────────────────────────────────────
@@ -424,22 +425,4 @@ export const undoModeration = async (reviewId: string, eventId: string, actorId:
   ]);
   await recomputeCourseRating(review.courseId);
   return updated;
-};
-
-// ─── Recompute a course's cached ratingAvg / ratingCount from PUBLISHED reviews
-
-export const recomputeCourseRating = async (courseId: string) => {
-  const agg = await prisma.review.aggregate({
-    where: { courseId, status: 'PUBLISHED' },
-    _avg: { rating: true },
-    _count: { rating: true },
-  });
-
-  await prisma.course.update({
-    where: { id: courseId },
-    data: {
-      ratingAvg: agg._avg.rating ? Math.round(agg._avg.rating * 10) / 10 : 0,
-      ratingCount: agg._count.rating,
-    },
-  });
 };

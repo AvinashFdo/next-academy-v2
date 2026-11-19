@@ -7,6 +7,7 @@ import bcrypt from 'bcryptjs';
 import { PrismaClient } from '../src/generated/prisma';
 import { PrismaPg } from '@prisma/adapter-pg';
 import dotenv from 'dotenv';
+import { recomputeCourseRating } from '../src/services/courseRating.service';
 
 dotenv.config();
 
@@ -204,8 +205,6 @@ async function main() {
   ];
 
   const reviewerPassword = await bcrypt.hash('Password123!', 12);
-  let publishedRatingSum = 0;
-  let publishedRatingCount = 0;
 
   for (const reviewer of REVIEWERS) {
     const user = await prisma.user.upsert({
@@ -239,17 +238,9 @@ async function main() {
       },
     });
 
-    publishedRatingSum += reviewer.rating;
-    publishedRatingCount += 1;
   }
 
-  await prisma.course.update({
-    where: { id: course.id },
-    data: {
-      ratingAvg: Math.round((publishedRatingSum / publishedRatingCount) * 10) / 10,
-      ratingCount: publishedRatingCount,
-    },
-  });
+  await recomputeCourseRating(course.id, prisma);
 
   console.log('Done.');
   console.log(`  Course: ${course.title} (${course.slug})`);

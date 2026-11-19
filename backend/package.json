@@ -15,6 +15,7 @@
     "reset:demo": "ts-node scripts/reset-for-demo.ts",
     "reset:learner": "ts-node --transpile-only scripts/reset-learner.ts",
     "repair:progress": "ts-node scripts/repair-progress.ts",
+    "ratings:recompute": "ts-node --transpile-only scripts/ratings-recompute.ts",
     "emails:check": "ts-node --transpile-only scripts/emails-check.ts",
     "certificates:samples": "ts-node --transpile-only scripts/certificate-samples.ts",
     "certificates:backfill": "ts-node --transpile-only scripts/backfill-certificates.ts"

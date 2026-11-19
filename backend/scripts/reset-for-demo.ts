@@ -15,6 +15,7 @@ dotenv.config();
 
 import prisma from '../src/utils/prisma';
 import { removeCertificateFiles } from '../src/utils/files';
+import { deleteUsersAndRecompute } from '../src/services/courseRating.service';
 
 const KEEP_EMAILS = ['second@example.com', 'test@example.com'];
 
@@ -41,7 +42,7 @@ async function main() {
     ['Course', () => prisma.course.deleteMany({})],
     ['Category', () => prisma.category.deleteMany({})],
     ['Instructor', () => prisma.instructor.deleteMany({})],
-    ['User (except kept accounts)', () => prisma.user.deleteMany({ where: { email: { notIn: KEEP_EMAILS } } })],
+    ['User (except kept accounts)', () => deleteUsersAndRecompute({ email: { notIn: KEEP_EMAILS } })],
   ];
 
   for (const [label, run] of steps) {

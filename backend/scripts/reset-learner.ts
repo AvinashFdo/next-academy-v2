@@ -18,6 +18,7 @@ import fs from 'fs';
 import path from 'path';
 import prisma from '../src/utils/prisma';
 import { removeCertificateFiles, UPLOAD_DIRS } from '../src/utils/files';
+import { recomputeCourseRatings } from '../src/services/courseRating.service';
 
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(`--${name}`);
@@ -80,6 +81,10 @@ async function resetLearner() {
 
   const results: { label: string; count: number }[] = [];
   let certificateIds: string[] = [];
+  // Deleting reviews changes the courses' cached ratings, so those courses are recalculated afterwards.
+  const reviewedCourseIds = includeReviews
+    ? (await prisma.review.findMany({ where: byUserCourse, select: { courseId: true }, distinct: ['courseId'] })).map((r) => r.courseId)
+    : [];
 
   if (!confirm) {
     for (const step of steps) results.push({ label: step.label, count: await step.count() });
@@ -97,6 +102,13 @@ async function resetLearner() {
         results.push({ label: 'StripeEvents (all)', count });
       }
     });
+  }
+
+  if (confirm && reviewedCourseIds.length) {
+    await recomputeCourseRatings(reviewedCourseIds);
+    results.push({ label: 'Course ratings recalculated', count: reviewedCourseIds.length });
+  } else if (!confirm && reviewedCourseIds.length) {
+    results.push({ label: 'Course ratings to recalculate', count: reviewedCourseIds.length });
   }
 
   // Files go only after the transaction has committed. In a dry run, count what is on disk.
