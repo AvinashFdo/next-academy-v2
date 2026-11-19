@@ -8,7 +8,7 @@ Copy the whole `handoff/` folder into the repo root (`next-academy-v2/handoff/`)
 | File | Purpose |
 |---|---|
 | `backend-changes.md` | Every Prisma schema change, data migration and new/changed API endpoint. |
-| `phases/phase-1-foundation.md` … `phase-9-paid-checkout.md`, `phase-6b-admin-states.md`, `phase-11-emails.md`, `phase-12-certificate.md` | One brief per build phase: which mockup screens, which files to change/create/delete, acceptance checklist. |
+| `phases/phase-1-foundation.md` … `phase-9-paid-checkout.md`, `phase-6b-admin-states.md`, `phase-11-emails.md`, `phase-12-certificate.md`, `phase-13-ui-completion.md` | One brief per build phase: which mockup screens, which files to change/create/delete, acceptance checklist. |
 | `mockups/` | The approved mockups. Open any `.dc.html` in a browser (keep `support.js` and `assets/` next to them). |
 | `mockups/assets/brand/` | Logo files (horizontal, vertical, white versions). |
 
@@ -20,6 +20,7 @@ Copy the whole `handoff/` folder into the repo root (`next-academy-v2/handoff/`)
 - `mockups/NEXT Admin States.dc.html` — remaining admin states: transaction drawer + Needs review + date range picker + empty states, certificate Issue / Revoke / Resend, user row menu + Add staff, Enrol / Remove enrolment + Complimentary pill, Reviews empty + Show more, Finance Export report. Use the dashed **Mockup states** bar at the top to switch states (mockup-only).
 - `mockups/Altitude Emails.dc.html` — all 14 transactional email templates (password reset, staff invite, password changed, purchase receipt, enrolment confirmation, refund confirmation, certificate issued / resend, finance alert, welcome, welcome with Google, verify email, email changed, account deactivated). Pick a template in the left rail; toolbar switches light/dark, HTML/plain text, desktop/mobile and merge fields. It is the source of truth for the markup (see `phases/phase-11-emails.md`).
 - `mockups/Altitude Certificate.dc.html` — certificate redesign: the **Turn 2** section is the spec (2a PDF, 2b thumbnail, 2c social share image); Turn 1 is history. `mockups/CertThumb.dc.html` is the thumbnail component it uses (keep them together).
+- `mockups/Altitude UI Completion.dc.html` and the `P13*.dc.html` components next to it: About, Contact, the Legal template (Terms and Privacy), the certificate verify lookup, the admin search palette and notification bell, learner reviews (course page section, write/edit modal, completion moment, dashboard) and the admin compare drawer for edited reviews. Each `P13` file is the spec for its screen; keep them together. See `phases/phase-13-ui-completion.md`.
 
 Each mockup has a **black page switcher pill at the bottom** — that is mockup-only navigation, do not build it.
 The Tweaks panel options (currency, role, googleUser, motion) are mockup-only too; they show states the real app must support.
@@ -39,6 +40,7 @@ The Tweaks panel options (currency, role, googleUser, motion) are mockup-only to
 
 11. **Transactional emails** (run after phase 9b, and after 6b/10 where noted) — shared email layout and render functions, the 14 templates in `mockups/Altitude Emails.dc.html`, the triggers for each, plain-text parts, finance alerts and a dev-only preview route. Self-contained: brief in `phases/phase-11-emails.md`; backend notes in `backend-changes.md` → Phase 11.
 12. **Certificate redesign** (run after phase 11) — replaces the pdfkit certificate with an HTML/CSS template rendered to PDF, plus the thumbnail and social share image, name/course snapshots, a REVOKED admin copy and a backfill. Brief: `phases/phase-12-certificate.md`; backend notes in `backend-changes.md` → Phase 12.
+13. **UI completion** (run after phase 12) — About, Contact (with its backend), Legal template, certificate verify lookup, admin search palette, notification bell, learner reviews with edit moderation. Brief: `phases/phase-13-ui-completion.md`; backend notes in `backend-changes.md` → Phase 13 and in the brief's §8.
 Admin content tools come before public pages so real categories, instructors, modules and featured courses exist to render.
 
 ## Control sizes

@@ -296,6 +296,16 @@ Brief: `phases/phase-11-emails.md`; mockup: `mockups/Altitude Emails.dc.html`.
 
 **Tested** in Mailpit with real Stripe test refunds, replayed and duplicated webhook events and message counts (one receipt per purchase, one confirmation per succeeded refund, none for duplicates or pending refunds), plus an SMTP-down run (the webhook and every action still succeed; `email_logs` shows FAILED after 3 attempts). Not tested: real mail clients.
 
+## Phase 13: UI completion (planned)
+Brief: `phases/phase-13-ui-completion.md`, section 8 is the backend spec; mockups: `mockups/Altitude UI Completion.dc.html` and the `P13*.dc.html` components.
+
+New or changed in this phase (details and exact fields are in the brief, and the as-built notes will be added here when it ships):
+- **Contact:** `POST /api/contact`, new `contact_messages` table, honeypot, 5 per IP per hour, mail to `SUPPORT_EMAIL` plus a copy to the sender through the Phase 11 sender.
+- **Certificate lookup:** `GET /api/certificates/lookup?number=`, 30 per IP per minute, no personal data.
+- **Admin search and needs attention:** `GET /api/admin/search`, `GET /api/admin/attention`, role-scoped on the server (Finance sees transactions and payments only).
+- **Learner reviews:** `GET /api/courses/:courseId/reviews/mine`, `POST` and `PATCH` and `DELETE` for the learner's own review, new pending-edit columns and a `review_events` history table on `reviews`, admin actions to publish an edit, keep the previous version or hide. Learner responses never contain moderation fields. No review emails.
+- **Certificate render status:** `render_status`, `render_attempts` and `render_error` on `Certificate` for the "certificates that failed" group, which builds on the Phase 12 render columns.
+
 ## Known issues (tracked, not fixed)
 - **Financial records still cascade on user delete.** `Transaction.course`, `Enrollment.course` and `Certificate.course` are now `onDelete: Restrict` (see Course archive & delete), so a course can no longer wipe payment records. `Transaction.user` is still `Cascade`: deleting a user permanently deletes their transactions, including paid ones. Before go-live consider `onDelete: Restrict` or soft-deleting users.
 - **Currency display is USD-only.** `PAYMENT_CURRENCY` controls what Stripe charges, but `formatPrice()` on the frontend is hard-coded to USD. Changing the currency needs a matching frontend change.
