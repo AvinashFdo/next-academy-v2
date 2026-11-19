@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Bell, Check, X } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
@@ -75,9 +76,12 @@ export default function NotificationBell() {
   const [error, setError] = useState(false);
   const [open, setOpen] = useState(false);
 
-  const load = useCallback(async () => {
+  const pathname = usePathname();
+
+  // `fresh` skips the server's 30 second cache; used after a write and on route change.
+  const load = useCallback(async (fresh = false) => {
     try {
-      const res = await apiGet<Attention>('/api/admin/attention');
+      const res = await apiGet<Attention>(`/api/admin/attention${fresh ? '?fresh=1' : ''}`);
       setData(res.data);
       setError(false);
     } catch {
@@ -88,16 +92,33 @@ export default function NotificationBell() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
-    const timer = setInterval(load, 60_000);
+    const timer = setInterval(() => void load(), 60_000);
     const onFocus = () => void load();
+    // After a write: wait a beat so several writes in a row become one request.
+    let debounce: ReturnType<typeof setTimeout> | undefined;
+    const onChanged = () => {
+      clearTimeout(debounce);
+      debounce = setTimeout(() => void load(true), 150);
+    };
     window.addEventListener('focus', onFocus);
-    window.addEventListener('reviews:changed', onFocus);
+    window.addEventListener('attention:changed', onChanged);
+    window.addEventListener('reviews:changed', onChanged);
     return () => {
       clearInterval(timer);
+      clearTimeout(debounce);
       window.removeEventListener('focus', onFocus);
-      window.removeEventListener('reviews:changed', onFocus);
+      window.removeEventListener('attention:changed', onChanged);
+      window.removeEventListener('reviews:changed', onChanged);
     };
   }, [load]);
+
+  // Moving to another page can follow a change made elsewhere.
+  const firstPath = useRef(pathname);
+  useEffect(() => {
+    if (firstPath.current === pathname) return;
+    firstPath.current = pathname;
+    void load(true);
+  }, [pathname, load]);
 
   const total = data?.total ?? 0;
   const close = () => setOpen(false);
@@ -127,7 +148,7 @@ export default function NotificationBell() {
               {[0, 1, 2, 3].map((i) => <div key={i} className="h-10 animate-pulse rounded-lg bg-chip" />)}
             </div>
           )}
-          {error && !data && <ErrorMessage message="We couldn't load this." onRetry={load} />}
+          {error && !data && <ErrorMessage message="We couldn't load this." onRetry={() => void load(true)} />}
           {data && total === 0 && (
             <div className="flex flex-col items-center px-6 py-10 text-center">
               <span aria-hidden="true" className="grid size-12 place-items-center rounded-2xl bg-mint text-success-text"><Check className="size-6" strokeWidth={3} /></span>

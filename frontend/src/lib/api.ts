@@ -27,7 +27,12 @@ const UNAUTHENTICATED_AUTH_PATHS = ['/api/auth/login', '/api/auth/register', '/a
 
 // Handle 401s, timeouts, and network failures globally
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    // Any successful write may change what needs attention; the admin bell listens for this.
+    const method = (response.config.method ?? 'get').toLowerCase();
+    if (method !== 'get' && typeof window !== 'undefined') window.dispatchEvent(new Event('attention:changed'));
+    return response;
+  },
   (error) => {
     if (error.code === 'ECONNABORTED' || error.code === 'ERR_NETWORK') {
       // Timeout or network failure - don't redirect to login

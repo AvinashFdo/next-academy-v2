@@ -52,7 +52,7 @@ export const search = async (req: Request, res: Response, next: NextFunction): P
 // GET /admin/attention  (the bell; Finance only sees payments)
 export const attention = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    res.status(200).json(await getAttention(req.user!.role === 'FINANCE' ? 'FINANCE' : 'ADMIN'));
+    res.status(200).json(await getAttention(req.user!.role === 'FINANCE' ? 'FINANCE' : 'ADMIN', req.query.fresh === '1'));
   } catch (error) {
     next(error);
   }

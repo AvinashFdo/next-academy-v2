@@ -30,6 +30,7 @@ import contactRoutes from './routes/contact.routes';
 import assessmentRoutes from './routes/assessment.routes';
 import adminRoutes from './routes/admin.routes';
 import { resumePendingRenders } from './services/certificateRender.service';
+import { invalidateAttention } from './services/adminAttention.service';
 import attemptRoutes from './routes/attempt.routes';
 import { AppError } from './utils/errors';
 import { generalRateLimiter } from './middlewares/rateLimiter.middleware';
@@ -81,6 +82,15 @@ if (process.env.NODE_ENV === 'development') {
 
 // Rate limiting
 app.use('/api', generalRateLimiter);
+
+// Any successful write can change what needs attention (reviews, payments, certificates,
+// draft courses), so the bell's cache is dropped straight after it.
+app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS') {
+    res.on('finish', () => { if (res.statusCode < 400) invalidateAttention(); });
+  }
+  next();
+});
 
 // Health check
 app.get('/api/health', (req: Request, res: Response) => {

@@ -85,9 +85,12 @@ const load = async (role: AttentionRole) => {
 
 const cache = new Map<AttentionRole, { at: number; value: Awaited<ReturnType<typeof load>> }>();
 
-export const getAttention = async (role: AttentionRole) => {
+/** Called after any successful write, so the next read is live (the cache is only a guard against polling). */
+export const invalidateAttention = () => cache.clear();
+
+export const getAttention = async (role: AttentionRole, fresh = false) => {
   const hit = cache.get(role);
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.value;
+  if (!fresh && hit && Date.now() - hit.at < CACHE_MS) return hit.value;
   const value = await load(role);
   cache.set(role, { at: Date.now(), value });
   return value;

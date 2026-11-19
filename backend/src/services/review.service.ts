@@ -127,12 +127,18 @@ type OwnReview = {
   rating: number; comment: string | null;
   pendingRating: number | null; pendingComment: string | null; pendingAt: Date | null;
   declinedRating: number | null; declinedComment: string | null;
+  status: ReviewStatus;
 };
 
-/** The learner's latest text: pending first, then the last declined edit, then the public version. */
+/**
+ * What the learner sees as their review: an edit that is waiting, otherwise the version that
+ * is on the course page (so it always matches the course rating, even after "Keep previous").
+ * A hidden review has no public version, so the learner sees their latest text. A declined
+ * edit is kept for admins in the history only.
+ */
 const latestText = (r: OwnReview) => {
   if (r.pendingAt && r.pendingRating != null) return { rating: r.pendingRating, comment: r.pendingComment ?? '' };
-  if (r.declinedRating != null) return { rating: r.declinedRating, comment: r.declinedComment ?? '' };
+  if (r.status === 'HIDDEN' && r.declinedRating != null) return { rating: r.declinedRating, comment: r.declinedComment ?? '' };
   return { rating: r.rating, comment: r.comment ?? '' };
 };
 
