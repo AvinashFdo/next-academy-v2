@@ -251,11 +251,12 @@ function AdminDashboardContent() {
             {greeting(now)}{firstName ? `, ${firstName}` : ''}
           </h1>
         </div>
-        <div className="flex gap-2 flex-wrap w-full sm:w-auto">
-          <DateRangePicker value={range} onChange={setRange} className="flex-1 sm:flex-none min-w-0 justify-start" />
+        {/* Below sm the two controls stack, each full width; from sm up they sit side by side. */}
+        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+          <DateRangePicker value={range} onChange={setRange} className="w-full sm:w-auto min-w-0 justify-start" />
           <Link
             href="/admin/courses/create"
-            className={buttonVariants({ variant: 'primary', size: 'md' })}
+            className={cn(buttonVariants({ variant: 'primary', size: 'md' }), 'w-full sm:w-auto justify-center')}
           >
             <Plus className="h-4 w-4" strokeWidth={3} /> New course
           </Link>
