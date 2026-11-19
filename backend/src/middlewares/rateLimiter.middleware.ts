@@ -55,3 +55,21 @@ export const reviewWriteRateLimiter = rateLimit({
   keyGenerator: (req) => req.user?.id ?? 'anonymous',
   validate: { keyGeneratorIpFallback: false },
 });
+
+// The contact form is public and sends email, so: 5 messages per IP per hour.
+export const contactRateLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  message: { error: 'Too many messages. Please try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Certificate number checks are public and hit the database: 30 per IP per minute.
+export const certificateLookupRateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  message: { error: 'Too many checks. Please wait a minute and try again.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});

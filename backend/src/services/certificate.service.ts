@@ -356,3 +356,7 @@ export const sendIssuedEmail = async (certificateId: string): Promise<void> => {
   );
 };
 setAfterRender(sendIssuedEmail);
+
+/** True when a certificate with this number exists, whether it is valid or revoked. */
+export const certificateExists = async (number: string): Promise<boolean> =>
+  (await prisma.certificate.count({ where: { certificateNumber: number } })) > 0;

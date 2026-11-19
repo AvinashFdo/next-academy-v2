@@ -31,7 +31,7 @@ export const sendTemplate = async <K extends EmailName>(
   name: K,
   to: string,
   data: EmailData[K],
-  options: { dedupeKey?: string } = {}
+  options: { dedupeKey?: string; replyTo?: string } = {}
 ): Promise<SendResult> => {
   // 1. Claim the dedupe key (and create the log row).
   let logId: string | null = null;
@@ -58,7 +58,7 @@ export const sendTemplate = async <K extends EmailName>(
     for (let i = 0; i < MAX_ATTEMPTS; i++) {
       attempts = i + 1;
       try {
-        await sendEmail({ to, ...rendered });
+        await sendEmail({ to, ...rendered, ...(options.replyTo ? { replyTo: options.replyTo } : {}) });
         await finish(logId, { status: 'SENT', attempts, lastError: null, sentAt: new Date() });
         return 'sent';
       } catch (err) {
@@ -82,7 +82,7 @@ export const queueTemplate = <K extends EmailName>(
   name: K,
   to: string,
   data: EmailData[K],
-  options: { dedupeKey?: string } = {}
+  options: { dedupeKey?: string; replyTo?: string } = {}
 ): void => {
   void sendTemplate(name, to, data, options).catch((err) => console.error('[email] unexpected error:', errorText(err)));
 };

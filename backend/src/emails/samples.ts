@@ -201,5 +201,26 @@ export const buildSamples = (): Samples => {
         adminUrl: `${origin}/admin/certificates?search=ALL-2026-004817`,
       },
     },
+    'contact-message': {
+      default: {
+        firstName: 'Support',
+        email: 'support@altitudelearninglab.com',
+        reference: 'CT-104827',
+        senderName: 'Sarah Mitchell',
+        senderEmail: 'sarah.mitchell@email.com',
+        topic: 'Certificates',
+        message: 'Hi, my certificate shows my middle name but not my surname. Could you check it for me? Thanks.',
+        receivedAt: '19 Nov 2026, 10:42 GMT',
+        accountEmail: 'sarah.mitchell@email.com',
+      },
+    },
+    'contact-receipt': {
+      default: {
+        ...person,
+        reference: 'CT-104827',
+        topic: 'Certificates',
+        message: 'Hi, my certificate shows my middle name but not my surname. Could you check it for me? Thanks.',
+      },
+    },
   };
 };

@@ -134,3 +134,16 @@ export type CertificateAttentionData = Recipient & {
   flaggedAt: string;
   adminUrl: string;
 };
+
+export type ContactMessageData = Recipient & {
+  reference: string;
+  senderName: string;
+  senderEmail: string;
+  topic: string;
+  message: string;
+  receivedAt: string;
+  /** The account the sender was signed in as, when they were. */
+  accountEmail?: string | null;
+};
+
+export type ContactReceiptData = Recipient & { reference: string; topic: string; message: string };

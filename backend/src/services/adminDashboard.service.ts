@@ -2,6 +2,7 @@ import prisma from '../utils/prisma';
 import { toNumber } from '../utils/money';
 import { getRevenueBetween } from './finance.service';
 import { ACCESS_FILTER, ACCESS_STATUSES } from './courseAccess.service';
+import { reviewWaitingWhere } from './adminAttention.service';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -50,7 +51,7 @@ export const getAdminDashboard = async (range: DashboardRange = defaultDashboard
     prisma.quizAttempt.findMany({ where: { startedAt: inRange }, distinct: ['userId'], select: { userId: true } }),
     prisma.course.count({ where: { status: 'PUBLISHED' } }),
     prisma.course.count({ where: { status: 'DRAFT' } }),
-    prisma.review.count({ where: { status: 'PENDING' } }),
+    prisma.review.count({ where: reviewWaitingWhere }),
     prisma.course.count({ where: { thumbnail: null } }),
     prisma.transaction.count({ where: { reviewReason: { not: null }, reviewedAt: null } }),
     prisma.certificate.count({ where: { renderError: { not: null }, revokedAt: null } }),
@@ -78,7 +79,7 @@ export const getAdminDashboard = async (range: DashboardRange = defaultDashboard
     // The specific items behind the "needs attention" counts, newest first.
     prisma.course.findMany({ where: { status: 'DRAFT' }, orderBy: { updatedAt: 'desc' }, take: ATTENTION_ITEMS_PER_KIND, select: { id: true, title: true } }),
     prisma.review.findMany({
-      where: { status: 'PENDING' }, orderBy: { createdAt: 'desc' }, take: ATTENTION_ITEMS_PER_KIND,
+      where: reviewWaitingWhere, orderBy: { createdAt: 'desc' }, take: ATTENTION_ITEMS_PER_KIND,
       select: { id: true, rating: true, user: { select: { name: true } }, course: { select: { title: true } } },
     }),
     prisma.course.findMany({ where: { thumbnail: null }, orderBy: { updatedAt: 'desc' }, take: ATTENTION_ITEMS_PER_KIND, select: { id: true, title: true } }),

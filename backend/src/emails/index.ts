@@ -6,6 +6,7 @@ import { accountDeactivated, emailChanged, googleLinked, passwordChanged, passwo
 import { certificateIssued, certificateResend } from './templates/certificates';
 import { financeAlert } from './templates/finance';
 import { certificateAttention } from './templates/certificateAttention';
+import { contactMessage, contactReceipt } from './templates/contact';
 import { enrolmentConfirmation, purchaseReceipt, refundConfirmation } from './templates/purchases';
 import { verifyEmail, welcome, welcomeGoogle } from './templates/signup';
 import type * as T from './types';
@@ -31,6 +32,8 @@ export interface EmailData {
   'certificate-resend': T.CertificateData;
   'finance-alert': T.FinanceAlertData;
   'certificate-attention': T.CertificateAttentionData;
+  'contact-message': T.ContactMessageData;
+  'contact-receipt': T.ContactReceiptData;
 }
 export type EmailName = keyof EmailData;
 
@@ -51,6 +54,8 @@ const TEMPLATES: { [K in EmailName]: T.TemplateDef<EmailData[K]> } = {
   'certificate-resend': certificateResend,
   'finance-alert': financeAlert,
   'certificate-attention': certificateAttention,
+  'contact-message': contactMessage,
+  'contact-receipt': contactReceipt,
 };
 
 export const EMAIL_NAMES = Object.keys(TEMPLATES) as EmailName[];

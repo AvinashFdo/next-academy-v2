@@ -11,12 +11,15 @@ import {
   adminCertificateThumbnail,
   certificateThumbnail,
   certificateShareImage,
+  lookupCertificate,
 } from '../controllers/certificate.controller';
 import { authenticate, authorizeRoles } from '../middlewares/auth.middleware';
+import { certificateLookupRateLimiter } from '../middlewares/rateLimiter.middleware';
 
 const router = Router();
 
 // ─── Public ────────────────────────────────────────────────────────────────────
+router.get('/lookup', certificateLookupRateLimiter, lookupCertificate);
 router.get('/verify/:number', verifyCertificate);
 router.get('/verify/:number/thumbnail.png', certificateThumbnail);
 router.get('/verify/:number/share.png', certificateShareImage);

@@ -32,6 +32,21 @@ export const downloadCertificate = async (req: Request, res: Response, next: Nex
   }
 };
 
+// GET /api/certificates/lookup?number=ALL-2026-004817: does this number exist (valid or
+// revoked)? 200 { number } or 404. Nothing about the holder is returned.
+export const lookupCertificate = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const number = typeof req.query.number === 'string' ? req.query.number.trim().toUpperCase() : '';
+    if (!/^ALL-\d{4}-\d{6}$/.test(number) || !(await certificateService.certificateExists(number))) {
+      res.status(404).json({ error: 'No certificate found.' });
+      return;
+    }
+    res.status(200).json({ number });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const verifyCertificate = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const result = await certificateService.verifyCertificate(String(req.params.number));
