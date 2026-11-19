@@ -81,7 +81,11 @@ const SUCCESS_COPY: Record<ReviewStatus, string> = {
 };
 
 export default function AdminReviewsPage() {
-  const [filter, setFilter] = useState<Filter>('ALL');
+  // A link from the dashboard can open one status (?status=PENDING) and point at one review (?review=id).
+  const [linked] = useState(() => (typeof window === 'undefined' ? new URLSearchParams() : new URLSearchParams(window.location.search)));
+  const linkedStatus = linked.get('status')?.toUpperCase();
+  const linkedReview = linked.get('review');
+  const [filter, setFilter] = useState<Filter>(linkedStatus === 'PENDING' || linkedStatus === 'PUBLISHED' || linkedStatus === 'HIDDEN' ? linkedStatus : 'ALL');
   const [reviews, setReviews] = useState<AdminReview[]>([]);
   const [total, setTotal] = useState(0);
   const [summary, setSummary] = useState<ReviewsResponse['summary'] | null>(null);
@@ -115,6 +119,12 @@ export default function AdminReviewsPage() {
     })();
     return () => { active = false; };
   }, [filter, fetchKey]);
+
+  // Bring the linked review into view once the list has loaded.
+  useEffect(() => {
+    if (!linkedReview || isLoading) return;
+    document.getElementById(`review-${linkedReview}`)?.scrollIntoView({ block: 'center' });
+  }, [linkedReview, isLoading]);
 
   const loadMore = useCallback(async () => {
     setIsLoadingMore(true);
@@ -205,7 +215,11 @@ export default function AdminReviewsPage() {
           reviews.map((r) => (
             <article
               key={r.id}
-              className="bg-white border border-[#E4EAF2] rounded-[18px] px-[18px] py-4 flex gap-4 items-start flex-wrap"
+              id={`review-${r.id}`}
+              className={cn(
+                "bg-white border border-[#E4EAF2] rounded-[18px] px-[18px] py-4 flex gap-4 items-start flex-wrap",
+                r.id === linkedReview && "border-accent ring-4 ring-tint-strong"
+              )}
             >
               <Avatar name={r.user.name} profileImage={r.user.profileImage} size="md" className="shrink-0" />
               <div className="flex-[1_1_340px] min-w-0">

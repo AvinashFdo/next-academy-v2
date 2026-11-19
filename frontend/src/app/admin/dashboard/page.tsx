@@ -1,32 +1,52 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { Suspense, useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, BookOpen, CheckCircle2, ChevronDown, Plus, Star } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { ArrowRight, Award, BookOpen, CheckCircle2, CreditCard, FilePen, ImageOff, MessageSquareText, Plus, Star } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import ErrorMessage from '@/components/common/ErrorMessage';
 import Avatar from '@/components/common/Avatar';
 import ProgressBar from '@/components/common/ProgressBar';
 import StatusPill from '@/components/common/StatusPill';
-import { Button, buttonVariants } from '@/components/ui/button';
+import DateRangePicker from '@/components/common/DateRangePicker';
+import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
+import { useDateRangeParams } from '@/hooks/useDateRangeParams';
 import { apiGet } from '@/lib/api';
+import { PRESET_LABELS, formatRangeValue } from '@/lib/dateRange';
 import { cn, formatPrice, getImageUrl, formatDayMonth, formatWeekdayDate } from '@/lib/utils';
 
 interface DashboardData {
+  range: { from: string; to: string; days: number };
   kpis: {
-    revenueThisMonth: number;
-    revenueLastMonth: number;
+    revenue: number;
+    revenuePrevious: number;
     revenueDeltaPercent: number | null;
     newEnrollments: { total: number; paid: number; free: number };
-    activeLearners30d: number;
+    activeLearners: number;
     publishedCourses: number;
     draftCourses: number;
   };
-  weeklyEnrollments: { weekStart: string; paid: number; free: number }[];
-  needsAttention: { draftCourses: number; pendingReviews: number; coursesWithoutThumbnail: number };
+  chart: { granularity: 'day' | 'week'; points: { start: string; paid: number; free: number }[] };
+  needsAttention: {
+    counts: {
+      draftCourses: number;
+      pendingReviews: number;
+      coursesWithoutThumbnail: number;
+      transactionsNeedingReview: number;
+      certificatesNeedingAttention: number;
+    };
+    items: {
+      draftCourses: { id: string; title: string }[];
+      pendingReviews: { id: string; rating: number; learner: string; course: string }[];
+      coursesWithoutThumbnail: { id: string; title: string }[];
+      transactions: { orderRef: string; reason: string | null; learner: string; course: string }[];
+      certificates: { certificateNumber: string; learner: string; course: string }[];
+    };
+  };
   topCourses: {
     id: string;
     title: string;
@@ -69,6 +89,75 @@ function timeAgo(iso: string): string {
 
 const CARD = 'bg-white border border-border rounded-[22px]';
 
+// "Needs attention": each row opens the specific thing that needs doing. A kind shows
+// its first two items; if there are more, a final row opens the full list.
+const ITEMS_SHOWN = 2;
+
+interface AttentionRow {
+  key: string;
+  icon: LucideIcon;
+  bg: string;
+  title: string;
+  desc: string;
+  href: string;
+}
+
+const TRANSACTION_REASON: Record<string, string> = {
+  AMOUNT_MISMATCH: 'Amount does not match the price',
+  DUPLICATE_PAYMENT: 'Paid twice for the same course',
+};
+
+function buildAttention(n: DashboardData['needsAttention']): AttentionRow[] {
+  const rows: AttentionRow[] = [];
+  const more = (key: string, icon: LucideIcon, bg: string, count: number, noun: string, href: string) => {
+    if (count > ITEMS_SHOWN) {
+      rows.push({ key: `${key}-more`, icon, bg, title: `${count - ITEMS_SHOWN} more ${noun}`, desc: 'See the full list', href });
+    }
+  };
+
+  n.items.transactions.slice(0, ITEMS_SHOWN).forEach((t) =>
+    rows.push({
+      key: `tx-${t.orderRef}`, icon: CreditCard, bg: 'bg-butter',
+      title: `${t.learner}: ${t.course}`,
+      desc: (t.reason && TRANSACTION_REASON[t.reason]) || 'Payment to review',
+      href: `/finance/transactions?order=${encodeURIComponent(t.orderRef)}`,
+    })
+  );
+  more('tx', CreditCard, 'bg-butter', n.counts.transactionsNeedingReview, 'payments to review', '/finance/transactions');
+
+  n.items.certificates.slice(0, ITEMS_SHOWN).forEach((c) =>
+    rows.push({
+      key: `cert-${c.certificateNumber}`, icon: Award, bg: 'bg-butter',
+      title: `${c.learner}: ${c.course}`,
+      desc: 'Certificate could not be created',
+      href: `/admin/certificates?search=${encodeURIComponent(c.certificateNumber)}`,
+    })
+  );
+  more('cert', Award, 'bg-butter', n.counts.certificatesNeedingAttention, 'certificates to fix', '/admin/certificates');
+
+  n.items.pendingReviews.slice(0, ITEMS_SHOWN).forEach((r) =>
+    rows.push({
+      key: `review-${r.id}`, icon: MessageSquareText, bg: 'bg-lavender',
+      title: `${r.rating} star review of ${r.course}`,
+      desc: `From ${r.learner}, waiting for approval`,
+      href: `/admin/reviews?status=PENDING&review=${encodeURIComponent(r.id)}`,
+    })
+  );
+  more('review', MessageSquareText, 'bg-lavender', n.counts.pendingReviews, 'reviews to moderate', '/admin/reviews?status=PENDING');
+
+  n.items.draftCourses.slice(0, ITEMS_SHOWN).forEach((c) =>
+    rows.push({ key: `draft-${c.id}`, icon: FilePen, bg: 'bg-tint-strong', title: c.title, desc: 'Draft, finish and publish', href: `/admin/courses/${c.id}/edit` })
+  );
+  more('draft', FilePen, 'bg-tint-strong', n.counts.draftCourses, 'draft courses', '/admin/courses?status=Draft');
+
+  n.items.coursesWithoutThumbnail.slice(0, ITEMS_SHOWN).forEach((c) =>
+    rows.push({ key: `thumb-${c.id}`, icon: ImageOff, bg: 'bg-tint-strong', title: c.title, desc: 'Add a thumbnail', href: `/admin/courses/${c.id}/edit` })
+  );
+  more('thumb', ImageOff, 'bg-tint-strong', n.counts.coursesWithoutThumbnail, 'courses without an image', '/admin/courses');
+
+  return rows;
+}
+
 interface KpiCardProps {
   label: string;
   value: string;
@@ -98,8 +187,18 @@ function WhitePill({ children, className }: { children: React.ReactNode; classNa
   );
 }
 
+// useDateRangeParams reads the URL, so the page needs a Suspense boundary.
 export default function AdminDashboardPage() {
+  return (
+    <Suspense fallback={null}>
+      <AdminDashboardContent />
+    </Suspense>
+  );
+}
+
+function AdminDashboardContent() {
   const { user } = useAuth();
+  const [range, setRange] = useDateRangeParams('30d');
   const [data, setData] = useState<DashboardData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -114,19 +213,19 @@ export default function AdminDashboardPage() {
       setIsLoading(true);
       setError(null);
       try {
-        const res = await apiGet<DashboardData>('/api/admin/dashboard');
+        const res = await apiGet<DashboardData>(`/api/admin/dashboard?${new URLSearchParams({ from: range.from, to: range.to })}`);
         if (active) setData(res.data);
       } catch {
-        if (active) setError('Failed to load dashboard data.');
+        if (active) setError('We couldn’t load the dashboard.');
       } finally {
         if (active) setIsLoading(false);
       }
     })();
     return () => { active = false; };
-  }, [fetchKey]);
+  }, [fetchKey, range.from, range.to]);
 
   const chartData = useMemo(
-    () => (data?.weeklyEnrollments ?? []).map((w) => ({ ...w, label: formatDayMonth(w.weekStart) })),
+    () => (data?.chart.points ?? []).map((p) => ({ ...p, label: formatDayMonth(p.start) })),
     [data],
   );
 
@@ -138,22 +237,7 @@ export default function AdminDashboardPage() {
 
   const kpis = data?.kpis;
   const delta = kpis?.revenueDeltaPercent;
-  const attention = data
-    ? [
-        {
-          key: 'drafts', n: data.needsAttention.draftCourses, t: 'Draft courses',
-          d: 'Finish and publish', href: '/admin/courses?status=Draft', bg: 'bg-butter',
-        },
-        {
-          key: 'reviews', n: data.needsAttention.pendingReviews, t: 'Reviews to moderate',
-          d: 'Waiting for approval', href: '/admin/reviews', bg: 'bg-lavender',
-        },
-        {
-          key: 'thumbs', n: data.needsAttention.coursesWithoutThumbnail, t: 'Courses without an image',
-          d: 'Add a thumbnail', href: '/admin/courses', bg: 'bg-tint-strong',
-        },
-      ].filter((a) => a.n > 0)
-    : [];
+  const attention = data ? buildAttention(data.needsAttention) : [];
 
   return (
     <div>
@@ -168,9 +252,7 @@ export default function AdminDashboardPage() {
           </h1>
         </div>
         <div className="flex gap-2">
-          <Button type="button" variant="outline-light" className="bg-white">
-            Last 30 days <ChevronDown className="h-4 w-4" />
-          </Button>
+          <DateRangePicker value={range} onChange={setRange} />
           <Link
             href="/admin/courses/create"
             className={buttonVariants({ variant: 'primary', size: 'md' })}
@@ -188,9 +270,9 @@ export default function AdminDashboardPage() {
           <>
             <KpiCard
               bg="bg-tint-strong"
-              label="Revenue this month"
-              value={formatPrice(kpis.revenueThisMonth, { cents: true })}
-              sub={`Last month ${formatPrice(kpis.revenueLastMonth, { cents: true })}`}
+              label="Revenue"
+              value={formatPrice(kpis.revenue, { cents: true })}
+              sub={`Previous period ${formatPrice(kpis.revenuePrevious, { cents: true })}`}
               pill={
                 delta === null || delta === undefined ? (
                   <WhitePill className="text-subtle">—</WhitePill>
@@ -205,7 +287,7 @@ export default function AdminDashboardPage() {
               bg="bg-butter"
               label="New enrolments"
               value={String(kpis.newEnrollments.total)}
-              pill={<WhitePill>This month</WhitePill>}
+              pill={<WhitePill>{PRESET_LABELS[range.preset]}</WhitePill>}
               sub={
                 <div>
                   <div className="flex h-1.5 rounded-full overflow-hidden bg-white/70">
@@ -221,8 +303,8 @@ export default function AdminDashboardPage() {
             <KpiCard
               bg="bg-lavender"
               label="Active learners"
-              value={String(kpis.activeLearners30d)}
-              pill={<WhitePill>30 days</WhitePill>}
+              value={String(kpis.activeLearners)}
+              pill={<WhitePill>{PRESET_LABELS[range.preset]}</WhitePill>}
               sub="Lesson or quiz activity"
             />
             <KpiCard
@@ -242,7 +324,7 @@ export default function AdminDashboardPage() {
           <div className="flex justify-between items-center gap-2.5 flex-wrap">
             <div>
               <div className="font-extrabold text-[17px]">Enrolments</div>
-              <div className="text-[13px] text-subtle">Last 12 weeks · paid vs free</div>
+              <div className="text-[13px] text-subtle">{formatRangeValue(range)} · paid and free, by {data?.chart.granularity ?? "day"}</div>
             </div>
             <div className="flex gap-3.5 text-xs text-muted">
               <span className="flex gap-1.5 items-center"><span className="size-2.5 rounded-[3px] bg-accent" />Paid</span>
@@ -267,7 +349,7 @@ export default function AdminDashboardPage() {
                   <Tooltip
                     cursor={{ fill: '#F7F9FC' }}
                     contentStyle={{ borderRadius: 12, border: '1px solid #E2E9F3', fontSize: 12 }}
-                    labelFormatter={(l) => `Week of ${l}`}
+                    labelFormatter={(l) => (data?.chart.granularity === "week" ? `Week of ${l}` : String(l))}
                   />
                   <Bar dataKey="free" name="Free" stackId="e" fill="#BFD7F7" radius={[0, 0, 4, 4]} />
                   <Bar dataKey="paid" name="Paid" stackId="e" fill="#2F6FDB" radius={[4, 4, 0, 0]} />
@@ -293,12 +375,12 @@ export default function AdminDashboardPage() {
             ) : (
               attention.map((a) => (
                 <Link key={a.key} href={a.href} className={cn('flex items-center gap-3 p-3 rounded-[14px]', a.bg)}>
-                  <span className="size-[34px] rounded-[10px] bg-white grid place-items-center font-extrabold text-sm shrink-0">
-                    {a.n}
+                  <span className="size-[34px] rounded-[10px] bg-white grid place-items-center shrink-0">
+                    <a.icon className="h-4 w-4 text-ink" aria-hidden="true" />
                   </span>
                   <div className="flex-1 min-w-0">
-                    <div className="font-bold text-sm">{a.t}</div>
-                    <div className="text-xs text-muted">{a.d}</div>
+                    <div className="font-bold text-sm truncate">{a.title}</div>
+                    <div className="text-xs text-muted truncate">{a.desc}</div>
                   </div>
                   <ArrowRight className="h-4 w-4 text-muted shrink-0" />
                 </Link>
