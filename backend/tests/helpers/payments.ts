@@ -126,3 +126,14 @@ export const manualPending = async (user: TestUser, course: { id: string; price:
   const tx = await prisma.transaction.update({ where: { id: created.id }, data: { stripeCheckoutSessionId: session.id } });
   return { tx, session: stripeFake.sessions.get(session.id)! };
 };
+
+/**
+ * Email log rows matching `where`: waits for at least `expected` to exist (emails are queued
+ * after the response, behind any others still in flight), then lets stragglers land and returns
+ * what is there, so a test can assert the exact number.
+ */
+export const settledLogs = async (where: { template?: string; toEmail?: string; keyStartsWith?: string }, expected: number) => {
+  await waitUntil(async () => (await emailLogs(where)).length >= expected, `${expected} email log row(s) ${JSON.stringify(where)}`).catch(() => undefined);
+  await settle(600);
+  return emailLogs(where);
+};

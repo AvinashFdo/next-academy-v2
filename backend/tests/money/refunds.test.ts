@@ -6,7 +6,7 @@ import { sentMail } from '../setup/mail';
 import { addLessons, cleanupThisFile, createCourse, createUser, prisma, type TestUser } from '../helpers/db';
 import {
   adminRefund, checkout, completedEvent, createCertificate, emailLogs, lastSession, mailCount, manualPending,
-  postWebhook, purchase, refundEvent, refundThroughStripe,
+  postWebhook, purchase, refundEvent, refundThroughStripe, settledLogs,
 } from '../helpers/payments';
 
 afterAll(cleanupThisFile);
@@ -256,7 +256,7 @@ describe('a failed refund', () => {
     expect((await ledger(tx.id))[0].status).toBe('FAILED');
 
     await mailCount(finance.email, 1);
-    expect(await emailLogs({ template: 'finance-alert', toEmail: finance.email })).toHaveLength(1);
+    expect(await settledLogs({ template: 'finance-alert', toEmail: finance.email, keyStartsWith: `finance-alert:${tx.id}:` }, 1)).toHaveLength(1);
   });
 
   it('only restores certificates revoked because of the refund, never an admin\'s own revocation', async () => {
@@ -285,11 +285,11 @@ describe('a failed refund', () => {
     expect(await getCourseAccess(learner.id, course.id)).not.toBeNull();
     expect(await emailLogs({ template: 'refund-confirmation', toEmail: learner.email })).toHaveLength(0);
     await mailCount(finance.email, 1);
-    expect(await emailLogs({ template: 'finance-alert', toEmail: finance.email })).toHaveLength(1);
+    expect(await settledLogs({ template: 'finance-alert', toEmail: finance.email, keyStartsWith: `finance-alert:${tx.id}:` }, 1)).toHaveLength(1);
 
     // Redelivering the failure does not alert again.
     await postWebhook(refundEvent(piId, 'refund.updated'));
-    expect(await emailLogs({ template: 'finance-alert', toEmail: finance.email })).toHaveLength(1);
+    expect(await settledLogs({ template: 'finance-alert', toEmail: finance.email, keyStartsWith: `finance-alert:${tx.id}:` }, 1)).toHaveLength(1);
   });
 });
 

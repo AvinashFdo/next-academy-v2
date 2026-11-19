@@ -4,7 +4,7 @@ import { sentMail } from '../setup/mail';
 import { addLessons, cleanupThisFile, createCourse, createUser, prisma, type TestUser } from '../helpers/db';
 import {
   checkout, completedEvent, emailLogs, evt, lastSession, mailCount, manualPending, paymentIntentOf,
-  postWebhook, purchase, transactionForSession,
+  postWebhook, purchase, settledLogs, transactionForSession,
 } from '../helpers/payments';
 
 afterAll(cleanupThisFile);
@@ -167,7 +167,8 @@ describe('replays and duplicate events are idempotent', () => {
 
 describe('a payment that does not match what was recorded does not enrol', () => {
   const staff = async () => ({ admin: await createUser({ role: 'ADMIN' }), finance: await createUser({ role: 'FINANCE' }) });
-  const alertsTo = async (person: TestUser) => (await emailLogs({ template: 'finance-alert', toEmail: person.email })).length;
+  // Scoped to the one transaction: alerts queued by an earlier test can still be in flight.
+  const alertsTo = async (person: TestUser, txId: string) => (await settledLogs({ template: 'finance-alert', toEmail: person.email, keyStartsWith: `finance-alert:${txId}:` }, 1)).length;
 
   it('a lower amount: flagged, still pending, not enrolled, staff alerted once', async () => {
     const { admin, finance } = await staff();
@@ -186,15 +187,15 @@ describe('a payment that does not match what was recorded does not enrol', () =>
     expect(await enrolments(learner.id)).toHaveLength(0);
 
     await mailCount(admin.email, 1);
-    expect(await alertsTo(admin)).toBe(1);
-    expect(await alertsTo(finance)).toBe(1);
+    expect(await alertsTo(admin, tx.id)).toBe(1);
+    expect(await alertsTo(finance, tx.id)).toBe(1);
     // The learner is never told about an internal flag, and gets no receipt.
     expect(sentMail.filter((m) => m.to === learner.email)).toHaveLength(0);
 
     // A replay does not alert again.
     await postWebhook(event);
     await mailCount(admin.email, 1);
-    expect(await alertsTo(admin)).toBe(1);
+    expect(await alertsTo(admin, tx.id)).toBe(1);
   });
 
   it('a different currency', async () => {
@@ -280,7 +281,7 @@ describe('a second payment for a course already owned is flagged, not enrolled a
     await mailCount(finance.email, 1);
     expect(await mailCount(learner.email, 1)).toBe(1);
     expect(await emailLogs({ template: 'purchase-receipt', toEmail: learner.email })).toHaveLength(1);
-    expect(await emailLogs({ template: 'finance-alert', toEmail: finance.email })).toHaveLength(1);
+    expect(await settledLogs({ template: 'finance-alert', toEmail: finance.email, keyStartsWith: `finance-alert:${second.id}:` }, 1)).toHaveLength(1);
   });
 });
 
