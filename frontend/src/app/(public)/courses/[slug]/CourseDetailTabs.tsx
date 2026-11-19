@@ -82,39 +82,39 @@ export default function CourseDetailTabs({
   const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
   const navRef = useRef<HTMLDivElement>(null);
 
-  // Scrollspy — tracks every section's current top offset (via a persistent
-  // map, updated by the observer's own multi-threshold firings) and picks
-  // the last one whose top has scrolled up past the nav line. This avoids
-  // viewport-percentage rootMargins, which fall apart on short viewports —
-  // a fixed NAV_LINE offset works the same regardless of window height.
+  // Scrollspy: a section becomes active the moment its top reaches just below the
+  // sticky nav. It reads every section's live position on scroll (throttled to one
+  // check per frame), so it never works from stale offsets. Near the very bottom of
+  // the page the last section wins, because it may never be able to reach the nav.
   useEffect(() => {
-    const NAV_LINE = 130; // px from the top: fixed navbar (64px) + anchor nav (~48px) + buffer
-    const tops = new Map<SectionId, number>();
+    const SLACK = 24; // px below the nav's bottom edge (also covers the scroll-mt on click)
+    let frame = 0;
 
-    const updateActiveTab = () => {
+    const update = () => {
+      frame = 0;
+      const navBottom = navRef.current?.getBoundingClientRect().bottom ?? 112;
+      const line = navBottom + SLACK;
       let current: SectionId = tabs[0]?.id ?? 'overview';
       for (const tab of tabs) {
-        const top = tops.get(tab.id);
-        if (top !== undefined && top <= NAV_LINE) current = tab.id;
+        const el = document.getElementById(tab.id);
+        if (el && el.getBoundingClientRect().top <= line) current = tab.id;
       }
+      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      if (atBottom && tabs.length) current = tabs[tabs.length - 1].id;
       setActiveTab(current);
     };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          const id = entry.target.getAttribute('data-section-id') as SectionId | null;
-          if (id) tops.set(id, entry.boundingClientRect.top);
-        });
-        updateActiveTab();
-      },
-      { threshold: [0, 0.05, 0.25, 0.5, 0.75, 1] }
-    );
-    tabs.forEach((tab) => {
-      const el = document.getElementById(tab.id);
-      if (el) observer.observe(el);
-    });
-    return () => observer.disconnect();
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
   }, [tabs]);
 
   const scrollToSection = (id: SectionId) => {
