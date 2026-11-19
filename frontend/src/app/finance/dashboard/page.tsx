@@ -167,7 +167,7 @@ export default function FinanceDashboardPage() {
                       )}
                     </div>
                     <div className="text-[30px] font-extrabold tracking-[-0.02em] mt-3.5 leading-none tabular-nums">{k.value}</div>
-                    <div className="text-xs text-subtle mt-2">{k.note}</div>
+                    <div className="text-xs text-muted mt-2">{k.note}</div>
                   </div>
                 ))}
           </div>

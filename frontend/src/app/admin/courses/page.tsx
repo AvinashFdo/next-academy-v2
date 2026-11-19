@@ -322,7 +322,7 @@ export default function AdminCoursesPage() {
           onValueChange={(v) => { setCategory(v ?? ''); setPage(1); }}
           items={[{ value: '', label: 'All categories' }, ...categories.map((c) => ({ value: c.slug, label: c.name }))]}
         >
-          <SelectTrigger className="min-w-40 bg-white">
+          <SelectTrigger aria-label="Category" className="min-w-40 bg-white">
             <SelectValue placeholder="All categories" />
           </SelectTrigger>
           <SelectContent>
@@ -342,7 +342,7 @@ export default function AdminCoursesPage() {
             { value: 'PAID', label: 'Paid' },
           ]}
         >
-          <SelectTrigger className="min-w-32 bg-white">
+          <SelectTrigger aria-label="Course type" className="min-w-32 bg-white">
             <SelectValue placeholder="All types" />
           </SelectTrigger>
           <SelectContent>

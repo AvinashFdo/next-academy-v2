@@ -5,15 +5,18 @@ interface ProgressBarProps {
   className?: string;
   trackClassName?: string;
   size?: 'sm' | 'md';
+  /** What is progressing, for screen readers ("Course progress"). */
+  label?: string;
 }
 
-export default function ProgressBar({ value, className, trackClassName, size = 'md' }: ProgressBarProps) {
+export default function ProgressBar({ value, className, trackClassName, size = 'md', label = 'Progress' }: ProgressBarProps) {
   const clamped = Math.max(0, Math.min(100, value));
   const isComplete = clamped >= 100;
 
   return (
     <div
       role="progressbar"
+      aria-label={label}
       aria-valuenow={clamped}
       aria-valuemin={0}
       aria-valuemax={100}

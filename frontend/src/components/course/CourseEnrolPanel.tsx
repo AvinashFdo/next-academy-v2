@@ -109,7 +109,7 @@ export default function CourseEnrolPanel({ course }: CourseEnrolPanelProps) {
           {isEnrolled ? (
             <div>
               <div className="text-[15px] font-bold">{progress}% complete</div>
-              <ProgressBar value={progress} className="mt-2" />
+              <ProgressBar label="Course progress" value={progress} className="mt-2" />
               <div className="text-[13px] text-subtle mt-2">
                 {lessonsToGo} of {totalLessons} lesson{totalLessons !== 1 ? 's' : ''} to go
               </div>

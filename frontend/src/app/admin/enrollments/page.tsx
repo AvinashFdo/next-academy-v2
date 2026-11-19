@@ -203,7 +203,7 @@ export default function AdminEnrollmentsPage() {
       widthClassName: 'w-40',
       render: (e) => (
         <div className="flex items-center gap-2.5 w-full">
-          <ProgressBar value={e.progress} size="sm" />
+          <ProgressBar label="Course progress" value={e.progress} size="sm" />
           <span className="text-xs text-subtle tabular-nums w-9 text-right">{Math.round(e.progress)}%</span>
         </div>
       ),

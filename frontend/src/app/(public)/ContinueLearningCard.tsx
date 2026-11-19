@@ -60,7 +60,7 @@ export default function ContinueLearningCard() {
           Lesson {data.lessonNumber} · {data.lessonTitle}
         </div>
         <div className="mt-3">
-          <ProgressBar value={data.progress} size="sm" trackClassName="bg-track" />
+          <ProgressBar label="Course progress" value={data.progress} size="sm" trackClassName="bg-track" />
         </div>
         <div className="text-xs text-subtle mt-1.5">{Math.round(data.progress)}% complete</div>
       </div>

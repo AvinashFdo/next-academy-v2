@@ -114,7 +114,7 @@ export default function DateRangePicker({ value, onChange, className }: DateRang
   return (
     <Popover open={open} onOpenChange={(next) => (next ? openWith() : setOpen(false))}>
       <PopoverTrigger
-        aria-label={`Date range: ${PRESET_LABELS[value.preset]}, ${formatRangeValue(value)}`}
+        aria-label={`Date range: ${PRESET_LABELS[value.preset]} ${formatRangeValue(value)}`}
         className={cn(
           buttonVariants({ variant: 'outline-light', size: 'md' }),
           'font-semibold text-ink',
@@ -123,7 +123,7 @@ export default function DateRangePicker({ value, onChange, className }: DateRang
         )}
       >
         <CalendarDays className="shrink-0 text-muted" aria-hidden="true" />
-        <b className="shrink-0 font-bold">{PRESET_LABELS[value.preset]}</b>
+        <b className="shrink-0 font-bold">{PRESET_LABELS[value.preset]}</b>{" "}
         <span className="min-w-0 truncate text-muted">{formatRangeValue(value)}</span>
         <ChevronDown className="ml-auto shrink-0 text-faint sm:ml-0" aria-hidden="true" />
       </PopoverTrigger>

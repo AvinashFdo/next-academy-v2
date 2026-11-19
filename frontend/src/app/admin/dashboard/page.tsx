@@ -434,7 +434,7 @@ function AdminDashboardContent() {
                       )}
                     </span>
                     <div className="hidden sm:flex items-center gap-2">
-                      <ProgressBar value={c.completionRate} size="sm" className="bg-success" />
+                      <ProgressBar label="Completion rate" value={c.completionRate} size="sm" className="bg-success" />
                       <span className="text-xs text-subtle w-8 text-right">{c.completionRate}%</span>
                     </div>
                   </Link>

@@ -393,7 +393,7 @@ export default function CatalogClient({
               onValueChange={(v) => setSort((v as SortOption) ?? 'popular')}
               items={SORTS}
             >
-              <SelectTrigger className="h-10 min-w-[170px] bg-white border-border-strong text-sm rounded-[10px]">
+              <SelectTrigger aria-label="Sort courses" className="h-10 min-w-[170px] bg-white border-border-strong text-sm rounded-[10px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
