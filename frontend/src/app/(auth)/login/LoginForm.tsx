@@ -143,7 +143,7 @@ export default function LoginForm() {
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-faint hover:text-ink transition-colors"
+                className="absolute right-1 top-1/2 -translate-y-1/2 size-10 grid place-items-center text-faint hover:text-ink transition-colors"
                 tabIndex={-1}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
@@ -155,11 +155,11 @@ export default function LoginForm() {
         </div>
 
         <div className="flex justify-between items-center mt-3.5 text-sm">
-          <label className="flex items-center gap-2 text-body">
+          <label className="flex items-center gap-2 text-body py-2">
             <input type="checkbox" className="accent-accent size-4" />
             Remember me
           </label>
-          <Link href="/forgot-password" className="text-accent font-semibold hover:underline">
+          <Link href="/forgot-password" className="text-accent font-semibold hover:underline py-2">
             Forgot password?
           </Link>
         </div>

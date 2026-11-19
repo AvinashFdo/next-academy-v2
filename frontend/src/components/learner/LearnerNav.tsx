@@ -25,7 +25,7 @@ export default function LearnerNav({
         <span className="w-px h-[22px] bg-border shrink-0" />
         <Link
           href={backHref}
-          className="text-sm font-semibold text-subtle hover:text-ink transition-colors whitespace-nowrap"
+          className="text-sm font-semibold text-subtle hover:text-ink transition-colors whitespace-nowrap py-2"
         >
           ‹ {backLabel}
         </Link>

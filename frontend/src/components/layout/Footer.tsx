@@ -22,13 +22,13 @@ const SUPPORT_LINKS = [
 
 function FooterColumn({ title, links }: { title: string; links: { label: string; href: string }[] }) {
   return (
-    <div className="flex-1 min-w-[140px] flex flex-col gap-2.5">
+    <div className="flex-1 min-w-[140px] flex flex-col gap-0 sm:gap-2.5">
       <p className="text-sm font-extrabold text-ink mb-1">{title}</p>
       {links.map((link) => (
         <Link
           key={link.label}
           href={link.href}
-          className="text-sm text-body hover:text-ink transition-colors duration-150"
+          className="text-sm text-body hover:text-ink transition-colors duration-150 py-2 sm:py-0"
         >
           {link.label}
         </Link>
@@ -56,7 +56,7 @@ export default function Footer() {
               <input
                 type="email"
                 placeholder="Your email"
-                className="flex-1 min-w-0 text-sm bg-transparent outline-none text-ink placeholder:text-faint"
+                className="flex-1 min-w-0 h-9 text-sm bg-transparent outline-none text-ink placeholder:text-faint"
               />
               <Button type="submit" variant="primary" size="md" className="shadow-none">
                 Subscribe
@@ -72,9 +72,9 @@ export default function Footer() {
         <div className="mt-12 pt-5 border-t border-[#DAE2EE] flex flex-wrap items-center justify-between gap-2.5 text-xs text-subtle">
           <span>&copy; {new Date().getFullYear()} Altitude Learning Lab. All rights reserved.</span>
           <div className="flex items-center gap-4">
-            <Link href="/privacy" className="hover:text-ink transition-colors duration-150">Privacy</Link>
-            <Link href="/terms" className="hover:text-ink transition-colors duration-150">Terms</Link>
-            <Link href="/contact" className="hover:text-ink transition-colors duration-150">Contact</Link>
+            <Link href="/privacy" className="hover:text-ink transition-colors duration-150 py-2">Privacy</Link>
+            <Link href="/terms" className="hover:text-ink transition-colors duration-150 py-2">Terms</Link>
+            <Link href="/contact" className="hover:text-ink transition-colors duration-150 py-2">Contact</Link>
           </div>
         </div>
       </div>

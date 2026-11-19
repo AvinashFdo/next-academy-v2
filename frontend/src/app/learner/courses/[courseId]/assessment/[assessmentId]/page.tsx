@@ -290,7 +290,7 @@ function AssessmentStartScreen({ intro, courseId, courseThumbnail, isStarting, o
               You&apos;ll see your score by lesson afterwards, so you know what to review.
             </div>
           </div>
-          <div className="flex-[0_1_260px] flex flex-col gap-2.5">
+          <div className="flex-[1_1_100%] sm:flex-[0_1_260px] min-w-0 flex flex-col gap-2.5">
             {intro.questionCount === 0 ? (
               <p className="text-sm text-faint">
                 This assessment has no questions yet. Contact your administrator.
@@ -467,7 +467,7 @@ function AssessmentInProgress({ intro, courseId, attempt, questions, initialAnsw
 
         <div className="flex gap-5 mt-5 flex-wrap items-start">
           {/* Question card */}
-          <div className="flex-[1_1_560px] min-w-0 bg-white border border-border shadow-[inset_0_4px_0_#FFD98A] rounded-[24px] p-[30px]">
+          <div className="flex-[1_1_560px] min-w-0 bg-white border border-border shadow-[inset_0_4px_0_#FFD98A] rounded-[24px] p-5 sm:p-[30px]">
             <div className="flex justify-between gap-2.5 flex-wrap text-[13px] font-bold text-subtle">
               <span>Question {currentIndex + 1} · Multiple choice</span>
               {currentQuestion.topicLesson && (
@@ -534,7 +534,7 @@ function AssessmentInProgress({ intro, courseId, attempt, questions, initialAnsw
           </div>
 
           {/* Navigator */}
-          <aside className="flex-[0_1_280px] min-w-[250px] bg-white border border-border rounded-[24px] p-[22px]">
+          <aside className="flex-[1_1_100%] lg:flex-[0_1_280px] lg:min-w-[250px] min-w-0 bg-white border border-border rounded-[24px] p-[22px]">
             <div className="font-extrabold text-base">Questions</div>
             <div className="grid gap-1.5 mt-3.5" style={{ gridTemplateColumns: 'repeat(5, 1fr)' }}>
               {questions.map((q, i) => {

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { BookOpen, ChevronDown, ChevronRight, Search } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronRight, Search, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -17,6 +17,7 @@ import CourseCard, { type CourseCardProps } from '@/components/course/CourseCard
 import EmptyState from '@/components/common/EmptyState';
 import Chip from '@/components/common/Chip';
 import { apiGet } from '@/lib/api';
+import { cn } from '@/lib/utils';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -99,6 +100,8 @@ export default function CatalogClient({
   const isInitialDataLoad = useRef(true);
 
   // Filter state — seeded from SSR search params
+  // On a phone the filters sit behind a button, so the courses come first.
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [search, setSearch] = useState(initialParams.search ?? '');
   const [debouncedSearch, setDebouncedSearch] = useState(initialParams.search ?? '');
   const [category, setCategory] = useState(initialParams.category ?? '');
@@ -243,19 +246,34 @@ export default function CatalogClient({
   // ─── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <div className="max-w-[1240px] mx-auto px-7 pt-2.5 pb-[100px] flex gap-9 items-start flex-wrap">
+    <div className="max-w-[1240px] mx-auto px-4 sm:px-7 pt-2.5 pb-[100px] flex flex-col lg:flex-row gap-6 lg:gap-9 items-start lg:flex-wrap">
 
       {/* ── Sidebar filters ── */}
-      <aside className="flex-[0_1_250px] min-w-[230px] flex flex-col gap-1.5">
-        <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-faint pointer-events-none" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search courses"
-            className="h-11 pl-9 text-sm rounded-xl border-border-strong"
-          />
+      <aside className="w-full lg:w-auto lg:flex-[0_1_250px] lg:min-w-[230px] flex flex-col gap-1.5">
+        <div className="flex gap-2">
+          <div className="relative flex-1 min-w-0">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-faint pointer-events-none" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search courses"
+              className="h-11 pl-9 text-sm rounded-xl border-border-strong"
+            />
+          </div>
+          <Button
+            type="button"
+            variant="outline-light"
+            className="lg:hidden h-11 bg-white shrink-0"
+            aria-expanded={filtersOpen}
+            aria-controls="catalog-filters"
+            onClick={() => setFiltersOpen((o) => !o)}
+          >
+            <SlidersHorizontal aria-hidden="true" />
+            Filters
+          </Button>
         </div>
+
+        <div id="catalog-filters" className={cn('flex-col gap-1.5', filtersOpen ? 'flex' : 'hidden', 'lg:flex')}>
 
         {/* Category */}
         <div className="py-[18px] px-0.5 border-b border-border">
@@ -360,10 +378,11 @@ export default function CatalogClient({
             Get notified the moment new courses launch.
           </p>
         </div>
+        </div>
       </aside>
 
       {/* ── Results ── */}
-      <div className="flex-[1_1_560px] min-w-0">
+      <div className="w-full min-w-0 lg:flex-[1_1_560px]">
         <div className="flex justify-between items-center gap-3 flex-wrap mb-5">
           <div className="text-xl font-bold">{resultsText()}</div>
           <div className="flex gap-2.5">

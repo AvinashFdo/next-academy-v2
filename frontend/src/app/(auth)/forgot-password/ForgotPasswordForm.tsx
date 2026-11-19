@@ -76,7 +76,7 @@ export default function ForgotPasswordForm() {
 
   return (
     <div>
-      <Link href="/login" className="text-sm font-semibold text-body hover:text-ink transition-colors">
+      <Link href="/login" className="inline-block py-2 text-sm font-semibold text-body hover:text-ink transition-colors">
         ‹ Back to sign in
       </Link>
       <h1 className="mt-[18px] text-[40px] leading-tight tracking-[-0.035em] font-extrabold">

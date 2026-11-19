@@ -500,7 +500,7 @@ function ProfilePageContent() {
       <Navbar />
       <div className="pt-16 bg-off min-h-screen">
         <section style={{ background: 'linear-gradient(180deg, #FFFFFF 0%, #EAF2FC 100%)' }}>
-          <div className="max-w-[1240px] mx-auto px-7 pt-10 pb-9 flex items-center gap-5 flex-wrap">
+          <div className="max-w-[1240px] mx-auto px-4 sm:px-7 pt-8 sm:pt-10 pb-9 flex items-center gap-5 flex-wrap">
             <div className="relative w-[88px] h-[88px] rounded-[28px] overflow-hidden bg-tint-strong border-4 border-white shadow-[0_16px_30px_-18px_rgba(20,35,70,.5)] flex-none">
               {avatarUrl ? (
                 <SafeImage
@@ -525,13 +525,13 @@ function ProfilePageContent() {
           </div>
         </section>
 
-        <section className="max-w-[1240px] mx-auto px-7 pt-7 pb-20 flex gap-6 flex-wrap items-start">
-          <nav className="flex-[0_1_250px] min-w-[220px] bg-white border border-border rounded-[20px] p-2 flex flex-col gap-0.5">
+        <section className="max-w-[1240px] mx-auto px-4 sm:px-7 pt-6 sm:pt-7 pb-20 flex flex-col lg:flex-row gap-4 lg:gap-6 lg:flex-wrap items-start">
+          <nav aria-label="Profile sections" className="w-full lg:w-auto lg:flex-[0_1_250px] lg:min-w-[220px] bg-white border border-border rounded-[20px] p-2 flex flex-row lg:flex-col gap-1 lg:gap-0.5 overflow-x-auto">
             {TABS.map((t) => (
               <button
                 key={t.key}
                 onClick={() => setTab(t.key)}
-                className={`text-left px-3.5 py-3 rounded-xl text-[15px] font-semibold transition-colors ${
+                className={`shrink-0 whitespace-nowrap text-left px-3.5 py-3 rounded-xl text-[15px] font-semibold transition-colors ${
                   activeTab === t.key ? 'bg-tint text-accent-deep' : 'text-ink hover:bg-off'
                 }`}
               >
@@ -540,7 +540,7 @@ function ProfilePageContent() {
             ))}
           </nav>
 
-          <div className="flex-[1_1_560px] min-w-0 bg-white border border-border rounded-[24px] p-[30px]">
+          <div className="w-full min-w-0 lg:flex-[1_1_560px] bg-white border border-border rounded-[24px] p-5 sm:p-[30px]">
             {activeTab === 'details' && <DetailsPanel me={me} onUpdated={setMe} />}
             {activeTab === 'security' && <SecurityPanel me={me} />}
             {activeTab === 'notifications' && <NotificationsPanel />}

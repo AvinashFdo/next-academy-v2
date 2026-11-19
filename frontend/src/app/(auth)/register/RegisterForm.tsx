@@ -167,7 +167,7 @@ export default function RegisterForm() {
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-faint hover:text-ink transition-colors"
+                className="absolute right-1 top-1/2 -translate-y-1/2 size-10 grid place-items-center text-faint hover:text-ink transition-colors"
                 tabIndex={-1}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
@@ -212,7 +212,7 @@ export default function RegisterForm() {
               <button
                 type="button"
                 onClick={() => setShowConfirm((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-faint hover:text-ink transition-colors"
+                className="absolute right-1 top-1/2 -translate-y-1/2 size-10 grid place-items-center text-faint hover:text-ink transition-colors"
                 tabIndex={-1}
                 aria-label={showConfirm ? 'Hide password' : 'Show password'}
               >

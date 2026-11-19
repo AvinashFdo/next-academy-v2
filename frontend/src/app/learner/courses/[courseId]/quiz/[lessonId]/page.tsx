@@ -611,7 +611,7 @@ function QuizInProgress({ quiz, eyebrow, courseId, attemptId, startedAt, onCompl
         <div className="flex gap-5 mt-5 flex-wrap items-start">
 
           {/* Question card */}
-          <div className="flex-[1_1_560px] min-w-0 bg-white border border-border rounded-[24px] p-[30px]">
+          <div className="flex-[1_1_560px] min-w-0 bg-white border border-border rounded-[24px] p-5 sm:p-[30px]">
             <div className="text-[13px] font-bold text-subtle">
               Question {currentIndex + 1} · {TYPE_LABEL[currentQuestion.type]}
             </div>
@@ -771,7 +771,7 @@ function QuizInProgress({ quiz, eyebrow, courseId, attemptId, startedAt, onCompl
           </div>
 
           {/* Question navigator */}
-          <aside className="flex-[0_1_260px] min-w-[240px] bg-white border border-border rounded-[24px] p-[22px]">
+          <aside className="flex-[1_1_100%] lg:flex-[0_1_260px] lg:min-w-[240px] min-w-0 bg-white border border-border rounded-[24px] p-[22px]">
             <div className="font-extrabold text-base">Questions</div>
             <div className="grid gap-2 mt-3.5" style={{ gridTemplateColumns: 'repeat(5, 1fr)' }}>
               {questions.map((q, i) => {

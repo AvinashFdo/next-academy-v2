@@ -80,7 +80,7 @@ export default function ResetPasswordForm({ token }: Props) {
         <p className="mt-2.5 text-base text-body">
           This link has expired or has already been used.
         </p>
-        <Link href="/forgot-password" className="mt-5 inline-block text-sm font-bold text-accent hover:underline">
+        <Link href="/forgot-password" className="mt-3 inline-block py-2 text-sm font-bold text-accent hover:underline">
           Request a new reset link
         </Link>
       </div>
@@ -152,7 +152,7 @@ export default function ResetPasswordForm({ token }: Props) {
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-faint hover:text-ink transition-colors"
+                className="absolute right-1 top-1/2 -translate-y-1/2 size-10 grid place-items-center text-faint hover:text-ink transition-colors"
                 tabIndex={-1}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
@@ -178,7 +178,7 @@ export default function ResetPasswordForm({ token }: Props) {
               <button
                 type="button"
                 onClick={() => setShowConfirm((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-faint hover:text-ink transition-colors"
+                className="absolute right-1 top-1/2 -translate-y-1/2 size-10 grid place-items-center text-faint hover:text-ink transition-colors"
                 tabIndex={-1}
                 aria-label={showConfirm ? 'Hide password' : 'Show password'}
               >
