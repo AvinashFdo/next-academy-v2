@@ -6,6 +6,7 @@ import { Check, CircleAlert, Loader2 } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { apiPost } from '@/lib/api';
 import { getUser } from '@/lib/auth';
 import { cn } from '@/lib/utils';
@@ -192,26 +193,26 @@ export default function ContactForm({ supportEmail }: { supportEmail: string }) 
 
         <div className="mt-4">
           <label htmlFor="ct-topic" className="mb-1.5 block text-sm font-bold">What&rsquo;s it about?</label>
-          <select
-            id="ct-topic"
+          <Select
             name="topic"
-            value={values.topic}
+            value={values.topic || null}
             disabled={sending}
-            onChange={(e) => set('topic', e.target.value)}
-            aria-invalid={!!errors.topic}
-            aria-describedby={errors.topic ? 'ct-topic-err' : undefined}
-            className={cn(
-              'box-border h-10 w-full appearance-none rounded-control border bg-white bg-[length:12px_8px] bg-[position:right_14px_center] bg-no-repeat pl-3 pr-9 text-base font-medium outline-none transition-colors focus-visible:border-accent focus-visible:ring-3 focus-visible:ring-accent/20 disabled:opacity-50',
-              "bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23394152' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E\")]",
-              values.topic ? 'text-ink' : 'text-faint',
-              errors.topic ? 'border-danger ring-3 ring-danger/20' : 'border-border-strong'
-            )}
+            onValueChange={(v) => set('topic', v ?? '')}
           >
-            <option value="">Choose a topic</option>
-            {TOPICS.map((t) => (
-              <option key={t} value={t}>{t}</option>
-            ))}
-          </select>
+            <SelectTrigger
+              id="ct-topic"
+              aria-invalid={!!errors.topic}
+              aria-describedby={errors.topic ? 'ct-topic-err' : undefined}
+              className={cn('w-full text-base font-medium', errors.topic && 'border-danger ring-3 ring-danger/20')}
+            >
+              <SelectValue placeholder="Choose a topic" />
+            </SelectTrigger>
+            <SelectContent>
+              {TOPICS.map((t) => (
+                <SelectItem key={t} value={t}>{t}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           {errors.topic && <FieldError id="ct-topic-err">{errors.topic}</FieldError>}
         </div>
 

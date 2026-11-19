@@ -15,6 +15,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import PageSkeleton from '@/components/common/PageSkeleton';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface OptionItem {
@@ -268,20 +269,25 @@ function QuestionEditorPanel({
         )}
       </div>
 
-      <label className="flex flex-col gap-1.5 text-[13px] font-bold mt-4">
-        Lesson this question covers
-        <select
+      <div className="flex flex-col gap-1.5 mt-4">
+        <label htmlFor="q-topic-lesson" className="text-[13px] font-bold">Lesson this question covers</label>
+        <Select
           value={topicLessonId}
-          onChange={(e) => setTopicLessonId(e.target.value)}
-          className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-control outline-none focus:border-accent focus-visible:ring-3 focus-visible:ring-accent/20 bg-white font-normal"
+          onValueChange={(v) => setTopicLessonId(v ?? '')}
+          items={[{ value: '', label: 'Select a lesson…' }, ...lessons.map((l) => ({ value: l.id, label: l.title }))]}
         >
-          <option value="">Select a lesson…</option>
-          {lessons.map((l) => (
-            <option key={l.id} value={l.id}>{l.title}</option>
-          ))}
-        </select>
-        <span className="text-xs text-faint font-medium">Used to show learners their score by lesson, so they know what to review.</span>
-      </label>
+          <SelectTrigger id="q-topic-lesson" aria-describedby="q-topic-lesson-hint" className="w-full font-normal">
+            <SelectValue placeholder="Select a lesson…" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="">Select a lesson…</SelectItem>
+            {lessons.map((l) => (
+              <SelectItem key={l.id} value={l.id}>{l.title}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <span id="q-topic-lesson-hint" className="text-xs text-faint font-medium">Used to show learners their score by lesson, so they know what to review.</span>
+      </div>
 
       <Button type="button" variant="primary" className="w-full mt-5" disabled={isSaving} onClick={handleSave}>
         {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}

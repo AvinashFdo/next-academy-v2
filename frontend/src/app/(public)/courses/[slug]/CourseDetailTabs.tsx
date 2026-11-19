@@ -6,6 +6,7 @@ import { Check, ChevronDown, ChevronUp, Minus, Plus, Star } from 'lucide-react';
 import { getImageUrl } from '@/lib/utils';
 import { apiGet } from '@/lib/api';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Avatar from '@/components/common/Avatar';
 import EnrollButton from '@/components/course/EnrollButton';
 import MyReviewPanel, { panelKindOf, useMyReview, type MineResponse } from '@/components/reviews/MyReviewPanel';
@@ -466,6 +467,11 @@ export default function CourseDetailTabs({
 // ─── Reviews section — sort select + rating summary + paginated cards ────────
 
 type ReviewSort = 'recent' | 'highest' | 'lowest';
+const REVIEW_SORTS: { value: ReviewSort; label: string }[] = [
+  { value: 'recent', label: 'Most recent' },
+  { value: 'highest', label: 'Highest rated' },
+  { value: 'lowest', label: 'Lowest rated' },
+];
 
 function ReviewsSection({
   course,
@@ -541,15 +547,18 @@ function ReviewsSection({
     <section id="reviews" data-section-id="reviews" className="scroll-mt-[120px]">
       <div className="mt-12 flex justify-between items-end flex-wrap gap-3">
         <h2 className="text-[26px] tracking-[-0.02em] font-extrabold">Learner reviews</h2>
-        <select
+        <Select
           value={sort}
-          onChange={(e) => handleSortChange(e.target.value as ReviewSort)}
-          className="h-10 box-border text-sm font-semibold px-3 rounded-control border border-border-strong bg-white text-ink outline-none focus-visible:border-faint"
+          onValueChange={(v) => v && handleSortChange(v as ReviewSort)}
+          items={REVIEW_SORTS}
         >
-          <option value="recent">Most recent</option>
-          <option value="highest">Highest rated</option>
-          <option value="lowest">Lowest rated</option>
-        </select>
+          <SelectTrigger aria-label="Sort reviews" className="min-w-40 font-semibold text-ink">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {REVIEW_SORTS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
       </div>
 
       {mine && panelKindOf(mine) && (

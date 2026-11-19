@@ -33,7 +33,7 @@ export default function ContactPage() {
             <div className="rounded-card bg-tint-strong p-[22px]">
               <span aria-hidden="true" className="grid size-10 place-items-center rounded-[12px] bg-white text-accent-deep"><AtSign className="size-[18px]" /></span>
               <h2 className="mt-3.5 text-[17px] font-bold">Email support</h2>
-              <a href={`mailto:${SUPPORT_EMAIL}`} className="mt-1.5 inline-block break-all text-base font-bold text-accent hover:text-accent-hover">{SUPPORT_EMAIL}</a>
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="mt-1.5 inline-block break-all text-base font-bold text-accent-deep hover:text-accent-hover">{SUPPORT_EMAIL}</a>
               <p className="mt-1.5 text-sm leading-relaxed text-body">You can also reply to any email we&rsquo;ve sent you.</p>
             </div>
             <div className="rounded-card bg-butter p-[22px]">

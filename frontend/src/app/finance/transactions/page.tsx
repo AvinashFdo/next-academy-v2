@@ -32,6 +32,14 @@ import SegmentedTabs from '@/components/common/SegmentedTabs';
 import StatusPill, { type StatusPillStatus } from '@/components/common/StatusPill';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
+const REFUND_REASONS = [
+  { value: '', label: 'No reason given' },
+  { value: 'requested_by_customer', label: 'Requested by the customer' },
+  { value: 'duplicate', label: 'Duplicate payment' },
+  { value: 'fraudulent', label: 'Fraudulent' },
+];
 
 import PageHeader from '@/components/common/PageHeader';
 import ErrorMessage from '@/components/common/ErrorMessage';
@@ -601,17 +609,14 @@ function TransactionDrawer({
           </div>
           <div>
             <label htmlFor="refund-reason" className="mb-1.5 block text-[13px] font-bold text-ink">Reason (optional)</label>
-            <select
-              id="refund-reason"
-              value={refundReason}
-              onChange={(e) => setRefundReason(e.target.value)}
-              className="h-10 w-full rounded-control border border-border-strong bg-white px-3 text-sm text-ink"
-            >
-              <option value="">No reason given</option>
-              <option value="requested_by_customer">Requested by the customer</option>
-              <option value="duplicate">Duplicate payment</option>
-              <option value="fraudulent">Fraudulent</option>
-            </select>
+            <Select value={refundReason} onValueChange={(v) => setRefundReason(v ?? '')} items={REFUND_REASONS}>
+              <SelectTrigger id="refund-reason" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {REFUND_REASONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </div>
           <p className="rounded-[12px] bg-off px-3.5 py-3 text-[13px] leading-[1.55] text-body">
             {isFullRefund
