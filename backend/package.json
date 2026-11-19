@@ -18,7 +18,12 @@
     "ratings:recompute": "ts-node --transpile-only scripts/ratings-recompute.ts",
     "emails:check": "ts-node --transpile-only scripts/emails-check.ts",
     "certificates:samples": "ts-node --transpile-only scripts/certificate-samples.ts",
-    "certificates:backfill": "ts-node --transpile-only scripts/backfill-certificates.ts"
+    "certificates:backfill": "ts-node --transpile-only scripts/backfill-certificates.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "test:stripe": "vitest run --config vitest.stripe.config.ts",
+    "typecheck:tests": "tsc -p tsconfig.test.json"
   },
   "keywords": [],
   "author": "",
@@ -60,8 +65,12 @@
     "@types/pdfkit": "^0.17.6",
     "@types/pg": "^8.20.0",
     "@types/qrcode": "1.5.6",
+    "@types/supertest": "7.2.1",
+    "@vitest/coverage-v8": "5.1.0",
+    "supertest": "7.3.1",
     "ts-node": "^10.9.2",
     "ts-node-dev": "^2.0.0",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vitest": "5.1.0"
   }
 }
