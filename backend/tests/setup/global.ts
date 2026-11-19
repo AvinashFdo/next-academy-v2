@@ -15,6 +15,7 @@ const sweep = async () => {
     if (/^tst[0-9a-f]{8}$/.test(t)) tags.add(t);
   }
   for (const tag of tags) await cleanupTagged(tag);
+  await prisma.stripeEvent.deleteMany({ where: { id: { startsWith: 'evt_tst' } } });
   await prisma.$disconnect();
 };
 
