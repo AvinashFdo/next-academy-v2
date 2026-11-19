@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin search palette and notifications</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+a{color:#2F6FDB;text-decoration:none}a:hover{color:#2458B5}
+button,input,select,textarea{font-family:inherit}
+.p13-btn{height:40px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;border-radius:11px;font-size:14px;font-weight:700;line-height:1;cursor:pointer;white-space:nowrap;border:none;text-decoration:none;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.p13-sm{height:32px;padding:0 12px;border-radius:9px;font-size:13px}
+.p13-lg{height:48px;padding:0 24px;border-radius:12px;font-size:16px}
+.p13-pri{background:#2F6FDB;color:#fff;box-shadow:0 8px 20px -10px rgba(47,111,219,.7)}.p13-pri:hover{background:#2458B5;color:#fff}
+.p13-dark{background:#161B26;color:#fff}.p13-dark:hover{background:#2B3242;color:#fff}
+.p13-out{background:#fff;color:#161B26;border:1.5px solid #161B26}.p13-out:hover{background:#F3F7FC;color:#161B26}
+.p13-lite{background:#fff;color:#161B26;border:1.5px solid #DDE5F0}.p13-lite:hover{border-color:#BFD7F7;color:#161B26}
+.p13-ghost{background:transparent;color:#161B26}.p13-ghost:hover{background:#EEF3FA;color:#161B26}
+.p13-dng{background:#C23B3B;color:#fff}.p13-dng:hover{background:#A82F2F;color:#fff}
+.p13-dngtxt{background:transparent;color:#B03030}.p13-dngtxt:hover{background:#FDECEC;color:#8F2626}
+.p13-btn:disabled{opacity:.6;cursor:not-allowed;box-shadow:none}
+.p13-btn:focus-visible,.p13-field:focus-visible,a:focus-visible{outline:3px solid #8FB8F5;outline-offset:2px}
+.p13-field{height:40px;width:100%;border:1px solid #DDE5F0;border-radius:11px;padding:0 12px;font-size:16px;font-weight:500;color:#161B26;background:#fff;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.p13-field::placeholder{color:#838B99}
+.p13-field:focus{border-color:#2F6FDB;box-shadow:0 0 0 3px #DCEAFB;outline:none}
+.p13-field.err{border:1.5px solid #C23B3B}
+.p13-field.err:focus{box-shadow:0 0 0 3px #FDECEC}
+textarea.p13-field{height:auto;padding:10px 12px;line-height:1.55;resize:vertical}
+select.p13-field{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23394152' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+.p13-label{display:block;font-size:14px;font-weight:700;color:#161B26;margin-bottom:6px}
+.p13-err{display:flex;gap:6px;align-items:flex-start;font-size:13px;font-weight:600;color:#B03030;margin-top:6px;line-height:1.4}
+.p13-eyebrow{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#2F6FDB}
+.p13-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.p13-spin{width:16px;height:16px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:p13spin .8s linear infinite;flex:none;display:inline-block}
+@keyframes p13spin{to{transform:rotate(360deg)}}
+.p13-skel{background:linear-gradient(90deg,#EEF2F8 0%,#F7F9FC 50%,#EEF2F8 100%);background-size:200% 100%;animation:p13sh 1.2s ease-in-out infinite;border-radius:8px}
+@keyframes p13sh{from{background-position:100% 0}to{background-position:-100% 0}}
+.p13-pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.p13-star{color:#F2A93B}.p13-star0{color:#CBD5E3}
+@media (prefers-reduced-motion:reduce){.p13-spin,.p13-skel{animation:none}}
+
+.ad-kbd{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border:1px solid #DDE5F0;border-bottom-width:2px;border-radius:6px;background:#fff;font-size:11px;font-weight:700;color:#525B6B}
+.ad-row{display:flex;align-items:center;gap:12px;padding:0 12px;min-height:52px;border-radius:12px;cursor:pointer;color:#161B26;text-decoration:none}
+.ad-row:hover{color:#161B26}
+.ad-chip{height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:700;border:1.5px solid #DDE5F0;background:#fff;color:#161B26;cursor:pointer;white-space:nowrap;font-family:inherit}
+.ad-ic{width:40px;height:40px;border-radius:11px;background:#fff;border:1px solid #E2E9F3;display:grid;place-items:center;position:relative;cursor:pointer;padding:0;color:#161B26}
+.ad-ic:hover{border-color:#BFD7F7}
+.ad-badge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#C23B3B;color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;border:2px solid #F7F9FC;box-sizing:border-box}
+.ad-nrow{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:12px;color:#161B26}
+.ad-nrow:hover{background:#F3F7FC;color:#161B26}
+</style>
+</helmet>
+<div data-screen-label="Admin overlays" style="position:relative;height:{{ h }}px;overflow:hidden;background:#F7F9FC;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26;display:flex">
+
+  <sc-if value="{{ desk }}" hint-placeholder-val="{{ true }}">
+    <aside style="flex:none;width:240px;background:#F3F7FC;border-right:1px solid #E2E9F3;display:flex;flex-direction:column">
+      <div style="padding:20px 20px 16px"><img src="assets/brand/altitude-horizontal.png" alt="Altitude Learning Lab" style="height:42px;width:auto;display:block"></div>
+      <nav aria-label="Admin" style="padding:4px 12px;display:flex;flex-direction:column;gap:2px">
+        <sc-for list="{{ nav }}" as="i" hint-placeholder-count="8">
+          <a href="#" style="display:flex;align-items:center;gap:10px;height:40px;padding:0 10px;border-radius:10px;font-size:14px;font-weight:600;color:#161B26;background:{{ i.bg }};box-shadow:{{ i.sh }}"><span aria-hidden="true" style="width:26px;height:26px;border-radius:8px;background:{{ i.ibg }};display:grid;place-items:center;font-size:12px;font-weight:800">{{ i.g }}</span>{{ i.name }}<sc-if value="{{ i.count }}" hint-placeholder-val="{{ false }}"><span style="margin-left:auto;background:#2F6FDB;color:#fff;border-radius:999px;font-size:11px;font-weight:700;padding:2px 7px">{{ i.count }}</span></sc-if></a>
+        </sc-for>
+      </nav>
+    </aside>
+  </sc-if>
+
+  <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+    <sc-if value="{{ desk }}" hint-placeholder-val="{{ true }}">
+      <div style="height:64px;flex:none;border-bottom:1px solid #E2E9F3;display:flex;align-items:center;gap:14px;padding:0 28px;background:rgba(247,249,252,.92)">
+        <div style="font-size:13px;color:#626B7A;font-weight:600">Admin › Dashboard</div>
+        <div style="flex:1"></div>
+        <button type="button" onClick="{{ openPalette }}" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K" style="width:340px;height:40px;display:flex;align-items:center;gap:8px;padding:0 8px 0 12px;background:#fff;border:1px solid #E2E9F3;border-radius:11px;cursor:pointer;font-family:inherit;text-align:left">
+          <span aria-hidden="true" style="color:#626B7A">⌕</span><span style="flex:1;color:#838B99;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Search courses, learners, transactions</span><span class="ad-kbd">⌘K</span>
+        </button>
+        <div style="position:relative">
+          <button type="button" class="ad-ic" onClick="{{ toggleBell }}" aria-haspopup="true" aria-expanded="{{ bellExp }}" aria-label="{{ bellLabel }}" style="background:{{ bellBtnBg }}">
+            <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#161B26" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"></path><path d="M10 20.5a2 2 0 0 0 4 0"></path></svg>
+            <sc-if value="{{ showBadge }}" hint-placeholder-val="{{ true }}"><span class="ad-badge" aria-hidden="true">{{ badge }}</span></sc-if>
+          </button>
+        </div>
+        <span aria-hidden="true" style="width:36px;height:36px;border-radius:50%;background:#161B26;color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px">A</span>
+      </div>
+    </sc-if>
+    <sc-if value="{{ mob }}" hint-placeholder-val="{{ false }}">
+      <div style="height:60px;flex:none;border-bottom:1px solid #E2E9F3;display:flex;align-items:center;gap:4px;padding:0 8px;background:#F3F7FC">
+        <button type="button" class="ad-ic" aria-label="Open menu" style="border:none;background:transparent;width:44px;height:44px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#161B26" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"></path></svg></button>
+        <img src="assets/brand/altitude-horizontal.png" alt="Altitude Learning Lab" style="height:32px;width:auto;display:block">
+        <span style="flex:1"></span>
+        <button type="button" class="ad-ic" onClick="{{ openPalette }}" aria-label="Search" style="border:none;background:transparent;width:44px;height:44px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#161B26" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></button>
+        <button type="button" class="ad-ic" onClick="{{ toggleBell }}" aria-label="{{ bellLabel }}" aria-expanded="{{ bellExp }}" style="border:none;background:{{ bellBtnBgM }};width:44px;height:44px">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#161B26" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"></path><path d="M10 20.5a2 2 0 0 0 4 0"></path></svg>
+          <sc-if value="{{ showBadge }}" hint-placeholder-val="{{ true }}"><span class="ad-badge" aria-hidden="true" style="top:2px;right:2px;border-color:#F3F7FC">{{ badge }}</span></sc-if>
+        </button>
+      </div>
+    </sc-if>
+
+    <main style="flex:1;min-height:0;overflow:hidden;padding:{{ mainPad }}">
+      <h1 style="margin:0;font-size:{{ h1 }}px;letter-spacing:-0.03em;font-weight:800">Good morning, Avinash</h1>
+      <div style="font-size:14px;color:#626B7A;margin-top:4px">Here's what's happening across Altitude today.</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:20px">
+        <div style="background:#DCEAFB;border-radius:20px;padding:16px 18px"><div style="font-size:13px;font-weight:600;color:#394152">Revenue this month</div><div style="font-size:28px;font-weight:800;margin-top:6px">$18,420</div></div>
+        <div style="background:#DDF1E6;border-radius:20px;padding:16px 18px"><div style="font-size:13px;font-weight:600;color:#394152">New enrolments</div><div style="font-size:28px;font-weight:800;margin-top:6px">146</div></div>
+        <div style="background:#E9E4FB;border-radius:20px;padding:16px 18px"><div style="font-size:13px;font-weight:600;color:#394152">Certificates issued</div><div style="font-size:28px;font-weight:800;margin-top:6px">58</div></div>
+        <div style="background:#FFF1D6;border-radius:20px;padding:16px 18px"><div style="font-size:13px;font-weight:600;color:#394152">Average rating</div><div style="font-size:28px;font-weight:800;margin-top:6px">4.8</div></div>
+      </div>
+      <div style="margin-top:18px;background:#fff;border:1px solid #E2E9F3;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px">
+        <div style="font-size:16px;font-weight:700">Recent enrolments</div>
+        <div class="p13-skel" style="height:14px;width:70%;animation:none"></div><div class="p13-skel" style="height:14px;width:55%;animation:none"></div><div class="p13-skel" style="height:14px;width:62%;animation:none"></div><div class="p13-skel" style="height:14px;width:48%;animation:none"></div>
+      </div>
+    </main>
+  </div>
+
+  <sc-if value="{{ palOpen }}" hint-placeholder-val="{{ true }}">
+    <div onClick="{{ closeAll }}" style="position:absolute;inset:0;background:rgba(22,27,38,.42)"></div>
+    <div role="dialog" aria-modal="true" aria-label="Search" style="{{ palBox }};">
+      <div style="height:{{ palHeadH }}px;flex:none;display:flex;align-items:center;gap:10px;padding:0 {{ palHeadPad }}px;border-bottom:1px solid #EEF2F8">
+        <sc-if value="{{ desk }}" hint-placeholder-val="{{ true }}">
+          <span aria-hidden="true" style="font-size:18px;color:#626B7A">⌕</span>
+          <label for="ad-q" class="p13-sr">Search courses, learners, transactions and pages</label>
+          <input id="ad-q" role="combobox" aria-expanded="true" aria-controls="ad-list" aria-activedescendant="{{ activeId }}" value="{{ q }}" onChange="{{ onQ }}" onKeyDown="{{ onKey }}" placeholder="Search courses, learners, transactions or pages" autocomplete="off" style="flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:17px;font-weight:600;color:#161B26;font-family:inherit">
+          <sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}"><span class="p13-spin" aria-label="Searching" style="color:#2F6FDB"></span></sc-if>
+          <button type="button" class="ad-kbd" onClick="{{ closeAll }}" aria-label="Close search" style="cursor:pointer;height:24px">Esc</button>
+        </sc-if>
+        <sc-if value="{{ mob }}" hint-placeholder-val="{{ false }}">
+          <div style="flex:1;min-width:0;height:40px;display:flex;align-items:center;gap:8px;border:1px solid #2F6FDB;box-shadow:0 0 0 3px #DCEAFB;border-radius:11px;padding:0 12px">
+            <span aria-hidden="true" style="color:#626B7A">⌕</span>
+            <label for="ad-qm" class="p13-sr">Search</label>
+            <input id="ad-qm" value="{{ q }}" onChange="{{ onQ }}" onKeyDown="{{ onKey }}" placeholder="Search Altitude" autocomplete="off" style="flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:16px;font-weight:600;color:#161B26;font-family:inherit">
+            <sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}"><span class="p13-spin" aria-label="Searching" style="color:#2F6FDB;width:14px;height:14px"></span></sc-if>
+          </div>
+          <button type="button" onClick="{{ closeAll }}" class="p13-btn p13-ghost" style="padding:0 8px;font-weight:700">Cancel</button>
+        </sc-if>
+      </div>
+      <div style="flex:none;display:flex;gap:6px;padding:10px {{ palHeadPad }}px;overflow-x:auto;border-bottom:1px solid #EEF2F8">
+        <sc-for list="{{ scopes }}" as="s" hint-placeholder-count="5"><button type="button" class="ad-chip" onClick="{{ s.pick }}" aria-pressed="{{ s.on }}" style="background:{{ s.bg }};color:{{ s.fg }};border-color:{{ s.bd }}">{{ s.label }}</button></sc-for>
+      </div>
+
+      <div id="ad-list" role="listbox" aria-label="Results" style="flex:1;min-height:0;overflow-y:auto;padding:8px {{ listPad }}px 12px">
+        <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:28px 16px 18px;text-align:center">
+            <span aria-hidden="true" style="width:52px;height:52px;border-radius:16px;background:#EAF2FC;color:#1F4E9E;display:inline-grid;place-items:center;font-size:22px;font-weight:800">⌕</span>
+            <div style="font-size:17px;font-weight:800;margin-top:12px">No results for “{{ q }}”</div>
+            <p style="margin:6px auto 0;max-width:380px;font-size:14px;line-height:1.55;color:#525B6B">Try a course title, a learner's name or email, or an order reference like ORD-2026-01842.</p>
+          </div>
+        </sc-if>
+        <sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
+          <div role="group" aria-label="{{ g.title }}" style="padding-top:8px">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 12px">
+              <span style="font-size:11px;font-weight:800;letter-spacing:.1em;color:#626B7A;text-transform:uppercase">{{ g.title }}</span>
+              <sc-if value="{{ g.more }}" hint-placeholder-val="{{ false }}"><a href="#" style="font-size:12px;font-weight:700">{{ g.more }}</a></sc-if>
+            </div>
+            <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="3">
+              <a href="#" id="{{ r.id }}" role="option" aria-selected="{{ r.sel }}" class="ad-row" onMouseEnter="{{ r.hover }}" onClick="{{ r.open }}" style="background:{{ r.bg }}">
+                <span aria-hidden="true" style="flex:none;width:34px;height:34px;border-radius:10px;background:{{ r.ibg }};color:{{ r.ifg }};display:grid;place-items:center;font-size:13px;font-weight:800">{{ r.g }}</span>
+                <span style="flex:1;min-width:0;padding:8px 0">
+                  <span style="display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.pre }}<mark style="background:#FFF1D6;color:#161B26;font-weight:800;border-radius:3px">{{ r.hit }}</mark>{{ r.post }}</span>
+                  <span style="display:block;font-size:12px;color:#626B7A;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.sub }}</span>
+                </span>
+                <sc-if value="{{ r.right }}" hint-placeholder-val="{{ false }}"><span style="flex:none;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums">{{ r.right }}</span></sc-if>
+                <sc-if value="{{ r.pill }}" hint-placeholder-val="{{ false }}"><span class="p13-pill" style="flex:none;background:{{ r.pbg }};color:{{ r.pfg }}">{{ r.pill }}</span></sc-if>
+                <span aria-hidden="true" style="flex:none;width:24px;text-align:center;font-size:14px;color:#2F6FDB;opacity:{{ r.enterOp }}">↵</span>
+              </a>
+            </sc-for>
+          </div>
+        </sc-for>
+        <sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}">
+          <div style="padding-top:8px" aria-hidden="true">
+            <div style="padding:6px 12px;font-size:11px;font-weight:800;letter-spacing:.1em;color:#626B7A">SEARCHING COURSES, LEARNERS AND TRANSACTIONS</div>
+            <sc-for list="{{ skel }}" as="k" hint-placeholder-count="4">
+              <div style="display:flex;align-items:center;gap:12px;height:52px;padding:0 12px"><div class="p13-skel" style="width:34px;height:34px;border-radius:10px"></div><div style="flex:1"><div class="p13-skel" style="height:12px;width:{{ k.w1 }}%"></div><div class="p13-skel" style="height:10px;width:{{ k.w2 }}%;margin-top:8px"></div></div></div>
+            </sc-for>
+          </div>
+        </sc-if>
+      </div>
+
+      <sc-if value="{{ desk }}" hint-placeholder-val="{{ true }}">
+        <div style="flex:none;height:44px;border-top:1px solid #EEF2F8;background:#F7F9FC;display:flex;align-items:center;gap:16px;padding:0 16px;font-size:12px;color:#525B6B">
+          <span style="display:flex;align-items:center;gap:6px"><span class="ad-kbd">↑</span><span class="ad-kbd">↓</span> to move</span>
+          <span style="display:flex;align-items:center;gap:6px"><span class="ad-kbd">↵</span> to open</span>
+          <span style="display:flex;align-items:center;gap:6px"><span class="ad-kbd">Esc</span> to close</span>
+          <span style="margin-left:auto">{{ toast }}</span>
+        </div>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ bellOpen }}" hint-placeholder-val="{{ false }}">
+    <sc-if value="{{ mob }}" hint-placeholder-val="{{ false }}"><div onClick="{{ closeAll }}" style="position:absolute;left:0;right:0;top:60px;bottom:0;background:rgba(22,27,38,.42)"></div></sc-if>
+    <section aria-label="Needs attention" style="{{ bellBox }};">
+      <div style="flex:none;display:flex;align-items:center;gap:10px;padding:16px 18px 12px;border-bottom:1px solid #EEF2F8">
+        <h2 style="margin:0;font-size:17px;font-weight:800">Needs attention</h2>
+        <sc-if value="{{ bellHasItems }}" hint-placeholder-val="{{ true }}"><span class="p13-pill" style="background:#FDECEC;color:#8F2626">{{ total }} items</span></sc-if>
+        <span style="flex:1"></span>
+        <button type="button" onClick="{{ closeAll }}" class="p13-btn p13-sm p13-ghost" aria-label="Close" style="width:32px;padding:0">✕</button>
+      </div>
+      <div style="flex:1;min-height:0;overflow-y:auto;padding:6px 8px 8px">
+        <sc-if value="{{ bellLoading }}" hint-placeholder-val="{{ false }}">
+          <div aria-label="Loading" style="padding:6px 4px">
+            <sc-for list="{{ skel }}" as="k" hint-placeholder-count="4"><div style="display:flex;gap:12px;padding:12px 8px"><div class="p13-skel" style="width:36px;height:36px;border-radius:11px;flex:none"></div><div style="flex:1"><div class="p13-skel" style="height:12px;width:{{ k.w1 }}%"></div><div class="p13-skel" style="height:10px;width:{{ k.w2 }}%;margin-top:8px"></div></div></div></sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{ bellEmpty }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:36px 20px 32px;text-align:center">
+            <span aria-hidden="true" style="width:56px;height:56px;border-radius:16px;background:#DDF1E6;color:#1F7A4E;display:inline-grid;place-items:center;font-size:24px;font-weight:800">✓</span>
+            <div style="font-size:17px;font-weight:800;margin-top:14px">You're all caught up</div>
+            <p style="margin:6px auto 0;max-width:300px;font-size:14px;line-height:1.55;color:#525B6B">Nothing needs your attention right now. Reviews to approve, payments to check, certificate problems and draft courses will show here.</p>
+          </div>
+        </sc-if>
+        <sc-for list="{{ bellGroups }}" as="g" hint-placeholder-count="4">
+          <div style="padding-top:8px">
+            <div style="display:flex;align-items:center;gap:8px;padding:6px 12px">
+              <span style="font-size:11px;font-weight:800;letter-spacing:.1em;color:#626B7A;text-transform:uppercase">{{ g.title }}</span>
+              <span class="p13-pill" style="height:20px;padding:0 7px;font-size:11px;background:#EEF2F8;color:#394152">{{ g.count }}</span>
+              <a href="#" style="margin-left:auto;font-size:12px;font-weight:700">{{ g.link }}</a>
+            </div>
+            <sc-for list="{{ g.items }}" as="n" hint-placeholder-count="2">
+              <a href="#" class="ad-nrow">
+                <span aria-hidden="true" style="flex:none;width:36px;height:36px;border-radius:11px;background:{{ g.ibg }};color:{{ g.ifg }};display:grid;place-items:center;font-size:14px;font-weight:800">{{ g.g }}</span>
+                <span style="flex:1;min-width:0">
+                  <span style="display:block;font-size:14px;font-weight:700;line-height:1.35">{{ n.t }}</span>
+                  <span style="display:block;font-size:13px;color:#525B6B;margin-top:2px;line-height:1.4">{{ n.s }}</span>
+                </span>
+                <span style="flex:none;font-size:12px;color:#626B7A;white-space:nowrap">{{ n.when }}</span>
+              </a>
+            </sc-for>
+          </div>
+        </sc-for>
+      </div>
+      <sc-if value="{{ bellHasItems }}" hint-placeholder-val="{{ true }}">
+        <div style="flex:none;border-top:1px solid #EEF2F8;padding:12px 18px;font-size:12px;color:#626B7A;background:#F7F9FC">Items clear by themselves once they're dealt with. Updated just now.</div>
+      </sc-if>
+    </section>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":820},"device":{"editor":"enum","options":["desktop","mobile"],"default":"desktop","tsType":"string"},"overlay":{"editor":"enum","options":["none","palette","bell"],"default":"palette","tsType":"string"},"paletteView":{"editor":"enum","options":["idle","results","loading","empty"],"default":"results","tsType":"string"},"bellView":{"editor":"enum","options":["items","loading","empty"],"default":"items","tsType":"string"},"h":{"editor":"int","default":820,"tsType":"number"}}'>
+const TONE = { Published: ['#DDF1E6', '#1F7A4E'], Paid: ['#DDF1E6', '#1F7A4E'], Draft: ['#EEF2F8', '#525B6B'], Refunded: ['#EEF2F8', '#525B6B'], 'Needs review': ['#FFF4DF', '#8A5A00'], Learner: ['#EAF2FC', '#1F4E9E'] };
+const PAGES = [
+  ['Dashboard', 'Overview', '⌂'], ['Courses', 'All courses', '▤'], ['New course', 'Create a course', '+'], ['Reviews', 'Approve and hide learner reviews', '★'],
+  ['Users', 'Learners and staff', '☺'], ['Enrolments', 'Who is enrolled on what', '⇄'], ['Certificates', 'Issue, revoke and resend', '✓'],
+  ['Transactions', 'Finance', '$'], ['Finance overview', 'Finance', '▦'], ['Settings', 'Site and account settings', '⚙']
+].map(([label, sub, g]) => ({ kind: 'page', label, sub, g, keys: label }));
+const COURSES = [
+  ['Advanced Leadership', 'Published', 'Business · 6 modules · 412 learners'], ['Leadership Essentials for New Managers', 'Draft', 'Business · 4 modules · last edited 3 days ago'],
+  ['Sales Leadership Masterclass', 'Published', 'Business · 8 modules · 96 learners'], ['Data Analysis with Excel', 'Published', 'Technology · 14 modules · 288 learners'],
+  ['UX Design Foundations', 'Published', 'Design · 8 modules · 173 learners'], ['Python for Beginners', 'Published', 'Technology · 5 modules · 530 learners']
+].map(([label, pill, sub]) => ({ kind: 'course', label, pill, sub, g: '▤', keys: label }));
+const LEARNERS = [
+  ['Sarah Mitchell', 'sarah.mitchell@example.com', '3 courses'], ['Tom Leadbetter', 'tom.leadbetter@example.com', '1 course'], ['Sarah Okonkwo', 's.okonkwo@example.com', '2 courses'],
+  ['James Okafor', 'james.okafor@example.com', '4 courses'], ['Priya Shah', 'priya.shah@example.com', '2 courses']
+].map(([label, email, n]) => ({ kind: 'learner', label, sub: `${email} · ${n}`, g: label.split(' ').map((w) => w[0]).join(''), keys: `${label} ${email}` }));
+const TX = [
+  ['ORD-2026-01842', 'Sarah Mitchell', 'Advanced Leadership', '$149.00', 'Paid'], ['ORD-2026-01790', 'Sarah Okonkwo', 'Advanced Leadership', '$129.00', 'Needs review'],
+  ['ORD-2026-01772', 'Tom Leadbetter', 'Python for Beginners', '$79.00', 'Needs review'], ['ORD-2026-01755', 'James Okafor', 'Data Analysis with Excel', '$129.00', 'Refunded']
+].map(([label, who, course, right, pill]) => ({ kind: 'tx', label, sub: `${who} · ${course}`, right, pill, g: '$', keys: `${label} ${who} ${course}` }));
+const ICON = { page: ['#EEF2F8', '#394152'], course: ['#DCEAFB', '#1F4E9E'], learner: ['#E9E4FB', '#4B3AA8'], tx: ['#DDF1E6', '#1F7A4E'] };
+const PRESET = { idle: '', results: 'lead', loading: 'lead', empty: 'xqzv' };
+const BELL = [
+  { title: 'Reviews to approve', link: 'Open Reviews', g: '★', ibg: '#FFF1D6', ifg: '#8A5A00', items: [
+    { t: 'Sarah Mitchell reviewed Advanced Leadership', s: '★★★★★ “Clear, practical and easy to fit around work…”', when: '2h' },
+    { t: 'James Okafor reviewed Data Analysis with Excel', s: '★★★★ “The pivot table module was brilliant…”', when: '5h' },
+    { t: 'Priya Shah edited her review of UX Design Foundations', s: 'Edit waiting · the current version stays public', when: '1d' } ] },
+  { title: 'Payments to check', link: 'Open Transactions', g: '$', ibg: '#FFF4DF', ifg: '#8A5A00', items: [
+    { t: 'ORD-2026-01790 · Amount mismatch', s: 'Sarah Okonkwo paid $129.00, expected $149.00', when: '3h' },
+    { t: 'ORD-2026-01772 · Duplicate payment', s: 'Tom Leadbetter paid twice for Python for Beginners', when: '1d' } ] },
+  { title: 'Certificates that failed', link: 'Open Certificates', g: '!', ibg: '#FDECEC', ifg: '#8F2626', items: [
+    { t: 'ALL-2026-004833 didn’t render', s: 'James Okafor · Data Analysis with Excel · 2 attempts', when: '40m' } ] },
+  { title: 'Draft courses', link: 'Open Courses', g: '▤', ibg: '#EEF2F8', ifg: '#394152', items: [
+    { t: 'Leadership Essentials for New Managers', s: 'Draft · last edited 3 days ago', when: '3d' },
+    { t: 'Sales Leadership Masterclass: Part 2', s: 'Draft · last edited 12 days ago', when: '12d' } ] }
+];
+const NAV = [['Dashboard', '⌂', 0, true], ['Courses', '▤'], ['Reviews', '★', 3], ['Users', '☺'], ['Enrolments', '⇄'], ['Certificates', '✓'], ['Transactions', '$', 2], ['Finance overview', '▦'], ['Settings', '⚙']];
+const split = (label, q) => { const i = q ? label.toLowerCase().indexOf(q.toLowerCase()) : -1; return i < 0 ? { pre: label, hit: '', post: '' } : { pre: label.slice(0, i), hit: label.slice(i, i + q.length), post: label.slice(i + q.length) }; };
+class Component extends DCLogic {
+  state = { key: null, ov: null, q: null, idx: 0, scope: 'all', toast: '' };
+  key() { return [this.props.overlay, this.props.paletteView, this.props.bellView, this.props.device].join('|'); }
+  cur() {
+    const k = this.key();
+    if (this.state.key === k) return this.state;
+    return { ov: this.props.overlay ?? 'palette', q: PRESET[this.props.paletteView ?? 'results'], idx: 0, scope: 'all', toast: '' };
+  }
+  set(p) { this.setState({ ...this.cur(), ...p, key: this.key() }); }
+  componentDidMount() {
+    this._k = (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); this.set({ ov: 'palette' }); } };
+    window.addEventListener('keydown', this._k);
+  }
+  componentWillUnmount() { window.removeEventListener('keydown', this._k); }
+  renderVals() {
+    const c = this.cur();
+    const mob = (this.props.device ?? 'desktop') === 'mobile';
+    const pv = this.props.paletteView ?? 'results';
+    const loading = pv === 'loading' && c.q === PRESET.loading;
+    const q = (c.q || '').trim();
+    const match = (it) => !q || it.keys.toLowerCase().includes(q.toLowerCase());
+    let groups;
+    if (!q) {
+      groups = [
+        { title: 'Recent', items: [COURSES[0], LEARNERS[0], TX[1]] },
+        { title: 'Jump to', items: PAGES.slice(0, 7) }
+      ];
+    } else {
+      const src = [['Pages', PAGES, 'page'], ['Courses', COURSES, 'course'], ['Learners', LEARNERS, 'learner'], ['Transactions', TX, 'tx']];
+      groups = src.filter(([, , k]) => c.scope === 'all' || c.scope === k)
+        .filter(([, , k]) => !loading || k === 'page')
+        .map(([title, list, k]) => { const all = list.filter(match); return { title, items: all.slice(0, 4), total: all.length, k }; })
+        .filter((g) => g.items.length);
+    }
+    let n = 0; const flat = [];
+    const G = groups.map((g) => ({
+      title: g.title, more: g.total > 4 ? `View all ${g.total}` : '',
+      rows: g.items.map((it) => {
+        const i = n++; flat.push(it); const on = i === c.idx;
+        const [ibg, ifg] = ICON[it.kind]; const tone = TONE[it.pill] || ['#EEF2F8', '#525B6B'];
+        return { ...split(it.label, q), sub: it.sub, g: it.g, ibg, ifg, right: it.right || '', pill: it.pill || '', pbg: tone[0], pfg: tone[1],
+          id: `ad-opt-${i}`, sel: on ? 'true' : 'false', bg: on ? '#EAF2FC' : 'transparent', enterOp: on ? 1 : 0,
+          hover: () => this.set({ idx: i }), open: (e) => { e.preventDefault(); this.set({ toast: `Opening ${it.label}` }); } };
+      })
+    }));
+    const count = flat.length;
+    const bv = this.props.bellView ?? 'items';
+    const total = bv === 'empty' ? 0 : BELL.reduce((a, g) => a + g.items.length, 0);
+    const pal = c.ov === 'palette', bell = c.ov === 'bell';
+    const scopes = [['all', 'All'], ['page', 'Pages'], ['course', 'Courses'], ['learner', 'Learners'], ['tx', 'Transactions']].map(([k, label]) => {
+      const on = c.scope === k; return { label, on: on ? 'true' : 'false', bg: on ? '#161B26' : '#fff', fg: on ? '#fff' : '#161B26', bd: on ? '#161B26' : '#DDE5F0', pick: () => this.set({ scope: k, idx: 0 }) };
+    });
+    return {
+      h: this.props.h ?? 820, desk: !mob, mob,
+      mainPad: mob ? '18px 16px' : '24px 28px', h1: mob ? 24 : 30,
+      nav: NAV.map(([name, g, count, on]) => ({ name, g, count: count || '', bg: on ? '#fff' : 'transparent', sh: on ? '0 1px 2px rgba(20,35,70,.08)' : 'none', ibg: on ? '#DCEAFB' : '#fff' })),
+      palOpen: pal, bellOpen: bell, q: c.q || '', loading, isEmpty: !!q && !loading && count === 0,
+      groups: G, scopes, activeId: count ? `ad-opt-${c.idx}` : '', toast: c.toast,
+      skel: [{ w1: 46, w2: 70 }, { w1: 58, w2: 40 }, { w1: 38, w2: 62 }, { w1: 52, w2: 48 }],
+      palBox: mob
+        ? 'position:absolute;inset:0;background:#fff;display:flex;flex-direction:column'
+        : 'position:absolute;left:50%;top:84px;transform:translateX(-50%);width:640px;max-height:620px;background:#fff;border-radius:22px;box-shadow:0 40px 80px -30px rgba(20,35,70,.5);display:flex;flex-direction:column;overflow:hidden',
+      palHeadH: mob ? 60 : 58, palHeadPad: mob ? 12 : 18, listPad: mob ? 4 : 8,
+      onQ: (e) => this.set({ q: e.target.value, idx: 0, toast: '' }),
+      onKey: (e) => {
+        if (e.key === 'ArrowDown') { e.preventDefault(); this.set({ idx: count ? (c.idx + 1) % count : 0 }); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); this.set({ idx: count ? (c.idx - 1 + count) % count : 0 }); }
+        else if (e.key === 'Enter' && flat[c.idx]) { e.preventDefault(); this.set({ toast: `Opening ${flat[c.idx].label}` }); }
+        else if (e.key === 'Escape') { this.set({ ov: 'none' }); }
+      },
+      openPalette: () => this.set({ ov: 'palette', idx: 0 }),
+      toggleBell: () => this.set({ ov: bell ? 'none' : 'bell' }),
+      closeAll: () => this.set({ ov: 'none' }),
+      showBadge: total > 0, badge: total > 9 ? '9+' : String(total), total,
+      bellLabel: total ? `Notifications, ${total} items need attention` : 'Notifications, nothing needs attention',
+      bellExp: bell ? 'true' : 'false', bellBtnBg: bell ? '#EAF2FC' : '#fff', bellBtnBgM: bell ? '#E2EBF7' : 'transparent',
+      bellBox: mob
+        ? 'position:absolute;left:0;right:0;top:60px;max-height:78%;background:#fff;border-radius:0 0 22px 22px;box-shadow:0 30px 60px -30px rgba(20,35,70,.4);display:flex;flex-direction:column;overflow:hidden'
+        : 'position:absolute;right:72px;top:58px;width:420px;max-height:600px;background:#fff;border:1px solid #E2E9F3;border-radius:18px;box-shadow:0 30px 60px -30px rgba(20,35,70,.4);display:flex;flex-direction:column;overflow:hidden',
+      bellLoading: bv === 'loading', bellEmpty: bv === 'empty', bellHasItems: bv === 'items',
+      bellGroups: bv === 'items' ? BELL.map((g) => ({ ...g, count: g.items.length })) : []
+    };
+  }
+}
+</script>
+</body>
+</html>

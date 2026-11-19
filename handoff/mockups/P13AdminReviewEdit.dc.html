@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin, moderate an edited review</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+a{color:#2F6FDB;text-decoration:none}a:hover{color:#2458B5}
+button,input,select,textarea{font-family:inherit}
+.p13-btn{height:40px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;border-radius:11px;font-size:14px;font-weight:700;line-height:1;cursor:pointer;white-space:nowrap;border:none;text-decoration:none;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.p13-sm{height:32px;padding:0 12px;border-radius:9px;font-size:13px}
+.p13-lg{height:48px;padding:0 24px;border-radius:12px;font-size:16px}
+.p13-pri{background:#2F6FDB;color:#fff;box-shadow:0 8px 20px -10px rgba(47,111,219,.7)}.p13-pri:hover{background:#2458B5;color:#fff}
+.p13-dark{background:#161B26;color:#fff}.p13-dark:hover{background:#2B3242;color:#fff}
+.p13-out{background:#fff;color:#161B26;border:1.5px solid #161B26}.p13-out:hover{background:#F3F7FC;color:#161B26}
+.p13-lite{background:#fff;color:#161B26;border:1.5px solid #DDE5F0}.p13-lite:hover{border-color:#BFD7F7;color:#161B26}
+.p13-ghost{background:transparent;color:#161B26}.p13-ghost:hover{background:#EEF3FA;color:#161B26}
+.p13-dng{background:#C23B3B;color:#fff}.p13-dng:hover{background:#A82F2F;color:#fff}
+.p13-dngtxt{background:transparent;color:#B03030}.p13-dngtxt:hover{background:#FDECEC;color:#8F2626}
+.p13-btn:disabled{opacity:.6;cursor:not-allowed;box-shadow:none}
+.p13-btn:focus-visible,.p13-field:focus-visible,a:focus-visible{outline:3px solid #8FB8F5;outline-offset:2px}
+.p13-field{height:40px;width:100%;border:1px solid #DDE5F0;border-radius:11px;padding:0 12px;font-size:16px;font-weight:500;color:#161B26;background:#fff;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.p13-field::placeholder{color:#838B99}
+.p13-field:focus{border-color:#2F6FDB;box-shadow:0 0 0 3px #DCEAFB;outline:none}
+.p13-field.err{border:1.5px solid #C23B3B}
+.p13-field.err:focus{box-shadow:0 0 0 3px #FDECEC}
+textarea.p13-field{height:auto;padding:10px 12px;line-height:1.55;resize:vertical}
+select.p13-field{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23394152' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+.p13-label{display:block;font-size:14px;font-weight:700;color:#161B26;margin-bottom:6px}
+.p13-err{display:flex;gap:6px;align-items:flex-start;font-size:13px;font-weight:600;color:#B03030;margin-top:6px;line-height:1.4}
+.p13-eyebrow{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#2F6FDB}
+.p13-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.p13-spin{width:16px;height:16px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:p13spin .8s linear infinite;flex:none;display:inline-block}
+@keyframes p13spin{to{transform:rotate(360deg)}}
+.p13-skel{background:linear-gradient(90deg,#EEF2F8 0%,#F7F9FC 50%,#EEF2F8 100%);background-size:200% 100%;animation:p13sh 1.2s ease-in-out infinite;border-radius:8px}
+@keyframes p13sh{from{background-position:100% 0}to{background-position:-100% 0}}
+.p13-pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.p13-star{color:#F2A93B}.p13-star0{color:#CBD5E3}
+@media (prefers-reduced-motion:reduce){.p13-spin,.p13-skel{animation:none}}
+
+.ae{container-type:inline-size}
+.ae-cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.ae-row{display:grid;grid-template-columns:minmax(140px,1.1fr) minmax(140px,1.2fr) 90px minmax(0,2fr) 150px;gap:14px;align-items:center;padding:0 16px;min-height:56px;border-top:1px solid #EEF2F8;font-size:14px}
+.ae del{background:#FDECEC;color:#8F2626;text-decoration:line-through;text-decoration-thickness:1.5px;border-radius:3px}
+.ae ins{background:#DDF1E6;color:#1F5A3B;text-decoration:none;border-radius:3px;box-shadow:inset 0 -2px 0 #3FB984}
+.ae-plain del{background:none;color:inherit;text-decoration:none;box-shadow:none}
+.ae-plain ins{background:none;color:inherit;box-shadow:none}
+.ae-sw{width:46px;height:26px;border-radius:999px;border:none;padding:3px;cursor:pointer;display:flex;flex:none}
+.ae-sw span{width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(20,35,70,.3);transition:transform .15s}
+@container (max-width:640px){.ae-cmp{grid-template-columns:minmax(0,1fr)}}
+</style>
+</helmet>
+<div class="ae" data-screen-label="Edited review moderation" style="position:relative;height:{{ h }}px;overflow:hidden;background:#F7F9FC;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26;display:flex">
+
+  <sc-if value="{{ desk }}" hint-placeholder-val="{{ true }}">
+    <aside style="flex:none;width:240px;background:#F3F7FC;border-right:1px solid #E2E9F3">
+      <div style="padding:20px 20px 16px"><img src="assets/brand/altitude-horizontal.png" alt="Altitude Learning Lab" style="height:42px;width:auto;display:block"></div>
+      <nav aria-label="Admin" style="padding:4px 12px;display:flex;flex-direction:column;gap:2px">
+        <sc-for list="{{ nav }}" as="i" hint-placeholder-count="8">
+          <a href="#" style="display:flex;align-items:center;gap:10px;height:40px;padding:0 10px;border-radius:10px;font-size:14px;font-weight:600;color:#161B26;background:{{ i.bg }};box-shadow:{{ i.sh }}"><span aria-hidden="true" style="width:26px;height:26px;border-radius:8px;background:{{ i.ibg }};display:grid;place-items:center;font-size:12px;font-weight:800">{{ i.g }}</span>{{ i.name }}</a>
+        </sc-for>
+      </nav>
+    </aside>
+  </sc-if>
+
+  <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+    <div style="height:{{ barH }}px;flex:none;border-bottom:1px solid #E2E9F3;display:flex;align-items:center;gap:12px;padding:0 {{ barPad }}px;background:#F3F7FC">
+      <sc-if value="{{ mob }}" hint-placeholder-val="{{ false }}"><img src="assets/brand/altitude-horizontal.png" alt="Altitude Learning Lab" style="height:32px;width:auto;display:block"></sc-if>
+      <sc-if value="{{ desk }}" hint-placeholder-val="{{ true }}"><div style="font-size:13px;color:#626B7A;font-weight:600">Admin › Reviews</div></sc-if>
+    </div>
+    <main style="flex:1;min-height:0;overflow:hidden;padding:{{ mainPad }}">
+      <h1 style="margin:0;font-size:{{ h1 }}px;letter-spacing:-0.03em;font-weight:800">Reviews</h1>
+      <div role="tablist" aria-label="Review status" style="margin-top:16px;display:inline-flex;height:40px;padding:3px;border:1px solid #DDE5F0;border-radius:11px;background:#fff;gap:2px;max-width:100%;overflow-x:auto">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4"><button type="button" role="tab" aria-selected="{{ t.sel }}" class="p13-btn p13-sm" style="background:{{ t.bg }};color:#161B26">{{ t.label }}<span class="p13-pill" style="height:20px;padding:0 7px;font-size:11px;background:{{ t.cbg }};color:{{ t.cfg }}">{{ t.n }}</span></button></sc-for>
+      </div>
+      <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="margin-top:16px;background:#161B26;color:#fff;border-radius:14px;padding:12px 16px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:10px;max-width:640px"><span aria-hidden="true" style="color:#8FE0B8">✓</span><span style="flex:1">{{ toast }}</span><button type="button" onClick="{{ undo }}" class="p13-btn p13-sm" style="background:transparent;color:#8FB8F5;padding:0 6px">Undo</button></div>
+      </sc-if>
+
+      <div style="margin-top:16px;background:#fff;border:1px solid #E2E9F3;border-radius:20px;overflow:hidden">
+        <sc-if value="{{ desk }}" hint-placeholder-val="{{ true }}">
+          <div class="ae-row" style="border-top:none;background:#F7F9FC;min-height:40px;font-size:11px;font-weight:700;letter-spacing:.08em;color:#626B7A"><span>LEARNER</span><span>COURSE</span><span>RATING</span><span>REVIEW</span><span>STATUS</span></div>
+          <sc-for list="{{ rows }}" as="r" hint-placeholder-count="5">
+            <div class="ae-row" style="background:{{ r.bg }};box-shadow:{{ r.edge }}">
+              <span style="font-weight:700">{{ r.name }}</span><span style="color:#394152">{{ r.course }}</span>
+              <span class="p13-star" style="letter-spacing:1px">{{ r.stars }}</span>
+              <span style="color:#525B6B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.text }}</span>
+              <span style="display:flex;gap:6px;flex-wrap:wrap"><span class="p13-pill" style="background:{{ r.pbg }};color:{{ r.pfg }}">{{ r.status }}</span><sc-if value="{{ r.edit }}" hint-placeholder-val="{{ false }}"><span class="p13-pill" style="background:#E9E4FB;color:#4B3AA8">Edit waiting</span></sc-if></span>
+            </div>
+          </sc-for>
+        </sc-if>
+        <sc-if value="{{ mob }}" hint-placeholder-val="{{ false }}">
+          <sc-for list="{{ rows }}" as="r" hint-placeholder-count="4">
+            <div style="padding:14px 16px;border-top:1px solid #EEF2F8;background:{{ r.bg }};box-shadow:{{ r.edge }}">
+              <div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px">{{ r.name }}</b><span class="p13-star" style="font-size:13px">{{ r.stars }}</span></div>
+              <div style="font-size:13px;color:#626B7A;margin-top:2px">{{ r.course }}</div>
+              <div style="display:flex;gap:6px;margin-top:8px"><span class="p13-pill" style="background:{{ r.pbg }};color:{{ r.pfg }}">{{ r.status }}</span><sc-if value="{{ r.edit }}" hint-placeholder-val="{{ false }}"><span class="p13-pill" style="background:#E9E4FB;color:#4B3AA8">Edit waiting</span></sc-if></div>
+            </div>
+          </sc-for>
+        </sc-if>
+      </div>
+    </main>
+  </div>
+
+  <sc-if value="{{ open }}" hint-placeholder-val="{{ true }}">
+    <div onClick="{{ close }}" style="position:absolute;inset:0;background:rgba(22,27,38,.42)"></div>
+    <section role="dialog" aria-modal="true" aria-labelledby="ae-title" class="{{ plainCls }}" style="{{ drawerBox }};">
+      <header style="flex:none;padding:18px 22px 14px;border-bottom:1px solid #EEF2F8">
+        <div style="display:flex;align-items:flex-start;gap:10px">
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="p13-pill" style="background:#DDF1E6;color:#1F7A4E">Published</span><span class="p13-pill" style="background:#E9E4FB;color:#4B3AA8">Edit waiting</span></div>
+            <h2 id="ae-title" style="margin:10px 0 0;font-size:20px;font-weight:800;letter-spacing:-0.02em">Edited review by Priya Shah</h2>
+            <div style="font-size:13px;color:#626B7A;margin-top:4px;line-height:1.5">UX Design Foundations · published 12 Nov 2026 · edited 19 Nov 2026, 14:32</div>
+          </div>
+          <button type="button" onClick="{{ close }}" class="p13-btn p13-sm p13-ghost" aria-label="Close" style="width:32px;padding:0;flex:none">✕</button>
+        </div>
+      </header>
+
+      <div style="flex:1;min-height:0;overflow-y:auto;padding:16px 22px 18px">
+        <div style="background:#EAF2FC;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.55;color:#1F4E9E">The current version stays on the course page until you publish the edit. Priya isn't told what you decide.</div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px">
+          <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="p13-pill" style="background:#FFF4DF;color:#8A5A00">Rating 5 → 3</span><span class="p13-pill" style="background:#EEF2F8;color:#394152">Comment changed</span></div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;white-space:nowrap">Highlight changes<button type="button" role="switch" aria-checked="{{ hlAria }}" class="ae-sw" onClick="{{ toggleHl }}" style="background:{{ swBg }}"><span style="transform:translateX({{ swX }}px)"></span></button></label>
+        </div>
+
+        <div class="ae-cmp" style="margin-top:12px">
+          <article aria-label="Currently public version" style="border:1px solid #E2E9F3;border-radius:16px;padding:16px;background:#fff">
+            <div style="font-size:11px;font-weight:800;letter-spacing:.1em;color:#626B7A">CURRENTLY PUBLIC</div>
+            <div style="margin-top:10px;display:flex;align-items:center;gap:8px"><span style="font-size:18px;letter-spacing:2px" aria-hidden="true"><span class="p13-star">★★★★★</span></span><span style="font-size:13px;font-weight:700">5 out of 5</span></div>
+            <p style="margin:10px 0 0;font-size:15px;line-height:1.7;color:#394152"><sc-for list="{{ oldWords }}" as="w" hint-placeholder-count="20"><sc-if value="{{ w.same }}" hint-placeholder-val="{{ true }}">{{ w.t }}</sc-if><sc-if value="{{ w.del }}" hint-placeholder-val="{{ false }}"><del>{{ w.t }}</del></sc-if></sc-for></p>
+            <div style="font-size:12px;color:#626B7A;margin-top:10px">{{ oldLen }} characters</div>
+          </article>
+          <article aria-label="Edited version" style="border:1.5px solid #CFC6F5;border-radius:16px;padding:16px;background:#FBFAFF">
+            <div style="font-size:11px;font-weight:800;letter-spacing:.1em;color:#4B3AA8">EDITED VERSION</div>
+            <div style="margin-top:10px;display:flex;align-items:center;gap:8px"><span style="font-size:18px;letter-spacing:2px" aria-hidden="true"><span class="p13-star">★★★</span><span class="p13-star0">★★</span></span><span style="font-size:13px;font-weight:700">3 out of 5</span></div>
+            <p style="margin:10px 0 0;font-size:15px;line-height:1.7;color:#394152"><sc-for list="{{ newWords }}" as="w" hint-placeholder-count="20"><sc-if value="{{ w.same }}" hint-placeholder-val="{{ true }}">{{ w.t }}</sc-if><sc-if value="{{ w.add }}" hint-placeholder-val="{{ false }}"><ins>{{ w.t }}</ins></sc-if></sc-for></p>
+            <div style="font-size:12px;color:#626B7A;margin-top:10px">{{ newLen }} characters</div>
+          </article>
+        </div>
+
+        <dl style="margin:16px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;font-size:13px">
+          <dt style="color:#626B7A">Learner</dt><dd style="margin:0;font-weight:600">Priya Shah · priya.shah@example.com</dd>
+          <dt style="color:#626B7A">Course progress</dt><dd style="margin:0;font-weight:600">Completed 2 Oct 2026</dd>
+          <dt style="color:#626B7A">History</dt><dd style="margin:0;font-weight:600">Approved by Avinash F. on 12 Nov 2026 · 1 edit</dd>
+        </dl>
+      </div>
+
+      <sc-if value="{{ confirmHide }}" hint-placeholder-val="{{ false }}">
+        <div role="alertdialog" aria-labelledby="ae-hide-h" style="flex:none;border-top:1px solid #F5C9C9;background:#FDECEC;padding:16px 22px 18px">
+          <div id="ae-hide-h" style="font-size:15px;font-weight:800;color:#8F2626">Hide this review?</div>
+          <p style="margin:4px 0 0;font-size:13px;line-height:1.5;color:#8F2626">Both versions stop showing on the course page and the rating is recalculated. Priya can still see and edit her review.</p>
+          <label class="p13-label" for="ae-note" style="margin-top:12px;font-size:13px">Internal note (optional)</label>
+          <input id="ae-note" class="p13-field" placeholder="Why it was hidden. Only admins see this.">
+          <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:12px;flex-wrap:wrap">
+            <button type="button" class="p13-btn p13-lite" onClick="{{ cancelHide }}">Cancel</button>
+            <button type="button" class="p13-btn p13-dng" onClick="{{ doHide }}">Hide review</button>
+          </div>
+        </div>
+      </sc-if>
+      <sc-if value="{{ footer }}" hint-placeholder-val="{{ true }}">
+        <footer style="flex:none;border-top:1px solid #EEF2F8;padding:14px 22px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <button type="button" class="p13-btn p13-dngtxt" onClick="{{ askHide }}" style="{{ grow }};">Hide</button>
+          <span style="flex:1"></span>
+          <button type="button" class="p13-btn p13-lite" onClick="{{ keep }}" style="{{ grow }};">Keep previous</button>
+          <button type="button" class="p13-btn p13-pri" onClick="{{ publish }}" style="{{ grow }};">Publish edit</button>
+        </footer>
+      </sc-if>
+    </section>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":820},"device":{"editor":"enum","options":["desktop","mobile"],"default":"desktop","tsType":"string"},"view":{"editor":"enum","options":["compare","hide","published","kept","hidden"],"default":"compare","tsType":"string"},"h":{"editor":"int","default":820,"tsType":"number"}}'>
+const OLD = 'Brilliant course. The research module was clear and the templates saved me hours. Would recommend to anyone starting out in UX.';
+const NEW = 'Good course overall. The research module was clear, but the later modules felt rushed and the final assessment had a broken question. Would still recommend to anyone starting out.';
+function diff(a, b) {
+  const A = a.split(/(?<=\s)/), B = b.split(/(?<=\s)/);
+  const n = A.length, m = B.length, L = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  const k = (s) => s.trim().toLowerCase();
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = k(A[i]) === k(B[j]) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const oldW = [], newW = []; let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (k(A[i]) === k(B[j])) { oldW.push({ t: A[i], same: true }); newW.push({ t: B[j], same: true }); i++; j++; }
+    else if (L[i + 1][j] >= L[i][j + 1]) { oldW.push({ t: A[i], del: true }); i++; }
+    else { newW.push({ t: B[j], add: true }); j++; }
+  }
+  while (i < n) oldW.push({ t: A[i++], del: true });
+  while (j < m) newW.push({ t: B[j++], add: true });
+  return { oldW, newW };
+}
+const D = diff(OLD, NEW);
+const ROWS = [
+  ['Priya Shah', 'UX Design Foundations', 5, OLD, 'Published', true],
+  ['Sarah Mitchell', 'Advanced Leadership', 5, 'Clear, practical and easy to fit around work.', 'Pending', false],
+  ['James Okafor', 'Data Analysis with Excel', 4, 'The pivot table module was brilliant.', 'Pending', false],
+  ['Tom Leadbetter', 'Python for Beginners', 4, 'Very good overall, one more example would help.', 'Published', false],
+  ['Leah Adeyemi', 'Sales Leadership Masterclass', 5, 'Exactly what I needed as a new team lead.', 'Published', false]
+];
+const PILL = { Published: ['#DDF1E6', '#1F7A4E'], Pending: ['#FFF4DF', '#8A5A00'], Hidden: ['#EEF2F8', '#525B6B'] };
+const TOAST = { published: 'Edit published. The course page now shows the new version.', kept: 'Edit declined. The previous version stays on the course page.', hidden: 'Review hidden from the course page.' };
+class Component extends DCLogic {
+  state = { key: null, v: null, hl: true };
+  key() { return `${this.props.view}|${this.props.device}`; }
+  cur() { return this.state.key === this.key() ? this.state.v : (this.props.view ?? 'compare'); }
+  go(v) { this.setState({ key: this.key(), v }); }
+  renderVals() {
+    const v = this.cur();
+    const mob = (this.props.device ?? 'desktop') === 'mobile';
+    const done = ['published', 'kept', 'hidden'].includes(v);
+    const pr = v === 'published' ? 3 : 5, ptext = v === 'published' ? NEW : OLD, pstatus = v === 'hidden' ? 'Hidden' : 'Published';
+    const rows = ROWS.map(([name, course, r, text, status, edit], i) => {
+      if (i === 0) { r = pr; text = ptext; status = pstatus; edit = !done; }
+      const sel = i === 0 && !done;
+      return { name, course, stars: '★'.repeat(r), text, status, edit, pbg: PILL[status][0], pfg: PILL[status][1],
+        bg: sel ? '#EAF2FC' : '#fff', edge: edit ? 'inset 3px 0 0 #8E7CE8' : 'none' };
+    });
+    const pend = ROWS.filter((r) => r[4] === 'Pending').length + (done ? 0 : 1);
+    return {
+      h: this.props.h ?? 820, desk: !mob, mob,
+      barH: mob ? 60 : 64, barPad: mob ? 16 : 28, mainPad: mob ? '18px 16px' : '24px 28px', h1: mob ? 24 : 30,
+      nav: [['Dashboard', '⌂'], ['Courses', '▤'], ['Reviews', '★', 1], ['Users', '☺'], ['Enrolments', '⇄'], ['Certificates', '✓'], ['Transactions', '$'], ['Finance overview', '▦']]
+        .map(([name, g, on]) => ({ name, g, bg: on ? '#fff' : 'transparent', sh: on ? '0 1px 2px rgba(20,35,70,.08)' : 'none', ibg: on ? '#DCEAFB' : '#fff' })),
+      tabs: [['All', 126], ['Pending', pend], ['Published', 118], ['Hidden', v === 'hidden' ? 5 : 4]].map(([label, n]) => ({ label, n,
+        sel: label === 'Pending' ? 'true' : 'false', bg: label === 'Pending' ? '#EAF2FC' : 'transparent',
+        cbg: label === 'Pending' ? '#FFF4DF' : '#EEF2F8', cfg: label === 'Pending' ? '#8A5A00' : '#394152' })),
+      rows, toast: TOAST[v] || '',
+      open: !done, confirmHide: v === 'hide', footer: v === 'compare',
+      oldWords: D.oldW, newWords: D.newW, oldLen: OLD.length, newLen: NEW.length,
+      plainCls: this.state.hl ? '' : 'ae-plain', hlAria: this.state.hl ? 'true' : 'false', swBg: this.state.hl ? '#2F6FDB' : '#CBD5E3', swX: this.state.hl ? 20 : 0,
+      toggleHl: () => this.setState({ hl: !this.state.hl }),
+      drawerBox: mob
+        ? 'position:absolute;inset:0;background:#fff;display:flex;flex-direction:column'
+        : 'position:absolute;top:0;right:0;bottom:0;width:720px;background:#fff;box-shadow:-30px 0 60px -30px rgba(20,35,70,.4);display:flex;flex-direction:column',
+      grow: mob ? 'flex:1 1 auto' : '',
+      close: () => this.go('closed'), askHide: () => this.go('hide'), cancelHide: () => this.go('compare'),
+      doHide: () => this.go('hidden'), keep: () => this.go('kept'), publish: () => this.go('published'), undo: () => this.go('compare')
+    };
+  }
+}
+</script>
+</body>
+</html>

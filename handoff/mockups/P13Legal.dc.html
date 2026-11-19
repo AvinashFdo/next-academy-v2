@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Legal page template</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+a{color:#2F6FDB;text-decoration:none}a:hover{color:#2458B5}
+button,input,select,textarea{font-family:inherit}
+.p13-btn{height:40px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;border-radius:11px;font-size:14px;font-weight:700;line-height:1;cursor:pointer;white-space:nowrap;border:none;text-decoration:none;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.p13-sm{height:32px;padding:0 12px;border-radius:9px;font-size:13px}
+.p13-lg{height:48px;padding:0 24px;border-radius:12px;font-size:16px}
+.p13-pri{background:#2F6FDB;color:#fff;box-shadow:0 8px 20px -10px rgba(47,111,219,.7)}.p13-pri:hover{background:#2458B5;color:#fff}
+.p13-dark{background:#161B26;color:#fff}.p13-dark:hover{background:#2B3242;color:#fff}
+.p13-out{background:#fff;color:#161B26;border:1.5px solid #161B26}.p13-out:hover{background:#F3F7FC;color:#161B26}
+.p13-lite{background:#fff;color:#161B26;border:1.5px solid #DDE5F0}.p13-lite:hover{border-color:#BFD7F7;color:#161B26}
+.p13-ghost{background:transparent;color:#161B26}.p13-ghost:hover{background:#EEF3FA;color:#161B26}
+.p13-dng{background:#C23B3B;color:#fff}.p13-dng:hover{background:#A82F2F;color:#fff}
+.p13-dngtxt{background:transparent;color:#B03030}.p13-dngtxt:hover{background:#FDECEC;color:#8F2626}
+.p13-btn:disabled{opacity:.6;cursor:not-allowed;box-shadow:none}
+.p13-btn:focus-visible,.p13-field:focus-visible,a:focus-visible{outline:3px solid #8FB8F5;outline-offset:2px}
+.p13-field{height:40px;width:100%;border:1px solid #DDE5F0;border-radius:11px;padding:0 12px;font-size:16px;font-weight:500;color:#161B26;background:#fff;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.p13-field::placeholder{color:#838B99}
+.p13-field:focus{border-color:#2F6FDB;box-shadow:0 0 0 3px #DCEAFB;outline:none}
+.p13-field.err{border:1.5px solid #C23B3B}
+.p13-field.err:focus{box-shadow:0 0 0 3px #FDECEC}
+textarea.p13-field{height:auto;padding:10px 12px;line-height:1.55;resize:vertical}
+select.p13-field{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23394152' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+.p13-label{display:block;font-size:14px;font-weight:700;color:#161B26;margin-bottom:6px}
+.p13-err{display:flex;gap:6px;align-items:flex-start;font-size:13px;font-weight:600;color:#B03030;margin-top:6px;line-height:1.4}
+.p13-eyebrow{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#2F6FDB}
+.p13-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.p13-spin{width:16px;height:16px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:p13spin .8s linear infinite;flex:none;display:inline-block}
+@keyframes p13spin{to{transform:rotate(360deg)}}
+.p13-skel{background:linear-gradient(90deg,#EEF2F8 0%,#F7F9FC 50%,#EEF2F8 100%);background-size:200% 100%;animation:p13sh 1.2s ease-in-out infinite;border-radius:8px}
+@keyframes p13sh{from{background-position:100% 0}to{background-position:-100% 0}}
+.p13-pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.p13-star{color:#F2A93B}.p13-star0{color:#CBD5E3}
+@media (prefers-reduced-motion:reduce){.p13-spin,.p13-skel{animation:none}}
+
+.lg{container-type:inline-size}
+.lg-wrap{max-width:1240px;margin:0 auto;padding-left:clamp(20px,3.5cqw,28px);padding-right:clamp(20px,3.5cqw,28px)}
+.lg-grid{display:grid;grid-template-columns:260px minmax(0,720px);gap:72px;align-items:start}
+.lg-aside{position:sticky;top:24px}
+.lg-tocm{display:none}
+.lg-art h2{scroll-margin-top:24px}
+.lg-anchor{opacity:0;margin-left:8px;color:#838B99;font-weight:700;font-size:20px;width:32px;height:32px;border-radius:9px;display:inline-grid;place-items:center;vertical-align:middle;transition:opacity .15s}
+.lg-art section:hover .lg-anchor,.lg-anchor:focus-visible{opacity:1}
+.lg-anchor:hover{background:#EAF2FC;color:#2F6FDB}
+.lg-toc a{display:block;padding:8px 12px 8px 14px;border-left:2px solid #E2E9F3;font-size:14px;line-height:1.4;color:#525B6B;font-weight:600}
+.lg-toc a:hover{color:#161B26;border-left-color:#BFD7F7}
+.lg-toc a.on{color:#161B26;border-left-color:#2F6FDB;background:linear-gradient(90deg,#EAF2FC,rgba(234,242,252,0))}
+.lg-art p{margin:14px 0 0;font-size:17px;line-height:1.75;color:#394152;text-wrap:pretty}
+.lg-art ul{margin:14px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.lg-art li{position:relative;padding-left:22px;font-size:17px;line-height:1.7;color:#394152}
+.lg-art li::before{content:"";position:absolute;left:4px;top:11px;width:7px;height:7px;border-radius:50%;background:#2F6FDB}
+@container (max-width:900px){
+  .lg-grid{grid-template-columns:minmax(0,1fr);gap:0}
+  .lg-aside{display:none}
+  .lg-tocm{display:block}
+  .lg-anchor{opacity:.7}
+  .lg-art p,.lg-art li{font-size:16px}
+}
+</style>
+</helmet>
+<div class="lg" data-screen-label="Legal" style="background:#fff;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26">
+  <dc-import name="P13Header" hint-size="100%,69px"></dc-import>
+  <main id="top">
+    <section style="background:linear-gradient(180deg,#FFFFFF 0%,#EAF2FC 100%);border-bottom:1px solid #E2E9F3">
+      <div class="lg-wrap" style="padding-top:clamp(36px,5cqw,64px);padding-bottom:clamp(28px,4cqw,44px)">
+        <nav aria-label="Breadcrumb" style="font-size:13px;font-weight:600;color:#626B7A"><a href="#" style="color:#626B7A">Home</a> <span aria-hidden="true">›</span> <span aria-current="page">{{ doc.title }}</span></nav>
+        <h1 style="margin:14px 0 0;font-size:clamp(36px,5cqw,56px);line-height:1.04;letter-spacing:-0.035em;font-weight:800">{{ doc.title }}</h1>
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:16px">
+          <span class="p13-pill" style="background:#fff;color:#394152;border:1px solid #DDE5F0;height:28px">Last updated <time datetime="{{ doc.iso }}" style="color:#161B26;font-weight:800">{{ doc.updated }}</time></span>
+          <div role="tablist" aria-label="Legal documents" style="display:inline-flex;height:40px;padding:3px;border:1px solid #DDE5F0;border-radius:11px;background:#F7F9FC;gap:2px">
+            <sc-for list="{{ docTabs }}" as="t" hint-placeholder-count="2">
+              <a href="#" role="tab" aria-selected="{{ t.sel }}" onClick="{{ t.pick }}" style="height:32px;display:inline-flex;align-items:center;padding:0 12px;border-radius:8px;font-size:13px;font-weight:700;color:#161B26;background:{{ t.bg }};box-shadow:{{ t.sh }}">{{ t.label }}</a>
+            </sc-for>
+          </div>
+        </div>
+        <p style="margin:16px 0 0;max-width:680px;font-size:17px;line-height:1.65;color:#394152;text-wrap:pretty">{{ doc.intro }}</p>
+      </div>
+    </section>
+
+    <div class="lg-wrap" style="padding-top:clamp(24px,4cqw,56px);padding-bottom:clamp(56px,8cqw,96px)">
+      <div class="lg-grid">
+        <aside class="lg-aside" aria-label="On this page">
+          <div style="font-size:12px;font-weight:800;letter-spacing:.1em;color:#626B7A;padding:0 0 10px 14px">ON THIS PAGE</div>
+          <nav class="lg-toc">
+            <sc-for list="{{ secs }}" as="s" hint-placeholder-count="8"><a href="#{{ s.id }}" class="{{ s.cls }}" aria-current="{{ s.cur }}" onClick="{{ s.pick }}">{{ s.n }}. {{ s.h }}</a></sc-for>
+          </nav>
+          <a href="#top" style="display:inline-block;margin:18px 0 0 14px;font-size:13px;font-weight:700">Back to top ↑</a>
+        </aside>
+
+        <div style="min-width:0">
+          <div class="lg-tocm" style="margin-bottom:24px;border:1px solid #DDE5F0;border-radius:16px;background:#F7F9FC;overflow:hidden">
+            <button type="button" onClick="{{ toggleToc }}" aria-expanded="{{ tocExp }}" aria-controls="lg-tocm-list" style="width:100%;height:48px;border:none;background:transparent;display:flex;align-items:center;gap:10px;padding:0 16px;font-size:15px;font-weight:700;color:#161B26;cursor:pointer;font-family:inherit">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#161B26" stroke-width="2.2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"></path></svg>
+              On this page <span style="font-weight:600;color:#626B7A;font-size:13px">{{ secCount }} sections</span>
+              <span aria-hidden="true" style="margin-left:auto;font-size:12px;transform:rotate({{ chevRot }}deg);transition:transform .15s">▾</span>
+            </button>
+            <sc-if value="{{ tocOpen }}" hint-placeholder-val="{{ false }}">
+              <nav id="lg-tocm-list" class="lg-toc" style="padding:4px 12px 14px;background:#fff;border-top:1px solid #E2E9F3">
+                <sc-for list="{{ secs }}" as="s" hint-placeholder-count="8"><a href="#{{ s.id }}" class="{{ s.cls }}" onClick="{{ s.pickClose }}" style="padding-top:11px;padding-bottom:11px">{{ s.n }}. {{ s.h }}</a></sc-for>
+              </nav>
+            </sc-if>
+          </div>
+
+          <article class="lg-art">
+            <div style="background:#EAF2FC;border-radius:16px;padding:18px 20px;margin-bottom:8px">
+              <div style="font-size:13px;font-weight:800;letter-spacing:.08em;color:#1F4E9E">IN SHORT</div>
+              <p style="margin:6px 0 0;font-size:16px;line-height:1.65;color:#161B26">{{ doc.summary }}</p>
+            </div>
+            <sc-for list="{{ secs }}" as="s" hint-placeholder-count="8">
+              <section aria-labelledby="{{ s.id }}" style="padding-top:36px">
+                <h2 id="{{ s.id }}" style="margin:0;font-size:clamp(21px,2.2cqw,24px);line-height:1.25;letter-spacing:-0.02em;font-weight:800"><span style="color:#2F6FDB;margin-right:8px">{{ s.n }}.</span>{{ s.h }}<a href="#{{ s.id }}" class="lg-anchor" aria-label="Link to section {{ s.n }}, {{ s.h }}">#</a></h2>
+                <sc-for list="{{ s.p }}" as="para" hint-placeholder-count="2"><p>{{ para }}</p></sc-for>
+                <sc-if value="{{ s.hasList }}" hint-placeholder-val="{{ false }}"><ul><sc-for list="{{ s.list }}" as="li" hint-placeholder-count="3"><li>{{ li }}</li></sc-for></ul></sc-if>
+              </section>
+            </sc-for>
+            <div style="margin-top:44px;background:#F7F9FC;border:1px solid #E2E9F3;border-radius:22px;padding:22px;display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+              <div style="flex:1 1 260px"><div style="font-size:17px;font-weight:700">Questions about this page?</div><div style="font-size:14px;color:#525B6B;margin-top:4px">Email support@altitudelearninglab.com or send us a message.</div></div>
+              <a href="#" class="p13-btn p13-out">Contact us</a>
+            </div>
+            <a href="#top" style="display:inline-block;margin-top:18px;font-size:14px;font-weight:700">Back to top ↑</a>
+          </article>
+        </div>
+      </div>
+    </div>
+  </main>
+  <dc-import name="P13Footer" hint-size="100%,360px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900},"doc":{"editor":"enum","options":["terms","privacy"],"default":"terms","tsType":"string"},"tocOpen":{"editor":"boolean","default":false,"tsType":"boolean"},"active":{"editor":"int","default":3,"tsType":"number"}}'>
+const DOCS = {
+  terms: {
+    title: 'Terms of use', updated: '12 November 2026', iso: '2026-11-12',
+    intro: 'These terms explain how you can use Altitude Learning Lab, what you get when you buy a course, and what we expect from everyone who learns with us.',
+    summary: 'Your account is personal to you. When you buy a course you get access to it for as long as it is offered. Certificates are issued when you complete a course and can be checked by anyone with the certificate number.',
+    secs: [
+      ['About these terms', ['These terms apply whenever you use altitudelearninglab.com, whether you are browsing, learning or buying a course. By creating an account you agree to them.', 'Altitude Learning Lab is run by Altitude Learning Lab Ltd, a company registered in England and Wales.']],
+      ['Your account', ['You need an account to enrol on a course. Keep your sign-in details private and tell us straight away if you think someone else has used your account.'], ['You must be at least 16 years old to create an account.', 'Give us accurate details, including the name you want shown on your certificates.', 'One account is for one person. Accounts cannot be shared.']],
+      ['Buying a course', ['Prices are shown in US dollars and include any taxes we are required to charge. Payments are processed securely by Stripe. We send a receipt to your email address once your payment is confirmed.', 'If something goes wrong with a payment, contact us and we will help you put it right.']],
+      ['Course access', ['Once you are enrolled you can learn at your own pace. We may update lessons to keep courses accurate and useful. If we ever need to withdraw a course, we will tell you in advance and give you time to finish it.']],
+      ['Certificates', ['When you complete every lesson and pass the required assessments, we issue a certificate in the name on your account. Each certificate has a unique number that anyone can check on our verify page.', 'We may revoke a certificate that was issued by mistake or obtained unfairly. A revoked certificate will show as no longer valid.']],
+      ['Acceptable use', ['We want Altitude to be a respectful place to learn. When you use the site, you agree not to:'], ['copy, share or resell course content', 'post reviews that are false, offensive or written for someone else', 'try to access parts of the site or other accounts you are not allowed to use', 'disrupt the site or anyone else using it']],
+      ['Reviews', ['Reviews are moderated before they appear on a course page.']],
+      ['Our content', ['Courses, videos, text and images on Altitude belong to us or our instructors. You may use them for your own learning, but not for commercial purposes without our written permission.']],
+      ['Our responsibility to you', ['We work hard to keep the site available and our courses accurate, but we cannot promise that the site will always be free from errors or interruptions. Nothing in these terms limits your rights under UK consumer law.']],
+      ['Changes to these terms', ['We may update these terms from time to time. When we make an important change we will tell you by email or on the site before it takes effect. The date at the top of this page shows when they were last updated.']],
+      ['Contact us', ['If you have a question about these terms, email support@altitudelearninglab.com or use our contact form.']]
+    ]
+  },
+  privacy: {
+    title: 'Privacy policy', updated: '12 November 2026', iso: '2026-11-12',
+    intro: 'This policy explains what personal information we collect, why we collect it, how long we keep it, and the choices you have.',
+    summary: 'We collect what we need to run your account, deliver your courses and issue certificates. We never sell your data. You can ask to see, correct or delete your information at any time.',
+    secs: [
+      ['Who we are', ['Altitude Learning Lab Ltd is the data controller for the personal information described in this policy. You can contact us at support@altitudelearninglab.com.']],
+      ['What we collect', ['We collect information you give us and information created as you use the site:'], ['your name, email address and password, or your Google account details if you sign in with Google', 'the courses you enrol on, your progress, quiz results and certificates', 'reviews and messages you send us', 'basic technical information such as your browser type and pages visited']],
+      ['How we use your information', ['We use your information to:'], ['create and manage your account', 'give you access to your courses and track your progress', 'issue and verify certificates', 'send emails about your account, purchases and certificates', 'improve our courses and keep the site secure']],
+      ['Payments', ['Payments are handled by Stripe. We never see or store your full card number. We keep a record of each transaction, such as the amount, date and course, for our accounts.']],
+      ['Cookies', ['We use essential cookies to keep you signed in and remember your basket. With your permission, we also use analytics cookies to understand how the site is used. You can change your choice at any time.']],
+      ['Who we share it with', ['We share information only with the service providers that help us run Altitude, such as our hosting, email and payment providers, and only for the purposes in this policy. Your certificate details are visible to anyone who has your certificate number.']],
+      ['How long we keep it', ['We keep your account information for as long as your account is open. Certificate records are kept so they can still be verified. Financial records are kept for six years to meet our legal obligations.']],
+      ['Your rights', ['Under UK data protection law you have the right to:'], ['see the information we hold about you', 'ask us to correct anything that is wrong', 'ask us to delete your information', 'object to or restrict how we use it', 'take a copy of your information with you']],
+      ['Contact us and complaints', ['To use any of your rights, email support@altitudelearninglab.com. If you are unhappy with how we have handled your information, you can also complain to the Information Commissioner’s Office (ICO).']]
+    ]
+  }
+};
+const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+class Component extends DCLogic {
+  state = { key: null, doc: null, toc: null, act: null };
+  key() { return [this.props.doc ?? 'terms', this.props.tocOpen ?? false, this.props.active ?? 3].join('|'); }
+  cur() {
+    const k = this.key();
+    const base = { doc: this.props.doc ?? 'terms', toc: !!this.props.tocOpen, act: Number(this.props.active ?? 3) };
+    return this.state.key === k ? { doc: this.state.doc, toc: this.state.toc, act: this.state.act } : base;
+  }
+  set(p) { this.setState({ key: this.key(), ...this.cur(), ...p }); }
+  renderVals() {
+    const c = this.cur();
+    const D = DOCS[c.doc] || DOCS.terms;
+    const pre = c.doc === 'privacy' ? 'privacy-' : 'terms-';
+    const secs = D.secs.map(([h, p, list], i) => {
+      const n = i + 1, on = n === c.act;
+      return { n, h, p, list: list || [], hasList: !!list, id: pre + slug(h), cls: on ? 'on' : '', cur: on ? 'location' : 'false',
+        pick: () => this.set({ act: n }), pickClose: () => this.set({ act: n, toc: false }) };
+    });
+    return {
+      doc: D, secs, secCount: secs.length,
+      tocOpen: c.toc, tocExp: c.toc ? 'true' : 'false', chevRot: c.toc ? 180 : 0,
+      toggleToc: () => this.set({ toc: !c.toc }),
+      docTabs: [['terms', 'Terms of use'], ['privacy', 'Privacy policy']].map(([v, label]) => ({ label, sel: v === c.doc ? 'true' : 'false',
+        bg: v === c.doc ? '#fff' : 'transparent', sh: v === c.doc ? '0 1px 2px rgba(20,35,70,.12)' : 'none',
+        pick: (e) => { e.preventDefault(); this.set({ doc: v, act: 1 }); } }))
+    };
+  }
+}
+</script>
+</body>
+</html>

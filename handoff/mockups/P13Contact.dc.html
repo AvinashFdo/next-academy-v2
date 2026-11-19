@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+a{color:#2F6FDB;text-decoration:none}a:hover{color:#2458B5}
+button,input,select,textarea{font-family:inherit}
+.p13-btn{height:40px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;border-radius:11px;font-size:14px;font-weight:700;line-height:1;cursor:pointer;white-space:nowrap;border:none;text-decoration:none;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.p13-sm{height:32px;padding:0 12px;border-radius:9px;font-size:13px}
+.p13-lg{height:48px;padding:0 24px;border-radius:12px;font-size:16px}
+.p13-pri{background:#2F6FDB;color:#fff;box-shadow:0 8px 20px -10px rgba(47,111,219,.7)}.p13-pri:hover{background:#2458B5;color:#fff}
+.p13-dark{background:#161B26;color:#fff}.p13-dark:hover{background:#2B3242;color:#fff}
+.p13-out{background:#fff;color:#161B26;border:1.5px solid #161B26}.p13-out:hover{background:#F3F7FC;color:#161B26}
+.p13-lite{background:#fff;color:#161B26;border:1.5px solid #DDE5F0}.p13-lite:hover{border-color:#BFD7F7;color:#161B26}
+.p13-ghost{background:transparent;color:#161B26}.p13-ghost:hover{background:#EEF3FA;color:#161B26}
+.p13-dng{background:#C23B3B;color:#fff}.p13-dng:hover{background:#A82F2F;color:#fff}
+.p13-dngtxt{background:transparent;color:#B03030}.p13-dngtxt:hover{background:#FDECEC;color:#8F2626}
+.p13-btn:disabled{opacity:.6;cursor:not-allowed;box-shadow:none}
+.p13-btn:focus-visible,.p13-field:focus-visible,a:focus-visible{outline:3px solid #8FB8F5;outline-offset:2px}
+.p13-field{height:40px;width:100%;border:1px solid #DDE5F0;border-radius:11px;padding:0 12px;font-size:16px;font-weight:500;color:#161B26;background:#fff;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.p13-field::placeholder{color:#838B99}
+.p13-field:focus{border-color:#2F6FDB;box-shadow:0 0 0 3px #DCEAFB;outline:none}
+.p13-field.err{border:1.5px solid #C23B3B}
+.p13-field.err:focus{box-shadow:0 0 0 3px #FDECEC}
+textarea.p13-field{height:auto;padding:10px 12px;line-height:1.55;resize:vertical}
+select.p13-field{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23394152' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+.p13-label{display:block;font-size:14px;font-weight:700;color:#161B26;margin-bottom:6px}
+.p13-err{display:flex;gap:6px;align-items:flex-start;font-size:13px;font-weight:600;color:#B03030;margin-top:6px;line-height:1.4}
+.p13-eyebrow{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#2F6FDB}
+.p13-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.p13-spin{width:16px;height:16px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:p13spin .8s linear infinite;flex:none;display:inline-block}
+@keyframes p13spin{to{transform:rotate(360deg)}}
+.p13-skel{background:linear-gradient(90deg,#EEF2F8 0%,#F7F9FC 50%,#EEF2F8 100%);background-size:200% 100%;animation:p13sh 1.2s ease-in-out infinite;border-radius:8px}
+@keyframes p13sh{from{background-position:100% 0}to{background-position:-100% 0}}
+.p13-pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.p13-star{color:#F2A93B}.p13-star0{color:#CBD5E3}
+@media (prefers-reduced-motion:reduce){.p13-spin,.p13-skel{animation:none}}
+
+.ct{container-type:inline-size}
+.ct-wrap{max-width:1240px;margin:0 auto;padding-left:clamp(20px,3.5cqw,28px);padding-right:clamp(20px,3.5cqw,28px)}
+.ct-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start}
+.ct-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.ct-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.ct-card{border-radius:22px;padding:22px}
+@container (max-width:860px){.ct-grid{grid-template-columns:minmax(0,1fr)}}
+@container (max-width:560px){.ct-two{grid-template-columns:minmax(0,1fr)}.ct-foot .p13-btn{width:100%}.ct-form{padding:20px !important;border-radius:22px !important}}
+</style>
+</helmet>
+<div class="ct" data-screen-label="Contact" style="background:#fff;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26">
+  <dc-import name="P13Header" hint-size="100%,69px"></dc-import>
+  <main>
+    <section style="background:linear-gradient(180deg,#FFFFFF 0%,#EAF2FC 100%)">
+      <div class="ct-wrap" style="padding-top:clamp(40px,6cqw,72px);padding-bottom:clamp(96px,12cqw,140px)">
+        <div class="p13-eyebrow">Contact</div>
+        <h1 style="margin:12px 0 0;font-size:clamp(36px,5cqw,56px);line-height:1.04;letter-spacing:-0.035em;font-weight:800;text-wrap:balance">Get in touch</h1>
+        <p style="margin:14px 0 0;max-width:600px;font-size:clamp(16px,1.6cqw,18px);line-height:1.6;color:#394152;text-wrap:pretty">Questions about a course, your account, a payment or a certificate? Send us a message and a real person will get back to you.</p>
+      </div>
+    </section>
+
+    <section class="ct-wrap" style="margin-top:clamp(-110px,-9cqw,-72px);padding-bottom:clamp(56px,8cqw,96px)">
+      <div class="ct-grid">
+        <div class="ct-form" style="background:#fff;border:1px solid #E2E9F3;border-radius:28px;padding:32px;box-shadow:0 30px 60px -40px rgba(20,35,70,.35)">
+
+          <sc-if value="{{ isSent }}" hint-placeholder-val="{{ false }}">
+            <div role="status" style="display:flex;flex-direction:column;align-items:flex-start;padding:12px 0 6px">
+              <span aria-hidden="true" style="width:56px;height:56px;border-radius:16px;background:#DDF1E6;color:#1F7A4E;display:grid;place-items:center;font-size:26px;font-weight:800">✓</span>
+              <h2 style="margin:18px 0 0;font-size:28px;font-weight:800;letter-spacing:-0.02em">Thanks, {{ first }}. We've got your message.</h2>
+              <p style="margin:10px 0 0;font-size:16px;line-height:1.6;color:#394152;max-width:520px">We've sent a copy to <b style="color:#161B26">{{ email }}</b>. Our team replies within 1 working day, Monday to Friday.</p>
+              <div style="margin-top:18px;background:#F7F9FC;border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;font-size:14px">
+                <span style="color:#626B7A">Reference</span><span style="font-weight:800;font-variant-numeric:tabular-nums">CT-104827</span>
+                <span style="color:#626B7A">Topic</span><span style="font-weight:600">{{ topic }}</span>
+              </div>
+              <div class="ct-foot" style="margin-top:24px;justify-content:flex-start">
+                <button type="button" class="p13-btn p13-out" onClick="{{ reset }}">Send another message</button>
+                <a href="#" class="p13-btn p13-pri">Browse all courses</a>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ isForm }}" hint-placeholder-val="{{ true }}">
+            <form novalidate onSubmit="{{ submit }}">
+              <h2 style="margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em">Send us a message</h2>
+              <p style="margin:6px 0 0;font-size:14px;color:#626B7A">All fields are required.</p>
+
+              <sc-if value="{{ hasErrs }}" hint-placeholder-val="{{ false }}">
+                <div role="alert" style="margin-top:18px;background:#FDECEC;border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start">
+                  <span aria-hidden="true" style="flex:none;width:24px;height:24px;border-radius:50%;background:#C23B3B;color:#fff;display:grid;place-items:center;font-size:13px;font-weight:800">!</span>
+                  <div style="font-size:14px;line-height:1.5;color:#8F2626"><b>{{ errTitle }}</b><br>Check the highlighted fields below.</div>
+                </div>
+              </sc-if>
+              <sc-if value="{{ isFailed }}" hint-placeholder-val="{{ false }}">
+                <div role="alert" style="margin-top:18px;background:#FDECEC;border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start">
+                  <span aria-hidden="true" style="flex:none;width:24px;height:24px;border-radius:50%;background:#C23B3B;color:#fff;display:grid;place-items:center;font-size:13px;font-weight:800">!</span>
+                  <div style="font-size:14px;line-height:1.5;color:#8F2626"><b>We couldn't send your message.</b><br>Please try again in a moment, or email us at <a href="#" style="color:#8F2626;text-decoration:underline;font-weight:700">support@altitudelearninglab.com</a>. Your message is still here.</div>
+                </div>
+              </sc-if>
+
+              <div class="ct-two" style="margin-top:20px">
+                <div>
+                  <label class="p13-label" for="ct-name">Your name</label>
+                  <input id="ct-name" class="p13-field {{ nameCls }}" autocomplete="name" value="{{ name }}" onChange="{{ onName }}" aria-invalid="{{ nameInvalid }}" aria-describedby="ct-name-err">
+                  <sc-if value="{{ errs.name }}" hint-placeholder-val="{{ false }}"><div id="ct-name-err" class="p13-err"><span aria-hidden="true">!</span>{{ errs.name }}</div></sc-if>
+                </div>
+                <div>
+                  <label class="p13-label" for="ct-email">Email address</label>
+                  <input id="ct-email" type="email" class="p13-field {{ emailCls }}" autocomplete="email" value="{{ email }}" onChange="{{ onEmail }}" aria-invalid="{{ emailInvalid }}" aria-describedby="ct-email-err">
+                  <sc-if value="{{ errs.email }}" hint-placeholder-val="{{ false }}"><div id="ct-email-err" class="p13-err"><span aria-hidden="true">!</span>{{ errs.email }}</div></sc-if>
+                </div>
+              </div>
+
+              <div style="margin-top:16px">
+                <label class="p13-label" for="ct-topic">What's it about?</label>
+                <select id="ct-topic" class="p13-field {{ topicCls }}" value="{{ topic }}" onChange="{{ onTopic }}" aria-invalid="{{ topicInvalid }}" aria-describedby="ct-topic-err" style="color:{{ topicFg }}">
+                  <sc-for list="{{ topics }}" as="o" hint-placeholder-count="6"><option value="{{ o.v }}">{{ o.label }}</option></sc-for>
+                </select>
+                <sc-if value="{{ errs.topic }}" hint-placeholder-val="{{ false }}"><div id="ct-topic-err" class="p13-err"><span aria-hidden="true">!</span>{{ errs.topic }}</div></sc-if>
+              </div>
+
+              <div style="margin-top:16px">
+                <label class="p13-label" for="ct-msg">Your message</label>
+                <textarea id="ct-msg" rows="6" maxlength="2000" class="p13-field {{ msgCls }}" value="{{ msg }}" onChange="{{ onMsg }}" aria-invalid="{{ msgInvalid }}" aria-describedby="ct-msg-hint ct-msg-err" placeholder="Tell us what you need help with. If it's about a course or payment, include the course name or order reference."></textarea>
+                <div style="display:flex;justify-content:space-between;gap:12px;margin-top:6px">
+                  <div style="min-width:0">
+                    <sc-if value="{{ errs.msg }}" hint-placeholder-val="{{ false }}"><div id="ct-msg-err" class="p13-err" style="margin-top:0"><span aria-hidden="true">!</span>{{ errs.msg }}</div></sc-if>
+                  </div>
+                  <div id="ct-msg-hint" style="flex:none;font-size:13px;color:#626B7A;font-variant-numeric:tabular-nums">{{ msgLen }} / 2000</div>
+                </div>
+              </div>
+
+              <div class="ct-foot" style="margin-top:22px;padding-top:20px;border-top:1px solid #EEF2F8">
+                <p style="margin:0;font-size:13px;line-height:1.5;color:#626B7A;max-width:340px">We'll only use your details to reply to you. Read our <a href="#" style="font-weight:700">privacy policy</a>.</p>
+                <button type="submit" class="p13-btn p13-pri" disabled="{{ sending }}" aria-busy="{{ sending }}">
+                  <sc-if value="{{ sending }}" hint-placeholder-val="{{ false }}"><span class="p13-spin" aria-hidden="true"></span>Sending…</sc-if>
+                  <sc-if value="{{ notSending }}" hint-placeholder-val="{{ true }}">Send message</sc-if>
+                </button>
+              </div>
+            </form>
+          </sc-if>
+        </div>
+
+        <aside aria-label="Other ways to reach us" style="display:flex;flex-direction:column;gap:14px">
+          <div class="ct-card" style="background:#DCEAFB">
+            <span aria-hidden="true" style="width:40px;height:40px;border-radius:12px;background:#fff;color:#1F4E9E;display:grid;place-items:center;font-weight:800">@</span>
+            <h2 style="margin:14px 0 0;font-size:17px;font-weight:700">Email support</h2>
+            <a href="#" style="display:inline-block;margin-top:6px;font-size:16px;font-weight:700;word-break:break-all">support@altitudelearninglab.com</a>
+            <p style="margin:6px 0 0;font-size:14px;line-height:1.55;color:#394152">You can also reply to any email we've sent you.</p>
+          </div>
+          <div class="ct-card" style="background:#FFF1D6">
+            <span aria-hidden="true" style="width:40px;height:40px;border-radius:12px;background:#fff;color:#8A5A00;display:grid;place-items:center;font-weight:800">◷</span>
+            <h2 style="margin:14px 0 0;font-size:17px;font-weight:700">We reply within 1 working day</h2>
+            <p style="margin:6px 0 0;font-size:14px;line-height:1.55;color:#394152">Monday to Friday, 9:00 to 17:30 UK time. Messages sent at the weekend are answered on Monday.</p>
+          </div>
+          <div class="ct-card" style="background:#E9E4FB">
+            <span aria-hidden="true" style="width:40px;height:40px;border-radius:12px;background:#fff;color:#4B3AA8;display:grid;place-items:center;font-weight:800">?</span>
+            <h2 style="margin:14px 0 0;font-size:17px;font-weight:700">Looking for a quick answer?</h2>
+            <p style="margin:6px 0 0;font-size:14px;line-height:1.55;color:#394152">Most questions about courses, payments and certificates are answered in our FAQs.</p>
+            <a href="#" class="p13-btn p13-out" style="margin-top:14px">Read the FAQs</a>
+          </div>
+          <div class="ct-card" style="background:#fff;border:1px solid #E2E9F3">
+            <h2 style="margin:0;font-size:17px;font-weight:700">Our details</h2>
+            <address style="font-style:normal;margin-top:8px;font-size:14px;line-height:1.65;color:#394152">Altitude Learning Lab Ltd<br>1 Example Street<br>London EC1A 1AA<br>United Kingdom</address>
+            <div style="margin-top:8px;font-size:13px;color:#626B7A">Company no. 00000000</div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+  <dc-import name="P13Footer" hint-size="100%,360px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1500},"view":{"editor":"enum","options":["default","errors","sending","failed","sent"],"default":"default","tsType":"string"}}'>
+const TOPICS = [
+  { v: '', label: 'Choose a topic' },
+  { v: 'A course', label: 'A course' },
+  { v: 'My account or signing in', label: 'My account or signing in' },
+  { v: 'Payments and receipts', label: 'Payments and receipts' },
+  { v: 'Certificates', label: 'Certificates' },
+  { v: 'Something else', label: 'Something else' }
+];
+const FILLED = { name: 'Sarah Mitchell', email: 'sarah.mitchell@example.com', topic: 'Certificates', msg: 'Hi, my certificate for Advanced Leadership shows my old surname. Could you update it to Mitchell? Thanks.', errs: {} };
+const PRESET = {
+  default: { name: '', email: '', topic: '', msg: '', errs: {}, phase: 'form' },
+  errors: { name: '', email: 'sarah.mitchell@example', topic: '', msg: 'Hi there', phase: 'form',
+    errs: { name: 'Enter your name.', email: 'Enter an email address like name@example.com.', topic: 'Choose a topic.', msg: 'Your message needs at least 20 characters.' } },
+  sending: { ...FILLED, phase: 'sending' },
+  failed: { ...FILLED, phase: 'failed' },
+  sent: { ...FILLED, phase: 'sent' }
+};
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+class Component extends DCLogic {
+  state = { forView: null, d: null };
+  view() { return this.props.view ?? 'default'; }
+  cur() { const v = this.view(); return (this.state.d && this.state.forView === v) ? this.state.d : PRESET[v] || PRESET.default; }
+  set(p) { this.setState({ forView: this.view(), d: { ...this.cur(), ...p } }); }
+  validate(d) {
+    const e = {};
+    if (!d.name.trim()) e.name = 'Enter your name.';
+    if (!d.email.trim()) e.email = 'Enter your email address.';
+    else if (!EMAIL_RE.test(d.email.trim())) e.email = 'Enter an email address like name@example.com.';
+    if (!d.topic) e.topic = 'Choose a topic.';
+    if (d.msg.trim().length < 20) e.msg = 'Your message needs at least 20 characters.';
+    return e;
+  }
+  componentWillUnmount() { clearTimeout(this._t); }
+  renderVals() {
+    const d = this.cur();
+    const errs = d.errs || {};
+    const n = Object.values(errs).filter(Boolean).length;
+    const field = (k) => (ev) => { const p = { [k]: ev.target.value }; if (errs[k]) p.errs = { ...errs, [k]: undefined }; this.set(p); };
+    return {
+      ...d, errs, topics: TOPICS,
+      first: (d.name.trim().split(' ')[0]) || 'there',
+      isSent: d.phase === 'sent', isForm: d.phase !== 'sent', isFailed: d.phase === 'failed',
+      sending: d.phase === 'sending', notSending: d.phase !== 'sending',
+      hasErrs: n > 0, errTitle: n === 1 ? 'There is 1 problem with your message.' : `There are ${n} problems with your message.`,
+      nameCls: errs.name ? 'err' : '', emailCls: errs.email ? 'err' : '', topicCls: errs.topic ? 'err' : '', msgCls: errs.msg ? 'err' : '',
+      nameInvalid: errs.name ? 'true' : 'false', emailInvalid: errs.email ? 'true' : 'false', topicInvalid: errs.topic ? 'true' : 'false', msgInvalid: errs.msg ? 'true' : 'false',
+      topicFg: d.topic ? '#161B26' : '#838B99',
+      msgLen: d.msg.length,
+      onName: field('name'), onEmail: field('email'), onTopic: field('topic'), onMsg: field('msg'),
+      submit: (ev) => {
+        ev.preventDefault();
+        const e = this.validate(d);
+        const clean = Object.fromEntries(Object.entries(e).filter(([, v]) => v));
+        if (Object.keys(clean).length) { this.set({ errs: clean, phase: 'form' }); return; }
+        this.set({ errs: {}, phase: 'sending' });
+        clearTimeout(this._t);
+        this._t = setTimeout(() => this.set({ phase: 'sent' }), 1400);
+      },
+      reset: () => this.set({ ...PRESET.default })
+    };
+  }
+}
+</script>
+</body>
+</html>

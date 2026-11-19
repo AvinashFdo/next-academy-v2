@@ -18,6 +18,7 @@ import { redirectIfRefunded } from '@/lib/courseAccess';
 import api from '@/lib/api';
 
 import PageSkeleton from '@/components/common/PageSkeleton';
+import ErrorMessage from '@/components/common/ErrorMessage';
 // ─── Types — shaped to match progress.service.ts's getCourseLearningData() ────
 
 interface Resource {
@@ -363,6 +364,7 @@ function LearnPageContent() {
 
   const [data, setData] = useState<LearningData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
   const [isCompleting, setIsCompleting] = useState(false);
@@ -397,7 +399,7 @@ function LearnPageContent() {
         toast.error('You must enrol in this course to access it', { duration: 6000 });
         router.push('/catalog');
       } else {
-        toast.error('Failed to load course', { duration: 6000 });
+        setLoadError(true);
         setIsLoading(false);
       }
     }
@@ -472,6 +474,21 @@ function LearnPageContent() {
     () => (data && activeLesson ? data.modules.findIndex((m) => m.lessons.some((l) => l.id === activeLesson.id)) : -1),
     [data, activeLesson]
   );
+
+  if (loadError) {
+    return (
+      <div className="min-h-screen bg-off flex items-center justify-center">
+        <ErrorMessage
+          message="We couldn’t load this course."
+          onRetry={() => {
+            setLoadError(false);
+            setIsLoading(true);
+            void load();
+          }}
+        />
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (

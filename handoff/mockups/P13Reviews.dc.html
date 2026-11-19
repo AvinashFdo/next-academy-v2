@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Course page reviews section</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+a{color:#2F6FDB;text-decoration:none}a:hover{color:#2458B5}
+button,input,select,textarea{font-family:inherit}
+.p13-btn{height:40px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;border-radius:11px;font-size:14px;font-weight:700;line-height:1;cursor:pointer;white-space:nowrap;border:none;text-decoration:none;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.p13-sm{height:32px;padding:0 12px;border-radius:9px;font-size:13px}
+.p13-lg{height:48px;padding:0 24px;border-radius:12px;font-size:16px}
+.p13-pri{background:#2F6FDB;color:#fff;box-shadow:0 8px 20px -10px rgba(47,111,219,.7)}.p13-pri:hover{background:#2458B5;color:#fff}
+.p13-dark{background:#161B26;color:#fff}.p13-dark:hover{background:#2B3242;color:#fff}
+.p13-out{background:#fff;color:#161B26;border:1.5px solid #161B26}.p13-out:hover{background:#F3F7FC;color:#161B26}
+.p13-lite{background:#fff;color:#161B26;border:1.5px solid #DDE5F0}.p13-lite:hover{border-color:#BFD7F7;color:#161B26}
+.p13-ghost{background:transparent;color:#161B26}.p13-ghost:hover{background:#EEF3FA;color:#161B26}
+.p13-dng{background:#C23B3B;color:#fff}.p13-dng:hover{background:#A82F2F;color:#fff}
+.p13-dngtxt{background:transparent;color:#B03030}.p13-dngtxt:hover{background:#FDECEC;color:#8F2626}
+.p13-btn:disabled{opacity:.6;cursor:not-allowed;box-shadow:none}
+.p13-btn:focus-visible,.p13-field:focus-visible,a:focus-visible{outline:3px solid #8FB8F5;outline-offset:2px}
+.p13-field{height:40px;width:100%;border:1px solid #DDE5F0;border-radius:11px;padding:0 12px;font-size:16px;font-weight:500;color:#161B26;background:#fff;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.p13-field::placeholder{color:#838B99}
+.p13-field:focus{border-color:#2F6FDB;box-shadow:0 0 0 3px #DCEAFB;outline:none}
+.p13-field.err{border:1.5px solid #C23B3B}
+.p13-field.err:focus{box-shadow:0 0 0 3px #FDECEC}
+textarea.p13-field{height:auto;padding:10px 12px;line-height:1.55;resize:vertical}
+select.p13-field{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23394152' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+.p13-label{display:block;font-size:14px;font-weight:700;color:#161B26;margin-bottom:6px}
+.p13-err{display:flex;gap:6px;align-items:flex-start;font-size:13px;font-weight:600;color:#B03030;margin-top:6px;line-height:1.4}
+.p13-eyebrow{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#2F6FDB}
+.p13-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.p13-spin{width:16px;height:16px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:p13spin .8s linear infinite;flex:none;display:inline-block}
+@keyframes p13spin{to{transform:rotate(360deg)}}
+.p13-skel{background:linear-gradient(90deg,#EEF2F8 0%,#F7F9FC 50%,#EEF2F8 100%);background-size:200% 100%;animation:p13sh 1.2s ease-in-out infinite;border-radius:8px}
+@keyframes p13sh{from{background-position:100% 0}to{background-position:-100% 0}}
+.p13-pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.p13-star{color:#F2A93B}.p13-star0{color:#CBD5E3}
+@media (prefers-reduced-motion:reduce){.p13-spin,.p13-skel{animation:none}}
+
+.rv{container-type:inline-size}
+.rv-grid{display:grid;grid-template-columns:280px minmax(0,1fr);gap:40px;align-items:start}
+.rv-sum{position:sticky;top:24px}
+.rv-tabs{display:flex;gap:26px;border-bottom:1.5px solid #E2E9F3;overflow-x:auto}
+.rv-tabs a{height:48px;display:inline-flex;align-items:center;font-size:15px;font-weight:700;color:#525B6B;white-space:nowrap;border-bottom:2.5px solid transparent;margin-bottom:-1.5px}
+.rv-tabs a.on{color:#161B26;border-bottom-color:#2F6FDB}
+.rv-acts{display:flex;gap:8px;flex-wrap:wrap}
+@container (max-width:820px){.rv-grid{grid-template-columns:minmax(0,1fr);gap:24px}.rv-sum{position:static}.rv-tabs{gap:20px}}
+</style>
+</helmet>
+<div class="rv" data-screen-label="Course reviews" style="position:relative;background:#fff;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26;min-height:{{ minH }}px">
+  <div style="padding:clamp(16px,3cqw,28px) clamp(16px,3.5cqw,28px) clamp(32px,5cqw,56px);max-width:1240px;margin:0 auto">
+    <nav class="rv-tabs" aria-label="Course sections">
+      <a href="#">Overview</a><a href="#">Curriculum</a><a href="#">Instructor</a><a href="#" class="on" aria-current="true">Reviews</a>
+    </nav>
+
+    <section id="reviews" aria-labelledby="rv-h" style="padding-top:28px">
+      <h2 id="rv-h" style="margin:0;font-size:clamp(26px,3cqw,32px);font-weight:800;letter-spacing:-0.03em">Learner reviews</h2>
+      <div class="rv-grid" style="margin-top:20px">
+        <div class="rv-sum" style="background:#F7F9FC;border-radius:22px;padding:22px">
+          <div style="display:flex;align-items:flex-end;gap:10px"><span style="font-size:48px;font-weight:800;letter-spacing:-0.03em;line-height:1">4.8</span><span style="font-size:14px;color:#626B7A;padding-bottom:6px">out of 5</span></div>
+          <div class="p13-star" aria-hidden="true" style="font-size:20px;letter-spacing:2px;margin-top:8px">★★★★★</div>
+          <div style="font-size:14px;color:#525B6B;margin-top:4px">Based on 126 reviews</div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
+            <sc-for list="{{ dist }}" as="b" hint-placeholder-count="5">
+              <div style="display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:#394152"><span style="width:44px">{{ b.n }} star</span><span style="flex:1;height:8px;border-radius:99px;background:#E3ECF8;overflow:hidden"><span style="display:block;height:100%;width:{{ b.pct }}%;background:#F2A93B;border-radius:99px"></span></span><span style="width:34px;text-align:right;color:#626B7A">{{ b.pct }}%</span></div>
+            </sc-for>
+          </div>
+        </div>
+
+        <div style="min-width:0;display:flex;flex-direction:column;gap:16px">
+          <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+            <div role="status" style="background:#161B26;color:#fff;border-radius:14px;padding:12px 16px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:10px"><span aria-hidden="true" style="color:#8FE0B8">✓</span>{{ toast }}</div>
+          </sc-if>
+
+          <sc-if value="{{ isEligible }}" hint-placeholder-val="{{ true }}">
+            <div style="background:#EAF2FC;border-radius:22px;padding:20px 22px;display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+              <span aria-hidden="true" style="flex:none;width:44px;height:44px;border-radius:13px;background:#fff;color:#F2A93B;display:grid;place-items:center;font-size:22px">★</span>
+              <div style="flex:1 1 240px;min-width:0">
+                <div style="font-size:17px;font-weight:700">How are you finding Advanced Leadership?</div>
+                <div style="font-size:14px;line-height:1.5;color:#394152;margin-top:3px">Share your experience to help other learners choose the right course.</div>
+              </div>
+              <button type="button" class="p13-btn p13-pri" onClick="{{ openNew }}">Write a review</button>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ isNotYet }}" hint-placeholder-val="{{ false }}">
+            <div style="background:#F7F9FC;border:1px solid #E2E9F3;border-radius:22px;padding:18px 20px;display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">
+              <span aria-hidden="true" style="flex:none;width:36px;height:36px;border-radius:11px;background:#fff;border:1px solid #E2E9F3;color:#626B7A;display:grid;place-items:center;font-size:16px">★</span>
+              <div style="flex:1 1 240px;min-width:0">
+                <div style="font-size:15px;font-weight:700">You can review this course after your first lesson</div>
+                <div style="font-size:14px;line-height:1.5;color:#525B6B;margin-top:3px">Complete at least one lesson, then come back here to share what you think.</div>
+              </div>
+              <a href="#" class="p13-btn p13-out">Start learning</a>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ isExpired }}" hint-placeholder-val="{{ false }}">
+            <div style="background:#F7F9FC;border:1px solid #E2E9F3;border-radius:22px;padding:18px 20px;display:flex;gap:14px;align-items:flex-start">
+              <span aria-hidden="true" style="flex:none;width:36px;height:36px;border-radius:11px;background:#fff;border:1px solid #E2E9F3;color:#626B7A;display:grid;place-items:center;font-size:16px">i</span>
+              <div style="min-width:0">
+                <div style="font-size:15px;font-weight:700">Reviews are open to learners with active access</div>
+                <div style="font-size:14px;line-height:1.5;color:#525B6B;margin-top:3px">Your access to this course has ended, so you can't write a review right now.</div>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ hasOwn }}" hint-placeholder-val="{{ false }}">
+            <article aria-label="Your review" style="background:#F7FAFE;border:1.5px solid #BFD7F7;border-radius:22px;padding:20px 22px">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                <span aria-hidden="true" style="width:40px;height:40px;border-radius:50%;background:#DCEAFB;color:#1F4E9E;display:grid;place-items:center;font-weight:800;font-size:14px">SM</span>
+                <div style="flex:1 1 auto;min-width:0"><div style="font-size:15px;font-weight:800">Your review</div><div style="font-size:13px;color:#626B7A">{{ own.when }}</div></div>
+              </div>
+              <div style="margin-top:14px;font-size:18px;letter-spacing:2px" role="img" aria-label="{{ own.rating }} out of 5 stars"><span class="p13-star">{{ own.on }}</span><span class="p13-star0">{{ own.off }}</span></div>
+              <p style="margin:8px 0 0;font-size:15px;line-height:1.65;color:#394152;text-wrap:pretty">{{ own.text }}</p>
+              <div class="rv-acts" style="margin-top:14px">
+                <button type="button" class="p13-btn p13-sm p13-lite" onClick="{{ openEdit }}">Edit</button>
+                <button type="button" class="p13-btn p13-sm p13-dngtxt" onClick="{{ openDelete }}">Delete</button>
+              </div>
+            </article>
+          </sc-if>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:4px">
+            <div style="font-size:14px;font-weight:700;color:#394152">126 reviews</div>
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#626B7A">Sort by <select class="p13-field" style="width:auto;font-size:14px;font-weight:600"><option>Most recent</option><option>Highest rated</option><option>Lowest rated</option></select></label>
+          </div>
+          <sc-for list="{{ reviews }}" as="r" hint-placeholder-count="3">
+            <article style="border-top:1px solid #EEF2F8;padding-top:16px">
+              <div style="display:flex;align-items:center;gap:10px">
+                <span aria-hidden="true" style="width:36px;height:36px;border-radius:50%;background:{{ r.bg }};color:{{ r.fg }};display:grid;place-items:center;font-weight:800;font-size:13px">{{ r.ini }}</span>
+                <div><div style="font-size:14px;font-weight:700">{{ r.name }}</div><div style="font-size:12px;color:#626B7A">{{ r.date }}</div></div>
+              </div>
+              <div style="margin-top:10px;font-size:15px;letter-spacing:2px" role="img" aria-label="{{ r.rating }} out of 5 stars"><span class="p13-star">{{ r.on }}</span><span class="p13-star0">{{ r.off }}</span></div>
+              <p style="margin:6px 0 0;font-size:15px;line-height:1.65;color:#394152">{{ r.text }}</p>
+            </article>
+          </sc-for>
+          <div style="padding-top:6px"><button type="button" class="p13-btn p13-lite">Show more reviews</button></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <sc-if value="{{ modal }}" hint-placeholder-val="{{ false }}">
+    <dc-import name="P13ReviewModal" mode="{{ modalMode }}" device="{{ device }}" on-close="{{ closeModal }}" on-done="{{ onDone }}" hint-size="100%,100%"></dc-import>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":980},"device":{"editor":"enum","options":["desktop","mobile"],"default":"desktop","tsType":"string"},"variant":{"editor":"enum","options":["eligible","notyet","expired","own"],"default":"eligible","tsType":"string"},"minH":{"editor":"int","default":0,"tsType":"number"}}'>
+const STARS = (n) => ({ on: '★'.repeat(n), off: '★'.repeat(5 - n), rating: n });
+const OWN_TEXT = 'Really useful course. The delegation module changed how I run my team meetings, and the quizzes made the ideas stick.';
+const OWN = {
+  own: { when: 'Posted 12 Nov 2026' }
+};
+const REVIEWS = [
+  { ini: 'JO', name: 'James O.', date: '14 Nov 2026', bg: '#E9E4FB', fg: '#4B3AA8', ...STARS(5), text: 'Practical from the first lesson. I used the feedback framework with my team the same week.' },
+  { ini: 'PS', name: 'Priya S.', date: '9 Nov 2026', bg: '#DDF1E6', fg: '#1F7A4E', ...STARS(5), text: 'Short modules that fit into a lunch break, and the assessments actually made me think.' },
+  { ini: 'TL', name: 'Tom L.', date: '2 Nov 2026', bg: '#FFF1D6', fg: '#8A5A00', ...STARS(4), text: 'Very good overall. I would have liked one more example in the module on difficult conversations.' }
+];
+class Component extends DCLogic {
+  state = { key: null, v: null, rating: 4, text: OWN_TEXT, modal: null, toast: '' };
+  cur() { return this.state.key === this.props.variant ? this.state : { v: this.props.variant ?? 'eligible', rating: 4, text: OWN_TEXT, modal: null, toast: '' }; }
+  set(p) { this.setState({ ...this.cur(), ...p, key: this.props.variant }); }
+  renderVals() {
+    const c = this.cur();
+    const own = OWN[c.v];
+    return {
+      minH: this.props.minH ?? 0, device: this.props.device ?? 'desktop',
+      isEligible: c.v === 'eligible', isNotYet: c.v === 'notyet', isExpired: c.v === 'expired', hasOwn: !!own,
+      own: own ? { ...own, ...STARS(c.rating), text: c.text, when: c.when || own.when } : {},
+      dist: [[5, 82], [4, 13], [3, 3], [2, 1], [1, 1]].map(([n, pct]) => ({ n, pct })),
+      reviews: REVIEWS, toast: c.toast,
+      modal: !!c.modal, modalMode: c.modal || 'new',
+      openNew: () => this.set({ modal: 'new', toast: '' }),
+      openEdit: () => this.set({ modal: 'edit', toast: '' }),
+      openDelete: () => this.set({ modal: 'delete', toast: '' }),
+      closeModal: () => this.set({ modal: null }),
+      onDone: (r) => {
+        if (r.deleted) { this.set({ v: 'eligible', modal: null, when: '', toast: 'Your review was deleted.' }); return; }
+        this.set({ v: 'own', rating: r.rating, text: r.text, toast: '', when: c.modal === 'edit' ? 'Edited 19 Nov 2026' : 'Posted 19 Nov 2026' });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Write or edit a review</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+a{color:#2F6FDB;text-decoration:none}a:hover{color:#2458B5}
+button,input,select,textarea{font-family:inherit}
+.p13-btn{height:40px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;border-radius:11px;font-size:14px;font-weight:700;line-height:1;cursor:pointer;white-space:nowrap;border:none;text-decoration:none;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.p13-sm{height:32px;padding:0 12px;border-radius:9px;font-size:13px}
+.p13-lg{height:48px;padding:0 24px;border-radius:12px;font-size:16px}
+.p13-pri{background:#2F6FDB;color:#fff;box-shadow:0 8px 20px -10px rgba(47,111,219,.7)}.p13-pri:hover{background:#2458B5;color:#fff}
+.p13-dark{background:#161B26;color:#fff}.p13-dark:hover{background:#2B3242;color:#fff}
+.p13-out{background:#fff;color:#161B26;border:1.5px solid #161B26}.p13-out:hover{background:#F3F7FC;color:#161B26}
+.p13-lite{background:#fff;color:#161B26;border:1.5px solid #DDE5F0}.p13-lite:hover{border-color:#BFD7F7;color:#161B26}
+.p13-ghost{background:transparent;color:#161B26}.p13-ghost:hover{background:#EEF3FA;color:#161B26}
+.p13-dng{background:#C23B3B;color:#fff}.p13-dng:hover{background:#A82F2F;color:#fff}
+.p13-dngtxt{background:transparent;color:#B03030}.p13-dngtxt:hover{background:#FDECEC;color:#8F2626}
+.p13-btn:disabled{opacity:.6;cursor:not-allowed;box-shadow:none}
+.p13-btn:focus-visible,.p13-field:focus-visible,a:focus-visible{outline:3px solid #8FB8F5;outline-offset:2px}
+.p13-field{height:40px;width:100%;border:1px solid #DDE5F0;border-radius:11px;padding:0 12px;font-size:16px;font-weight:500;color:#161B26;background:#fff;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.p13-field::placeholder{color:#838B99}
+.p13-field:focus{border-color:#2F6FDB;box-shadow:0 0 0 3px #DCEAFB;outline:none}
+.p13-field.err{border:1.5px solid #C23B3B}
+.p13-field.err:focus{box-shadow:0 0 0 3px #FDECEC}
+textarea.p13-field{height:auto;padding:10px 12px;line-height:1.55;resize:vertical}
+select.p13-field{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23394152' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+.p13-label{display:block;font-size:14px;font-weight:700;color:#161B26;margin-bottom:6px}
+.p13-err{display:flex;gap:6px;align-items:flex-start;font-size:13px;font-weight:600;color:#B03030;margin-top:6px;line-height:1.4}
+.p13-eyebrow{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#2F6FDB}
+.p13-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.p13-spin{width:16px;height:16px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:p13spin .8s linear infinite;flex:none;display:inline-block}
+@keyframes p13spin{to{transform:rotate(360deg)}}
+.p13-skel{background:linear-gradient(90deg,#EEF2F8 0%,#F7F9FC 50%,#EEF2F8 100%);background-size:200% 100%;animation:p13sh 1.2s ease-in-out infinite;border-radius:8px}
+@keyframes p13sh{from{background-position:100% 0}to{background-position:-100% 0}}
+.p13-pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.p13-star{color:#F2A93B}.p13-star0{color:#CBD5E3}
+@media (prefers-reduced-motion:reduce){.p13-spin,.p13-skel{animation:none}}
+
+.rm-star{width:44px;height:44px;border:none;background:transparent;border-radius:11px;font-size:32px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;font-family:inherit}
+.rm-star:hover{background:#FFF6E5}
+.rm-star:focus-visible{outline:3px solid #8FB8F5;outline-offset:1px}
+</style>
+</helmet>
+<div data-screen-label="Review modal" style="position:absolute;inset:0;background:rgba(22,27,38,.42);display:flex;align-items:{{ align }};justify-content:center;padding:{{ outerPad }};font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26">
+  <div role="dialog" aria-modal="true" aria-labelledby="rm-title" style="width:100%;max-width:560px;max-height:100%;background:#fff;border-radius:{{ radius }};box-shadow:0 40px 80px -30px rgba(20,35,70,.5);display:flex;flex-direction:column;overflow:hidden">
+
+    <sc-if value="{{ isDelete }}" hint-placeholder-val="{{ false }}">
+      <div style="padding:24px 24px 8px">
+        <span aria-hidden="true" style="width:44px;height:44px;border-radius:13px;background:#FDECEC;color:#C23B3B;display:grid;place-items:center;font-size:20px;font-weight:800">!</span>
+        <h2 id="rm-title" style="margin:16px 0 0;font-size:21px;font-weight:800;letter-spacing:-0.02em">Delete your review?</h2>
+        <p style="margin:8px 0 0;font-size:15px;line-height:1.6;color:#394152">Your rating and comment will be removed from Advanced Leadership. You can write a new review at any time.</p>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;padding:20px 24px 24px;flex-wrap:wrap">
+        <button type="button" class="p13-btn p13-lite" onClick="{{ close }}">Cancel</button>
+        <button type="button" class="p13-btn p13-dng" onClick="{{ confirmDelete }}">Delete review</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isSuccess }}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="padding:32px 28px 28px;text-align:center">
+        <span aria-hidden="true" style="width:60px;height:60px;border-radius:18px;background:#DDF1E6;color:#1F7A4E;display:inline-grid;place-items:center;font-size:28px;font-weight:800">✓</span>
+        <h2 id="rm-title" style="margin:16px 0 0;font-size:22px;font-weight:800;letter-spacing:-0.02em">{{ successTitle }}</h2>
+        <p style="margin:8px auto 0;max-width:400px;font-size:15px;line-height:1.6;color:#394152">{{ successBody }}</p>
+        <div style="margin-top:22px"><button type="button" class="p13-btn p13-pri" onClick="{{ close }}" style="min-width:140px">Done</button></div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isForm }}" hint-placeholder-val="{{ true }}">
+      <form novalidate onSubmit="{{ submit }}" style="display:flex;flex-direction:column;min-height:0">
+        <div style="flex:none;display:flex;align-items:flex-start;gap:14px;padding:22px 24px 16px;border-bottom:1px solid #EEF2F8">
+          <img src="../images/marketing/catalog-1.jpg" alt="" style="flex:none;width:64px;height:40px;border-radius:9px;object-fit:cover">
+          <div style="flex:1;min-width:0">
+            <h2 id="rm-title" style="margin:0;font-size:20px;font-weight:800;letter-spacing:-0.02em">{{ title }}</h2>
+            <div style="font-size:14px;color:#626B7A;margin-top:2px">Advanced Leadership</div>
+          </div>
+          <button type="button" class="p13-btn p13-sm p13-ghost" onClick="{{ close }}" aria-label="Close" style="width:32px;padding:0;flex:none">✕</button>
+        </div>
+
+        <div style="flex:1;min-height:0;overflow-y:auto;padding:20px 24px 4px">
+          <sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}">
+            <div role="alert" style="margin-bottom:18px;background:#FDECEC;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.5;color:#8F2626"><span aria-hidden="true" style="flex:none;width:22px;height:22px;border-radius:50%;background:#C23B3B;color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800">!</span><span><b>We couldn't save your review.</b> Check your connection and try again. Your rating and comment are still here.</span></div>
+          </sc-if>
+
+          <fieldset style="border:none;margin:0;padding:0">
+            <legend class="p13-label" style="padding:0">Your rating</legend>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap" role="radiogroup" aria-describedby="rm-rate-err">
+              <div style="display:flex;gap:2px" onMouseLeave="{{ unhover }}">
+                <sc-for list="{{ stars }}" as="s" hint-placeholder-count="5">
+                  <button type="button" role="radio" class="rm-star" aria-checked="{{ s.checked }}" aria-label="{{ s.aria }}" onClick="{{ s.pick }}" onMouseEnter="{{ s.hover }}" disabled="{{ busy }}" style="color:{{ s.color }}">★</button>
+                </sc-for>
+              </div>
+              <span style="font-size:15px;font-weight:700;color:{{ rateFg }};margin-left:6px">{{ rateLabel }}</span>
+            </div>
+            <sc-if value="{{ errs.rating }}" hint-placeholder-val="{{ false }}"><div id="rm-rate-err" class="p13-err"><span aria-hidden="true">!</span>{{ errs.rating }}</div></sc-if>
+          </fieldset>
+
+          <div style="margin-top:20px">
+            <label class="p13-label" for="rm-text">Your review</label>
+            <textarea id="rm-text" rows="6" maxlength="1000" class="p13-field {{ textCls }}" value="{{ text }}" onChange="{{ onText }}" disabled="{{ busy }}" aria-invalid="{{ textInvalid }}" aria-describedby="rm-count rm-text-err" placeholder="What did you like? What could be better? Would you recommend it to others?"></textarea>
+            <div style="display:flex;justify-content:space-between;gap:12px;margin-top:6px;align-items:flex-start">
+              <div style="min-width:0">
+                <sc-if value="{{ errs.text }}" hint-placeholder-val="{{ false }}"><div id="rm-text-err" class="p13-err" style="margin-top:0"><span aria-hidden="true">!</span>{{ errs.text }}</div></sc-if>
+                <sc-if value="{{ showNeed }}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;color:#626B7A">{{ needText }}</div></sc-if>
+              </div>
+              <div id="rm-count" aria-live="polite" style="flex:none;font-size:13px;font-weight:600;color:{{ countFg }};font-variant-numeric:tabular-nums">{{ len }} / 1000</div>
+            </div>
+          </div>
+          <p style="margin:14px 0 0;font-size:13px;line-height:1.5;color:#626B7A">Reviews are public and show your first name and initial. Please follow our <a href="#" style="font-weight:700">review guidelines</a>.</p>
+        </div>
+
+        <div style="flex:none;display:flex;justify-content:flex-end;gap:10px;padding:18px 24px 22px;flex-wrap:wrap">
+          <button type="button" class="p13-btn p13-lite" onClick="{{ close }}" disabled="{{ busy }}" style="{{ btnGrow }};">Cancel</button>
+          <button type="submit" class="p13-btn p13-pri" disabled="{{ busy }}" aria-busy="{{ busy }}" style="{{ btnGrow }};">
+            <sc-if value="{{ busy }}" hint-placeholder-val="{{ false }}"><span class="p13-spin" aria-hidden="true"></span>{{ busyLabel }}</sc-if>
+            <sc-if value="{{ notBusy }}" hint-placeholder-val="{{ true }}">{{ submitLabel }}</sc-if>
+          </button>
+        </div>
+      </form>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":800,"height":720},"mode":{"editor":"enum","options":["new","edit","delete"],"default":"new","tsType":"string"},"view":{"editor":"enum","options":["default","filled","invalid","submitting","error","success"],"default":"default","tsType":"string"},"device":{"editor":"enum","options":["desktop","mobile"],"default":"desktop","tsType":"string"},"initialRating":{"editor":"int","default":0,"tsType":"number"},"onClose":{"editor":null,"tsType":"Function"},"onDone":{"editor":null,"tsType":"Function"}}'>
+const LABELS = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
+const SAMPLE = 'Clear, practical and easy to fit around work. The delegation module changed how I run my team meetings, and the quizzes made sure the ideas stuck.';
+const EDIT_TEXT = 'Really useful course. The delegation module changed how I run my team meetings.';
+const PRESET = {
+  default: { rating: 0, text: '', phase: 'form', errs: {} },
+  filled: { rating: 5, text: SAMPLE, phase: 'form', errs: {} },
+  invalid: { rating: 0, text: 'Great course!', phase: 'form', errs: { rating: 'Choose a star rating.', text: 'Your review needs at least 20 characters.' } },
+  submitting: { rating: 5, text: SAMPLE, phase: 'submitting', errs: {} },
+  error: { rating: 5, text: SAMPLE, phase: 'error', errs: {} },
+  success: { rating: 5, text: SAMPLE, phase: 'success', errs: {} }
+};
+class Component extends DCLogic {
+  state = { key: null, d: null, hov: 0 };
+  key() { return [this.props.mode, this.props.view, this.props.initialRating].join('|'); }
+  base() {
+    const mode = this.props.mode ?? 'new';
+    const p = { ...(PRESET[this.props.view ?? 'default'] || PRESET.default) };
+    if (mode === 'edit' && (this.props.view ?? 'default') === 'default') { p.rating = 4; p.text = EDIT_TEXT; }
+    if (this.props.initialRating) p.rating = this.props.initialRating;
+    return p;
+  }
+  cur() { return (this.state.d && this.state.key === this.key()) ? this.state.d : this.base(); }
+  set(p) { this.setState({ key: this.key(), d: { ...this.cur(), ...p } }); }
+  componentWillUnmount() { clearTimeout(this._t); }
+  renderVals() {
+    const d = this.cur();
+    const mode = this.props.mode ?? 'new';
+    const mob = (this.props.device ?? 'desktop') === 'mobile';
+    const errs = d.errs || {};
+    const len = d.text.length, trimmed = d.text.trim().length;
+    const shown = this.state.hov || d.rating;
+    const busy = d.phase === 'submitting';
+    const close = () => { if (this.props.onClose) this.props.onClose(); else this.set({ ...this.base() }); };
+    return {
+      align: mob ? 'flex-end' : 'center', outerPad: mob ? '24px 0 0' : '32px', radius: mob ? '22px 22px 0 0' : '22px',
+      btnGrow: mob ? 'flex:1 1 0' : '',
+      isDelete: mode === 'delete', isSuccess: mode !== 'delete' && d.phase === 'success', isForm: mode !== 'delete' && d.phase !== 'success',
+      isError: d.phase === 'error',
+      title: mode === 'edit' ? 'Edit your review' : 'Write a review',
+      submitLabel: mode === 'edit' ? 'Save changes' : 'Submit review', busyLabel: mode === 'edit' ? 'Saving…' : 'Submitting…',
+      successTitle: mode === 'edit' ? 'Changes saved' : 'Thanks for your review!',
+      successBody: mode === 'edit' ? 'Your review has been updated. You can change it again at any time from the course page.' : 'Your review helps other learners choose the right course. You can edit or delete it at any time from the course page.',
+      busy, notBusy: !busy, errs, text: d.text, len,
+      textCls: errs.text ? 'err' : '', textInvalid: errs.text ? 'true' : 'false',
+      showNeed: !errs.text && trimmed < 20, needText: trimmed === 0 ? 'At least 20 characters' : `${20 - trimmed} more characters needed`,
+      countFg: len >= 950 ? '#8A5A00' : '#626B7A',
+      rateLabel: shown ? `${shown} out of 5 · ${LABELS[shown]}` : 'Select a rating', rateFg: shown ? '#161B26' : '#626B7A',
+      stars: [1, 2, 3, 4, 5].map((n) => ({ checked: d.rating === n ? 'true' : 'false', aria: `${n} star${n > 1 ? 's' : ''}, ${LABELS[n]}`,
+        color: n <= shown ? '#F2A93B' : '#CBD5E3', pick: () => this.set({ rating: n, errs: { ...errs, rating: '' } }), hover: () => this.setState({ hov: n }) })),
+      unhover: () => this.setState({ hov: 0 }),
+      onText: (e) => this.set({ text: e.target.value, errs: { ...errs, text: '' } }),
+      close,
+      confirmDelete: () => { if (this.props.onDone) this.props.onDone({ deleted: true }); else close(); },
+      submit: (e) => {
+        e.preventDefault();
+        const er = {};
+        if (!d.rating) er.rating = 'Choose a star rating.';
+        if (trimmed < 20) er.text = 'Your review needs at least 20 characters.';
+        if (er.rating || er.text) { this.set({ errs: er, phase: 'form' }); return; }
+        this.set({ errs: {}, phase: 'submitting' });
+        clearTimeout(this._t);
+        this._t = setTimeout(() => { this.set({ phase: 'success' }); if (this.props.onDone) this.props.onDone({ rating: d.rating, text: d.text.trim() }); }, 1200);
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

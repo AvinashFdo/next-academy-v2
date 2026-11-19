@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verify a certificate</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+a{color:#2F6FDB;text-decoration:none}a:hover{color:#2458B5}
+button,input,select,textarea{font-family:inherit}
+.p13-btn{height:40px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;border-radius:11px;font-size:14px;font-weight:700;line-height:1;cursor:pointer;white-space:nowrap;border:none;text-decoration:none;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.p13-sm{height:32px;padding:0 12px;border-radius:9px;font-size:13px}
+.p13-lg{height:48px;padding:0 24px;border-radius:12px;font-size:16px}
+.p13-pri{background:#2F6FDB;color:#fff;box-shadow:0 8px 20px -10px rgba(47,111,219,.7)}.p13-pri:hover{background:#2458B5;color:#fff}
+.p13-dark{background:#161B26;color:#fff}.p13-dark:hover{background:#2B3242;color:#fff}
+.p13-out{background:#fff;color:#161B26;border:1.5px solid #161B26}.p13-out:hover{background:#F3F7FC;color:#161B26}
+.p13-lite{background:#fff;color:#161B26;border:1.5px solid #DDE5F0}.p13-lite:hover{border-color:#BFD7F7;color:#161B26}
+.p13-ghost{background:transparent;color:#161B26}.p13-ghost:hover{background:#EEF3FA;color:#161B26}
+.p13-dng{background:#C23B3B;color:#fff}.p13-dng:hover{background:#A82F2F;color:#fff}
+.p13-dngtxt{background:transparent;color:#B03030}.p13-dngtxt:hover{background:#FDECEC;color:#8F2626}
+.p13-btn:disabled{opacity:.6;cursor:not-allowed;box-shadow:none}
+.p13-btn:focus-visible,.p13-field:focus-visible,a:focus-visible{outline:3px solid #8FB8F5;outline-offset:2px}
+.p13-field{height:40px;width:100%;border:1px solid #DDE5F0;border-radius:11px;padding:0 12px;font-size:16px;font-weight:500;color:#161B26;background:#fff;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.p13-field::placeholder{color:#838B99}
+.p13-field:focus{border-color:#2F6FDB;box-shadow:0 0 0 3px #DCEAFB;outline:none}
+.p13-field.err{border:1.5px solid #C23B3B}
+.p13-field.err:focus{box-shadow:0 0 0 3px #FDECEC}
+textarea.p13-field{height:auto;padding:10px 12px;line-height:1.55;resize:vertical}
+select.p13-field{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23394152' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+.p13-label{display:block;font-size:14px;font-weight:700;color:#161B26;margin-bottom:6px}
+.p13-err{display:flex;gap:6px;align-items:flex-start;font-size:13px;font-weight:600;color:#B03030;margin-top:6px;line-height:1.4}
+.p13-eyebrow{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#2F6FDB}
+.p13-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.p13-spin{width:16px;height:16px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:p13spin .8s linear infinite;flex:none;display:inline-block}
+@keyframes p13spin{to{transform:rotate(360deg)}}
+.p13-skel{background:linear-gradient(90deg,#EEF2F8 0%,#F7F9FC 50%,#EEF2F8 100%);background-size:200% 100%;animation:p13sh 1.2s ease-in-out infinite;border-radius:8px}
+@keyframes p13sh{from{background-position:100% 0}to{background-position:-100% 0}}
+.p13-pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.p13-star{color:#F2A93B}.p13-star0{color:#CBD5E3}
+@media (prefers-reduced-motion:reduce){.p13-spin,.p13-skel{animation:none}}
+
+.vf{container-type:inline-size}
+.vf-wrap{max-width:1240px;margin:0 auto;padding-left:clamp(20px,3.5cqw,28px);padding-right:clamp(20px,3.5cqw,28px)}
+.vf-row{display:flex;gap:10px}
+.vf-row .p13-field{height:48px;border-radius:12px;font-size:18px;font-weight:700;letter-spacing:.04em;padding:0 16px;font-variant-numeric:tabular-nums}
+.vf-help{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@container (max-width:860px){.vf-help{grid-template-columns:minmax(0,1fr)}}
+@container (max-width:560px){.vf-row{flex-direction:column}.vf-row .p13-btn{width:100%}.vf-card{padding:20px !important}}
+</style>
+</helmet>
+<div class="vf" data-screen-label="Verify lookup" style="background:#fff;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26">
+  <dc-import name="P13Header" hint-size="100%,69px"></dc-import>
+  <main>
+    <section style="background:linear-gradient(180deg,#FFFFFF 0%,#EAF2FC 100%)">
+      <div class="vf-wrap" style="padding-top:clamp(40px,6cqw,80px);padding-bottom:clamp(48px,7cqw,88px)">
+        <div style="max-width:720px;margin:0 auto;text-align:center">
+          <div class="p13-eyebrow">Certificate check</div>
+          <h1 style="margin:12px 0 0;font-size:clamp(36px,5cqw,56px);line-height:1.04;letter-spacing:-0.035em;font-weight:800;text-wrap:balance">Verify a certificate</h1>
+          <p style="margin:14px auto 0;max-width:560px;font-size:clamp(16px,1.6cqw,18px);line-height:1.6;color:#394152;text-wrap:pretty">Enter the certificate number to confirm a certificate is genuine and see who it was awarded to.</p>
+        </div>
+
+        <div class="vf-card" style="max-width:720px;margin:32px auto 0;background:#fff;border:1px solid #E2E9F3;border-radius:28px;padding:28px;box-shadow:0 30px 60px -40px rgba(20,35,70,.35)">
+          <form novalidate onSubmit="{{ submit }}" role="search" aria-label="Certificate lookup">
+            <label class="p13-label" for="vf-num" style="font-size:15px">Certificate number</label>
+            <div class="vf-row">
+              <input id="vf-num" class="p13-field {{ inputCls }}" value="{{ val }}" onChange="{{ onVal }}" placeholder="ALL-2026-004817" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-invalid="{{ invalid }}" aria-describedby="vf-hint vf-msg" disabled="{{ busy }}">
+              <button type="submit" class="p13-btn p13-lg p13-pri" disabled="{{ busy }}" aria-busy="{{ busy }}" style="flex:none">
+                <sc-if value="{{ checking }}" hint-placeholder-val="{{ false }}"><span class="p13-spin" aria-hidden="true"></span>Checking…</sc-if>
+                <sc-if value="{{ found }}" hint-placeholder-val="{{ false }}"><span class="p13-spin" aria-hidden="true"></span>Opening…</sc-if>
+                <sc-if value="{{ idleBtn }}" hint-placeholder-val="{{ true }}">Check certificate</sc-if>
+              </button>
+            </div>
+            <div id="vf-msg" aria-live="polite">
+              <sc-if value="{{ errMsg }}" hint-placeholder-val="{{ false }}"><div class="p13-err" style="font-size:14px"><span aria-hidden="true">!</span><span>{{ errMsg }}</span></div></sc-if>
+            </div>
+            <p id="vf-hint" style="margin:10px 0 0;font-size:13px;color:#626B7A;line-height:1.5">It starts with ALL, followed by the year and six digits. Capital letters and dashes are optional. You can also paste the full verify link.</p>
+          </form>
+
+          <sc-if value="{{ notFound }}" hint-placeholder-val="{{ false }}">
+            <div role="alert" style="margin-top:20px;background:#FFF4DF;border-radius:16px;padding:18px;display:flex;gap:14px;align-items:flex-start">
+              <span aria-hidden="true" style="flex:none;width:36px;height:36px;border-radius:11px;background:#fff;color:#8A5A00;display:grid;place-items:center;font-weight:800">?</span>
+              <div style="min-width:0">
+                <div style="font-size:16px;font-weight:800;color:#5C3D00">No certificate found for {{ norm }}</div>
+                <p style="margin:6px 0 0;font-size:14px;line-height:1.6;color:#5C3D00">Check the number matches the certificate exactly. Look out for 0 (zero) and O (the letter), and 1 and I.</p>
+                <p style="margin:8px 0 0;font-size:14px;line-height:1.6;color:#5C3D00">Still not right? <a href="#" style="color:#5C3D00;font-weight:700;text-decoration:underline">Contact us</a> and we'll look into it.</p>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ found }}" hint-placeholder-val="{{ false }}">
+            <div role="status" style="margin-top:20px;background:#DDF1E6;border-radius:16px;padding:18px;display:flex;gap:14px;align-items:center">
+              <span aria-hidden="true" style="flex:none;width:36px;height:36px;border-radius:11px;background:#fff;color:#1F7A4E;display:grid;place-items:center;font-weight:800">✓</span>
+              <div style="min-width:0;flex:1">
+                <div style="font-size:16px;font-weight:800;color:#1F5A3B">Certificate found</div>
+                <div style="font-size:14px;color:#1F5A3B;margin-top:2px">Taking you to the result for {{ norm }}.</div>
+              </div>
+              <a href="#" style="flex:none;font-size:14px;font-weight:700;color:#1F5A3B;text-decoration:underline">Go now</a>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </section>
+
+    <section class="vf-wrap" style="padding-top:clamp(48px,7cqw,80px);padding-bottom:clamp(56px,8cqw,96px)">
+      <h2 style="margin:0;font-size:clamp(26px,3cqw,34px);letter-spacing:-0.03em;font-weight:800">Where to find the number</h2>
+      <div class="vf-help" style="margin-top:22px">
+        <div style="background:#F3F7FC;border-radius:22px;padding:14px 14px 20px">
+          <div style="background:#fff;border-radius:16px;height:176px;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center">
+            <div style="width:240px;height:170px;overflow:hidden;border-radius:4px;box-shadow:0 10px 24px -14px rgba(20,35,70,.4)"><div style="width:480px;height:339px;transform:scale(0.5);transform-origin:0 0"><dc-import name="CertThumb" hint-size="480px,339px" dc-props="{{ thumb }}"></dc-import></div></div>
+            <span aria-hidden="true" style="position:absolute;left:calc(50% - 128px);bottom:14px;width:78px;height:30px;border:2.5px solid #2F6FDB;border-radius:8px"></span>
+          </div>
+          <h3 style="margin:16px 6px 0;font-size:17px;font-weight:700">On the certificate</h3>
+          <p style="margin:6px 6px 0;font-size:14px;line-height:1.6;color:#525B6B">The number is printed on the left panel, under the QR code.</p>
+        </div>
+        <div style="background:#DDF1E6;border-radius:22px;padding:14px 14px 20px">
+          <div style="background:#fff;border-radius:16px;height:176px;display:grid;place-items:center"><span aria-hidden="true" style="width:96px;height:96px;border-radius:14px;background-color:#161B26;background-image:linear-gradient(90deg,#fff 50%,transparent 50%),linear-gradient(#fff 50%,transparent 50%);background-size:16px 16px;box-shadow:inset 0 0 0 10px #fff,inset 0 0 0 14px #161B26"></span></div>
+          <h3 style="margin:16px 6px 0;font-size:17px;font-weight:700">Scan the QR code</h3>
+          <p style="margin:6px 6px 0;font-size:14px;line-height:1.6;color:#394152">Scanning it with a phone camera opens the result straight away, with no typing needed.</p>
+        </div>
+        <div style="background:#E9E4FB;border-radius:22px;padding:14px 14px 20px">
+          <div style="background:#fff;border-radius:16px;height:176px;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:20px">
+            <div style="font-size:12px;font-weight:700;color:#626B7A">Shared link</div>
+            <div style="height:40px;border:1px solid #DDE5F0;border-radius:11px;display:flex;align-items:center;padding:0 12px;font-size:13px;font-weight:600;color:#394152;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">altitudelearninglab.com/certificates/verify/ALL-2026-004817</div>
+          </div>
+          <h3 style="margin:16px 6px 0;font-size:17px;font-weight:700">From a shared link</h3>
+          <p style="margin:6px 6px 0;font-size:14px;line-height:1.6;color:#394152">Learners can share a link from their Certificates page. The number is at the end of it.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <dc-import name="P13Footer" hint-size="100%,360px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1200},"view":{"editor":"enum","options":["empty","missing","invalid","checking","notfound","found"],"default":"empty","tsType":"string"}}'>
+const KNOWN = ['ALL-2026-004817', 'ALL-2026-004506', 'ALL-2026-004195', 'ALL-2026-003884'];
+const PRESET = {
+  empty: { val: '', phase: 'idle', err: '' },
+  missing: { val: '', phase: 'idle', err: 'Enter a certificate number.' },
+  invalid: { val: 'ALL-26-4817', phase: 'idle', err: 'That doesn’t look like a certificate number. It should look like ALL-2026-004817.' },
+  checking: { val: 'ALL-2026-004817', phase: 'checking', err: '' },
+  notfound: { val: 'ALL-2026-009999', phase: 'notfound', err: '' },
+  found: { val: 'ALL-2026-004817', phase: 'found', err: '' }
+};
+function normalise(raw) {
+  let s = (raw || '').trim();
+  const m = s.match(/certificates\/verify\/([^/?#\s]+)/i);
+  if (m) s = m[1];
+  s = s.toUpperCase().replace(/[\s‐-―]+/g, '').replace(/[^A-Z0-9-]/g, '');
+  const bare = s.replace(/-/g, '');
+  if (/^ALL\d{10}$/.test(bare)) s = `ALL-${bare.slice(3, 7)}-${bare.slice(7)}`;
+  return s;
+}
+const VALID = /^ALL-\d{4}-\d{6}$/;
+class Component extends DCLogic {
+  state = { forView: null, d: null };
+  view() { return this.props.view ?? 'empty'; }
+  cur() { const v = this.view(); return (this.state.d && this.state.forView === v) ? this.state.d : PRESET[v] || PRESET.empty; }
+  set(p) { this.setState({ forView: this.view(), d: { ...this.cur(), ...p } }); }
+  componentWillUnmount() { clearTimeout(this._t); }
+  renderVals() {
+    const d = this.cur();
+    const norm = normalise(d.val);
+    return {
+      val: d.val, norm,
+      errMsg: d.err, invalid: d.err ? 'true' : 'false', inputCls: d.err ? 'err' : '',
+      checking: d.phase === 'checking', found: d.phase === 'found', notFound: d.phase === 'notfound',
+      busy: d.phase === 'checking' || d.phase === 'found', idleBtn: d.phase !== 'checking' && d.phase !== 'found',
+      thumb: { name: 'Sarah Mitchell', course: 'Advanced Leadership', date: '24 Sep 2026', number: 'ALL-2026-004817' },
+      onVal: (e) => this.set({ val: e.target.value, err: '', phase: 'idle' }),
+      submit: (e) => {
+        e.preventDefault();
+        if (!norm) { this.set({ err: 'Enter a certificate number.', phase: 'idle' }); return; }
+        if (!VALID.test(norm)) { this.set({ err: 'That doesn’t look like a certificate number. It should look like ALL-2026-004817.', phase: 'idle' }); return; }
+        this.set({ val: norm, err: '', phase: 'checking' });
+        clearTimeout(this._t);
+        this._t = setTimeout(() => this.set({ phase: KNOWN.includes(norm) ? 'found' : 'notfound' }), 900);
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { BookOpen } from 'lucide-react';
-import { toast } from 'sonner';
 import { apiGet } from '@/lib/api';
 import { formatPrice, getImageUrl, formatDate } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -12,6 +11,7 @@ import StatusPill from '@/components/common/StatusPill';
 import ReceiptModal from './ReceiptModal';
 
 import { RowsSkeleton } from '@/components/common/PageSkeleton';
+import ErrorMessage from '@/components/common/ErrorMessage';
 interface PaymentRow {
   id: string;
   orderRef: string;
@@ -59,6 +59,8 @@ function CourseCell({ row }: { row: PaymentRow }) {
 // only real purchases (paid or refunded), newest first.
 export default function PurchaseHistory({ initialReceiptId }: { initialReceiptId?: string | null }) {
   const [payments, setPayments] = useState<PaymentRow[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   // A link from an email (?receipt=<id>) opens that receipt straight away.
   const [openId, setOpenId] = useState<string | null>(initialReceiptId ?? null);
 
@@ -69,14 +71,11 @@ export default function PurchaseHistory({ initialReceiptId }: { initialReceiptId
         const res = await apiGet<{ payments: PaymentRow[] }>('/api/payments/me');
         if (active) setPayments(res.data.payments);
       } catch {
-        if (active) {
-          setPayments([]);
-          toast.error('Failed to load purchase history', { duration: 6000 });
-        }
+        if (active) setLoadFailed(true);
       }
     })();
     return () => { active = false; };
-  }, []);
+  }, [attempt]);
 
   const closeReceipt = useCallback(() => setOpenId(null), []);
 
@@ -89,7 +88,16 @@ export default function PurchaseHistory({ initialReceiptId }: { initialReceiptId
         )}
       </div>
 
-      {payments === null ? (
+      {loadFailed ? (
+        <ErrorMessage
+          message="We couldn’t load your purchase history."
+          onRetry={() => {
+            setLoadFailed(false);
+            setPayments(null);
+            setAttempt((n) => n + 1);
+          }}
+        />
+      ) : payments === null ? (
         <RowsSkeleton />
       ) : payments.length === 0 ? (
         <div className="mt-4 py-10 text-center">

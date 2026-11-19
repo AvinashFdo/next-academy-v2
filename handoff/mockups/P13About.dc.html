@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+a{color:#2F6FDB;text-decoration:none}a:hover{color:#2458B5}
+button,input,select,textarea{font-family:inherit}
+.p13-btn{height:40px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;border-radius:11px;font-size:14px;font-weight:700;line-height:1;cursor:pointer;white-space:nowrap;border:none;text-decoration:none;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.p13-sm{height:32px;padding:0 12px;border-radius:9px;font-size:13px}
+.p13-lg{height:48px;padding:0 24px;border-radius:12px;font-size:16px}
+.p13-pri{background:#2F6FDB;color:#fff;box-shadow:0 8px 20px -10px rgba(47,111,219,.7)}.p13-pri:hover{background:#2458B5;color:#fff}
+.p13-dark{background:#161B26;color:#fff}.p13-dark:hover{background:#2B3242;color:#fff}
+.p13-out{background:#fff;color:#161B26;border:1.5px solid #161B26}.p13-out:hover{background:#F3F7FC;color:#161B26}
+.p13-lite{background:#fff;color:#161B26;border:1.5px solid #DDE5F0}.p13-lite:hover{border-color:#BFD7F7;color:#161B26}
+.p13-ghost{background:transparent;color:#161B26}.p13-ghost:hover{background:#EEF3FA;color:#161B26}
+.p13-dng{background:#C23B3B;color:#fff}.p13-dng:hover{background:#A82F2F;color:#fff}
+.p13-dngtxt{background:transparent;color:#B03030}.p13-dngtxt:hover{background:#FDECEC;color:#8F2626}
+.p13-btn:disabled{opacity:.6;cursor:not-allowed;box-shadow:none}
+.p13-btn:focus-visible,.p13-field:focus-visible,a:focus-visible{outline:3px solid #8FB8F5;outline-offset:2px}
+.p13-field{height:40px;width:100%;border:1px solid #DDE5F0;border-radius:11px;padding:0 12px;font-size:16px;font-weight:500;color:#161B26;background:#fff;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.p13-field::placeholder{color:#838B99}
+.p13-field:focus{border-color:#2F6FDB;box-shadow:0 0 0 3px #DCEAFB;outline:none}
+.p13-field.err{border:1.5px solid #C23B3B}
+.p13-field.err:focus{box-shadow:0 0 0 3px #FDECEC}
+textarea.p13-field{height:auto;padding:10px 12px;line-height:1.55;resize:vertical}
+select.p13-field{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23394152' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+.p13-label{display:block;font-size:14px;font-weight:700;color:#161B26;margin-bottom:6px}
+.p13-err{display:flex;gap:6px;align-items:flex-start;font-size:13px;font-weight:600;color:#B03030;margin-top:6px;line-height:1.4}
+.p13-eyebrow{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#2F6FDB}
+.p13-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.p13-spin{width:16px;height:16px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:p13spin .8s linear infinite;flex:none;display:inline-block}
+@keyframes p13spin{to{transform:rotate(360deg)}}
+.p13-skel{background:linear-gradient(90deg,#EEF2F8 0%,#F7F9FC 50%,#EEF2F8 100%);background-size:200% 100%;animation:p13sh 1.2s ease-in-out infinite;border-radius:8px}
+@keyframes p13sh{from{background-position:100% 0}to{background-position:-100% 0}}
+.p13-pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.p13-star{color:#F2A93B}.p13-star0{color:#CBD5E3}
+@media (prefers-reduced-motion:reduce){.p13-spin,.p13-skel{animation:none}}
+
+.ab{container-type:inline-size}
+.ab-wrap{max-width:1240px;margin:0 auto;padding-left:clamp(20px,3.5cqw,28px);padding-right:clamp(20px,3.5cqw,28px)}
+.ab-sec{padding-top:clamp(56px,8cqw,104px);padding-bottom:clamp(56px,8cqw,104px)}
+.ab-h2{margin:10px 0 0;font-size:clamp(30px,3.6cqw,46px);line-height:1.08;letter-spacing:-0.03em;font-weight:800;text-wrap:balance}
+.ab-p{margin:0;font-size:clamp(16px,1.4cqw,17px);line-height:1.7;color:#394152;text-wrap:pretty}
+.ab-hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:56px;align-items:center}
+.ab-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:start}
+.ab-bento{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.ab-wide{grid-column:span 2}
+.ab-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.ab-team{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.ab-cta{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:32px;align-items:center}
+.ab-ctas{display:flex;gap:12px;flex-wrap:wrap}
+@container (max-width:1000px){.ab-steps,.ab-team{grid-template-columns:repeat(2,minmax(0,1fr))}.ab-bento{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (max-width:760px){
+  .ab-hero,.ab-two,.ab-cta{grid-template-columns:minmax(0,1fr);gap:32px}
+  .ab-bento,.ab-steps{grid-template-columns:minmax(0,1fr)}
+  .ab-wide{grid-column:auto}
+  .ab-team{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .ab-ctas .p13-btn{flex:1 1 100%}
+  .ab-hide-m{display:none}
+}
+</style>
+</helmet>
+<div class="ab" data-screen-label="About" style="background:#fff;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26">
+  <dc-import name="P13Header" hint-size="100%,69px"></dc-import>
+
+  <main>
+    <section style="background:linear-gradient(180deg,#FFFFFF 0%,#FFFFFF 30%,#EAF2FC 100%)">
+      <div class="ab-wrap ab-hero" style="padding-top:clamp(44px,7cqw,88px);padding-bottom:clamp(48px,7cqw,88px)">
+        <div>
+          <div class="p13-eyebrow">About Altitude Learning Lab</div>
+          <h1 style="margin:14px 0 0;font-size:clamp(40px,6cqw,72px);line-height:1.02;letter-spacing:-0.035em;font-weight:800;text-wrap:balance">Skills that lift your career <span style="color:#2F6FDB">to new heights.</span></h1>
+          <p class="ab-p" style="margin-top:20px;font-size:clamp(16px,1.6cqw,19px);max-width:560px">We make practical, expert-led online courses for people who want to get better at their work. Learn at your own pace, prove what you know, and earn a certificate anyone can check.</p>
+          <div class="ab-ctas" style="margin-top:28px">
+            <a href="#" class="p13-btn p13-lg p13-pri">Browse all courses</a>
+            <a href="#how" class="p13-btn p13-lg p13-out">How it works</a>
+          </div>
+        </div>
+        <div style="position:relative">
+          <div style="background:#DCEAFB;border-radius:28px;padding:12px">
+            <img src="../images/marketing/hero-2.jpg" alt="A learner taking notes beside a laptop" style="display:block;width:100%;height:clamp(260px,36cqw,470px);object-fit:cover;border-radius:20px">
+          </div>
+          <div style="position:absolute;left:-14px;bottom:28px;background:#fff;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 30px 60px -30px rgba(20,35,70,.4)"><span aria-hidden="true" style="width:34px;height:34px;border-radius:10px;background:#DDF1E6;color:#1F7A4E;display:grid;place-items:center;font-weight:800">✓</span><div><div style="font-size:14px;font-weight:800">Certificates you can verify</div><div style="font-size:12px;color:#626B7A">Every one has its own number</div></div></div>
+          <div class="ab-hide-m" style="position:absolute;right:-12px;top:26px;background:#fff;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;box-shadow:0 30px 60px -30px rgba(20,35,70,.4)"><span class="p13-star" aria-hidden="true">★</span> 4.8 average course rating</div>
+        </div>
+      </div>
+    </section>
+    <section class="ab-sec">
+      <div class="ab-wrap ab-two">
+        <div>
+          <div class="p13-eyebrow">Our mission</div>
+          <h2 class="ab-h2">Make professional learning practical, flexible and worth your time.</h2>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:18px">
+          <p class="ab-p">Too many online courses are long, generic and hard to finish. We think learning should fit around your week, focus on what you will actually use, and end with something you can show for it.</p>
+          <p class="ab-p">So every Altitude course is built by people who do the work every day, broken into short modules, and checked with quizzes and assessments along the way.</p>
+          <ul style="list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:12px">
+            <li style="display:flex;gap:12px;align-items:flex-start;font-size:16px;font-weight:600"><span aria-hidden="true" style="flex:none;width:26px;height:26px;border-radius:8px;background:#DCEAFB;color:#1F4E9E;display:grid;place-items:center;font-size:13px;font-weight:800">✓</span>Learn by doing, not just watching</li>
+            <li style="display:flex;gap:12px;align-items:flex-start;font-size:16px;font-weight:600"><span aria-hidden="true" style="flex:none;width:26px;height:26px;border-radius:8px;background:#DCEAFB;color:#1F4E9E;display:grid;place-items:center;font-size:13px;font-weight:800">✓</span>Short lessons you can finish in one sitting</li>
+            <li style="display:flex;gap:12px;align-items:flex-start;font-size:16px;font-weight:600"><span aria-hidden="true" style="flex:none;width:26px;height:26px;border-radius:8px;background:#DCEAFB;color:#1F4E9E;display:grid;place-items:center;font-size:13px;font-weight:800">✓</span>Clear progress from your first lesson to your certificate</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+    <section style="background:#EAF2FC;clip-path:polygon(0 4%,100% 0,100% 96%,0 100%)">
+      <div class="ab-wrap ab-sec">
+        <div style="max-width:720px">
+          <div class="p13-eyebrow" style="color:#1F4E9E">What makes us different</div>
+          <h2 class="ab-h2">Built for people with busy lives and real goals.</h2>
+        </div>
+        <div class="ab-bento" style="margin-top:36px">
+          <div class="ab-wide" style="background:#fff;border-radius:28px;padding:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;align-items:stretch">
+            <img src="../images/marketing/experts-2.jpg" alt="An instructor recording a lesson" style="display:block;width:100%;height:100%;min-height:220px;object-fit:cover;border-radius:20px">
+            <div style="padding:18px 16px 16px;display:flex;flex-direction:column">
+              <span aria-hidden="true" style="width:44px;height:44px;border-radius:13px;background:#FFD98A;display:grid;place-items:center;font-weight:800;font-size:18px">★</span>
+              <h3 style="margin:16px 0 0;font-size:21px;font-weight:700;letter-spacing:-0.01em">Taught by practitioners</h3>
+              <p class="ab-p" style="margin-top:8px;font-size:15px">Our instructors lead teams, run projects and ship products. They teach the methods they use at work, with examples from the real world.</p>
+            </div>
+          </div>
+          <div style="background:#E9E4FB;border-radius:28px;padding:26px">
+            <span aria-hidden="true" style="width:44px;height:44px;border-radius:13px;background:#fff;display:grid;place-items:center;font-weight:800;font-size:18px;color:#4B3AA8">▤</span>
+            <h3 style="margin:16px 0 0;font-size:21px;font-weight:700;letter-spacing:-0.01em">Short, focused modules</h3>
+            <p class="ab-p" style="margin-top:8px;font-size:15px">Each course is split into modules with clear outcomes, so you always know what you are learning and why.</p>
+          </div>
+          <div style="background:#DDF1E6;border-radius:28px;padding:26px">
+            <span aria-hidden="true" style="width:44px;height:44px;border-radius:13px;background:#fff;display:grid;place-items:center;font-weight:800;font-size:18px;color:#1F7A4E">✓</span>
+            <h3 style="margin:16px 0 0;font-size:21px;font-weight:700;letter-spacing:-0.01em">Certificates anyone can verify</h3>
+            <p class="ab-p" style="margin-top:8px;font-size:15px">Every certificate has a unique number and QR code. Employers can check it in seconds on our verify page.</p>
+          </div>
+          <div style="background:#FFF1D6;border-radius:28px;padding:26px">
+            <span aria-hidden="true" style="width:44px;height:44px;border-radius:13px;background:#fff;display:grid;place-items:center;font-weight:800;font-size:18px;color:#8A5A00">?</span>
+            <h3 style="margin:16px 0 0;font-size:21px;font-weight:700;letter-spacing:-0.01em">Quizzes that make it stick</h3>
+            <p class="ab-p" style="margin-top:8px;font-size:15px">Quick checks after lessons and assessments at the end of each module help you remember what matters.</p>
+          </div>
+          <div style="background:#DCEAFB;border-radius:28px;padding:26px">
+            <span aria-hidden="true" style="width:44px;height:44px;border-radius:13px;background:#fff;display:grid;place-items:center;font-weight:800;font-size:18px;color:#1F4E9E">▶</span>
+            <h3 style="margin:16px 0 0;font-size:21px;font-weight:700;letter-spacing:-0.01em">Learn on any device</h3>
+            <p class="ab-p" style="margin-top:8px;font-size:15px">Start on your laptop, carry on from your phone. Your progress is saved after every lesson.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="how" class="ab-sec">
+      <div class="ab-wrap">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap">
+          <div style="max-width:640px">
+            <div class="p13-eyebrow">How it works</div>
+            <h2 class="ab-h2">From first lesson to certificate in four steps.</h2>
+          </div>
+          <a href="#" class="p13-btn p13-out">Browse all courses</a>
+        </div>
+        <ol class="ab-steps" style="list-style:none;margin:36px 0 0;padding:0">
+          <li style="background:#F7F9FC;border-radius:22px;padding:10px 10px 20px">
+            <img src="../images/marketing/how-1.jpg" alt="" style="display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:16px">
+            <div style="padding:16px 10px 0"><span style="display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#161B26;color:#fff;font-size:14px;font-weight:800">1</span><h3 style="margin:12px 0 0;font-size:18px;font-weight:700">Find your course</h3><p class="ab-p" style="margin-top:6px;font-size:15px">Browse by subject or search for a skill. Every course page shows its modules, lessons and what you will be able to do by the end.</p></div>
+          </li>
+          <li style="background:#F7F9FC;border-radius:22px;padding:10px 10px 20px">
+            <img src="../images/marketing/how-2.jpg" alt="" style="display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:16px">
+            <div style="padding:16px 10px 0"><span style="display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#161B26;color:#fff;font-size:14px;font-weight:800">2</span><h3 style="margin:12px 0 0;font-size:18px;font-weight:700">Learn in short modules</h3><p class="ab-p" style="margin-top:6px;font-size:15px">Watch, read and practise at your own pace. Your progress saves as you go, so you can pick up where you left off.</p></div>
+          </li>
+          <li style="background:#F7F9FC;border-radius:22px;padding:10px 10px 20px">
+            <img src="../images/marketing/how-3.jpg" alt="" style="display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:16px">
+            <div style="padding:16px 10px 0"><span style="display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#161B26;color:#fff;font-size:14px;font-weight:800">3</span><h3 style="margin:12px 0 0;font-size:18px;font-weight:700">Check what you know</h3><p class="ab-p" style="margin-top:6px;font-size:15px">Quizzes and module assessments help the learning stick. Pass them to unlock the next part of the course.</p></div>
+          </li>
+          <li style="background:#F7F9FC;border-radius:22px;padding:10px 10px 20px">
+            <img src="../images/marketing/how-4.jpg" alt="" style="display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:16px">
+            <div style="padding:16px 10px 0"><span style="display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#2F6FDB;color:#fff;font-size:14px;font-weight:800">4</span><h3 style="margin:12px 0 0;font-size:18px;font-weight:700">Earn your certificate</h3><p class="ab-p" style="margin-top:6px;font-size:15px">Finish the course to get a certificate with its own number and QR code, ready to download and share.</p></div>
+          </li>
+        </ol>
+      </div>
+    </section>
+    <section class="ab-sec" style="background:#F7F9FC">
+      <div class="ab-wrap">
+        <div style="max-width:680px">
+          <div class="p13-eyebrow">Our team</div>
+          <h2 class="ab-h2">The people behind Altitude.</h2>
+          <p class="ab-p" style="margin-top:14px">A small team of educators, designers and industry experts who care about learning that works.</p>
+        </div>
+        <ul class="ab-team" style="list-style:none;margin:36px 0 0;padding:0">
+          <sc-for list="{{ team }}" as="t" hint-placeholder-count="4">
+            <li style="background:#fff;border:1px solid #E2E9F3;border-radius:22px;padding:22px">
+              <span aria-hidden="true" style="width:72px;height:72px;border-radius:50%;background:{{ t.bg }};color:{{ t.fg }};display:grid;place-items:center;font-size:24px;font-weight:800">{{ t.ini }}</span>
+              <h3 style="margin:16px 0 0;font-size:17px;font-weight:700">{{ t.name }}</h3>
+              <div style="font-size:14px;font-weight:600;color:#2F6FDB;margin-top:2px">{{ t.role }}</div>
+              <p style="margin:10px 0 0;font-size:14px;line-height:1.6;color:#525B6B">{{ t.bio }}</p>
+            </li>
+          </sc-for>
+        </ul>
+      </div>
+    </section>
+    <section class="ab-sec">
+      <div class="ab-wrap">
+        <div class="ab-cta" style="background:#DCEAFB;border-radius:28px;padding:clamp(24px,4cqw,48px)">
+          <div>
+            <h2 class="ab-h2" style="margin:0">Ready to start climbing?</h2>
+            <p class="ab-p" style="margin-top:14px;max-width:520px">Pick a course today and learn at a pace that suits you. Your first lesson is only a few minutes away.</p>
+            <div class="ab-ctas" style="margin-top:26px">
+              <a href="#" class="p13-btn p13-lg p13-pri">Browse all courses</a>
+              <a href="#" class="p13-btn p13-lg p13-out">Contact us</a>
+            </div>
+          </div>
+          <div style="background:#fff;border-radius:28px;padding:12px">
+            <img src="../images/marketing/cta-portrait.png" alt="A smiling learner holding a notebook" style="display:block;width:100%;height:clamp(220px,28cqw,340px);object-fit:cover;border-radius:20px">
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dc-import name="P13Footer" hint-size="100%,360px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":3600}}'>
+const TEAM = [
+  { ini: 'JC', name: 'James Carter', role: 'Founder and Director', bio: 'Spent 15 years leading learning teams before starting Altitude to make training people actually finish.', bg: '#DCEAFB', fg: '#1F4E9E' },
+  { ini: 'EH', name: 'Dr Eleanor Hart', role: 'Head of Learning', bio: 'Shapes how every course is designed, assessed and kept up to date with our instructors.', bg: '#E9E4FB', fg: '#4B3AA8' },
+  { ini: 'PN', name: 'Priya Nair', role: 'Learning Designer', bio: 'Turns expert knowledge into short, clear modules with quizzes that test what matters.', bg: '#DDF1E6', fg: '#1F7A4E' },
+  { ini: 'TR', name: 'Tom Reid', role: 'Learner Support Lead', bio: 'Looks after learners from sign-up to certificate, and answers most of our contact form.', bg: '#FFF1D6', fg: '#8A5A00' }
+];
+class Component extends DCLogic {
+  renderVals() { return { team: TEAM }; }
+}
+</script>
+</body>
+</html>

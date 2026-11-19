@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Course complete</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+a{color:#2F6FDB;text-decoration:none}a:hover{color:#2458B5}
+button,input,select,textarea{font-family:inherit}
+.p13-btn{height:40px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;border-radius:11px;font-size:14px;font-weight:700;line-height:1;cursor:pointer;white-space:nowrap;border:none;text-decoration:none;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.p13-sm{height:32px;padding:0 12px;border-radius:9px;font-size:13px}
+.p13-lg{height:48px;padding:0 24px;border-radius:12px;font-size:16px}
+.p13-pri{background:#2F6FDB;color:#fff;box-shadow:0 8px 20px -10px rgba(47,111,219,.7)}.p13-pri:hover{background:#2458B5;color:#fff}
+.p13-dark{background:#161B26;color:#fff}.p13-dark:hover{background:#2B3242;color:#fff}
+.p13-out{background:#fff;color:#161B26;border:1.5px solid #161B26}.p13-out:hover{background:#F3F7FC;color:#161B26}
+.p13-lite{background:#fff;color:#161B26;border:1.5px solid #DDE5F0}.p13-lite:hover{border-color:#BFD7F7;color:#161B26}
+.p13-ghost{background:transparent;color:#161B26}.p13-ghost:hover{background:#EEF3FA;color:#161B26}
+.p13-dng{background:#C23B3B;color:#fff}.p13-dng:hover{background:#A82F2F;color:#fff}
+.p13-dngtxt{background:transparent;color:#B03030}.p13-dngtxt:hover{background:#FDECEC;color:#8F2626}
+.p13-btn:disabled{opacity:.6;cursor:not-allowed;box-shadow:none}
+.p13-btn:focus-visible,.p13-field:focus-visible,a:focus-visible{outline:3px solid #8FB8F5;outline-offset:2px}
+.p13-field{height:40px;width:100%;border:1px solid #DDE5F0;border-radius:11px;padding:0 12px;font-size:16px;font-weight:500;color:#161B26;background:#fff;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.p13-field::placeholder{color:#838B99}
+.p13-field:focus{border-color:#2F6FDB;box-shadow:0 0 0 3px #DCEAFB;outline:none}
+.p13-field.err{border:1.5px solid #C23B3B}
+.p13-field.err:focus{box-shadow:0 0 0 3px #FDECEC}
+textarea.p13-field{height:auto;padding:10px 12px;line-height:1.55;resize:vertical}
+select.p13-field{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23394152' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+.p13-label{display:block;font-size:14px;font-weight:700;color:#161B26;margin-bottom:6px}
+.p13-err{display:flex;gap:6px;align-items:flex-start;font-size:13px;font-weight:600;color:#B03030;margin-top:6px;line-height:1.4}
+.p13-eyebrow{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#2F6FDB}
+.p13-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.p13-spin{width:16px;height:16px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:p13spin .8s linear infinite;flex:none;display:inline-block}
+@keyframes p13spin{to{transform:rotate(360deg)}}
+.p13-skel{background:linear-gradient(90deg,#EEF2F8 0%,#F7F9FC 50%,#EEF2F8 100%);background-size:200% 100%;animation:p13sh 1.2s ease-in-out infinite;border-radius:8px}
+@keyframes p13sh{from{background-position:100% 0}to{background-position:-100% 0}}
+.p13-pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.p13-star{color:#F2A93B}.p13-star0{color:#CBD5E3}
+@media (prefers-reduced-motion:reduce){.p13-spin,.p13-skel{animation:none}}
+
+.cp{container-type:inline-size}
+.cp-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.cp-stars{display:flex;gap:4px}
+.cp-star{width:48px;height:48px;border-radius:12px;border:1.5px solid #E7DCC4;background:#fff;font-size:26px;color:#CBD5E3;cursor:pointer;display:grid;place-items:center;padding:0;font-family:inherit}
+.cp-star:hover,.cp-star.on{color:#F2A93B;border-color:#F2A93B;background:#FFF9EC}
+.cp-star:focus-visible{outline:3px solid #8FB8F5;outline-offset:2px}
+.cp-btns{display:flex;gap:8px;flex-wrap:wrap}
+@container (max-width:820px){.cp-grid{grid-template-columns:minmax(0,1fr)}.cp-btns .p13-btn{flex:1 1 0}}
+</style>
+</helmet>
+<div class="cp" data-screen-label="Course complete" style="position:relative;min-height:{{ minH }}px;background:linear-gradient(180deg,#FFFFFF 0%,#EAF2FC 100%);font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26">
+  <header style="background:#fff;border-bottom:1px solid #E2E9F3">
+    <div style="padding:8px clamp(12px,2.5cqw,24px);display:flex;align-items:center;gap:12px;min-height:60px">
+      <a href="#" aria-label="Back to course" style="flex:none;width:44px;height:44px;border-radius:12px;border:1px solid #DDE5F0;display:grid;place-items:center;font-size:20px;font-weight:700;color:#161B26">‹</a>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:#2F6FDB">ADVANCED LEADERSHIP</div>
+        <div style="font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Course complete</div>
+      </div>
+      <span class="p13-pill" style="background:#DDF1E6;color:#1F7A4E">100% complete</span>
+    </div>
+    <div style="height:3px;background:#3FB984"></div>
+  </header>
+
+  <main style="max-width:1080px;margin:0 auto;padding:clamp(28px,5cqw,56px) clamp(16px,3.5cqw,28px) clamp(40px,6cqw,72px)">
+    <div style="text-align:center;max-width:640px;margin:0 auto">
+      <span aria-hidden="true" style="width:64px;height:64px;border-radius:20px;background:#DDF1E6;color:#1F7A4E;display:inline-grid;place-items:center;font-size:30px;font-weight:800;box-shadow:0 18px 30px -18px rgba(31,122,78,.6)">✓</span>
+      <div class="p13-eyebrow" style="margin-top:16px;color:#1F7A4E">Course complete</div>
+      <h1 style="margin:8px 0 0;font-size:clamp(30px,4.4cqw,44px);line-height:1.08;letter-spacing:-0.035em;font-weight:800;text-wrap:balance">You've completed Advanced Leadership</h1>
+      <p style="margin:12px 0 0;font-size:clamp(15px,1.6cqw,17px);line-height:1.6;color:#394152">Well done, Sarah. Your certificate is ready to download and share.</p>
+    </div>
+
+    <div class="cp-grid" style="margin-top:32px">
+      <section aria-label="Your certificate" style="background:#fff;border:1px solid #E2E9F3;border-radius:28px;padding:16px">
+        <div style="background:#F3F7FC;border-radius:20px;padding:16px;display:flex;justify-content:center">
+          <div style="width:{{ tw }}px;height:{{ th }}px;overflow:hidden;border-radius:4px;box-shadow:0 14px 30px -16px rgba(20,35,70,.4)"><div style="width:480px;height:339px;transform:scale({{ ts }});transform-origin:0 0"><dc-import name="CertThumb" hint-size="480px,339px" dc-props="{{ thumb }}"></dc-import></div></div>
+        </div>
+        <div style="padding:16px 6px 4px">
+          <div style="font-size:17px;font-weight:800">Certificate of completion</div>
+          <div style="font-size:13px;color:#626B7A;margin-top:4px">Issued 18 Nov 2026 · ALL-2026-004817</div>
+          <div class="cp-btns" style="margin-top:14px">
+            <a href="#" class="p13-btn p13-pri">↓ Download PDF</a>
+            <button type="button" class="p13-btn p13-out">Share</button>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="cp-rev-h" style="background:#FFF1D6;border-radius:28px;padding:clamp(20px,3cqw,28px);display:flex;flex-direction:column">
+        <sc-if value="{{ prompt }}" hint-placeholder-val="{{ true }}">
+          <span aria-hidden="true" style="width:44px;height:44px;border-radius:13px;background:#fff;color:#F2A93B;display:grid;place-items:center;font-size:22px">★</span>
+          <h2 id="cp-rev-h" style="margin:16px 0 0;font-size:22px;font-weight:800;letter-spacing:-0.02em">How was the course?</h2>
+          <p style="margin:8px 0 0;font-size:15px;line-height:1.6;color:#394152">Your review helps other learners choose the right course, and helps our instructors make it even better.</p>
+          <fieldset style="border:none;margin:18px 0 0;padding:0">
+            <legend style="font-size:13px;font-weight:700;color:#5C3D00;padding:0;margin-bottom:8px">Tap a star to start your review</legend>
+            <div class="cp-stars">
+              <sc-for list="{{ stars }}" as="s" hint-placeholder-count="5"><button type="button" class="cp-star" aria-label="{{ s.aria }}" onClick="{{ s.pick }}">★</button></sc-for>
+            </div>
+          </fieldset>
+          <div style="flex:1;min-height:18px"></div>
+          <div class="cp-btns">
+            <button type="button" class="p13-btn p13-dark" onClick="{{ openNew }}">Write a review</button>
+            <button type="button" class="p13-btn p13-ghost" onClick="{{ later }}">Maybe later</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{ done }}" hint-placeholder-val="{{ false }}">
+          <span aria-hidden="true" style="width:44px;height:44px;border-radius:13px;background:#fff;color:#1F7A4E;display:grid;place-items:center;font-size:20px;font-weight:800">✓</span>
+          <h2 id="cp-rev-h" style="margin:16px 0 0;font-size:22px;font-weight:800;letter-spacing:-0.02em">Thanks for your review!</h2>
+          <p style="margin:12px 0 0;font-size:15px;line-height:1.6;color:#394152">It helps other learners choose the right course. You can see, edit or delete it on the course page at any time.</p>
+          <div style="flex:1;min-height:18px"></div>
+          <div class="cp-btns"><a href="#" class="p13-btn p13-out">View your review</a></div>
+        </sc-if>
+        <sc-if value="{{ dismissed }}" hint-placeholder-val="{{ false }}">
+          <h2 id="cp-rev-h" style="margin:0;font-size:20px;font-weight:800">No problem</h2>
+          <p style="margin:8px 0 0;font-size:15px;line-height:1.6;color:#394152">You can leave a review whenever you're ready from your dashboard or the course page.</p>
+        </sc-if>
+      </section>
+    </div>
+
+    <nav aria-label="Next steps" style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:28px">
+      <a href="#" class="p13-btn p13-lite">Back to my dashboard</a>
+      <a href="#" class="p13-btn p13-lite">Browse more courses</a>
+    </nav>
+  </main>
+
+  <sc-if value="{{ modal }}" hint-placeholder-val="{{ false }}">
+    <dc-import name="P13ReviewModal" mode="new" device="{{ device }}" initial-rating="{{ pickRating }}" on-close="{{ closeModal }}" on-done="{{ onDone }}" hint-size="100%,100%"></dc-import>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900},"device":{"editor":"enum","options":["desktop","mobile"],"default":"desktop","tsType":"string"},"reviewState":{"editor":"enum","options":["prompt","done"],"default":"prompt","tsType":"string"},"minH":{"editor":"int","default":0,"tsType":"number"}}'>
+const LABELS = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
+class Component extends DCLogic {
+  state = { key: null, rs: null, modal: false, pick: 0 };
+  cur() { return this.state.key === this.props.reviewState ? this.state : { rs: this.props.reviewState ?? 'prompt', modal: false, pick: 0 }; }
+  set(p) { this.setState({ ...this.cur(), ...p, key: this.props.reviewState }); }
+  renderVals() {
+    const c = this.cur();
+    const mob = (this.props.device ?? 'desktop') === 'mobile';
+    const ts = mob ? 0.55 : 0.95;
+    return {
+      minH: this.props.minH ?? 0, device: this.props.device ?? 'desktop',
+      ts, tw: Math.round(480 * ts), th: Math.round(339 * ts),
+      thumb: { name: 'Sarah Mitchell', course: 'Advanced Leadership', date: '18 Nov 2026', number: 'ALL-2026-004817' },
+      prompt: c.rs === 'prompt', done: c.rs === 'done', dismissed: c.rs === 'later',
+      stars: [1, 2, 3, 4, 5].map((n) => ({ aria: `Rate ${n} out of 5, ${LABELS[n]}`, pick: () => this.set({ modal: true, pick: n }) })),
+      modal: c.modal, pickRating: c.pick,
+      openNew: () => this.set({ modal: true, pick: 0 }),
+      later: () => this.set({ rs: 'later' }),
+      closeModal: () => this.set({ modal: false }),
+      onDone: () => this.set({ rs: 'done' })
+    };
+  }
+}
+</script>
+</body>
+</html>

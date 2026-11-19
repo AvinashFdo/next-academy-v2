@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 13, UI completion</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E7ECF3;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#161B26;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}a{color:#2F6FDB;text-decoration:none}
+.cv-sec{display:flex;flex-direction:column;gap:22px}
+.cv-head{display:flex;gap:16px;align-items:center}
+.cv-num{background:#2F6FDB;color:#fff;border-radius:999px;padding:8px 16px;font-size:14px;font-weight:800;letter-spacing:.08em;white-space:nowrap}
+.cv-h2{margin:0;font-size:34px;font-weight:800;letter-spacing:-0.03em}
+.cv-note{margin:0;font-size:15px;color:#394152;max-width:980px;line-height:1.55}
+.cv-row{display:flex;gap:48px;align-items:flex-start}
+.cv-fig{margin:0;flex:none;display:flex;flex-direction:column;gap:10px}
+.cv-cap{font-size:13px;font-weight:700;color:#394152}
+.cv-desk{width:1280px;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 40px 80px -40px rgba(20,35,70,.45);border:1px solid #D3DCE8}
+.cv-bar{height:40px;background:#EEF2F8;display:flex;align-items:center;gap:8px;padding:0 14px;border-bottom:1px solid #DDE5F0}
+.cv-dot{width:11px;height:11px;border-radius:50%;background:#CBD5E3}
+.cv-url{margin-left:18px;flex:0 1 520px;height:26px;border-radius:8px;background:#fff;display:flex;align-items:center;padding:0 12px;font-size:12px;color:#525B6B;font-weight:600}
+.cv-phone{width:395px;border:10px solid #161B26;border-radius:48px;overflow:hidden;background:#fff;box-shadow:0 40px 80px -40px rgba(20,35,70,.45)}
+.cv-status{height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:14px;font-weight:700}
+.cv-chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 8px;border:1.5px dashed #BFCDE0;border-radius:14px;background:#fff;align-self:flex-start}
+.cv-chipl{font-size:11px;font-weight:800;letter-spacing:.1em;color:#626B7A;padding:0 6px}
+.cv-chip{height:32px;border-radius:999px;padding:0 12px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap}
+.cv-sub{font-size:22px;font-weight:800;letter-spacing:-0.02em;margin:10px 0 0}
+</style>
+</helmet>
+
+<div style="padding:72px 80px 160px;display:flex;flex-direction:column;gap:104px;width:max-content">
+
+<header style="display:flex;gap:56px;align-items:flex-end;flex-wrap:wrap;max-width:1760px">
+  <div>
+    <img src="assets/brand/altitude-horizontal.png" alt="Altitude Learning Lab" style="height:52px;width:auto;display:block">
+    <div style="font-size:12px;font-weight:800;letter-spacing:.12em;color:#626B7A;margin-top:18px">PHASE 13 · UI COMPLETION</div>
+    <h1 style="margin:8px 0 0;font-size:64px;letter-spacing:-0.04em;font-weight:800;line-height:1">Remaining pages and components</h1>
+    <p style="margin:14px 0 0;font-size:19px;color:#525B6B;max-width:820px;line-height:1.5">Every page at desktop (1280) and mobile (375). Use the dashed state bars to switch states; most frames are also interactive in Play (forms validate, the palette filters and takes arrow keys, review buttons open the modal).</p>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(4,minmax(0,200px));gap:12px">
+    <a href="#s1" style="background:#fff;border-radius:18px;padding:14px 16px;color:#161B26"><div style="font-size:12px;font-weight:800;color:#2F6FDB">01 to 04</div><div style="font-size:16px;font-weight:800;margin-top:4px">Public pages</div><div style="font-size:13px;color:#525B6B;margin-top:2px">About, Contact, Legal, Verify</div></a>
+    <a href="#s5" style="background:#fff;border-radius:18px;padding:14px 16px;color:#161B26"><div style="font-size:12px;font-weight:800;color:#2F6FDB">05 to 06</div><div style="font-size:16px;font-weight:800;margin-top:4px">Admin</div><div style="font-size:13px;color:#525B6B;margin-top:2px">⌘K palette, bell</div></a>
+    <a href="#s7" style="background:#fff;border-radius:18px;padding:14px 16px;color:#161B26"><div style="font-size:12px;font-weight:800;color:#2F6FDB">07 to 08</div><div style="font-size:16px;font-weight:800;margin-top:4px">Learner reviews</div><div style="font-size:13px;color:#525B6B;margin-top:2px">Learner side, admin edits</div></a>
+    <div style="background:#161B26;color:#DCE4F2;border-radius:18px;padding:14px 16px;font-size:13px;line-height:1.5"><b style="color:#fff">Placeholders</b><br>Team, address, company number and legal text are placeholders. Replace before launch.</div>
+  </div>
+</header>
+
+<section id="s1" class="cv-sec" data-screen-label="01 About">
+  <div class="cv-head"><span class="cv-num">01 · ABOUT</span><h2 class="cv-h2">About page</h2></div>
+  <p class="cv-note">Replaces the dark-navy version. Light hero with framed photo, mission, what makes us different (bento on a tinted angled band), how it works (4 steps), team placeholder, final CTA. Route <b>/about</b>.</p>
+  <div class="cv-row">
+    <figure class="cv-fig"><figcaption class="cv-cap">Desktop · 1280</figcaption><div class="cv-desk"><div class="cv-bar"><span class="cv-dot"></span><span class="cv-dot"></span><span class="cv-dot"></span><span class="cv-url">altitudelearninglab.com/about</span></div><dc-import name="P13About" hint-size="100%,3900px"></dc-import></div></figure>
+    <figure class="cv-fig"><figcaption class="cv-cap">Mobile · 375</figcaption><div class="cv-phone"><div class="cv-status" style="background:#F3F7FC"><span>9:41</span><span>●●● ▮</span></div><dc-import name="P13About" hint-size="100%,6200px"></dc-import></div></figure>
+  </div>
+</section>
+
+<section id="s2" class="cv-sec" data-screen-label="02 Contact">
+  <div class="cv-head"><span class="cv-num">02 · CONTACT</span><h2 class="cv-h2">Contact page</h2></div>
+  <p class="cv-note">Form with inline validation on submit (error summary plus field messages), sending, send failed (values kept) and sent (reference number). Support email, reply time, FAQ link and placeholder company details on the right; they stack under the form on mobile. Route <b>/contact</b>.</p>
+  <div class="cv-chips"><span class="cv-chipl">STATE</span><sc-for list="{{ contactChips }}" as="c" hint-placeholder-count="5"><button type="button" class="cv-chip" onClick="{{ c.pick }}" style="border:1.5px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.label }}</button></sc-for></div>
+  <div class="cv-row">
+    <figure class="cv-fig"><figcaption class="cv-cap">Desktop · 1280</figcaption><div class="cv-desk"><div class="cv-bar"><span class="cv-dot"></span><span class="cv-dot"></span><span class="cv-dot"></span><span class="cv-url">altitudelearninglab.com/contact</span></div><dc-import name="P13Contact" view="{{ contact }}" hint-size="100%,1500px"></dc-import></div></figure>
+    <figure class="cv-fig"><figcaption class="cv-cap">Mobile · 375</figcaption><div class="cv-phone"><div class="cv-status" style="background:#F3F7FC"><span>9:41</span><span>●●● ▮</span></div><dc-import name="P13Contact" view="{{ contact }}" hint-size="100%,2600px"></dc-import></div></figure>
+  </div>
+</section>
+
+<section id="s3" class="cv-sec" data-screen-label="03 Legal">
+  <div class="cv-head"><span class="cv-num">03 · LEGAL</span><h2 class="cv-h2">Legal page template</h2></div>
+  <p class="cv-note">One template for <b>/terms</b> and <b>/privacy</b>. Frames scroll: on desktop the table of contents stays sticky and highlights the current section; on mobile it collapses into an "On this page" disclosure. Every heading has a # anchor link. Body text 17px / 1.75 at a 720px measure. Copy is placeholder.</p>
+  <div style="display:flex;gap:12px;flex-wrap:wrap">
+    <div class="cv-chips"><span class="cv-chipl">DOCUMENT</span><sc-for list="{{ docChips }}" as="c" hint-placeholder-count="2"><button type="button" class="cv-chip" onClick="{{ c.pick }}" style="border:1.5px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.label }}</button></sc-for></div>
+    <div class="cv-chips"><span class="cv-chipl">MOBILE CONTENTS</span><sc-for list="{{ tocChips }}" as="c" hint-placeholder-count="2"><button type="button" class="cv-chip" onClick="{{ c.pick }}" style="border:1.5px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.label }}</button></sc-for></div>
+  </div>
+  <div class="cv-row">
+    <figure class="cv-fig"><figcaption class="cv-cap">Desktop · 1280 · scrolls</figcaption><div class="cv-desk"><div class="cv-bar"><span class="cv-dot"></span><span class="cv-dot"></span><span class="cv-dot"></span><span class="cv-url">altitudelearninglab.com/{{ legalUrl }}</span></div><div style="height:900px;overflow-y:auto"><dc-import name="P13Legal" doc="{{ legalDoc }}" active="3" hint-size="100%,3400px"></dc-import></div></div></figure>
+    <figure class="cv-fig"><figcaption class="cv-cap">Mobile · 375 · scrolls</figcaption><div class="cv-phone"><div class="cv-status" style="background:#F3F7FC"><span>9:41</span><span>●●● ▮</span></div><div style="height:772px;overflow-y:auto"><dc-import name="P13Legal" doc="{{ legalDoc }}" toc-open="{{ tocOpen }}" active="3" hint-size="100%,5200px"></dc-import></div></div></figure>
+  </div>
+</section>
+
+<section id="s4" class="cv-sec" data-screen-label="04 Verify">
+  <div class="cv-head"><span class="cv-num">04 · VERIFY</span><h2 class="cv-h2">Certificate verify lookup</h2></div>
+  <p class="cv-note">Route <b>/certificates/verify</b>. Input is normalised (trimmed, upper-cased, dashes added, full verify links accepted) before checking the format <b>ALL-YYYY-NNNNNN</b>. When found, it replaces the URL with the existing result page <b>/certificates/verify/[number]</b>. Try ALL-2026-004817 (found) or ALL-2026-009999 (not found) in Play.</p>
+  <div class="cv-chips"><span class="cv-chipl">STATE</span><sc-for list="{{ verifyChips }}" as="c" hint-placeholder-count="6"><button type="button" class="cv-chip" onClick="{{ c.pick }}" style="border:1.5px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.label }}</button></sc-for></div>
+  <div class="cv-row">
+    <figure class="cv-fig"><figcaption class="cv-cap">Desktop · 1280</figcaption><div class="cv-desk"><div class="cv-bar"><span class="cv-dot"></span><span class="cv-dot"></span><span class="cv-dot"></span><span class="cv-url">altitudelearninglab.com/certificates/verify</span></div><dc-import name="P13Verify" view="{{ verify }}" hint-size="100%,1300px"></dc-import></div></figure>
+    <figure class="cv-fig"><figcaption class="cv-cap">Mobile · 375</figcaption><div class="cv-phone"><div class="cv-status" style="background:#F3F7FC"><span>9:41</span><span>●●● ▮</span></div><dc-import name="P13Verify" view="{{ verify }}" hint-size="100%,2100px"></dc-import></div></figure>
+  </div>
+</section>
+
+<section id="s5" class="cv-sec" data-screen-label="05 Admin palette">
+  <div class="cv-head"><span class="cv-num">05 · ADMIN</span><h2 class="cv-h2">⌘K search palette</h2></div>
+  <p class="cv-note">Opens from the top-bar search, ⌘K or Ctrl K. Pages filter locally and show instantly; courses, learners and transactions come from one search request (debounced 200ms). Results are grouped, matches are highlighted, ↑ ↓ move, ↵ opens, Esc closes. Scope chips narrow the search. On mobile it opens full screen from the search icon.</p>
+  <div class="cv-chips"><span class="cv-chipl">STATE</span><sc-for list="{{ palChips }}" as="c" hint-placeholder-count="4"><button type="button" class="cv-chip" onClick="{{ c.pick }}" style="border:1.5px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.label }}</button></sc-for></div>
+  <div class="cv-row">
+    <figure class="cv-fig"><figcaption class="cv-cap">Desktop · 1280</figcaption><div class="cv-desk"><dc-import name="P13Admin" device="desktop" overlay="palette" palette-view="{{ pal }}" h="820" hint-size="100%,820px"></dc-import></div></figure>
+    <figure class="cv-fig"><figcaption class="cv-cap">Mobile · 375</figcaption><div class="cv-phone"><div class="cv-status" style="background:#fff"><span>9:41</span><span>●●● ▮</span></div><dc-import name="P13Admin" device="mobile" overlay="palette" palette-view="{{ pal }}" h="772" hint-size="100%,772px"></dc-import></div></figure>
+  </div>
+</section>
+
+<section id="s6" class="cv-sec" data-screen-label="06 Admin bell">
+  <div class="cv-head"><span class="cv-num">06 · ADMIN</span><h2 class="cv-h2">Notification dropdown</h2></div>
+  <p class="cv-note">"Needs attention" items, grouped: reviews to approve, payments to check, certificates that failed to render, draft courses. Each row links to the item; each group links to its list. Items are live counts, not read/unread messages, so they clear once dealt with. Red count badge on the bell (9+ above nine), hidden at zero.</p>
+  <div class="cv-chips"><span class="cv-chipl">STATE</span><sc-for list="{{ bellChips }}" as="c" hint-placeholder-count="3"><button type="button" class="cv-chip" onClick="{{ c.pick }}" style="border:1.5px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.label }}</button></sc-for></div>
+  <div class="cv-row">
+    <figure class="cv-fig"><figcaption class="cv-cap">Desktop · 1280</figcaption><div class="cv-desk"><dc-import name="P13Admin" device="desktop" overlay="bell" bell-view="{{ bell }}" h="820" hint-size="100%,820px"></dc-import></div></figure>
+    <figure class="cv-fig"><figcaption class="cv-cap">Mobile · 375</figcaption><div class="cv-phone"><div class="cv-status" style="background:#F3F7FC"><span>9:41</span><span>●●● ▮</span></div><dc-import name="P13Admin" device="mobile" overlay="bell" bell-view="{{ bell }}" h="772" hint-size="100%,772px"></dc-import></div></figure>
+  </div>
+</section>
+
+<section id="s7" class="cv-sec" data-screen-label="07 Reviews">
+  <div class="cv-head"><span class="cv-num">07 · REVIEWS</span><h2 class="cv-h2">Learner reviews</h2></div>
+
+  <h3 class="cv-sub">7a · Course page reviews section</h3>
+  <p class="cv-note">Learners never see moderation. Their own review always sits at the top as "Your review" with Edit and Delete, whatever its status; only they see it there. Everyone else sees it in the list once it's published. Eligible = active access and at least one lesson completed. Write, Edit and Delete open the modal in Play.</p>
+  <div class="cv-chips"><span class="cv-chipl">LEARNER</span><sc-for list="{{ revChips }}" as="c" hint-placeholder-count="6"><button type="button" class="cv-chip" onClick="{{ c.pick }}" style="border:1.5px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.label }}</button></sc-for></div>
+  <div class="cv-row">
+    <figure class="cv-fig"><figcaption class="cv-cap">Desktop · 1280 · course page, reviews tab</figcaption><div class="cv-desk"><div class="cv-bar"><span class="cv-dot"></span><span class="cv-dot"></span><span class="cv-dot"></span><span class="cv-url">altitudelearninglab.com/courses/advanced-leadership#reviews</span></div><dc-import name="P13Reviews" device="desktop" variant="{{ rev }}" min-h="760" hint-size="100%,980px"></dc-import></div></figure>
+    <figure class="cv-fig"><figcaption class="cv-cap">Mobile · 375</figcaption><div class="cv-phone"><div class="cv-status" style="background:#fff"><span>9:41</span><span>●●● ▮</span></div><dc-import name="P13Reviews" device="mobile" variant="{{ rev }}" min-h="772" hint-size="100%,1500px"></dc-import></div></figure>
+  </div>
+
+  <h3 class="cv-sub" style="margin-top:40px">7b · Write and edit review modal</h3>
+  <p class="cv-note">1 to 5 whole stars (radio group, hover preview, label), comment 20 to 1000 characters with a live counter. Validation runs on submit. Success says "Thanks for your review!" with no mention of approval. On mobile it's a bottom sheet with full-width buttons.</p>
+  <div style="display:flex;gap:12px;flex-wrap:wrap">
+    <div class="cv-chips"><span class="cv-chipl">MODE</span><sc-for list="{{ mModeChips }}" as="c" hint-placeholder-count="3"><button type="button" class="cv-chip" onClick="{{ c.pick }}" style="border:1.5px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.label }}</button></sc-for></div>
+    <div class="cv-chips"><span class="cv-chipl">STATE</span><sc-for list="{{ mViewChips }}" as="c" hint-placeholder-count="6"><button type="button" class="cv-chip" onClick="{{ c.pick }}" style="border:1.5px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.label }}</button></sc-for></div>
+  </div>
+  <div class="cv-row">
+    <figure class="cv-fig"><figcaption class="cv-cap">Desktop · 1280</figcaption><div class="cv-desk" style="position:relative;height:760px;background:#F7F9FC"><div style="padding:40px 60px;display:flex;flex-direction:column;gap:16px" aria-hidden="true"><div style="height:36px;width:40%;border-radius:10px;background:#E3ECF8"></div><div style="height:220px;border-radius:22px;background:#EAF2FC"></div><div style="height:18px;width:70%;border-radius:8px;background:#E3ECF8"></div><div style="height:18px;width:55%;border-radius:8px;background:#E3ECF8"></div></div><dc-import name="P13ReviewModal" device="desktop" mode="{{ mMode }}" view="{{ mView }}" hint-size="100%,760px"></dc-import></div></figure>
+    <figure class="cv-fig"><figcaption class="cv-cap">Mobile · 375</figcaption><div class="cv-phone"><div class="cv-status" style="background:#fff"><span>9:41</span><span>●●● ▮</span></div><div style="position:relative;height:772px;background:#F7F9FC"><dc-import name="P13ReviewModal" device="mobile" mode="{{ mMode }}" view="{{ mView }}" hint-size="100%,772px"></dc-import></div></div></figure>
+  </div>
+
+  <h3 class="cv-sub" style="margin-top:40px">7c · Course completion moment</h3>
+  <p class="cv-note">Shown once when the last lesson or final assessment is passed. Certificate on the left, review prompt on the right (stacks on mobile). Tapping a star opens the modal with that rating selected. Hidden if the learner has already reviewed the course.</p>
+  <div class="cv-chips"><span class="cv-chipl">STATE</span><sc-for list="{{ compChips }}" as="c" hint-placeholder-count="2"><button type="button" class="cv-chip" onClick="{{ c.pick }}" style="border:1.5px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.label }}</button></sc-for></div>
+  <div class="cv-row">
+    <figure class="cv-fig"><figcaption class="cv-cap">Desktop · 1280</figcaption><div class="cv-desk"><div class="cv-bar"><span class="cv-dot"></span><span class="cv-dot"></span><span class="cv-dot"></span><span class="cv-url">altitudelearninglab.com/learn/advanced-leadership/complete</span></div><dc-import name="P13Completion" device="desktop" review-state="{{ comp }}" min-h="860" hint-size="100%,900px"></dc-import></div></figure>
+    <figure class="cv-fig"><figcaption class="cv-cap">Mobile · 375</figcaption><div class="cv-phone"><div class="cv-status" style="background:#fff"><span>9:41</span><span>●●● ▮</span></div><dc-import name="P13Completion" device="mobile" review-state="{{ comp }}" min-h="772" hint-size="100%,1400px"></dc-import></div></figure>
+  </div>
+
+  <h3 class="cv-sub" style="margin-top:40px">7d · Learner dashboard</h3>
+  <p class="cv-note">"Leave a review" appears on completed courses the learner hasn't reviewed. Reviewed courses show "You reviewed this course" instead. In Play, submitting from the dashboard swaps the button for that label.</p>
+  <div class="cv-row">
+    <figure class="cv-fig"><figcaption class="cv-cap">Desktop · 1280</figcaption><div class="cv-desk"><div class="cv-bar"><span class="cv-dot"></span><span class="cv-dot"></span><span class="cv-dot"></span><span class="cv-url">altitudelearninglab.com/dashboard</span></div><dc-import name="P13Dashboard" device="desktop" min-h="780" hint-size="100%,820px"></dc-import></div></figure>
+    <figure class="cv-fig"><figcaption class="cv-cap">Mobile · 375</figcaption><div class="cv-phone"><div class="cv-status" style="background:#F3F7FC"><span>9:41</span><span>●●● ▮</span></div><dc-import name="P13Dashboard" device="mobile" min-h="772" hint-size="100%,1200px"></dc-import></div></figure>
+  </div>
+
+</section>
+
+
+<section id="s8" class="cv-sec" data-screen-label="08 Admin edited review">
+  <div class="cv-head"><span class="cv-num">08 · ADMIN</span><h2 class="cv-h2">Moderating an edited review</h2></div>
+  <p class="cv-note">When a learner edits a published review, the published version stays on the course page and the edit waits in the Pending tab with an "Edit waiting" pill. The drawer compares the current public version with the edit (rating and comment, word changes highlighted). <b>Publish edit</b> replaces the public version, <b>Keep previous</b> declines the edit, <b>Hide</b> takes the review off the course page after a confirm. The learner is never told and always sees their latest text.</p>
+  <div class="cv-chips"><span class="cv-chipl">STATE</span><sc-for list="{{ aeChips }}" as="c" hint-placeholder-count="5"><button type="button" class="cv-chip" onClick="{{ c.pick }}" style="border:1.5px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.label }}</button></sc-for></div>
+  <div class="cv-row">
+    <figure class="cv-fig"><figcaption class="cv-cap">Desktop · 1280 · /admin/reviews</figcaption><div class="cv-desk"><dc-import name="P13AdminReviewEdit" device="desktop" view="{{ ae }}" h="820" hint-size="100%,820px"></dc-import></div></figure>
+    <figure class="cv-fig"><figcaption class="cv-cap">Mobile · 375</figcaption><div class="cv-phone"><div class="cv-status" style="background:#F3F7FC"><span>9:41</span><span>●●● ▮</span></div><dc-import name="P13AdminReviewEdit" device="mobile" view="{{ ae }}" h="1300" hint-size="100%,1300px"></dc-import></div></figure>
+  </div>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1880,"height":1200}}'>
+const OPTS = {
+  contact: [['default', 'Empty'], ['errors', 'Errors'], ['sending', 'Sending'], ['failed', 'Send failed'], ['sent', 'Sent']],
+  legalDoc: [['terms', 'Terms of use'], ['privacy', 'Privacy policy']],
+  toc: [['closed', 'Closed'], ['open', 'Open']],
+  verify: [['empty', 'Empty'], ['missing', 'Nothing entered'], ['invalid', 'Invalid format'], ['checking', 'Checking'], ['notfound', 'Not found'], ['found', 'Found, redirecting']],
+  pal: [['idle', 'Opened, no query'], ['results', 'Results'], ['loading', 'Loading'], ['empty', 'No results']],
+  bell: [['items', 'Items'], ['loading', 'Loading'], ['empty', 'Empty']],
+  rev: [['eligible', 'Eligible, no review'], ['notyet', 'Enrolled, no lesson done'], ['expired', 'Access ended'], ['own', 'Has a review']],
+  ae: [['compare', 'Compare'], ['hide', 'Hide confirm'], ['published', 'Edit published'], ['kept', 'Previous kept'], ['hidden', 'Hidden']],
+  mMode: [['new', 'Write'], ['edit', 'Edit'], ['delete', 'Delete confirm']],
+  mView: [['default', 'Empty'], ['filled', 'Filled'], ['invalid', 'Invalid'], ['submitting', 'Submitting'], ['error', 'Error'], ['success', 'Success']],
+  comp: [['prompt', 'Review prompt'], ['done', 'Already reviewed']]
+};
+class Component extends DCLogic {
+  state = { contact: 'default', legalDoc: 'terms', toc: 'closed', verify: 'empty', pal: 'results', bell: 'items', rev: 'eligible', mMode: 'new', mView: 'default', comp: 'prompt', ae: 'compare' };
+  chips(k) {
+    return OPTS[k].map(([v, label]) => { const on = this.state[k] === v;
+      return { label, bg: on ? '#161B26' : '#fff', fg: on ? '#fff' : '#161B26', bd: on ? '#161B26' : '#DDE5F0', pick: () => this.setState({ [k]: v }) }; });
+  }
+  renderVals() {
+    const s = this.state;
+    return {
+      ...s,
+      legalUrl: s.legalDoc === 'privacy' ? 'privacy' : 'terms', tocOpen: s.toc === 'open',
+      contactChips: this.chips('contact'), docChips: this.chips('legalDoc'), tocChips: this.chips('toc'), verifyChips: this.chips('verify'),
+      palChips: this.chips('pal'), bellChips: this.chips('bell'), revChips: this.chips('rev'),
+      mModeChips: this.chips('mMode'), mViewChips: this.chips('mView'), compChips: this.chips('comp'), aeChips: this.chips('ae')
+    };
+  }
+}
+</script>
+</body>
+</html>

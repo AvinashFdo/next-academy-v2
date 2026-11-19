@@ -376,6 +376,8 @@ const NOTIFICATION_ITEMS: { key: keyof NotificationPrefs; title: string; desc: s
 function NotificationsPanel() {
   const [prefs, setPrefs] = useState<NotificationPrefs | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [savingKey, setSavingKey] = useState<keyof NotificationPrefs | null>(null);
 
   useEffect(() => {
@@ -385,7 +387,7 @@ function NotificationsPanel() {
         const res = await apiGet<{ preferences: NotificationPrefs }>('/api/users/me/notifications');
         if (active) setPrefs(res.data.preferences);
       } catch {
-        if (active) toast.error('Failed to load notification preferences', { duration: 6000 });
+        if (active) setLoadFailed(true);
       } finally {
         if (active) setIsLoading(false);
       }
@@ -393,7 +395,7 @@ function NotificationsPanel() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [attempt]);
 
   const handleToggle = async (key: keyof NotificationPrefs) => {
     if (!prefs) return;
@@ -414,7 +416,16 @@ function NotificationsPanel() {
   return (
     <>
       <h2 className="text-[22px] font-extrabold">Email notifications</h2>
-      {isLoading || !prefs ? (
+      {loadFailed ? (
+        <ErrorMessage
+          message="We couldn’t load your notification settings."
+          onRetry={() => {
+            setLoadFailed(false);
+            setIsLoading(true);
+            setAttempt((n) => n + 1);
+          }}
+        />
+      ) : isLoading || !prefs ? (
         <RowsSkeleton />
       ) : (
         <div className="flex flex-col mt-4">
