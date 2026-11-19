@@ -38,7 +38,12 @@ interface CategoryRow {
   _count: { courses: number; children: number };
 }
 
-const COLOR_SWATCHES = ['#DCEAFB', '#FFF1D6', '#E9E4FB', '#DDF1E6'];
+// Pastels from the brand palette (the first four) plus softer neighbours, so category cards can be told apart.
+const COLOR_SWATCHES = [
+  '#DCEAFB', '#FFF1D6', '#E9E4FB', '#DDF1E6',
+  '#D5ECF7', '#D3EEEA', '#E6F1CF', '#FFE3D1',
+  '#FBE0E6', '#DDE3FA', '#F1E8DA', '#E4E9F2',
+];
 
 function extractError(err: unknown, fallback: string): string {
   return (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? fallback;
@@ -447,13 +452,13 @@ export default function AdminCategoriesPage() {
             </label>
 
             <div className="text-[13px] font-bold mt-3.5">Card colour</div>
-            <div className="flex gap-2 mt-2">
+            <div className="flex flex-wrap gap-2 mt-2">
               {COLOR_SWATCHES.map((swatch) => (
                 <button
                   key={swatch}
                   type="button"
                   onClick={() => setColor(swatch)}
-                  aria-label={`Use color ${swatch}`}
+                  aria-label={`Use colour ${swatch}`}
                   className="w-[34px] h-[34px] rounded-[10px]"
                   style={{
                     background: swatch,

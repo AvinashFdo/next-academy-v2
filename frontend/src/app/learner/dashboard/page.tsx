@@ -259,7 +259,7 @@ function DashboardContent() {
                   {[
                     { icon: BookOpen, value: stats?.totalEnrolled ?? 0, label: 'Enrolled' },
                     { icon: CheckCircle2, value: stats?.completedCourses ?? 0, label: 'Completed' },
-                    { icon: Target, value: `${stats?.quizPassRate ?? 0}%`, label: 'Quiz pass rate' },
+                    { icon: Target, value: `${stats?.quizPassRate ?? 0}%`, label: 'Pass rate' },
                     { icon: Award, value: stats?.certificateCount ?? 0, label: 'Certificates' },
                   ].map((s, i) => (
                     <div key={s.label} className={`${STAT_TINTS[i]} rounded-3xl p-5 flex flex-col justify-between gap-4.5`}>
@@ -278,7 +278,7 @@ function DashboardContent() {
           </div>
         </section>
 
-        {/* My courses + Recent quiz results / Certificates */}
+        {/* My courses + Recent results / Certificates */}
         {hasEnrollments && (
           <section className="bg-white">
             <div className="max-w-[1240px] mx-auto px-7 pt-12 pb-[60px] flex gap-7 flex-wrap items-start">
@@ -317,18 +317,23 @@ function DashboardContent() {
               <aside className="flex-[0_1_340px] min-w-[280px] flex flex-col gap-4">
                 <div className="border border-border rounded-[22px] overflow-hidden">
                   <div className="flex justify-between items-center px-5 pt-[18px] pb-3">
-                    <h3 className="text-lg font-extrabold">Recent quiz results</h3>
+                    <h3 className="text-lg font-extrabold">Recent results</h3>
                     {(stats?.recentQuizAttempts.length ?? 0) > 0 && (
                       <span className="text-[13px] text-subtle">{stats?.recentQuizAttempts.length} attempts</span>
                     )}
                   </div>
                   {(stats?.recentQuizAttempts.length ?? 0) === 0 ? (
-                    <p className="px-5 pb-5 text-sm text-faint">No quiz attempts yet</p>
+                    <p className="px-5 pb-5 text-sm text-faint">No results yet</p>
                   ) : (
                     stats?.recentQuizAttempts.map((q) => (
                       <div key={q.id} className="flex items-center gap-3 px-5 py-3 border-t border-[#EEF2F8]">
                         <div className="flex-1 min-w-0">
-                          <div className="text-sm font-bold truncate">{q.quiz.title}</div>
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="text-sm font-bold truncate">{q.quiz.title}</span>
+                            <span className="shrink-0 rounded-full bg-tint text-accent-deep text-[11px] font-bold px-2 py-0.5">
+                              {q.quiz.lesson ? "Quiz" : "Assessment"}
+                            </span>
+                          </div>
                           <div className="text-xs text-subtle mt-0.5 truncate">
                             {q.quiz.lesson?.title ?? q.quiz.module?.title ?? 'Module Assessment'}{q.submittedAt && ` · ${formatDayMonth(q.submittedAt)}`}
                           </div>
