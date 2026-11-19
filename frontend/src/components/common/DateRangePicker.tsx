@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { CalendarDays, Check, ChevronDown } from 'lucide-react';
 import { addMonths, startOfDay } from 'date-fns';
 import { DayPicker, type DateRange } from 'react-day-picker';
@@ -38,6 +38,16 @@ const RDP_VARS = {
   fontSize: 13,
 } as React.CSSProperties;
 
+// Two months side by side only where there is room (640px and up); one month on a phone.
+const WIDE = '(min-width: 640px)';
+const subscribeWide = (notify: () => void) => {
+  const query = window.matchMedia(WIDE);
+  query.addEventListener('change', notify);
+  return () => query.removeEventListener('change', notify);
+};
+const useIsWide = () =>
+  useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => true);
+
 const PRESETS: DateRangePreset[] = ['month', '30d', 'year', 'custom'];
 
 interface DateRangePickerProps {
@@ -57,6 +67,7 @@ interface Draft {
 // and Select. Keep the value in the URL with useDateRangeParams.
 export default function DateRangePicker({ value, onChange, className }: DateRangePickerProps) {
   const today = startOfDay(new Date());
+  const wide = useIsWide();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Draft>({ preset: value.preset, range: undefined });
   const [month, setMonth] = useState<Date>(today);
@@ -111,15 +122,15 @@ export default function DateRangePicker({ value, onChange, className }: DateRang
           className,
         )}
       >
-        <CalendarDays className="text-muted" aria-hidden="true" />
-        <b className="font-bold">{PRESET_LABELS[value.preset]}</b>
-        <span className="text-muted">{formatRangeValue(value)}</span>
-        <ChevronDown className="text-faint" aria-hidden="true" />
+        <CalendarDays className="shrink-0 text-muted" aria-hidden="true" />
+        <b className="shrink-0 font-bold">{PRESET_LABELS[value.preset]}</b>
+        <span className="min-w-0 truncate text-muted">{formatRangeValue(value)}</span>
+        <ChevronDown className="ml-auto shrink-0 text-faint sm:ml-0" aria-hidden="true" />
       </PopoverTrigger>
 
-      <PopoverContent align="end" className="w-[700px] max-w-[calc(100vw-320px)] overflow-hidden">
-        <div className="flex">
-          <div className="flex w-[168px] shrink-0 flex-col gap-0.5 border-r border-[#EEF2F8] bg-[#FAFBFD] p-3">
+      <PopoverContent align="end" className="w-[700px] max-w-[calc(100vw-2rem)] lg:max-w-[calc(100vw-320px)] overflow-hidden">
+        <div className="flex flex-col sm:flex-row">
+          <div className="flex w-full sm:w-[168px] shrink-0 flex-row flex-wrap sm:flex-col gap-1 sm:gap-0.5 border-b sm:border-b-0 sm:border-r border-[#EEF2F8] bg-[#FAFBFD] p-2.5 sm:p-3">
             {PRESETS.map((preset) => {
               const active = draft.preset === preset;
               return (
@@ -129,7 +140,7 @@ export default function DateRangePicker({ value, onChange, className }: DateRang
                   aria-pressed={active}
                   onClick={() => pickPreset(preset)}
                   className={cn(
-                    'flex items-center justify-between rounded-[10px] px-[11px] py-[9px] text-left text-sm font-bold transition-colors',
+                    'flex items-center justify-between gap-1.5 rounded-[10px] px-[11px] py-[9px] text-left text-sm font-bold transition-colors',
                     active ? 'bg-tint text-accent-deep' : 'text-ink hover:bg-white',
                   )}
                 >
@@ -140,9 +151,9 @@ export default function DateRangePicker({ value, onChange, className }: DateRang
             })}
           </div>
 
-          <div className="min-w-0 flex-1 px-[18px] py-3.5">
+          <div className="min-w-0 flex-1 px-3 sm:px-[18px] py-3.5 flex flex-col items-center sm:items-stretch">
             {draft.preset === 'custom' && (
-              <div className="mb-3.5 grid grid-cols-2 gap-2.5">
+              <div className="mb-3.5 grid grid-cols-2 gap-2.5 self-stretch">
                 {([
                   // The field being filled in gets the accent ring.
                   ['Start date', draft.range?.from, !draft.range?.from],
@@ -166,7 +177,7 @@ export default function DateRangePicker({ value, onChange, className }: DateRang
 
             <DayPicker
               mode="range"
-              numberOfMonths={2}
+              numberOfMonths={wide ? 2 : 1}
               weekStartsOn={1}
               locale={enGB}
               selected={draft.range}

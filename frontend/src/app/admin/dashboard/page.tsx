@@ -251,8 +251,8 @@ function AdminDashboardContent() {
             {greeting(now)}{firstName ? `, ${firstName}` : ''}
           </h1>
         </div>
-        <div className="flex gap-2">
-          <DateRangePicker value={range} onChange={setRange} />
+        <div className="flex gap-2 flex-wrap w-full sm:w-auto">
+          <DateRangePicker value={range} onChange={setRange} className="flex-1 sm:flex-none min-w-0 justify-start" />
           <Link
             href="/admin/courses/create"
             className={buttonVariants({ variant: 'primary', size: 'md' })}
@@ -399,14 +399,13 @@ function AdminDashboardContent() {
           </div>
           <div className="overflow-x-auto">
             <div
-              className="grid gap-3 px-5 py-[9px] bg-off text-[11px] font-bold tracking-[.08em] text-faint min-w-[640px]"
-              style={{ gridTemplateColumns: 'minmax(220px,1fr) 90px 100px 70px 120px' }}
+              className="grid gap-3 px-5 py-[9px] bg-off text-[11px] font-bold tracking-[.08em] text-faint grid-cols-[minmax(0,1fr)_64px_84px] sm:grid-cols-[minmax(220px,1fr)_90px_100px_70px_120px] sm:min-w-[640px]"
             >
-              <span>COURSE</span><span>ENROLLED</span><span>REVENUE</span><span>RATING</span><span>COMPLETION</span>
+              <span>COURSE</span><span>ENROLLED</span><span>REVENUE</span><span className="hidden sm:inline">RATING</span><span className="hidden sm:inline">COMPLETION</span>
             </div>
             {isLoading ? (
               Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="px-5 py-3 border-t border-[#EEF2F8] min-w-[640px]"><Skeleton className="h-[30px] w-full" /></div>
+                <div key={i} className="px-5 py-3 border-t border-[#EEF2F8] sm:min-w-[640px]"><Skeleton className="h-[30px] w-full" /></div>
               ))
             ) : data && data.topCourses.length === 0 ? (
               <div className="px-5 py-10 text-center text-sm text-subtle border-t border-[#EEF2F8]">
@@ -420,8 +419,7 @@ function AdminDashboardContent() {
                   <Link
                     key={c.id}
                     href={`/admin/courses/${c.id}/edit`}
-                    className="grid gap-3 px-5 py-2.5 border-t border-[#EEF2F8] items-center text-sm min-w-[640px] hover:bg-[#FAFBFD] transition-colors"
-                    style={{ gridTemplateColumns: 'minmax(220px,1fr) 90px 100px 70px 120px' }}
+                    className="grid gap-3 px-5 py-2.5 border-t border-[#EEF2F8] items-center text-sm hover:bg-[#FAFBFD] transition-colors grid-cols-[minmax(0,1fr)_64px_84px] sm:grid-cols-[minmax(220px,1fr)_90px_100px_70px_120px] sm:min-w-[640px]"
                   >
                     <div className="flex gap-2.5 items-center min-w-0">
                       <div className="relative w-10 h-[30px] rounded-lg overflow-hidden bg-tint-strong shrink-0">
@@ -431,14 +429,14 @@ function AdminDashboardContent() {
                     </div>
                     <span>{c.enrolled}</span>
                     <span className="font-bold">{formatPrice(c.revenue, { cents: true })}</span>
-                    <span className="flex items-center gap-1">
+                    <span className="hidden sm:flex items-center gap-1">
                       {c.ratingCount > 0 ? (
                         <><Star className="h-3.5 w-3.5 fill-star text-star" />{c.ratingAvg.toFixed(1)}</>
                       ) : (
                         <span className="text-faint">No ratings</span>
                       )}
                     </span>
-                    <div className="flex items-center gap-2">
+                    <div className="hidden sm:flex items-center gap-2">
                       <ProgressBar value={c.completionRate} size="sm" className="bg-success" />
                       <span className="text-xs text-subtle w-8 text-right">{c.completionRate}%</span>
                     </div>

@@ -182,7 +182,7 @@ function DashboardContent() {
 
         {/* Hero band — white to tint gradient */}
         <section style={{ background: 'linear-gradient(180deg, #FFFFFF 0%, #EAF2FC 100%)' }}>
-          <div className="max-w-[1240px] mx-auto px-7 pt-10 pb-11">
+          <div className="max-w-[1240px] mx-auto px-4 sm:px-7 pt-8 sm:pt-10 pb-11">
             <div className="flex justify-between items-end gap-5 flex-wrap">
               <div>
                 <div className="text-sm font-semibold text-subtle">{formatWeekdayDate(new Date())}</div>
@@ -281,11 +281,11 @@ function DashboardContent() {
         {/* My courses + Recent results / Certificates */}
         {hasEnrollments && (
           <section className="bg-white">
-            <div className="max-w-[1240px] mx-auto px-7 pt-12 pb-[60px] flex gap-7 flex-wrap items-start">
-              <div className="flex-[1_1_600px] min-w-0">
+            <div className="max-w-[1240px] mx-auto px-4 sm:px-7 pt-10 sm:pt-12 pb-[60px] flex flex-col lg:flex-row gap-7 lg:flex-wrap items-start">
+              <div className="w-full min-w-0 lg:flex-[1_1_600px]">
                 <div className="flex justify-between items-center gap-3.5 flex-wrap">
                   <h2 className="text-[28px] tracking-[-0.025em] font-extrabold">My courses</h2>
-                  <div className="flex gap-1.5 bg-header rounded-xl p-[3px] border border-border">
+                  <div className="flex gap-1.5 bg-header rounded-xl p-[3px] border border-border max-w-full overflow-x-auto">
                     {([
                       { key: 'in-progress', label: `In progress (${inProgressCount})` },
                       { key: 'completed', label: `Completed (${completedCount})` },
@@ -314,7 +314,7 @@ function DashboardContent() {
                 </div>
               </div>
 
-              <aside className="flex-[0_1_340px] min-w-[280px] flex flex-col gap-4">
+              <aside className="w-full lg:w-auto lg:flex-[0_1_340px] lg:min-w-[280px] min-w-0 flex flex-col gap-4">
                 <div className="border border-border rounded-[22px] overflow-hidden">
                   <div className="flex justify-between items-center px-5 pt-[18px] pb-3">
                     <h3 className="text-lg font-extrabold">Recent results</h3>
@@ -386,7 +386,7 @@ function DashboardContent() {
               className="absolute inset-0 bg-tint"
               style={{ clipPath: 'polygon(0 14%, 100% 0, 100% 100%, 0 100%)' }}
             />
-            <div className="relative max-w-[1240px] mx-auto px-7 pt-[90px] pb-20">
+            <div className="relative max-w-[1240px] mx-auto px-4 sm:px-7 pt-[90px] pb-20">
               <div className="flex justify-between items-end gap-4 flex-wrap">
                 <div>
                   <div className="text-[13px] font-bold tracking-[.1em] text-accent uppercase">Recommended for you</div>
