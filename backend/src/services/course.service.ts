@@ -430,7 +430,18 @@ const assertPricesFit = (data: { type?: string; price?: unknown; compareAtPrice?
   if (problems.length) throw new AppError(problems.join(' '), 400);
 };
 
+// Text fields that are used to build the slug and the course page must really be text.
+const assertCourseText = (data: Record<string, unknown>, required: boolean) => {
+  const fields: [string, string][] = [['title', 'Title'], ['shortDescription', 'Short description'], ['description', 'Description'], ['duration', 'Duration']];
+  for (const [key, label] of fields) {
+    const value = data[key];
+    if (value === undefined && !required) continue;
+    if (typeof value !== 'string' || value.trim() === '') throw new AppError(`${label} is required.`, 400);
+  }
+};
+
 export const createCourse = async (data: CourseData) => {
+  assertCourseText(data as unknown as Record<string, unknown>, true);
   assertPricesFit(data);
   const {
     title, shortDescription, description, type, level,
@@ -473,6 +484,7 @@ export const createCourse = async (data: CourseData) => {
 export const updateCourse = async (id: string, data: Partial<CourseData>) => {
   const course = await prisma.course.findUnique({ where: { id } });
   if (!course) throw new AppError('Course not found', 404);
+  assertCourseText(data as unknown as Record<string, unknown>, false);
   assertPricesFit({ ...data, type: data.type ?? course.type });
 
   // Archiving and restoring go through the status endpoint, not the edit form.

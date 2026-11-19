@@ -57,8 +57,7 @@ export const deleteCategory = async (req: Request, res: Response, next: NextFunc
 
 export const reorderCategories = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const { orders } = req.body as { orders: { id: string; order: number }[] };
-    const categories = await categoryService.reorderCategories(orders);
+    const categories = await categoryService.reorderCategories(req.body);
     res.status(200).json({ categories });
   } catch (error) {
     next(error);

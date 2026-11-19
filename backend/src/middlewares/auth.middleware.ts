@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { JsonWebTokenError, NotBeforeError, TokenExpiredError } from 'jsonwebtoken';
 import { verifyToken } from '../utils/jwt';
 import { AppError } from '../utils/errors';
 import prisma from '../utils/prisma';
@@ -30,6 +31,11 @@ export const authenticate = async (
     req.user = { id: user.id, email: user.email, role: user.role };
     next();
   } catch (error) {
+    // A bad, forged or expired token is the caller's problem (401, so the app signs them
+    // out), never a server error. TokenExpiredError and NotBeforeError extend JsonWebTokenError.
+    if (error instanceof JsonWebTokenError || error instanceof TokenExpiredError || error instanceof NotBeforeError) {
+      return next(new AppError('Invalid or expired token', 401));
+    }
     next(error);
   }
 };

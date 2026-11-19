@@ -2,6 +2,7 @@ import prisma from '../utils/prisma';
 import { ACCESS_FILTER } from './courseAccess.service';
 import { AppError } from '../utils/errors';
 import { slugify } from '../utils/slugify';
+import { bodyObject, HEX_COLOUR, isPlainObject, optionalInt, optionalString, requireString } from '../utils/validate';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -89,7 +90,26 @@ export const getAllCategoriesAdmin = async () => {
 
 // ─── Admin: create ─────────────────────────────────────────────────────────────
 
-export const createCategory = async (data: CategoryData) => {
+const parseCategoryInput = (raw: unknown, partial: boolean) => {
+  const body = bodyObject(raw);
+  const name = partial ? optionalString(body.name, 'Name', { max: 100 }) : requireString(body.name, 'Name', { max: 100 });
+  if (partial && name === null) throw new AppError('Name cannot be empty.', 400);
+  const description = optionalString(body.description, 'Description', { max: 500, nullable: true });
+  const color = optionalString(body.color, 'Colour', { nullable: false });
+  if (color !== undefined && color !== null && !HEX_COLOUR.test(color)) throw new AppError('Colour must be a hex value such as #DCEAFB.', 400);
+  const order = optionalInt(body.order, 'Order', { min: 0, max: 100000 });
+  const parentId = optionalString(body.parentId, 'Parent category', { nullable: true });
+  return {
+    ...(name !== undefined && { name: name as string }),
+    ...(description !== undefined && { description }),
+    ...(color !== undefined && { color }),
+    ...(order !== undefined && { order }),
+    ...(parentId !== undefined && { parentId }),
+  };
+};
+
+export const createCategory = async (input: unknown) => {
+  const data = parseCategoryInput(input, false) as CategoryData;
   const baseSlug = slugify(data.name);
   let slug = baseSlug;
   let counter = 1;
@@ -112,7 +132,8 @@ export const createCategory = async (data: CategoryData) => {
 
 // ─── Admin: update ──────────────────────────────────────────────────────────────
 
-export const updateCategory = async (id: string, data: Partial<CategoryData>) => {
+export const updateCategory = async (id: string, input: unknown) => {
+  const data = parseCategoryInput(input, true) as Partial<CategoryData>;
   const category = await prisma.category.findUnique({ where: { id } });
   if (!category) throw new AppError('Category not found', 404);
 
@@ -157,7 +178,17 @@ export const deleteCategory = async (id: string) => {
 
 // ─── Admin: reorder ─────────────────────────────────────────────────────────────
 
-export const reorderCategories = async (orders: { id: string; order: number }[]) => {
+export const reorderCategories = async (input: unknown) => {
+  const raw = isPlainObject(input) ? input.orders : undefined;
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > 500) {
+    throw new AppError('orders must be a list of up to 500 { id, order } entries.', 400);
+  }
+  const orders = raw.map((entry) => {
+    if (!isPlainObject(entry) || typeof entry.id !== 'string' || !entry.id) throw new AppError('Each entry needs a category id.', 400);
+    const order = optionalInt(entry.order, 'Order', { min: 0, max: 100000 });
+    if (order === undefined) throw new AppError('Each entry needs an order number.', 400);
+    return { id: entry.id, order };
+  });
   await Promise.all(
     orders.map(({ id, order }) => prisma.category.update({ where: { id }, data: { order } }))
   );

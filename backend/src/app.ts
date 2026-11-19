@@ -106,8 +106,9 @@ export const MOUNTS: { prefix: string; router: Router }[] = [
   { prefix: '/api/certificates', router: certificateRoutes },
   { prefix: '/api/payments', router: paymentRoutes },
   { prefix: '/api/finance', router: financeRoutes },
-  // Email template preview: development only, never mounted in production.
-  ...(process.env.NODE_ENV !== 'production' ? [{ prefix: '/api/dev/emails', router: devEmailRoutes }] : []),
+  // Email template preview: mounted ONLY when NODE_ENV is exactly 'development'. It has no
+  // sign-in, so any other value (test, staging, production, or a typo) leaves it off.
+  ...(process.env.NODE_ENV === 'development' ? [{ prefix: '/api/dev/emails', router: devEmailRoutes }] : []),
   { prefix: '/api/categories', router: categoryRoutes },
   { prefix: '/api/instructors', router: instructorRoutes },
   { prefix: '/api/modules', router: moduleRoutes },
@@ -125,6 +126,11 @@ app.use((req: Request, res: Response) => {
 });
 
 // Global error handler
+// Rule: a 5xx never shows the underlying error in production, only a fixed sentence.
+const isBodyParserError = (e: unknown): e is { status?: number; statusCode?: number; type: string } =>
+  typeof e === 'object' && e !== null && typeof (e as { type?: unknown }).type === 'string' &&
+  /^(entity\.|encoding\.|charset\.|request\.|stream\.|parameters\.)/.test((e as { type: string }).type);
+
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 app.use((error: Error | AppError, req: Request, res: Response, _next: NextFunction) => {
   // Handle operational AppErrors - safe to send details
@@ -133,6 +139,18 @@ app.use((error: Error | AppError, req: Request, res: Response, _next: NextFuncti
       error: error.message,
       ...(error.code ? { code: error.code } : {}),
       ...(error.details ?? {}),
+    });
+  }
+
+  // Errors from the body parser (too large, not valid JSON, unsupported encoding) are the
+  // caller's mistake: a 4xx with a plain sentence, never a 500 and never the parser's own text.
+  if (isBodyParserError(error)) {
+    const status = error.status ?? error.statusCode ?? 400;
+    return res.status(status).json({
+      error:
+        error.type === 'entity.too.large' ? 'The request is too large.'
+        : error.type === 'entity.parse.failed' ? 'The request body is not valid JSON.'
+        : 'The request could not be read.',
     });
   }
 

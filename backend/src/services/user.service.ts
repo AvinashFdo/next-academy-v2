@@ -318,6 +318,9 @@ export const changeMyPassword = async (
   newPassword: string,
   userAgent?: string
 ) => {
+  if (typeof currentPassword !== 'string' || typeof newPassword !== 'string') {
+    throw new AppError('Current and new password are required.', 400);
+  }
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw new AppError('User not found', 404);
 

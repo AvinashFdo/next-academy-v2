@@ -337,6 +337,9 @@ export const resetPassword = async (data: {
 }) => {
   const { token, password } = data;
 
+  if (typeof token !== 'string' || typeof password !== 'string' || !token) {
+    throw new AppError('A reset token and a new password are required.', 400);
+  }
   if (password.length < 8) {
     throw new AppError('Password must be at least 8 characters', 400);
   }
