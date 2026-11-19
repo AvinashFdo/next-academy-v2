@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Download, Loader2, Mail, Plus, RefreshCw, ShieldOff, TriangleAlert, X } from 'lucide-react';
+import { Download, Loader2, Mail, Plus, RefreshCw, ShieldOff, TriangleAlert, X, Award } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import api, { apiGet, apiPatch, apiPost } from '@/lib/api';
@@ -20,6 +20,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { formatDate, formatDateLong } from '@/lib/utils';
 
 import PageHeader from '@/components/common/PageHeader';
+import EmptyState from '@/components/common/EmptyState';
+import ErrorMessage from '@/components/common/ErrorMessage';
 interface AdminCertificate {
   id: string;
   certificateNumber: string;
@@ -213,12 +215,7 @@ function CertificatesView() {
       <div className="mt-4 flex gap-4 items-start flex-wrap lg:flex-nowrap">
         <div className="flex-1 min-w-0 w-full">
           {error ? (
-            <div className="rounded-2xl border border-border bg-white py-14 text-center">
-              <p className="text-sm text-muted">{error}</p>
-              <Button type="button" variant="outline-light" className="mt-3" onClick={refresh}>
-                Try again
-              </Button>
-            </div>
+            <ErrorMessage message={error} onRetry={refresh} className="rounded-2xl border border-border bg-white" />
           ) : (
             <DataTable
               columns={COLUMNS}
@@ -228,7 +225,13 @@ function CertificatesView() {
               minWidth={760}
               onRowClick={select}
               rowClassName={(c) => (c.id === selectedId ? 'bg-tint hover:bg-tint' : undefined)}
-              emptyState={debouncedSearch ? 'No certificates match your search.' : 'No certificates have been issued yet.'}
+              emptyState={
+                debouncedSearch ? (
+                  <EmptyState icon={Award} title="No certificates match your search" description="Check the learner name, course or certificate number." />
+                ) : (
+                  <EmptyState icon={Award} title="No certificates issued yet" description="Certificates are issued automatically when a learner completes a course." />
+                )
+              }
             />
           )}
 

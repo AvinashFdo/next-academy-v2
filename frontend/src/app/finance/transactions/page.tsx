@@ -34,6 +34,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 import PageHeader from '@/components/common/PageHeader';
+import ErrorMessage from '@/components/common/ErrorMessage';
 type TransactionStatus = 'PENDING' | 'COMPLETED' | 'FAILED' | 'REFUNDED';
 type ReviewReason = 'AMOUNT_MISMATCH' | 'DUPLICATE_PAYMENT' | 'REFUND_FAILED';
 type RefundStatus = 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'CANCELED';
@@ -776,12 +777,7 @@ function TransactionsView() {
 
       <div className="mt-4">
         {error ? (
-          <div className="rounded-2xl border border-border bg-white py-14 text-center">
-            <p className="text-sm text-muted">{error}</p>
-            <Button type="button" variant="outline-light" className="mt-3" onClick={() => setFetchKey((k) => k + 1)}>
-              Try again
-            </Button>
-          </div>
+          <ErrorMessage message={error} onRetry={() => setFetchKey((k) => k + 1)} className="rounded-2xl border border-border bg-white" />
         ) : (
           <DataTable
             columns={COLUMNS}

@@ -19,6 +19,7 @@ import Chip from '@/components/common/Chip';
 import { apiGet } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
+import ErrorMessage from '@/components/common/ErrorMessage';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type Course = CourseCardProps & { createdAt: string };
@@ -405,9 +406,7 @@ export default function CatalogClient({
 
         {/* Grid / state */}
         {error ? (
-          <div className="bg-white rounded-xl border border-border py-16 text-center text-sm text-danger">
-            {error}
-          </div>
+          <ErrorMessage message={error} onRetry={() => window.location.reload()} className="rounded-2xl border border-border bg-white" />
         ) : isLoading ? (
           <div className="grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
             {Array.from({ length: 6 }).map((_, i) => (

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Download, Loader2, Plus, X } from 'lucide-react';
+import { Download, Loader2, Plus, X, ClipboardList } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiDelete, apiGet, apiPost } from '@/lib/api';
 import { downloadFile } from '@/lib/download';
@@ -27,6 +27,8 @@ import {
 import { formatDate } from '@/lib/utils';
 
 import PageHeader from '@/components/common/PageHeader';
+import EmptyState from '@/components/common/EmptyState';
+import ErrorMessage from '@/components/common/ErrorMessage';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type PaymentStatus = 'FREE' | 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED' | 'COMPLIMENTARY';
@@ -307,12 +309,7 @@ export default function AdminEnrollmentsPage() {
 
       <div className="mt-4">
         {error ? (
-          <div className="rounded-2xl border border-border bg-white py-14 text-center">
-            <p className="text-sm text-muted">{error}</p>
-            <Button type="button" variant="outline-light" className="mt-3" onClick={refresh}>
-              Try again
-            </Button>
-          </div>
+          <ErrorMessage message={error} onRetry={refresh} className="rounded-2xl border border-border bg-white" />
         ) : (
           <DataTable
             columns={columns}
@@ -320,7 +317,18 @@ export default function AdminEnrollmentsPage() {
             rowKey={(e) => e.id}
             isLoading={isLoading}
             minWidth={940}
-            emptyState={hasFilters ? 'No enrolments match your filters.' : 'No enrolments yet.'}
+            emptyState={
+              hasFilters ? (
+                <EmptyState icon={ClipboardList} title="No enrolments match your filters" description="Try a different search, course or payment filter." />
+              ) : (
+                <EmptyState
+                  icon={ClipboardList}
+                  title="No enrolments yet"
+                  description="Enrol a learner to give them access to a course."
+                  action={{ label: 'Enrol a learner', onClick: () => setEnrolOpen(true) }}
+                />
+              )
+            }
           />
         )}
 

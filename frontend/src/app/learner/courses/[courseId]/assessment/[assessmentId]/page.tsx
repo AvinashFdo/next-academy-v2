@@ -14,6 +14,7 @@ import { getImageUrl, cn, timerTone } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { redirectIfRefunded } from '@/lib/courseAccess';
 
+import PageSkeleton from '@/components/common/PageSkeleton';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type AssessmentState = 'locked' | 'unlocked' | 'passed' | 'failed';
@@ -893,9 +894,7 @@ function AssessmentPageContent() {
 
   if (pageState === 'loading' || !intro) {
     return (
-      <div className="min-h-screen bg-off flex items-center justify-center">
-        <Loader2 className="h-7 w-7 animate-spin text-accent" />
-      </div>
+      <PageSkeleton variant="focus" />
     );
   }
 

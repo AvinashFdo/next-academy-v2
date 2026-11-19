@@ -7,12 +7,13 @@ import { Loader2, MoreVertical, Star, Trash2, Upload } from 'lucide-react';
 import { apiGet, apiDelete } from '@/lib/api';
 import api from '@/lib/api';
 import { cn, getImageUrl } from '@/lib/utils';
-import LoadingSpinner from '@/components/common/LoadingSpinner';
+
 import ErrorMessage from '@/components/common/ErrorMessage';
 import EmptyState from '@/components/common/EmptyState';
 import ConfirmDialog from '@/components/common/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import PageHeader from '@/components/common/PageHeader';
+import PageSkeleton from '@/components/common/PageSkeleton';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
@@ -308,9 +309,7 @@ export default function AdminInstructorsPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-64">
-        <LoadingSpinner />
-      </div>
+      <PageSkeleton variant="cards" />
     );
   }
 

@@ -1,3 +1,6 @@
+// Only for the moment the session is being checked (RequireAuth, RedirectIfAuth, the reset-link check),
+// before any page layout exists. Everywhere else, loading shows a skeleton (PageSkeleton, DataTable's
+// isLoading) and spinners live inside buttons.
 import { cn } from '@/lib/utils';
 
 interface LoadingSpinnerProps {

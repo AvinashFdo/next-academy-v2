@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { BookOpen, CheckCircle2, Target, Award, Play, ArrowRight } from 'lucide-react';
+import EmptyState from '@/components/common/EmptyState';
 import RequireAuth from '@/components/auth/RequireAuth';
 import ErrorMessage from '@/components/common/ErrorMessage';
 import Navbar from '@/components/layout/Navbar';
@@ -309,7 +310,14 @@ function DashboardContent() {
                     <MyCourseCard key={e.id} enrollment={e} />
                   ))}
                   {visibleCourses.length === 0 && (
-                    <p className="text-sm text-faint py-8 col-span-full text-center">No courses in this tab.</p>
+                    <div className="col-span-full rounded-card border border-border bg-white">
+                      <EmptyState
+                        icon={BookOpen}
+                        className="py-12"
+                        title={courseTab === 'completed' ? 'No completed courses yet' : courseTab === 'in-progress' ? 'Nothing in progress' : 'No courses yet'}
+                        description={courseTab === 'completed' ? 'Courses you finish will show here, with your certificate.' : 'Start a course from the list above to see it here.'}
+                      />
+                    </div>
                   )}
                 </div>
               </div>
@@ -323,7 +331,7 @@ function DashboardContent() {
                     )}
                   </div>
                   {(stats?.recentQuizAttempts.length ?? 0) === 0 ? (
-                    <p className="px-5 pb-5 text-sm text-faint">No results yet</p>
+                    <EmptyState icon={Target} className="py-8" title="No results yet" description="Your quiz and assessment scores will show here." />
                   ) : (
                     stats?.recentQuizAttempts.map((q) => (
                       <div key={q.id} className="flex items-center gap-3 px-5 py-3 border-t border-hairline">

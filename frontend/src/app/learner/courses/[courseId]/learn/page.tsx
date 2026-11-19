@@ -17,6 +17,7 @@ import { apiGet, apiPatch } from '@/lib/api';
 import { redirectIfRefunded } from '@/lib/courseAccess';
 import api from '@/lib/api';
 
+import PageSkeleton from '@/components/common/PageSkeleton';
 // ─── Types — shaped to match progress.service.ts's getCourseLearningData() ────
 
 interface Resource {
@@ -474,9 +475,7 @@ function LearnPageContent() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-off flex items-center justify-center">
-        <Loader2 className="h-7 w-7 animate-spin text-accent" />
-      </div>
+      <PageSkeleton variant="focus" />
     );
   }
 

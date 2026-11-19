@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import Logo from '@/components/common/Logo';
 import StatusPill from '@/components/common/StatusPill';
 
+import { RowsSkeleton } from '@/components/common/PageSkeleton';
 export interface PaymentDetail {
   id: string;
   orderRef: string;
@@ -155,9 +156,7 @@ export default function ReceiptModal({ paymentId, onClose }: ReceiptModalProps) 
         </div>
 
         {!payment && !failed && (
-          <div className="flex justify-center py-16">
-            <Loader2 className="h-6 w-6 animate-spin text-accent" />
-          </div>
+          <RowsSkeleton rows={4} className="px-6" />
         )}
 
         {failed && (

@@ -11,11 +11,11 @@ import { clearAuth, getToken, getUser, type StoredUser } from '@/lib/auth';
 import { cn, formatPrice, getImageUrl } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import Avatar from '@/components/common/Avatar';
-import LoadingSpinner from '@/components/common/LoadingSpinner';
 import TestModeBanner from '@/components/checkout/TestModeBanner';
 import { useCheckoutBackLink } from '@/components/checkout/CheckoutChrome';
 import type { CourseDetail } from '@/app/(public)/courses/[slug]/page';
 
+import PageSkeleton from '@/components/common/PageSkeleton';
 const LEVEL_LABELS: Record<CourseDetail['level'], string> = {
   BEGINNER: 'Beginner',
   INTERMEDIATE: 'Intermediate',
@@ -129,7 +129,7 @@ export default function CheckoutReviewPage() {
   };
 
   if (phase === 'loading' || !course || !user) {
-    return <LoadingSpinner fullPage />;
+    return <PageSkeleton variant="focus" />;
   }
 
   const thumbnailUrl = getImageUrl(course.thumbnail);

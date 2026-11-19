@@ -7,10 +7,10 @@ import { CourseFormData } from '@/lib/validations';
 import CourseForm from '@/components/admin/CourseForm';
 import CourseLifecycleActions from '@/components/admin/CourseLifecycleActions';
 import ErrorMessage from '@/components/common/ErrorMessage';
-import LoadingSpinner from '@/components/common/LoadingSpinner';
 import { apiGet } from '@/lib/api';
 import api from '@/lib/api';
 
+import PageSkeleton from '@/components/common/PageSkeleton';
 interface LessonDetail {
   id: string;
   durationMinutes: number | null;
@@ -103,9 +103,7 @@ export default function EditCoursePage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-64">
-        <LoadingSpinner />
-      </div>
+      <PageSkeleton variant="form" />
     );
   }
 

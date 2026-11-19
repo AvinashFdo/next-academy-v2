@@ -7,12 +7,12 @@ import { toast } from 'sonner';
 import { Check, ChevronLeft, ExternalLink, Loader2, X } from 'lucide-react';
 import { apiGet, apiPost, apiPut, apiPatch, apiDelete } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import LoadingSpinner from '@/components/common/LoadingSpinner';
 import ErrorMessage from '@/components/common/ErrorMessage';
 import ConfirmDialog from '@/components/common/ConfirmDialog';
 import SortableList from '@/components/admin/SortableList';
 import { Button, buttonVariants } from '@/components/ui/button';
 
+import PageSkeleton from '@/components/common/PageSkeleton';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface OptionItem {
@@ -513,9 +513,7 @@ export default function AdminAssessmentBuilderPage() {
   // ── Loading / error ────────────────────────────────────────────────────────
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-64">
-        <LoadingSpinner />
-      </div>
+      <PageSkeleton variant="form" />
     );
   }
 

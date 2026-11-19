@@ -37,11 +37,11 @@ import {
 import { apiGet, apiPost, apiPut, apiPatch, apiDelete } from '@/lib/api';
 import api from '@/lib/api';
 import { cn } from '@/lib/utils';
-import LoadingSpinner from '@/components/common/LoadingSpinner';
 import ErrorMessage from '@/components/common/ErrorMessage';
 import ConfirmDialog from '@/components/common/ConfirmDialog';
 import SegmentedControl from '@/components/common/SegmentedControl';
 import { Button, buttonVariants } from '@/components/ui/button';
+import PageSkeleton from '@/components/common/PageSkeleton';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
@@ -1221,9 +1221,7 @@ export default function CourseBuilderPage() {
   // ── Loading / error ────────────────────────────────────────────────────────
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-64">
-        <LoadingSpinner />
-      </div>
+      <PageSkeleton variant="form" />
     );
   }
 

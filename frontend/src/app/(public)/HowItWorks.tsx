@@ -36,7 +36,7 @@ export default function HowItWorks() {
         {/* Steps */}
         <div className="flex-[1_1_400px]">
           <p className="text-[13px] font-bold tracking-[.1em] text-accent">HOW IT WORKS</p>
-          <h2 className="mt-2.5 text-[clamp(32px,3.6vw,46px)] leading-[1.08] tracking-[-0.03em] font-extrabold text-balance">
+          <h2 className="mt-2.5 heading-section">
             Learning that fits around your life
           </h2>
           <div className="flex flex-col gap-3.5 mt-8">

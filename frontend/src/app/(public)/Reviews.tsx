@@ -14,7 +14,7 @@ export default function Reviews() {
     <section className="relative" style={{ background: 'linear-gradient(180deg, #FFFFFF 0%, #F7F9FC 100%)' }}>
       <div className="max-w-[780px] mx-auto px-7 pt-10 pb-10 text-center relative">
         <p className="text-[13px] font-bold tracking-[.1em] text-accent">REVIEWS</p>
-        <h2 className="mt-2.5 text-[clamp(32px,3.6vw,46px)] tracking-[-0.03em] font-extrabold">
+        <h2 className="mt-2.5 heading-section">
           Loved by 2,400+ learners
         </h2>
       </div>

@@ -61,7 +61,7 @@ export default function HeroSection() {
 
       {/* Headline */}
       <div className="relative z-10 max-w-[980px] mx-auto px-7 pt-[84px] pb-11 text-center">
-        <h1 className="text-[clamp(44px,6.4vw,84px)] leading-[1.02] tracking-[-0.035em] font-extrabold text-balance">
+        <h1 className="heading-display">
           Learn new skills,<br />
           <span className="text-accent">advance your career.</span>
         </h1>

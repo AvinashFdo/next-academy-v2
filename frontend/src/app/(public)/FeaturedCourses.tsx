@@ -29,7 +29,7 @@ export default function FeaturedCourses({ courses }: FeaturedCoursesProps) {
       <div className="relative content-wrap pt-[110px] pb-[120px]">
         <div className="text-center">
           <p className="text-[13px] font-bold tracking-[.1em] text-accent">FEATURED COURSES</p>
-          <h2 className="mt-2.5 text-[clamp(32px,3.6vw,46px)] tracking-[-0.03em] font-extrabold">
+          <h2 className="mt-2.5 heading-section">
             Start learning today
           </h2>
           <p className="mt-3 mx-auto max-w-[560px] text-[17px] text-muted">

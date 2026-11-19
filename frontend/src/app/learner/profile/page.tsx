@@ -8,7 +8,6 @@ import { toast } from 'sonner';
 import RequireAuth from '@/components/auth/RequireAuth';
 import ConfirmDialog from '@/components/common/ConfirmDialog';
 import ErrorMessage from '@/components/common/ErrorMessage';
-import LoadingSpinner from '@/components/common/LoadingSpinner';
 import Navbar from '@/components/layout/Navbar';
 import PurchaseHistory from '@/components/payments/PurchaseHistory';
 import Toggle from '@/components/common/Toggle';
@@ -17,6 +16,8 @@ import { apiGet, apiPatch } from '@/lib/api';
 import { getImageUrl, formatMonthYear } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 
+import PageSkeleton from '@/components/common/PageSkeleton';
+import { RowsSkeleton } from '@/components/common/PageSkeleton';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface Me {
@@ -414,9 +415,7 @@ function NotificationsPanel() {
     <>
       <h2 className="text-[22px] font-extrabold">Email notifications</h2>
       {isLoading || !prefs ? (
-        <div className="flex justify-center py-10">
-          <Loader2 className="h-6 w-6 animate-spin text-accent" />
-        </div>
+        <RowsSkeleton />
       ) : (
         <div className="flex flex-col mt-4">
           {NOTIFICATION_ITEMS.map((item) => (
@@ -485,9 +484,7 @@ function ProfilePageContent() {
     return (
       <>
         <Navbar />
-        <div className="pt-16 flex items-center justify-center min-h-[calc(100vh-4rem)]">
-          <Loader2 className="h-7 w-7 animate-spin text-accent" />
-        </div>
+        <div className="pt-16"><PageSkeleton variant="focus" /></div>
       </>
     );
   }
@@ -555,7 +552,7 @@ function ProfilePageContent() {
 export default function LearnerProfilePage() {
   return (
     <RequireAuth allowedRoles={['LEARNER']}>
-      <Suspense fallback={<LoadingSpinner fullPage />}>
+      <Suspense fallback={<PageSkeleton variant="focus" />}>
         <ProfilePageContent />
       </Suspense>
     </RequireAuth>

@@ -14,7 +14,6 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { apiGet, apiPost, apiPut, apiPatch, apiDelete } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import LoadingSpinner from '@/components/common/LoadingSpinner';
 import ErrorMessage from '@/components/common/ErrorMessage';
 import ConfirmDialog from '@/components/common/ConfirmDialog';
 import SegmentedControl from '@/components/common/SegmentedControl';
@@ -22,6 +21,7 @@ import Toggle from '@/components/common/Toggle';
 import SortableList from '@/components/admin/SortableList';
 import { Button } from '@/components/ui/button';
 
+import PageSkeleton from '@/components/common/PageSkeleton';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type QuestionTypeValue = 'MCQ' | 'SHORT_ANSWER' | 'TRUE_FALSE' | 'FILL_BLANK' | 'DRAG_DROP';
@@ -1185,9 +1185,7 @@ export default function AdminQuizBuilderPage() {
   // ── Loading / error ────────────────────────────────────────────────────────
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-64">
-        <LoadingSpinner />
-      </div>
+      <PageSkeleton variant="form" />
     );
   }
 

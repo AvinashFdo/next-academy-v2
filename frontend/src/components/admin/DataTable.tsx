@@ -15,6 +15,7 @@ interface DataTableProps<T> {
   rows: T[];
   rowKey: (row: T) => string;
   emptyState?: ReactNode;
+  /** Shows skeleton rows (or cards on a phone) in place of the data while it loads. */
   isLoading?: boolean;
   onRowClick?: (row: T) => void;
   /** Extra classes for a row, e.g. to highlight the selected one. */
@@ -41,6 +42,14 @@ export default function DataTable<T>({
   const gridTemplate = columns.map((c) => c.widthClassName ? 'auto' : 'minmax(160px,1fr)').join(' ');
   const rowStyle = { gridTemplateColumns: gridTemplate, minWidth };
 
+  // A plain string gets a padded line; an element (normally an EmptyState) is shown as it is.
+  const empty =
+    emptyState === undefined || typeof emptyState === 'string' ? (
+      <div className="px-4 py-12 text-center text-sm text-muted">{emptyState ?? 'No results found.'}</div>
+    ) : (
+      emptyState
+    );
+
   return (
     <div className="rounded-2xl border border-border bg-white overflow-hidden">
       {/* Phones: each row becomes a card (first column as the title, the row's
@@ -55,7 +64,7 @@ export default function DataTable<T>({
             </div>
           ))
         ) : rows.length === 0 ? (
-          <div className="px-4 py-12 text-center text-sm text-muted">{emptyState ?? 'No results found.'}</div>
+          empty
         ) : (
           rows.map((row) => {
             const [titleColumn, ...rest] = columns;
@@ -145,9 +154,7 @@ export default function DataTable<T>({
               </div>
             ))
           ) : rows.length === 0 ? (
-            <div className="px-4 py-12 text-center text-sm text-muted">
-              {emptyState ?? 'No results found.'}
-            </div>
+            empty
           ) : (
             rows.map((row) => (
               <div

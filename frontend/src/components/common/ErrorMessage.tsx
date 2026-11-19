@@ -1,4 +1,5 @@
 import { AlertCircle, RefreshCw } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 interface ErrorMessageProps {
@@ -23,17 +24,14 @@ export default function ErrorMessage({
       )}
     >
       <div className="h-10 w-10 rounded-full bg-danger-bg flex items-center justify-center">
-        <AlertCircle className="h-5 w-5 text-danger" />
+        <AlertCircle className="h-5 w-5 text-danger" aria-hidden="true" />
       </div>
-      <p className="text-sm text-muted max-w-sm">{message}</p>
+      <p role="alert" className="text-sm text-muted max-w-sm">{message}</p>
       {onRetry && (
-        <button
-          onClick={onRetry}
-          className="inline-flex items-center gap-2 text-sm text-accent hover:text-accent-hover font-medium transition-colors"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
+        <Button type="button" variant="outline-light" onClick={onRetry}>
+          <RefreshCw aria-hidden="true" />
           Try again
-        </button>
+        </Button>
       )}
     </div>
   );

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { BookOpen, Loader2 } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiGet } from '@/lib/api';
 import { formatPrice, getImageUrl, formatDate } from '@/lib/utils';
@@ -11,6 +11,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import StatusPill from '@/components/common/StatusPill';
 import ReceiptModal from './ReceiptModal';
 
+import { RowsSkeleton } from '@/components/common/PageSkeleton';
 interface PaymentRow {
   id: string;
   orderRef: string;
@@ -89,9 +90,7 @@ export default function PurchaseHistory({ initialReceiptId }: { initialReceiptId
       </div>
 
       {payments === null ? (
-        <div className="flex justify-center py-10">
-          <Loader2 className="h-6 w-6 animate-spin text-accent" />
-        </div>
+        <RowsSkeleton />
       ) : payments.length === 0 ? (
         <div className="mt-4 py-10 text-center">
           <div className="font-bold text-lg">No purchases yet</div>

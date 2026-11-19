@@ -13,6 +13,7 @@ import { getImageUrl, cn, formatDateLong } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
+import PageSkeleton from '@/components/common/PageSkeleton';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface Certificate {
@@ -267,9 +268,7 @@ function CertificatesPageContent() {
         </section>
 
         {isLoading ? (
-          <div className="flex justify-center py-24">
-            <Loader2 className="h-7 w-7 animate-spin text-accent" />
-          </div>
+          <div className="content-wrap py-8"><PageSkeleton variant="cards" bare /></div>
         ) : (
           <>
             <section className="content-wrap pt-3 pb-10">

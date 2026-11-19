@@ -27,6 +27,8 @@ import {
 import { cn, formatDate } from '@/lib/utils';
 
 import PageHeader from '@/components/common/PageHeader';
+import EmptyState from '@/components/common/EmptyState';
+import ErrorMessage from '@/components/common/ErrorMessage';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type Role = 'LEARNER' | 'ADMIN' | 'FINANCE';
@@ -360,12 +362,7 @@ function UsersView() {
 
       <div className="mt-4">
         {error ? (
-          <div className="rounded-2xl border border-border bg-white py-14 text-center">
-            <p className="text-sm text-muted">{error}</p>
-            <Button type="button" variant="outline-light" className="mt-3" onClick={refresh}>
-              Try again
-            </Button>
-          </div>
+          <ErrorMessage message={error} onRetry={refresh} className="rounded-2xl border border-border bg-white" />
         ) : (
           <DataTable
             columns={columns}
@@ -373,7 +370,13 @@ function UsersView() {
             rowKey={(u) => u.id}
             isLoading={isLoading}
             minWidth={860}
-            emptyState={hasFilters || roleTab !== 'ALL' ? 'No users match your filters.' : 'No users yet.'}
+            emptyState={
+              hasFilters || roleTab !== 'ALL' ? (
+                <EmptyState icon={UserRound} title="No users match your filters" description="Try a different search or role." />
+              ) : (
+                <EmptyState icon={UserRound} title="No users yet" description="Learners appear here once they create an account." />
+              )
+            }
           />
         )}
 

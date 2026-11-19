@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, CheckCheck, Clock, EyeOff, Loader2, MessageSquareText, Star, type LucideIcon } from 'lucide-react';
+import { CheckCheck, Clock, EyeOff, Loader2, MessageSquareText, Star, type LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiGet, apiPatch } from '@/lib/api';
 import { cn, formatDate } from '@/lib/utils';
@@ -12,6 +12,7 @@ import StatusPill from '@/components/common/StatusPill';
 import { Button } from '@/components/ui/button';
 
 import PageHeader from '@/components/common/PageHeader';
+import ErrorMessage from '@/components/common/ErrorMessage';
 type ReviewStatus = 'PENDING' | 'PUBLISHED' | 'HIDDEN';
 type Filter = 'ALL' | ReviewStatus;
 
@@ -187,15 +188,7 @@ export default function AdminReviewsPage() {
         {isLoading ? (
           <ReviewSkeletons count={3} />
         ) : error ? (
-          <div className="flex flex-col items-center gap-3 py-14 text-center">
-            <span className="size-10 rounded-full bg-danger-bg grid place-items-center">
-              <AlertCircle className="h-5 w-5 text-danger" />
-            </span>
-            <p className="text-sm text-muted">{error}</p>
-            <Button type="button" variant="outline-light" onClick={() => setFetchKey((k) => k + 1)}>
-              Try again
-            </Button>
-          </div>
+          <ErrorMessage message={error} onRetry={() => setFetchKey((k) => k + 1)} className="rounded-2xl border border-border bg-white" />
         ) : reviews.length === 0 ? (
           <div className="rounded-[18px] border border-border bg-white">
             <EmptyState

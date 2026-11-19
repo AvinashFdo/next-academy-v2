@@ -9,8 +9,8 @@ import { apiGet } from '@/lib/api';
 import { getToken, getUser } from '@/lib/auth';
 import { cn, formatPrice, getImageUrl, formatDateLong } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
-import LoadingSpinner from '@/components/common/LoadingSpinner';
 
+import PageSkeleton from '@/components/common/PageSkeleton';
 // ─── What this page is allowed to believe ────────────────────────────────────
 // Landing here (the Stripe success_url) proves NOTHING. Enrolment is created
 // only by Stripe's signed webhook. This page polls our API and shows
@@ -119,7 +119,7 @@ function SuccessContent() {
     };
   }, [sessionId, router]);
 
-  if (!sessionId || view === 'checking') return <LoadingSpinner fullPage />;
+  if (!sessionId || view === 'checking') return <PageSkeleton variant="focus" />;
 
   const user = getUser();
   const firstName = user?.name?.trim().split(/\s+/)[0] ?? '';
@@ -288,7 +288,7 @@ function SuccessContent() {
 
 export default function CheckoutSuccessPage() {
   return (
-    <Suspense fallback={<LoadingSpinner fullPage />}>
+    <Suspense fallback={<PageSkeleton variant="focus" />}>
       <SuccessContent />
     </Suspense>
   );

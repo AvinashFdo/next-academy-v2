@@ -8,6 +8,7 @@ import ExportReportDialog from '@/components/admin/ExportReportDialog';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import PageHeader from '@/components/common/PageHeader';
+import ErrorMessage from '@/components/common/ErrorMessage';
 import {
   Select,
   SelectContent,
@@ -149,12 +150,7 @@ export default function FinanceDashboardPage() {
           </Button></>} />
 
       {error ? (
-        <div className="mt-5 rounded-2xl border border-border bg-white py-14 text-center">
-          <p className="text-sm text-muted">{error}</p>
-          <Button type="button" variant="outline-light" className="mt-3" onClick={() => setFetchKey((k) => k + 1)}>
-            Try again
-          </Button>
-        </div>
+        <ErrorMessage message={error} onRetry={() => setFetchKey((k) => k + 1)} className="rounded-2xl border border-border bg-white" />
       ) : (
         <>
           <div className="grid gap-3.5 mt-5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))' }}>

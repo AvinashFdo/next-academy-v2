@@ -15,6 +15,8 @@ import SegmentedTabs from '@/components/common/SegmentedTabs';
 import SearchInput from '@/components/common/SearchInput';
 import { Button, buttonVariants } from '@/components/ui/button';
 import PageHeader from '@/components/common/PageHeader';
+import EmptyState from '@/components/common/EmptyState';
+import ErrorMessage from '@/components/common/ErrorMessage';
 import {
   Select,
   SelectContent,
@@ -67,6 +69,7 @@ export default function AdminCoursesPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [page, setPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [fetchKey, setFetchKey] = useState(0);
 
   const [search, setSearch] = useState('');
@@ -111,6 +114,7 @@ export default function AdminCoursesPage() {
 
     const load = async () => {
       setIsLoading(true);
+      setError(null);
       try {
         const params = new URLSearchParams();
         if (debouncedSearch) params.set('search', debouncedSearch);
@@ -125,7 +129,7 @@ export default function AdminCoursesPage() {
         setTotal(res.data.total);
         setTotalPages(res.data.totalPages || 1);
       } catch {
-        if (active) toast.error('Failed to load courses.', { duration: 6000 });
+        if (active) setError('We couldn’t load the courses.');
       } finally {
         if (active) setIsLoading(false);
       }
@@ -372,17 +376,33 @@ export default function AdminCoursesPage() {
 
       {/* Table */}
       <div className="mt-4">
+        {error ? (
+          <ErrorMessage message={error} onRetry={() => setFetchKey((k) => k + 1)} className="rounded-2xl border border-border bg-white" />
+        ) : (
         <DataTable
           columns={columns}
           rows={courses}
           rowKey={(c) => c.id}
           isLoading={isLoading}
           emptyState={
-            hasFilters
-              ? 'No courses match your filters.'
-              : 'No courses yet. Create your first one.'
+            hasFilters ? (
+              <EmptyState
+                icon={BookOpen}
+                title="No courses match your filters"
+                description="Try a different search, or clear the filters to see every course."
+                action={{ label: 'Clear filters', onClick: clearFilters, variant: 'outline' }}
+              />
+            ) : (
+              <EmptyState
+                icon={BookOpen}
+                title="No courses yet"
+                description="Create your first course to get started."
+                action={{ label: 'New course', onClick: () => router.push('/admin/courses/create') }}
+              />
+            )
           }
         />
+        )}
 
         {!isLoading && total > 0 && (
           <div className="flex items-center justify-between px-1 py-3.5">

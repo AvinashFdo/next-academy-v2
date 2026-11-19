@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { AlertTriangle, BookOpen, Check, Loader2, X } from 'lucide-react';
+import { AlertTriangle, BookOpen, Check, X } from 'lucide-react';
 import { apiGet } from '@/lib/api';
 import { getImageUrl, formatPrice } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ import Avatar from '@/components/common/Avatar';
 import CourseDetailTabs from '@/app/(public)/courses/[slug]/CourseDetailTabs';
 import type { CourseDetail, CourseReview, ReviewBreakdownBar } from '@/app/(public)/courses/[slug]/page';
 
+import PageSkeleton from '@/components/common/PageSkeleton';
 const LEVEL_LABELS: Record<CourseDetail['level'], string> = {
   BEGINNER: 'Beginner',
   INTERMEDIATE: 'Intermediate',
@@ -101,9 +102,7 @@ export default function CoursePreviewPage() {
       )}
 
       {isLoading && (
-        <div className="min-h-screen flex items-center justify-center">
-          <Loader2 className="h-7 w-7 animate-spin text-accent" />
-        </div>
+        <PageSkeleton variant="focus" />
       )}
 
       {!isLoading && (error || !course) && (

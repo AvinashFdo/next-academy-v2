@@ -8,9 +8,9 @@ import { RotateCcw } from 'lucide-react';
 import { apiGet } from '@/lib/api';
 import { cn, formatPrice, getImageUrl } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
-import LoadingSpinner from '@/components/common/LoadingSpinner';
 import type { CourseDetail } from '@/app/(public)/courses/[slug]/page';
 
+import PageSkeleton from '@/components/common/PageSkeleton';
 // Calm, not an error page: no red, no warning icons. Nothing here changes any
 // data — a cancelled checkout simply leaves the (unpaid) attempt to expire.
 
@@ -29,7 +29,7 @@ function CancelledContent() {
     return () => { active = false; };
   }, [slug]);
 
-  if (!resolved) return <LoadingSpinner fullPage />;
+  if (!resolved) return <PageSkeleton variant="focus" />;
 
   const thumb = getImageUrl(course?.thumbnail ?? null);
   const hasDiscount = !!course && !!course.compareAtPrice && course.compareAtPrice > course.price;
@@ -103,7 +103,7 @@ function CancelledContent() {
 
 export default function CheckoutCancelledPage() {
   return (
-    <Suspense fallback={<LoadingSpinner fullPage />}>
+    <Suspense fallback={<PageSkeleton variant="focus" />}>
       <CancelledContent />
     </Suspense>
   );
