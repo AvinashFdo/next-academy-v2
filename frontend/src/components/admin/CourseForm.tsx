@@ -630,10 +630,10 @@ export default function CourseForm({
                     <FormField
                       control={control}
                       name="price"
-                      render={({ field }) => (
+                      render={({ field, fieldState }) => (
                         <FormItem>
                           <FormLabel>Price</FormLabel>
-                          <Input addonStart="USD" type="number" min="0" step="0.01" placeholder="0.00"
+                          <Input addonStart="USD" aria-invalid={!!fieldState.error} type="number" min="0" step="0.01" placeholder="0.00"
                               value={field.value ?? ''}
                               onChange={(e) => { const raw = e.target.value; field.onChange(raw === '' ? undefined : (isNaN(e.target.valueAsNumber) ? undefined : e.target.valueAsNumber)); }} />
                           <FormMessage />
@@ -643,15 +643,17 @@ export default function CourseForm({
                     <FormField
                       control={control}
                       name="compareAtPrice"
-                      render={({ field }) => (
+                      render={({ field, fieldState }) => (
                         <FormItem>
                           <div className="flex items-baseline gap-1.5">
                             <FormLabel>Compare-at price</FormLabel>
                             <span className="text-xs text-faint font-medium">Optional, shown crossed out</span>
                           </div>
                           <Input addonStart="USD" type="number" min="0" step="0.01" placeholder="199.00"
+                              aria-invalid={!!fieldState.error}
                               value={field.value ?? ''}
                               onChange={(e) => { const raw = e.target.value; field.onChange(raw === '' ? null : (isNaN(e.target.valueAsNumber) ? null : e.target.valueAsNumber)); }} />
+                          <FormMessage />
                         </FormItem>
                       )}
                     />

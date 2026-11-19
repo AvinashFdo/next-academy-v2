@@ -6,7 +6,7 @@ const FREE_ACCESS_STATUSES = ACCESS_STATUSES.filter((s) => s !== 'PAID');
 import { AppError } from '../utils/errors';
 import { CourseStatus, CourseLevel, CourseType, Prisma } from '../generated/prisma';
 import { slugify } from '../utils/slugify';
-import { toNumber } from '../utils/money';
+import { toNumber, priceProblem } from '../utils/money';
 import { getRevenueBetween } from './finance.service';
 import { safeResolvePath, UPLOAD_DIRS } from '../utils/files';
 import fs from 'fs';
@@ -418,7 +418,20 @@ export const getCourseById = async (id: string) => {
 
 // ─── Admin: create course ─────────────────────────────────────────────────────
 
+// Price, compare-at price (and so the discount, which is their difference) must fit the
+// charge currency: no more decimals than it allows, and not negative. A free course's price is
+// forced to 0, so only the values that will be stored are checked.
+const assertPricesFit = (data: { type?: string; price?: unknown; compareAtPrice?: unknown }, label = 'Price') => {
+  const isFree = data.type === 'FREE';
+  const problems = [
+    !isFree && data.price !== undefined && data.price !== null ? priceProblem(data.price, label) : null,
+    !isFree && data.compareAtPrice !== undefined && data.compareAtPrice !== null ? priceProblem(data.compareAtPrice, 'Compare-at price') : null,
+  ].filter((p): p is string => !!p);
+  if (problems.length) throw new AppError(problems.join(' '), 400);
+};
+
 export const createCourse = async (data: CourseData) => {
+  assertPricesFit(data);
   const {
     title, shortDescription, description, type, level,
     price = 0, compareAtPrice, duration, thumbnail,
@@ -460,6 +473,7 @@ export const createCourse = async (data: CourseData) => {
 export const updateCourse = async (id: string, data: Partial<CourseData>) => {
   const course = await prisma.course.findUnique({ where: { id } });
   if (!course) throw new AppError('Course not found', 404);
+  assertPricesFit({ ...data, type: data.type ?? course.type });
 
   // Archiving and restoring go through the status endpoint, not the edit form.
   if (data.status && data.status !== course.status && (data.status === 'ARCHIVED' || course.status === 'ARCHIVED')) {

@@ -23,6 +23,28 @@ const minorFactor = (currency: string): number => {
 export const toMinorUnits = (amount: Prisma.Decimal | number, currency: string): number =>
   Math.round(toNumber(amount) * minorFactor(currency));
 
+/** How many decimal places the currency allows (2 for USD, GBP, AED; 0 for JPY; 3 for KWD). */
+export const currencyDecimals = (currency: string): number =>
+  new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
+
+/**
+ * A price (or compare-at price) must be a finite number, not negative, with no more decimals
+ * than the charge currency allows. Returns the problem as a sentence, or null when it is fine.
+ * (Compared in minor units with a tiny tolerance for float noise: 49.99 * 100 is 4999.000000000001.)
+ */
+export const priceProblem = (value: unknown, label: string, currency: string = paymentCurrency()): string | null => {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return `${label} must be a number.`;
+  if (value < 0) return `${label} cannot be negative.`;
+  const decimals = currencyDecimals(currency);
+  const minor = value * 10 ** decimals;
+  if (Math.abs(minor - Math.round(minor)) > 1e-6) {
+    return decimals === 0
+      ? `${label} must be a whole number (${currency} has no decimal places).`
+      : `${label} can have at most ${decimals} decimal place${decimals === 1 ? '' : 's'} (${currency}).`;
+  }
+  return null;
+};
+
 // Exact Decimal from an integer count of minor units, for the Transaction columns.
 export const fromMinorUnits = (minor: number, currency: string): Prisma.Decimal =>
   new Prisma.Decimal(minor).div(minorFactor(currency));

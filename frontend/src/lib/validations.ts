@@ -28,6 +28,11 @@ export const registerSchema = z.object({
 export type LoginFormData = z.infer<typeof loginSchema>;
 export type RegisterFormData = z.infer<typeof registerSchema>;
 
+// Prices are charged in USD (two decimal places). The server enforces the same rule for the
+// configured currency; this gives the message next to the field.
+const twoDecimals = (value: number) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6;
+const PRICE_DECIMALS_MESSAGE = 'Enter an amount with no more than 2 decimal places.';
+
 export const courseSchema = z.object({
   title: z.string().min(3, 'Title must be at least 3 characters'),
   shortDescription: z.string()
@@ -38,8 +43,8 @@ export const courseSchema = z.object({
   subCategoryId: z.string().nullable().optional(),
   type: z.enum(['FREE', 'PAID']),
   level: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED']),
-  price: z.number().min(0).optional(),
-  compareAtPrice: z.number().min(0).nullable().optional(),
+  price: z.number().min(0, 'Price cannot be negative.').refine(twoDecimals, PRICE_DECIMALS_MESSAGE).optional(),
+  compareAtPrice: z.number().min(0, 'Compare-at price cannot be negative.').refine(twoDecimals, PRICE_DECIMALS_MESSAGE).nullable().optional(),
   duration: z.string().min(1, 'Duration is required'),
   // null = instructor toggled off (hidden on the course page)
   instructorId: z.string().nullable().optional(),
