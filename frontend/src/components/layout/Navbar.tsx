@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Menu, ChevronDown, Search, ShoppingCart } from 'lucide-react';
+import { Menu, ChevronDown, Search, BookOpen } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
@@ -100,7 +100,7 @@ function AvatarMenu({
             <DropdownMenuItem onClick={() => onNavigate('/learner/profile')}>
               Profile &amp; settings
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onNavigate('/learner/transactions')}>
+            <DropdownMenuItem onClick={() => onNavigate('/learner/profile?tab=purchases')}>
               Purchase history
             </DropdownMenuItem>
           </>
@@ -117,7 +117,7 @@ function AvatarMenu({
         )}
 
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={onLogout} className="text-danger focus:text-danger">
+        <DropdownMenuItem onClick={onLogout} className="text-danger focus:text-danger data-highlighted:text-danger">
           Sign out
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -133,8 +133,6 @@ export default function Navbar() {
 
   const { user, isLoading, logout } = useAuth();
   const router = useRouter();
-
-  const showCart = !user || user.role === 'LEARNER';
 
   const handleMobileSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -171,15 +169,6 @@ export default function Navbar() {
         <div className="hidden md:flex items-center gap-3 shrink-0">
           {!isLoading && (
             <>
-              {showCart && (
-                <Link
-                  href="/catalog"
-                  aria-label="Browse courses"
-                  className="flex size-10 items-center justify-center rounded-xl border border-border-strong bg-white text-ink hover:border-accent transition-colors duration-150"
-                >
-                  <ShoppingCart className="h-4 w-4" />
-                </Link>
-              )}
 
               {user ? (
                 <>
@@ -287,9 +276,9 @@ export default function Navbar() {
                             <Link href="/learner/dashboard" className="py-2.5 text-sm font-semibold text-ink hover:text-accent transition-colors" onClick={() => setMobileOpen(false)}>My dashboard</Link>
                             <Link href="/learner/certificates" className="py-2.5 text-sm font-semibold text-ink hover:text-accent transition-colors" onClick={() => setMobileOpen(false)}>My certificates</Link>
                             <Link href="/learner/profile" className="py-2.5 text-sm font-semibold text-ink hover:text-accent transition-colors" onClick={() => setMobileOpen(false)}>Profile &amp; settings</Link>
-                            <Link href="/learner/transactions" className="py-2.5 text-sm font-semibold text-ink hover:text-accent transition-colors" onClick={() => setMobileOpen(false)}>Purchase history</Link>
+                            <Link href="/learner/profile?tab=purchases" className="py-2.5 text-sm font-semibold text-ink hover:text-accent transition-colors" onClick={() => setMobileOpen(false)}>Purchase history</Link>
                             <Link href="/catalog" className="flex items-center gap-2 py-2.5 text-sm font-semibold text-ink hover:text-accent transition-colors" onClick={() => setMobileOpen(false)}>
-                              <ShoppingCart className="h-4 w-4 shrink-0" />
+                              <BookOpen className="h-4 w-4 shrink-0" />
                               Courses
                             </Link>
                           </>
