@@ -24,7 +24,7 @@ export default function SegmentedControl<T extends string>({
   return (
     <div
       role="tablist"
-      className={cn('box-border inline-flex min-h-10 items-center gap-0.5 rounded-[11px] bg-off p-[3px]', className)}
+      className={cn('box-border inline-flex min-h-10 max-w-full flex-wrap items-center gap-0.5 rounded-[11px] bg-off p-[3px]', className)}
     >
       {options.map((option) => {
         const active = value === option.value;

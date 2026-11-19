@@ -356,7 +356,7 @@ export default function CourseForm({
         {/* ── Header ── */}
         <div className="flex items-end justify-between gap-4 flex-wrap">
           <div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center flex-wrap gap-x-2.5 gap-y-1">
               <h1 className="text-[30px] font-extrabold tracking-[-0.03em] text-ink">
                 {mode === 'create' ? 'Create course' : (watchTitle || 'Edit course')}
               </h1>
@@ -366,7 +366,7 @@ export default function CourseForm({
               <p className="text-sm text-subtle mt-1">Last saved {formatRelativeTime(updatedAt)}</p>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center flex-wrap gap-2">
             {mode === 'edit' && courseId ? (
               <a
                 href={`/admin/courses/${courseId}/preview`}
@@ -443,7 +443,7 @@ export default function CourseForm({
         </div>
 
         {/* ── Body ── */}
-        <div className="grid lg:grid-cols-[1fr_320px] gap-4 mt-4 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-4 mt-4 items-start">
 
           {/* ── Left column ── */}
           <div className="flex flex-col gap-3.5 min-w-0">

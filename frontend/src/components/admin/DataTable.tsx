@@ -43,7 +43,71 @@ export default function DataTable<T>({
 
   return (
     <div className="rounded-2xl border border-border bg-white overflow-hidden">
-      <div className="overflow-x-auto">
+      {/* Phones: each row becomes a card (first column as the title, the row's
+          actions top right, the other columns as label and value pairs), so
+          nothing important sits off-screen behind a sideways swipe. */}
+      <div className="md:hidden">
+        {isLoading ? (
+          Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="border-t first:border-t-0 border-[#EEF2F8] p-4 flex flex-col gap-3">
+              <div className="h-5 w-2/3 rounded bg-off animate-pulse" />
+              <div className="h-4 w-1/2 rounded bg-off animate-pulse" />
+            </div>
+          ))
+        ) : rows.length === 0 ? (
+          <div className="px-4 py-12 text-center text-sm text-muted">{emptyState ?? 'No results found.'}</div>
+        ) : (
+          rows.map((row) => {
+            const [titleColumn, ...rest] = columns;
+            const actionColumns = rest.filter((c) => c.header === '');
+            const detailColumns = rest.filter((c) => c.header !== '');
+            return (
+              <div
+                key={rowKey(row)}
+                onClick={onRowClick ? () => onRowClick(row) : undefined}
+                tabIndex={onRowClick ? 0 : undefined}
+                onKeyDown={
+                  onRowClick
+                    ? (e) => {
+                        if (e.target !== e.currentTarget) return;
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onRowClick(row);
+                        }
+                      }
+                    : undefined
+                }
+                className={cn(
+                  'border-t first:border-t-0 border-[#EEF2F8] p-4 flex flex-col gap-3 text-sm text-body',
+                  onRowClick && 'cursor-pointer active:bg-[#FAFBFD] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
+                  rowClassName?.(row),
+                )}
+              >
+                <div className="min-w-0">{titleColumn.render(row)}</div>
+                {detailColumns.length > 0 && (
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+                    {detailColumns.map((col) => (
+                      <div key={col.key} className="min-w-0">
+                        <dt className="text-[11px] font-semibold uppercase tracking-[.08em] text-faint">{col.header}</dt>
+                        <dd className="mt-1 min-w-0 flex items-center">{col.render(row)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {actionColumns.length > 0 && (
+                  <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#EEF2F8] pt-3" onClick={(e) => e.stopPropagation()}>
+                    {actionColumns.map((col) => (
+                      <div key={col.key} className="flex items-center gap-2">{col.render(row)}</div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      <div className="overflow-x-auto hidden md:block">
         <div className="min-w-full">
           {/* Header row */}
           <div

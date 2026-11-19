@@ -1274,7 +1274,7 @@ export default function CourseBuilderPage() {
 
       {/* ── Body ── */}
       <DndContext sensors={sensors} collisionDetection={collisionDetection} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-        <div className="grid lg:grid-cols-[1fr_400px] gap-4 mt-4 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] gap-4 mt-4 items-start">
           <div className="min-w-0 flex flex-col gap-3">
             <SortableContext items={modules.map((m) => m.id)} strategy={verticalListSortingStrategy}>
               {modules.map((mod, index) => {
