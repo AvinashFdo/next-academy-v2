@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import { BookOpen, Users, Award, TrendingUp } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'About - NEXT Academy',
-  description: 'Learn about NEXT Academy and our mission to make expert education accessible to everyone.',
+  title: 'About us',
+  description: 'Learn about Altitude Learning Lab and our mission to make expert education accessible to everyone.',
 };
 
 const PILLARS = [
@@ -40,7 +40,7 @@ export default function AboutPage() {
             Education that moves careers forward
           </h1>
           <p className="text-lg text-slate-400 leading-relaxed">
-            NEXT Academy was built on a simple belief: high-quality, expert-led education
+            Altitude Learning Lab was built on a simple belief: high-quality, expert-led education
             should be accessible to everyone, everywhere.
           </p>
         </div>
@@ -53,7 +53,7 @@ export default function AboutPage() {
           <p className="text-base text-[#475569] leading-relaxed mb-4">
             We partner with subject-matter experts to create courses that go beyond theory.
             Whether you&apos;re upskilling in your current role, switching careers, or learning
-            something entirely new, NEXT Academy gives you the structure and support to get there.
+            something entirely new, Altitude Learning Lab gives you the structure and support to get there.
           </p>
           <p className="text-base text-[#475569] leading-relaxed">
             We believe learning should be flexible, engaging, and directly applicable to the

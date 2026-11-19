@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Mail, MessageSquare } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Contact Us - Altitude Learning Lab',
+  title: 'Contact us',
 };
 
 // Public addresses; production sets these (see backend-changes.md → Phase 10).

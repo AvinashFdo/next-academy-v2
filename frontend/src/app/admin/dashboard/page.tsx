@@ -343,9 +343,9 @@ function AdminDashboardContent() {
                     tickLine={false}
                     axisLine={false}
                     interval="preserveStartEnd"
-                    tick={{ fontSize: 11, fill: '#838B99' }}
+                    tick={{ fontSize: 11, fill: '#68717F' }}
                   />
-                  <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: '#838B99' }} />
+                  <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: '#68717F' }} />
                   <Tooltip
                     cursor={{ fill: '#F7F9FC' }}
                     contentStyle={{ borderRadius: 12, border: '1px solid #E2E9F3', fontSize: 12 }}

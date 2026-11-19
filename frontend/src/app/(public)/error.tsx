@@ -18,12 +18,12 @@ export default function PublicError({
   }, [error]);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-8 max-w-md w-full text-center">
+    <div className="min-h-screen bg-off flex items-center justify-center p-6">
+      <div className="bg-white rounded-2xl border border-border shadow-[0_22px_40px_-22px_rgba(40,70,120,.3)] p-8 max-w-md w-full text-center">
         <div className="h-12 w-12 rounded-full bg-red-50 flex items-center justify-center mx-auto mb-4">
           <AlertTriangle className="h-6 w-6 text-red-500" />
         </div>
-        <h2 className="text-lg font-semibold text-[#0D0F1F] mb-2">
+        <h2 className="text-lg font-semibold text-ink mb-2">
           Something went wrong
         </h2>
         <p className="text-sm text-slate-400 mb-6">

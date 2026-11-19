@@ -521,7 +521,7 @@ function AddStaffForm({
       </div>
       <div>
         <span className={labelClass} id="add-role-label">Role</span>
-        <div role="radiogroup" aria-labelledby="add-role-label" className="grid grid-cols-3 gap-2">
+        <div role="radiogroup" aria-labelledby="add-role-label" className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {STAFF_ROLES.map((r) => {
             const active = role === r.value;
             const Icon = r.icon;

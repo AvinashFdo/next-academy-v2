@@ -22,14 +22,14 @@ export default function ErrorMessage({
         className
       )}
     >
-      <div className="h-10 w-10 rounded-full bg-[#FEE2E2] flex items-center justify-center">
-        <AlertCircle className="h-5 w-5 text-[#DC2626]" />
+      <div className="h-10 w-10 rounded-full bg-danger-bg flex items-center justify-center">
+        <AlertCircle className="h-5 w-5 text-danger" />
       </div>
-      <p className="text-sm text-[#475569] max-w-sm">{message}</p>
+      <p className="text-sm text-muted max-w-sm">{message}</p>
       {onRetry && (
         <button
           onClick={onRetry}
-          className="inline-flex items-center gap-2 text-sm text-[#2563EB] hover:text-[#1D4ED8] font-medium transition-colors"
+          className="inline-flex items-center gap-2 text-sm text-accent hover:text-accent-hover font-medium transition-colors"
         >
           <RefreshCw className="h-3.5 w-3.5" />
           Try again

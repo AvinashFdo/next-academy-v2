@@ -240,7 +240,7 @@ function StartScreen({ quiz, eyebrow, startContext, latestAttempt, isStarting, c
             </h1>
             <p className="mt-2.5 text-base leading-relaxed text-muted text-pretty">{subtitle}</p>
 
-            <div className="grid grid-cols-3 gap-2.5 mt-[22px]">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-[22px]">
               <div className="bg-tint-strong rounded-[18px] p-4">
                 <div className="text-xs font-bold text-body">Questions</div>
                 <div className="text-[26px] font-extrabold mt-1.5 tracking-[-0.02em]">{total}</div>
