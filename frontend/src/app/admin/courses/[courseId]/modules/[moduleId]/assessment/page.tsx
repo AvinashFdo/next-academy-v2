@@ -13,6 +13,8 @@ import SortableList from '@/components/admin/SortableList';
 import { Button, buttonVariants } from '@/components/ui/button';
 
 import PageSkeleton from '@/components/common/PageSkeleton';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface OptionItem {
@@ -202,12 +204,12 @@ function QuestionEditorPanel({
         <span className="bg-header rounded-lg px-2.5 py-1.5 text-xs font-bold text-body">Multiple choice only</span>
       </div>
 
-      <textarea
+      <Textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder="Enter your question…"
         rows={3}
-        className="mt-3.5 w-full text-[15px] px-3.5 py-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent resize-y min-h-[76px]"
+        className="mt-3.5 text-[15px] resize-y min-h-[76px]"
       />
 
       <div className="text-[13px] font-bold mt-4">
@@ -271,7 +273,7 @@ function QuestionEditorPanel({
         <select
           value={topicLessonId}
           onChange={(e) => setTopicLessonId(e.target.value)}
-          className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-control outline-none focus:border-accent bg-white font-normal"
+          className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-control outline-none focus:border-accent focus-visible:ring-3 focus-visible:ring-accent/20 bg-white font-normal"
         >
           <option value="">Select a lesson…</option>
           {lessons.map((l) => (
@@ -581,15 +583,14 @@ export default function AdminAssessmentBuilderPage() {
         <div className="flex-[2_1_460px] bg-white border border-border rounded-[20px] p-[18px_20px] grid gap-3.5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
           <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink col-span-full">
             Assessment title
-            <input
+            <Input
               value={settingsTitle}
               onChange={(e) => setSettingsTitle(e.target.value)}
-              className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-control outline-none focus:border-accent"
             />
           </label>
           <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
             Pass mark
-            <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-control overflow-hidden focus-within:border-accent">
+            <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-control overflow-hidden focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/20">
               <input
                 type="number" min={50} max={100}
                 value={settingsPassMark}
@@ -602,7 +603,7 @@ export default function AdminAssessmentBuilderPage() {
           </label>
           <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
             Time limit
-            <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-control overflow-hidden focus-within:border-accent">
+            <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-control overflow-hidden focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/20">
               <input
                 type="number" min={5} max={180}
                 value={settingsTimeLimit}

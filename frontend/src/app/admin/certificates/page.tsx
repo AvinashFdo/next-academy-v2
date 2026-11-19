@@ -22,6 +22,7 @@ import { formatDate, formatDateLong } from '@/lib/utils';
 import PageHeader from '@/components/common/PageHeader';
 import EmptyState from '@/components/common/EmptyState';
 import ErrorMessage from '@/components/common/ErrorMessage';
+import { Input } from '@/components/ui/input';
 interface AdminCertificate {
   id: string;
   certificateNumber: string;
@@ -527,14 +528,14 @@ function IssueForm({
       />
       <div className="grid gap-1.5">
         <label htmlFor="issue-date" className="block text-sm font-semibold text-ink">Issue date</label>
-        <input
+        <Input
           id="issue-date"
           type="date"
           value={issuedOn}
           max={today}
           onChange={(e) => setIssuedOn(e.target.value)}
           disabled={busy}
-          className="box-border h-10 w-full rounded-control border-[1.5px] border-border-strong bg-white px-3 text-sm text-ink outline-none focus:border-accent disabled:opacity-60"
+          className="w-full bg-white text-ink disabled:opacity-60"
         />
       </div>
       <div className="flex items-start gap-2.5 rounded-[14px] border border-[#F5D9A8] bg-warning-bg px-3.5 py-3 text-[13px] leading-[1.5] text-butter-text">

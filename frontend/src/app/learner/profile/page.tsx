@@ -199,7 +199,7 @@ function DetailsPanel({ me, onUpdated }: { me: Me; onUpdated: (me: Me) => void }
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="box-border h-10 text-[15px] px-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent focus:shadow-[0_0_0_4px_var(--color-tint-strong)] transition-shadow"
+            className="box-border h-10 text-[15px] px-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent focus-visible:ring-3 focus-visible:ring-accent/20 focus:shadow-[0_0_0_4px_var(--color-tint-strong)] transition-shadow"
           />
         </label>
         <label className="flex flex-col gap-1.5 text-sm font-semibold">
@@ -307,7 +307,7 @@ function SecurityPanel({ me }: { me: Me }) {
               onChange={(e) => setCurrentPassword(e.target.value)}
               placeholder="••••••••"
               required
-              className="box-border h-10 text-[15px] px-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent focus:shadow-[0_0_0_4px_var(--color-tint-strong)] transition-shadow"
+              className="box-border h-10 text-[15px] px-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent focus-visible:ring-3 focus-visible:ring-accent/20 focus:shadow-[0_0_0_4px_var(--color-tint-strong)] transition-shadow"
             />
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-semibold">
@@ -318,7 +318,7 @@ function SecurityPanel({ me }: { me: Me }) {
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder="Min. 8 characters"
               required
-              className="box-border h-10 text-[15px] px-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent focus:shadow-[0_0_0_4px_var(--color-tint-strong)] transition-shadow"
+              className="box-border h-10 text-[15px] px-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent focus-visible:ring-3 focus-visible:ring-accent/20 focus:shadow-[0_0_0_4px_var(--color-tint-strong)] transition-shadow"
             />
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-semibold">
@@ -329,7 +329,7 @@ function SecurityPanel({ me }: { me: Me }) {
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Repeat password"
               required
-              className="box-border h-10 text-[15px] px-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent focus:shadow-[0_0_0_4px_var(--color-tint-strong)] transition-shadow"
+              className="box-border h-10 text-[15px] px-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent focus-visible:ring-3 focus-visible:ring-accent/20 focus:shadow-[0_0_0_4px_var(--color-tint-strong)] transition-shadow"
             />
           </label>
           <Button

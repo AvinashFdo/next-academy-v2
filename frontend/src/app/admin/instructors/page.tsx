@@ -14,6 +14,8 @@ import ConfirmDialog from '@/components/common/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import PageHeader from '@/components/common/PageHeader';
 import PageSkeleton from '@/components/common/PageSkeleton';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
@@ -182,31 +184,29 @@ function InstructorDialog({ open, onOpenChange, instructor, isSaving, onSubmit }
 
           <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
             Name
-            <input
+            <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Jordan Reyes"
-              className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-control outline-none focus:border-accent"
             />
           </label>
 
           <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
             Title
-            <input
+            <Input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Senior Product Designer"
-              className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-control outline-none focus:border-accent"
             />
           </label>
 
           <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
             Bio
-            <textarea
+            <Textarea
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               rows={4}
-              className="text-sm px-3 py-2.5 border-[1.5px] border-border-strong rounded-[10px] outline-none focus:border-accent resize-y min-h-[90px]"
+              className="text-sm resize-y min-h-[90px]"
             />
           </label>
         </div>

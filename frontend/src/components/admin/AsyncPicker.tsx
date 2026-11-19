@@ -155,7 +155,7 @@ export default function AsyncPicker({
             onFocus={() => setOpen(true)}
             onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
             onKeyDown={onKeyDown}
-            className="box-border h-10 w-full rounded-control border-[1.5px] border-border-strong bg-white pl-9 pr-9 text-sm outline-none focus:border-accent disabled:opacity-60"
+            className="box-border h-10 w-full rounded-control border-[1.5px] border-border-strong bg-white pl-9 pr-9 text-sm outline-none focus:border-accent focus-visible:ring-3 focus-visible:ring-accent/20 disabled:opacity-60"
           />
           {loading && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-faint" aria-hidden="true" />}
         </div>

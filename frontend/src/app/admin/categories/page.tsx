@@ -26,6 +26,8 @@ import { Button } from '@/components/ui/button';
 
 import PageHeader from '@/components/common/PageHeader';
 import PageSkeleton from '@/components/common/PageSkeleton';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface CategoryRow {
@@ -413,10 +415,9 @@ export default function AdminCategoriesPage() {
             <div className="grid gap-3.5 mt-3.5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
               <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
                 Name
-                <input
+                <Input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-[11px] outline-none focus:border-accent"
                 />
               </label>
               <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
@@ -424,10 +425,10 @@ export default function AdminCategoriesPage() {
                 {/* TODO(data): the backend always derives the slug from the
                     name on save — there's no custom-slug field on Category
                     yet. Shown read-only so admins can see the public URL. */}
-                <input
+                <Input
                   readOnly
                   value={slugify(name) || selected.slug}
-                  className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-[11px] bg-off text-subtle outline-none"
+                  className="bg-off text-subtle"
                 />
               </label>
             </div>
@@ -436,11 +437,11 @@ export default function AdminCategoriesPage() {
               <span>
                 Description <span className="font-medium text-faint">Shown in the Explore courses menu and category page</span>
               </span>
-              <textarea
+              <Textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 rows={3}
-                className="text-sm px-3 py-2.5 border-[1.5px] border-border-strong rounded-[10px] outline-none focus:border-accent resize-y min-h-[70px]"
+                className="text-sm resize-y min-h-[70px]"
               />
             </label>
 

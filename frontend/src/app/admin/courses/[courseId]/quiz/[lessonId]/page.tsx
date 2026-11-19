@@ -22,6 +22,8 @@ import SortableList from '@/components/admin/SortableList';
 import { Button } from '@/components/ui/button';
 
 import PageSkeleton from '@/components/common/PageSkeleton';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type QuestionTypeValue = 'MCQ' | 'SHORT_ANSWER' | 'TRUE_FALSE' | 'FILL_BLANK' | 'DRAG_DROP';
@@ -555,12 +557,12 @@ function QuestionEditorPanel({
         />
       </div>
 
-      <textarea
+      <Textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder="Enter your question…"
         rows={3}
-        className="mt-3.5 w-full text-[15px] px-3.5 py-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent resize-y min-h-[76px]"
+        className="mt-3.5 text-[15px] resize-y min-h-[76px]"
       />
 
       {type === 'MCQ' && (
@@ -632,15 +634,15 @@ function QuestionEditorPanel({
               onChange={(e) => setExpectedAnswer(e.target.value)}
               placeholder="Answer"
               className={cn(
-                'box-border h-10 text-sm px-3 border-[1.5px] rounded-control outline-none focus:border-accent min-w-0',
+                'box-border h-10 text-sm px-3 border-[1.5px] rounded-control outline-none focus:border-accent focus-visible:ring-3 focus-visible:ring-accent/20 min-w-0',
                 expectedAnswer.trim() ? 'border-border-strong' : 'border-danger',
               )}
             />
-            <input
+            <Input
               value={shortAlsoAccept}
               onChange={(e) => setShortAlsoAccept(e.target.value)}
               placeholder="Also accept (comma separated)"
-              className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-control outline-none focus:border-accent min-w-0"
+              className="min-w-0"
             />
           </div>
 
@@ -701,11 +703,11 @@ function QuestionEditorPanel({
               + Insert [blank]
             </Button>
           </div>
-          <textarea
+          <Textarea
             value={fillTemplate}
             onChange={(e) => updateFillTemplate(e.target.value)}
             rows={3}
-            className="mt-2 w-full text-sm leading-relaxed px-3.5 py-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent resize-y min-h-[80px] font-mono"
+            className="mt-2 text-sm leading-relaxed resize-y min-h-[80px] font-mono"
           />
 
           <div className="mt-3 bg-off border border-border rounded-2xl px-4 py-3.5">
@@ -751,15 +753,15 @@ function QuestionEditorPanel({
                       onChange={(e) => updateBlankRow(i, 'answer', e.target.value)}
                       placeholder="Answer"
                       className={cn(
-                        'box-border h-10 text-sm px-3 border-[1.5px] rounded-control outline-none focus:border-accent min-w-0',
+                        'box-border h-10 text-sm px-3 border-[1.5px] rounded-control outline-none focus:border-accent focus-visible:ring-3 focus-visible:ring-accent/20 min-w-0',
                         b.answer.trim() ? 'border-border-strong' : 'border-danger',
                       )}
                     />
-                    <input
+                    <Input
                       value={b.alsoAccept}
                       onChange={(e) => updateBlankRow(i, 'alsoAccept', e.target.value)}
                       placeholder="Also accept (comma separated)"
-                      className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-control outline-none focus:border-accent min-w-0"
+                      className="min-w-0"
                     />
                   </div>
                 ))}
@@ -1246,17 +1248,16 @@ export default function AdminQuizBuilderPage() {
           <form onSubmit={handleCreateQuiz} className="mt-6 max-w-sm mx-auto text-left flex flex-col gap-3.5">
             <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
               Title
-              <input
+              <Input
                 value={createTitle}
                 onChange={(e) => setCreateTitle(e.target.value)}
                 placeholder="e.g. Module 1 quiz"
-                className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-control outline-none focus:border-accent"
               />
             </label>
             <div className="grid grid-cols-2 gap-2.5">
               <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
                 Pass mark
-                <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-control overflow-hidden focus-within:border-accent">
+                <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-control overflow-hidden focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/20">
                   <input
                     type="number" min={0} max={100}
                     value={createPassMark}
@@ -1268,7 +1269,7 @@ export default function AdminQuizBuilderPage() {
               </label>
               <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
                 Time limit
-                <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-control overflow-hidden focus-within:border-accent">
+                <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-control overflow-hidden focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/20">
                   <input
                     type="number" min={1}
                     value={createTimeLimit}
@@ -1304,15 +1305,14 @@ export default function AdminQuizBuilderPage() {
             <div className="grid gap-3.5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
             <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
               Quiz title
-              <input
+              <Input
                 value={settingsTitle}
                 onChange={(e) => setSettingsTitle(e.target.value)}
-                className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-control outline-none focus:border-accent"
               />
             </label>
             <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
               Pass mark
-              <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-control overflow-hidden focus-within:border-accent">
+              <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-control overflow-hidden focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/20">
                 <input
                   type="number" min={0} max={100}
                   value={settingsPassMark}
@@ -1324,7 +1324,7 @@ export default function AdminQuizBuilderPage() {
             </label>
             <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
               Time limit
-              <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-control overflow-hidden focus-within:border-accent">
+              <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-control overflow-hidden focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/20">
                 <input
                   type="number" min={1}
                   value={settingsTimeLimit}

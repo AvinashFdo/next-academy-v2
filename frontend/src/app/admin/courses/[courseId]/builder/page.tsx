@@ -42,6 +42,8 @@ import ConfirmDialog from '@/components/common/ConfirmDialog';
 import SegmentedControl from '@/components/common/SegmentedControl';
 import { Button, buttonVariants } from '@/components/ui/button';
 import PageSkeleton from '@/components/common/PageSkeleton';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
@@ -579,26 +581,24 @@ function LessonEditorPanel({
       <div className="flex flex-col gap-3 mt-3">
         <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
           Title
-          <input
+          <Input
             value={fields.title}
             onChange={(e) => setFields((f) => ({ ...f, title: e.target.value }))}
-            className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-control outline-none focus:border-accent"
           />
         </label>
 
         <div className="grid grid-cols-[1fr_110px] gap-2.5">
           <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
             Description
-            <input
+            <Input
               value={fields.description}
               onChange={(e) => setFields((f) => ({ ...f, description: e.target.value }))}
               placeholder="Brief lesson overview"
-              className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-control outline-none focus:border-accent"
             />
           </label>
           <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
             Duration
-            <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-control overflow-hidden focus-within:border-accent">
+            <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-control overflow-hidden focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/20">
               <input
                 type="number" min="0" step="1"
                 value={fields.durationMinutes}
@@ -620,11 +620,11 @@ function LessonEditorPanel({
           />
           {fields.videoMode === 'url' ? (
             <>
-              <input
+              <Input
                 value={fields.videoUrl}
                 onChange={(e) => setFields((f) => ({ ...f, videoUrl: e.target.value }))}
                 placeholder="https://vimeo.com/…"
-                className="box-border h-10 mt-2 w-full text-sm px-3 border-[1.5px] border-border-strong rounded-control outline-none focus:border-accent"
+                className="mt-2 w-full"
               />
               <p className="mt-1.5 text-xs text-faint">
                 Paste a YouTube or Vimeo link. For other platforms use Embed code below.
@@ -632,12 +632,12 @@ function LessonEditorPanel({
             </>
           ) : (
             <>
-              <textarea
+              <Textarea
                 value={fields.embedCode}
                 onChange={(e) => setFields((f) => ({ ...f, embedCode: e.target.value }))}
                 placeholder="Paste iframe embed code here"
                 rows={3}
-                className="mt-2 w-full text-sm px-3 py-2.5 border-[1.5px] border-border-strong rounded-[10px] outline-none focus:border-accent resize-none font-mono text-xs"
+                className="mt-2 text-sm resize-none font-mono text-xs"
               />
               <p className="mt-1.5 text-xs text-faint">
                 For SharePoint, OneDrive, Google Drive or any platform that provides an embed code. Paste the full iframe code here.
