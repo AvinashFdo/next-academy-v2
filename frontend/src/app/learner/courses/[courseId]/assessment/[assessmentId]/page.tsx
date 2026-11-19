@@ -10,7 +10,7 @@ import RequireAuth from '@/components/auth/RequireAuth';
 import LearnerNav from '@/components/learner/LearnerNav';
 import ConfirmModal from '@/components/common/ConfirmModal';
 import { apiGet, apiPatch, apiPost } from '@/lib/api';
-import { getImageUrl, cn } from '@/lib/utils';
+import { getImageUrl, cn, timerTone } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { redirectIfRefunded } from '@/lib/courseAccess';
 
@@ -405,7 +405,11 @@ function AssessmentInProgress({ intro, courseId, attempt, questions, initialAnsw
 
   const answeredCount = Object.keys(answers).length;
   const isLastQuestion = currentIndex === questions.length - 1;
-  const isUrgent = remainingSeconds !== null && remainingSeconds < 120;
+  const timerClass = remainingSeconds === null || !intro.timeLimitMinutes ? '' : {
+    ok: 'bg-success text-white border-success',
+    warn: 'bg-sun text-ink border-sun',
+    danger: 'bg-danger text-white border-danger',
+  }[timerTone(remainingSeconds, intro.timeLimitMinutes * 60)];
   const unlockTarget = intro.isLastModule ? 'your certificate' : `Module ${String(intro.module.order + 1).padStart(2, '0')}`;
 
   const pickOption = (questionId: string, optionId: string) => {
@@ -452,7 +456,7 @@ function AssessmentInProgress({ intro, courseId, attempt, questions, initialAnsw
           {remainingSeconds !== null && (
             <span
               className={`relative rounded-xl px-3.5 py-2.5 font-extrabold text-[15px] whitespace-nowrap border ${
-                isUrgent ? 'bg-danger text-white border-danger' : 'bg-white/10 border-white/20 text-white'
+                timerClass
               }`}
             >
               <Clock className="inline h-4 w-4 -mt-0.5 mr-1" />

@@ -67,3 +67,11 @@ export function getImageUrl(path: string | null | undefined): string | null {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
   return `${baseUrl}${path}`;
 }
+
+// Countdown colour by share of time left: green above 60%, amber from 60% down to 30%, red below 30%.
+export type TimerTone = 'ok' | 'warn' | 'danger';
+export function timerTone(remainingSeconds: number, totalSeconds: number): TimerTone {
+  if (totalSeconds <= 0) return 'ok';
+  const share = remainingSeconds / totalSeconds;
+  return share > 0.6 ? 'ok' : share >= 0.3 ? 'warn' : 'danger';
+}

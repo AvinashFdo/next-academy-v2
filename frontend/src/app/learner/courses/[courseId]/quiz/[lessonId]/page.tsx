@@ -12,7 +12,7 @@ import RequireAuth from '@/components/auth/RequireAuth';
 import LearnerNav from '@/components/learner/LearnerNav';
 import { apiGet, apiPatch, apiPost } from '@/lib/api';
 import ConfirmModal from '@/components/common/ConfirmModal';
-import { getImageUrl, cn } from '@/lib/utils';
+import { getImageUrl, cn, timerTone } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { redirectIfRefunded } from '@/lib/courseAccess';
 
@@ -541,7 +541,11 @@ function QuizInProgress({ quiz, eyebrow, courseId, attemptId, startedAt, onCompl
   const currentQuestion = questions[currentIndex];
   const answeredCount = Object.keys(answers).length;
   const isLastQuestion = currentIndex === questions.length - 1;
-  const isUrgent = remainingSeconds !== null && remainingSeconds < 60;
+  const timerClass = remainingSeconds === null || !quiz.timeLimitMinutes ? '' : {
+    ok: 'bg-success-bg text-success-text',
+    warn: 'bg-warning-bg text-warning-text',
+    danger: 'bg-danger-bg text-danger',
+  }[timerTone(remainingSeconds, quiz.timeLimitMinutes * 60)];
 
   const setAnswer = (
     questionId: string,
@@ -595,7 +599,7 @@ function QuizInProgress({ quiz, eyebrow, courseId, attemptId, startedAt, onCompl
           {quiz.timeLimitMinutes && remainingSeconds !== null && (
             <span
               className={`rounded-xl px-3.5 py-2.5 font-extrabold text-[15px] whitespace-nowrap ${
-                isUrgent ? 'bg-danger-bg text-danger' : 'bg-warning-bg text-[#8A5A00]'
+                timerClass
               }`}
             >
               <Clock className="inline h-4 w-4 -mt-0.5 mr-1" />
