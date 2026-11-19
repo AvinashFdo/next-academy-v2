@@ -219,8 +219,22 @@ export const getMyEnrollments = async (userId: string) => {
 
   // Flatten category/instructor back to strings — matches the shape the
   // pre-Phase-2 frontend Course type expects.
+  // Review state for the dashboard and completion screen: has the learner reviewed this
+  // course, and may they (a lesson completed and no review yet)? No moderation detail.
+  const courseIds = enrollments.map((e) => e.courseId);
+  const [reviews, doneRows] = courseIds.length
+    ? await Promise.all([
+        prisma.review.findMany({ where: { userId, courseId: { in: courseIds } }, select: { courseId: true } }),
+        prisma.lessonProgress.groupBy({ by: ['courseId'], where: { userId, courseId: { in: courseIds }, completed: true }, _count: { _all: true } }),
+      ])
+    : [[], []];
+  const reviewed = new Set(reviews.map((r) => r.courseId));
+  const hasLesson = new Set(doneRows.map((r) => r.courseId));
+
   return enrollments.map((e) => ({
     ...e,
+    hasReview: reviewed.has(e.courseId),
+    canReview: !reviewed.has(e.courseId) && hasLesson.has(e.courseId),
     course: {
       ...e.course,
       category: e.course.category?.name ?? '',

@@ -14,7 +14,8 @@ import {
   getAdminStats,
 } from '../controllers/course.controller';
 import { addModule, reorderCurriculum } from '../controllers/module.controller';
-import { getCourseReviews, getCourseReviewBreakdown, createReview } from '../controllers/review.controller';
+import { getCourseReviews, getCourseReviewBreakdown, createReview, getMyReview } from '../controllers/review.controller';
+import { reviewWriteRateLimiter } from '../middlewares/rateLimiter.middleware';
 import { authenticate, authorizeRoles } from '../middlewares/auth.middleware';
 import { uploadThumbnail } from '../middlewares/upload.middleware';
 
@@ -26,7 +27,8 @@ router.get('/categories', getCategories);
 router.get('/slug/:slug', getCourseBySlug);
 router.get('/:courseId/reviews', getCourseReviews);
 router.get('/:courseId/reviews/breakdown', getCourseReviewBreakdown);
-router.post('/:courseId/reviews', authenticate, authorizeRoles('LEARNER'), createReview);
+router.get('/:courseId/reviews/mine', authenticate, authorizeRoles('LEARNER'), getMyReview);
+router.post('/:courseId/reviews', authenticate, authorizeRoles('LEARNER'), reviewWriteRateLimiter, createReview);
 
 // ─── Admin routes ─────────────────────────────────────────────────────────────
 router.get('/admin', authenticate, authorizeRoles('ADMIN'), getAllCoursesAdmin);

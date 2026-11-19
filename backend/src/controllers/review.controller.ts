@@ -31,14 +31,52 @@ export const getCourseReviewBreakdown = async (req: Request, res: Response, next
   }
 };
 
-export const createReview = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+export const getOverallRating = async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const review = await reviewService.createReview(req.user!.id, String(req.params.courseId), req.body);
-    res.status(201).json({ message: 'Review submitted. It will appear once approved', review });
+    res.status(200).json(await reviewService.getOverallRating());
   } catch (error) {
     next(error);
   }
 };
+
+// ─── Learner ──────────────────────────────────────────────────────────────────
+
+export const getMyReview = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    res.status(200).json(await reviewService.getMyReview(req.user!.id, String(req.params.courseId)));
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const createReview = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const review = await reviewService.createReview(req.user!.id, String(req.params.courseId), req.body ?? {});
+    res.status(201).json({ review });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const editMyReview = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const review = await reviewService.editMyReview(req.user!.id, String(req.params.id), req.body ?? {});
+    res.status(200).json({ review });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteMyReview = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    await reviewService.deleteMyReview(req.user!.id, String(req.params.id));
+    res.status(200).json({ message: 'Review deleted' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ─── Admin ────────────────────────────────────────────────────────────────────
 
 export const getAdminReviews = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -52,10 +90,50 @@ export const getAdminReviews = async (req: Request, res: Response, next: NextFun
   }
 };
 
+export const getAdminReviewDetail = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    res.status(200).json({ review: await reviewService.getAdminReviewDetail(String(req.params.id)) });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const updateReviewStatus = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const review = await reviewService.updateReviewStatus(String(req.params.id), req.body.status as ReviewStatus);
-    res.status(200).json({ message: 'Review updated successfully', review });
+    const result = await reviewService.updateReviewStatus(
+      String(req.params.id),
+      req.body?.status as ReviewStatus,
+      req.user!.id,
+      typeof req.body?.note === 'string' ? req.body.note : undefined
+    );
+    res.status(200).json({ message: 'Review updated successfully', review: result.review, eventId: result.eventId });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const publishEdit = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const result = await reviewService.publishEdit(String(req.params.id), req.user!.id);
+    res.status(200).json({ review: result.review, eventId: result.eventId });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const keepPrevious = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const result = await reviewService.keepPrevious(String(req.params.id), req.user!.id);
+    res.status(200).json({ review: result.review, eventId: result.eventId });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const undoModeration = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const review = await reviewService.undoModeration(String(req.params.id), String(req.body?.eventId ?? ''), req.user!.id);
+    res.status(200).json({ review });
   } catch (error) {
     next(error);
   }

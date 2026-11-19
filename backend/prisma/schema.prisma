@@ -146,6 +146,9 @@ model User {
   revokedCertificates  Certificate[] @relation("CertificateRevokedBy")
   initiatedRefunds     Refund[]      @relation("RefundInitiatedBy")
   reviews              Review[]
+  moderatedReviews     Review[]      @relation("ReviewModeratedBy")
+  reviewEvents         ReviewEvent[]
+  contactMessages      ContactMessage[]
 
   @@index([email])
   @@index([passwordResetToken])
@@ -196,9 +199,65 @@ model Review {
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 
+  // An edit to a review is held here until an admin publishes it. The public columns
+  // above (rating, comment, status) are never touched by a learner edit.
+  pendingRating   Int?
+  pendingComment  String?
+  pendingAt       DateTime?
+  // The last edit an admin declined (kept so the learner still sees their own text).
+  declinedRating  Int?
+  declinedComment String?
+  editedAt        DateTime?
+  moderatedById   String?
+  moderatedAt     DateTime?
+  moderatedBy     User?         @relation("ReviewModeratedBy", fields: [moderatedById], references: [id], onDelete: SetNull)
+  events          ReviewEvent[]
+
   @@unique([userId, courseId])
   @@index([courseId, status])
+  @@index([pendingAt])
   @@map("reviews")
+}
+
+enum ReviewEventKind {
+  SUBMITTED
+  EDITED
+  APPROVED
+  EDIT_PUBLISHED
+  EDIT_DECLINED
+  HIDDEN
+  RESTORED
+  UNDO
+}
+
+model ReviewEvent {
+  id        String          @id @default(cuid())
+  reviewId  String
+  kind      ReviewEventKind
+  actorId   String?
+  note      String?
+  // The review as it was before this action, so an admin can undo it.
+  snapshot  Json?
+  createdAt DateTime        @default(now())
+  review    Review          @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  actor     User?           @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([reviewId, createdAt])
+  @@map("review_events")
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  reference String   @unique
+  name      String
+  email     String
+  topic     String
+  message   String
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+
+  @@map("contact_messages")
 }
 
 model Course {

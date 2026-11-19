@@ -44,3 +44,14 @@ export const checkoutRateLimiter = rateLimit({
   keyGenerator: (req) => req.user?.id ?? 'anonymous',
   validate: { keyGeneratorIpFallback: false },
 });
+
+// Writing, editing or deleting a review: a small per-USER budget.
+export const reviewWriteRateLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 30,
+  message: { error: 'Too many requests, please try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => req.user?.id ?? 'anonymous',
+  validate: { keyGeneratorIpFallback: false },
+});

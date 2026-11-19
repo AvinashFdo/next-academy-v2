@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCheck, Clock, EyeOff, Loader2, MessageSquareText, Star, type LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
-import { apiGet, apiPatch } from '@/lib/api';
+import { apiGet, apiPost } from '@/lib/api';
 import { cn, formatDate } from '@/lib/utils';
 import Avatar from '@/components/common/Avatar';
 import EmptyState from '@/components/common/EmptyState';
@@ -147,7 +147,7 @@ export default function AdminReviewsPage() {
   const moderate = async (review: AdminReview, to: ReviewStatus) => {
     setBusyId(review.id);
     try {
-      await apiPatch(`/api/reviews/${review.id}`, { status: to });
+      await apiPost(`/api/reviews/admin/${review.id}/status`, { status: to });
       toast.success(SUCCESS_COPY[to]);
       setFetchKey((k) => k + 1);
       // Keeps the sidebar's "pending" badge in step.
