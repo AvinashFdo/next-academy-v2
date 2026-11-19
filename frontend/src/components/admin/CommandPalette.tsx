@@ -264,11 +264,11 @@ export default function CommandPalette() {
         ref={trigger}
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="Search courses, learners and transactions"
         aria-keyshortcuts="Control+K Meta+K"
         className="box-border flex h-10 min-w-0 items-center gap-2 rounded-control border border-border bg-white px-3 text-left outline-none transition-colors hover:border-border-strong focus-visible:border-accent focus-visible:ring-3 focus-visible:ring-accent/20 max-sm:w-10 max-sm:justify-center max-sm:px-0 sm:flex-[0_1_320px]"
       >
         <Search className="size-4 shrink-0 text-faint" aria-hidden="true" />
+        <span className="sr-only sm:hidden">Search</span>
         <span className="truncate text-sm text-faint max-sm:hidden">{isFinance ? 'Search transactions…' : 'Search courses, learners, transactions…'}</span>
         <kbd className="ml-auto shrink-0 rounded border border-border px-1.5 py-0.5 font-sans text-[11px] text-faint max-sm:hidden">⌘K</kbd>
       </button>
@@ -301,6 +301,7 @@ export default function CommandPalette() {
                 <Command.Input
                   value={query}
                   onValueChange={setQuery}
+                  autoFocus
                   placeholder={isFinance ? 'Search transactions' : 'Search courses, learners, transactions'}
                   className="h-full min-w-0 flex-1 bg-transparent text-[17px] font-medium text-ink outline-none placeholder:text-faint"
                 />

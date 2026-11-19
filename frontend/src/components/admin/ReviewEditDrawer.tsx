@@ -152,7 +152,7 @@ export default function ReviewEditDrawer({
           ) : (
             <>
               <p className="rounded-[14px] bg-tint px-4 py-3 text-sm leading-relaxed text-ink">
-                The current version stays on the course page until you publish the edit. {first} isn&rsquo;t told what you decide.
+                {`The current version stays on the course page until you publish the edit. ${first} isn’t told what you decide.`}
               </p>
 
               <div className="flex flex-wrap items-center gap-2">

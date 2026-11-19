@@ -404,7 +404,7 @@ function DashboardContent() {
             <div className="relative content-wrap pt-[90px] pb-20">
               <div className="flex justify-between items-end gap-4 flex-wrap">
                 <div>
-                  <div className="text-[13px] font-bold tracking-[.1em] text-accent uppercase">Recommended for you</div>
+                  <div className="text-[13px] font-bold tracking-[.1em] text-accent-deep uppercase">Recommended for you</div>
                   <h2 className="mt-2 text-[28px] tracking-[-0.025em] font-extrabold">
                     {topCategory ? `Because you're learning ${topCategory}` : 'Popular courses to get started'}
                   </h2>
