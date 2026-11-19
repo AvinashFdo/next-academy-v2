@@ -22,7 +22,7 @@ import { formatDate, formatDateLong } from '@/lib/utils';
 import PageHeader from '@/components/common/PageHeader';
 import EmptyState from '@/components/common/EmptyState';
 import ErrorMessage from '@/components/common/ErrorMessage';
-import { Input } from '@/components/ui/input';
+import DatePicker from '@/components/common/DatePicker';
 interface AdminCertificate {
   id: string;
   certificateNumber: string;
@@ -528,15 +528,7 @@ function IssueForm({
       />
       <div className="grid gap-1.5">
         <label htmlFor="issue-date" className="block text-sm font-semibold text-ink">Issue date</label>
-        <Input
-          id="issue-date"
-          type="date"
-          value={issuedOn}
-          max={today}
-          onChange={(e) => setIssuedOn(e.target.value)}
-          disabled={busy}
-          className="w-full bg-white text-ink disabled:opacity-60"
-        />
+        <DatePicker id="issue-date" value={issuedOn} max={today} onChange={setIssuedOn} disabled={busy} />
       </div>
       <div className="flex items-start gap-2.5 rounded-[14px] border border-[#F5D9A8] bg-warning-bg px-3.5 py-3 text-[13px] leading-[1.5] text-butter-text">
         <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />

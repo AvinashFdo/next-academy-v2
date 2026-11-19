@@ -23,7 +23,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 
 // Calendar geometry and colours from the mockup: 32 x 34 day cells, 10px
 // selected-day radius, accent range colours.
-const RDP_VARS = {
+export const RDP_VARS = {
   '--rdp-accent-color': 'var(--color-accent)',
   '--rdp-accent-background-color': 'var(--color-tint)',
   '--rdp-day-height': '34px',

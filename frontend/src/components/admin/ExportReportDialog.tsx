@@ -6,6 +6,7 @@ import { downloadFile } from '@/lib/download';
 import { PRESET_LABELS, fromIsoDate, toIsoDate, valueForPreset, type DateRangePreset } from '@/lib/dateRange';
 import { useOpenSession } from '@/hooks/useOpenSession';
 import ConfirmDialog from '@/components/common/ConfirmDialog';
+import DatePicker from '@/components/common/DatePicker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 type Section = 'summary' | 'monthly' | 'by-course';
@@ -36,9 +37,6 @@ export default function ExportReportDialog({
   const session = useOpenSession(open);
   return <ExportForm key={session} open={open} onOpenChange={onOpenChange} />;
 }
-
-const dateField =
-  'box-border h-10 w-full rounded-control border-[1.5px] border-border-strong bg-white px-3 text-sm font-semibold text-ink outline-none focus:border-accent focus-visible:ring-3 focus-visible:ring-accent/20';
 
 function ExportForm({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const today = toIsoDate(new Date());
@@ -102,14 +100,14 @@ function ExportForm({ open, onOpenChange }: { open: boolean; onOpenChange: (open
         </Select>
         {period === 'custom' && (
           <div className="mt-1 grid grid-cols-2 gap-2.5">
-            <label className="grid gap-1 text-xs font-bold text-muted">
-              From
-              <input type="date" value={customFrom} max={customTo || today} onChange={(e) => setCustomFrom(e.target.value)} className={dateField} />
-            </label>
-            <label className="grid gap-1 text-xs font-bold text-muted">
-              To
-              <input type="date" value={customTo} min={customFrom || undefined} max={today} onChange={(e) => setCustomTo(e.target.value)} className={dateField} />
-            </label>
+            <div className="grid gap-1">
+              <label htmlFor="export-from" className="text-xs font-bold text-muted">From</label>
+              <DatePicker id="export-from" value={customFrom} max={customTo || today} onChange={setCustomFrom} />
+            </div>
+            <div className="grid gap-1">
+              <label htmlFor="export-to" className="text-xs font-bold text-muted">To</label>
+              <DatePicker id="export-to" value={customTo} min={customFrom || undefined} max={today} onChange={setCustomTo} />
+            </div>
           </div>
         )}
       </div>
