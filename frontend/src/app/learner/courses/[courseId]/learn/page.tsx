@@ -552,7 +552,7 @@ function LearnPageContent() {
         }
       />
 
-      <div className="max-w-[1440px] mx-auto p-6 flex gap-6 flex-wrap items-start">
+      <main className="max-w-[1440px] mx-auto p-6 flex gap-6 flex-wrap items-start">
 
         {/* ── Main content ── */}
         <div className="flex-[1_1_640px] min-w-0">
@@ -655,7 +655,7 @@ function LearnPageContent() {
                 )}
                 {activeLesson.keyTakeaways.length > 0 && (
                   <>
-                    <h3 className="mt-6 text-lg font-extrabold">Key takeaways</h3>
+                    <h2 className="mt-6 text-lg font-extrabold">Key takeaways</h2>
                     <div className="flex flex-col gap-2.5 mt-3">
                       {activeLesson.keyTakeaways.map((t, i) => (
                         <div key={i} className="flex gap-2.5 text-[15px] text-body">
@@ -769,7 +769,7 @@ function LearnPageContent() {
           <CourseContentSidebar {...sidebarProps} />
         </aside>
 
-      </div>
+      </main>
     </div>
   );
 }

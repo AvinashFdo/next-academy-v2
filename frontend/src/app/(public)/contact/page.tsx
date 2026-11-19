@@ -11,7 +11,7 @@ const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@altitude
 
 export default function ContactPage() {
   return (
-    <div className="min-h-screen bg-off">
+    <main className="min-h-screen bg-off">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-16">
         <div className="mb-10">
           <h1 className="text-3xl font-bold tracking-tight text-ink mb-2">
@@ -60,6 +60,6 @@ export default function ContactPage() {
           We aim to respond to all enquiries within 1-2 business days.
         </p>
       </div>
-    </div>
+    </main>
   );
 }

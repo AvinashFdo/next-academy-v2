@@ -270,7 +270,7 @@ export default function CourseDetailTabs({
           <div className="grid gap-3 mt-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
             {course.entryRequirements.map((req, i) => (
               <div key={i} className="flex gap-2.5 text-[15px] leading-normal text-body">
-                <span className="flex-none size-[22px] rounded-full bg-header grid place-items-center text-xs font-extrabold text-accent">
+                <span className="flex-none size-[22px] rounded-full bg-header grid place-items-center text-xs font-extrabold text-accent-deep">
                   {i + 1}
                 </span>
                 {req}

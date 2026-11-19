@@ -200,7 +200,7 @@ function StartScreen({ quiz, eyebrow, startContext, latestAttempt, isStarting, c
     <div className="min-h-screen bg-off">
       <LearnerNav backLabel="Back to lesson" backHref={`/learner/courses/${courseId}/learn`} />
 
-      <div className="focus-wrap py-8 pb-20">
+      <main className="focus-wrap py-8 pb-20">
         <div className="flex gap-7 flex-wrap items-stretch">
           {/* Framed lesson image */}
           <div className={`flex-[1_1_380px] min-h-[460px] relative rounded-frame p-3 ${hasAttempt ? 'bg-butter' : 'bg-tint'}`}>
@@ -209,7 +209,7 @@ function StartScreen({ quiz, eyebrow, startContext, latestAttempt, isStarting, c
               <div className="absolute inset-0 bg-gradient-to-b from-transparent from-50% to-[rgba(22,27,38,.55)]" />
 
               <div className="absolute top-7 left-7 bg-white rounded-[14px] px-3.5 py-2.5 flex items-center gap-2.5 shadow-[0_16px_30px_-16px_rgba(20,35,70,.45)]">
-                <span className="w-[30px] h-[30px] rounded-control-sm bg-tint text-accent grid place-items-center font-extrabold text-[13px]">
+                <span className="w-[30px] h-[30px] rounded-control-sm bg-tint text-accent-deep grid place-items-center font-extrabold text-[13px]">
                   {lessonNumberLabel}
                 </span>
                 <div>
@@ -303,7 +303,7 @@ function StartScreen({ quiz, eyebrow, startContext, latestAttempt, isStarting, c
             <div className="flex flex-col gap-2 mt-2.5">
               {tips.map((tip, i) => (
                 <div key={i} className="flex gap-3 items-start text-sm leading-relaxed text-body">
-                  <span className="flex-none w-6 h-6 rounded-lg bg-header text-accent grid place-items-center text-xs font-extrabold">
+                  <span className="flex-none w-6 h-6 rounded-lg bg-header text-accent-deep grid place-items-center text-xs font-extrabold">
                     {i + 1}
                   </span>
                   <span className="pt-0.5">{tip}</span>
@@ -331,7 +331,7 @@ function StartScreen({ quiz, eyebrow, startContext, latestAttempt, isStarting, c
             </div>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }
@@ -577,7 +577,7 @@ function QuizInProgress({ quiz, eyebrow, courseId, attemptId, startedAt, onCompl
     <div className="min-h-screen bg-off">
       <LearnerNav backLabel="Back to lesson" backHref={`/learner/courses/${courseId}/learn`} />
 
-      <div className="focus-wrap py-7">
+      <main className="focus-wrap py-7">
 
         {/* Header card */}
         <div className="bg-white border border-border rounded-card px-6 py-5 flex items-center gap-5 flex-wrap">
@@ -813,7 +813,7 @@ function QuizInProgress({ quiz, eyebrow, courseId, attemptId, startedAt, onCompl
             </Button>
           </aside>
         </div>
-      </div>
+      </main>
 
       <ConfirmDialog
         open={showConfirm}
@@ -872,7 +872,7 @@ function ResultScreen({ result, passMark, quizTitle, courseId, lessonId, onRetak
     <div className="min-h-screen bg-off">
       <LearnerNav backLabel="Back to lesson" backHref={`/learner/courses/${courseId}/learn`} />
 
-      <div className="focus-wrap py-7">
+      <main className="focus-wrap py-7">
         <div className={`${heroBg} rounded-frame p-8 flex gap-8 items-center flex-wrap`}>
           <div
             className="flex-none size-[180px] rounded-full grid place-items-center"
@@ -979,7 +979,7 @@ function ResultScreen({ result, passMark, quizTitle, courseId, lessonId, onRetak
             </div>
           </>
         )}
-      </div>
+      </main>
     </div>
   );
 }

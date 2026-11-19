@@ -233,7 +233,7 @@ function CertificatesPageContent() {
   return (
     <>
       <Navbar />
-      <div className="pt-16 bg-off min-h-screen">
+      <main className="pt-16 bg-off min-h-screen">
         {/* Hero — tinted angled band */}
         <section className="relative bg-white">
           <div
@@ -312,7 +312,7 @@ function CertificatesPageContent() {
             )}
           </>
         )}
-      </div>
+      </main>
     </>
   );
 }

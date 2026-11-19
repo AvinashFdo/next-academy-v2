@@ -31,7 +31,7 @@ const STYLES: Record<StatusPillStatus, string> = {
   NOT_ENROLLED: 'bg-warning-bg text-warning-text',
   REVOKED: 'bg-danger-bg text-danger',
 
-  FREE: 'bg-tint text-accent',
+  FREE: 'bg-tint text-accent-deep',
   COMPLIMENTARY: 'bg-lavender text-lavender-text',
 
   ADMIN: 'bg-ink text-white',

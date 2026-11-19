@@ -29,7 +29,7 @@ export default function Reviews() {
         >
           {REVIEWS.map((r) => (
             <div key={r.name} className={`${r.bg} rounded-card p-[22px] flex flex-col gap-3.5`}>
-              <div className="text-star tracking-[2px] text-sm">★★★★★</div>
+              <div role="img" aria-label="5 out of 5 stars" className="text-star tracking-[2px] text-sm"><span aria-hidden="true">★★★★★</span></div>
               <p className="text-[15px] leading-relaxed text-[#262C38] flex-1">&quot;{r.quote}&quot;</p>
               <div className="flex gap-2.5 items-center">
                 <span className="size-10 rounded-full bg-white grid place-items-center font-bold text-sm">

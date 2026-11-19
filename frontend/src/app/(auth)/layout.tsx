@@ -9,9 +9,9 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         {/* Left — form column */}
         <div className="flex-[1_1_480px] flex flex-col p-7 sm:p-8">
           <Logo variant="horizontal" className="h-11" />
-          <div className="flex-1 flex items-center justify-center py-10">
+          <main className="flex-1 flex items-center justify-center py-10">
             <div className="w-full max-w-[420px]">{children}</div>
-          </div>
+          </main>
           <p className="text-[13px] text-faint">© 2026 Altitude Learning Lab · Privacy · Terms</p>
         </div>
 
@@ -51,7 +51,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
               </div>
             </div>
             <div className="absolute top-9 right-9 bg-white rounded-2xl px-4 py-3 flex gap-2.5 items-center shadow-[0_16px_36px_-16px_rgba(0,0,0,.35)]">
-              <span className="text-star text-base">★</span>
+              <span aria-hidden="true" className="text-star text-base">★</span>
               <div>
                 <div className="font-extrabold text-[15px] leading-tight">4.8/5</div>
                 <div className="text-xs text-subtle">from 2,400+ learners</div>

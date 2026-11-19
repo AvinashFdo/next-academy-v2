@@ -179,7 +179,7 @@ function DashboardContent() {
   return (
     <>
       <Navbar />
-      <div className="pt-16 bg-white">
+      <main className="pt-16 bg-white">
 
         {/* Hero band — white to tint gradient */}
         <section style={{ background: 'linear-gradient(180deg, #FFFFFF 0%, #EAF2FC 100%)' }}>
@@ -432,7 +432,7 @@ function DashboardContent() {
             </div>
           </section>
         )}
-      </div>
+      </main>
     </>
   );
 }

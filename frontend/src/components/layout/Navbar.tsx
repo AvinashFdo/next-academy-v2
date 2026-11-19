@@ -46,6 +46,7 @@ function SearchInput({
           type="text"
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          aria-label="Search courses, skills and certificates"
           placeholder="Search courses, skills and certificates"
           className="flex-1 text-sm bg-transparent outline-none focus:outline-none focus-visible:outline-none ring-0 text-ink placeholder:text-faint min-w-0"
         />

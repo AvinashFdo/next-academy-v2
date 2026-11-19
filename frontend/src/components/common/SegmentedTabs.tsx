@@ -80,7 +80,7 @@ export default function SegmentedTabs<T extends string>({
                   option.tone === 'warning'
                     ? 'bg-sun text-butter-text'
                     : active
-                      ? 'bg-white/25 text-white'
+                      ? 'bg-white text-accent-deep'
                       : 'bg-off text-muted',
                 )}
               >

@@ -506,7 +506,7 @@ function ProfilePageContent() {
   return (
     <>
       <Navbar />
-      <div className="pt-16 bg-off min-h-screen">
+      <main className="pt-16 bg-off min-h-screen">
         <section style={{ background: 'linear-gradient(180deg, #FFFFFF 0%, #EAF2FC 100%)' }}>
           <div className="content-wrap pt-8 sm:pt-10 pb-9 flex items-center gap-5 flex-wrap">
             <div className="relative w-[88px] h-[88px] rounded-frame overflow-hidden bg-tint-strong border-4 border-white shadow-[0_16px_30px_-18px_rgba(20,35,70,.5)] flex-none">
@@ -555,7 +555,7 @@ function ProfilePageContent() {
             {activeTab === 'purchases' && <PurchaseHistory initialReceiptId={searchParams.get('receipt')} />}
           </div>
         </section>
-      </div>
+      </main>
     </>
   );
 }

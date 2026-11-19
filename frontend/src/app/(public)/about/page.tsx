@@ -31,7 +31,7 @@ const PILLARS = [
 
 export default function AboutPage() {
   return (
-    <div className="min-h-screen bg-off">
+    <main className="min-h-screen bg-off">
 
       {/* Hero */}
       <div className="bg-ink">
@@ -39,7 +39,7 @@ export default function AboutPage() {
           <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-white mb-5">
             Education that moves careers forward
           </h1>
-          <p className="text-lg text-faint leading-relaxed">
+          <p className="text-lg text-white/70 leading-relaxed">
             Altitude Learning Lab was built on a simple belief: high-quality, expert-led education
             should be accessible to everyone, everywhere.
           </p>
@@ -76,6 +76,6 @@ export default function AboutPage() {
         </div>
       </div>
 
-    </div>
+    </main>
   );
 }

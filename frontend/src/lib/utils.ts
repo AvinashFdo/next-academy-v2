@@ -1,5 +1,16 @@
 import { type ClassValue, clsx } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { extendTailwindMerge } from 'tailwind-merge';
+
+// Teaches tailwind-merge our radius and shadow tokens, so `rounded-full` or `rounded-lg`
+// passed to a component still replaces the token it sets (rounded-control, shadow-card...).
+const twMerge = extendTailwindMerge({
+  extend: {
+    classGroups: {
+      rounded: [{ rounded: ['frame', 'card', 'control', 'control-sm'] }],
+      shadow: [{ shadow: ['card', 'modal'] }],
+    },
+  },
+});
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));

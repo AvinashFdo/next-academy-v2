@@ -28,7 +28,7 @@ export default function FeaturedCourses({ courses }: FeaturedCoursesProps) {
       <SectionDivider className="bg-off" />
       <div className="relative content-wrap pt-[110px] pb-[120px]">
         <div className="text-center">
-          <p className="text-[13px] font-bold tracking-[.1em] text-accent">FEATURED COURSES</p>
+          <p className="text-[13px] font-bold tracking-[.1em] text-accent-deep">FEATURED COURSES</p>
           <h2 className="mt-2.5 heading-section">
             Start learning today
           </h2>

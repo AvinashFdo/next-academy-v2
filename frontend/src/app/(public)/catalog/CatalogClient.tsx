@@ -257,6 +257,7 @@ export default function CatalogClient({
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              aria-label="Search courses"
               placeholder="Search courses"
               className="h-11 pl-9 text-sm rounded-xl border-border-strong"
             />
@@ -403,6 +404,8 @@ export default function CatalogClient({
             </Select>
           </div>
         </div>
+
+        <h2 className="sr-only">Courses</h2>
 
         {/* Grid / state */}
         {error ? (

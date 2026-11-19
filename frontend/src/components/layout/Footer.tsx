@@ -55,6 +55,7 @@ export default function Footer() {
             >
               <input
                 type="email"
+                aria-label="Your email"
                 placeholder="Your email"
                 className="flex-1 min-w-0 h-9 text-sm bg-transparent outline-none text-ink placeholder:text-faint"
               />
