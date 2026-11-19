@@ -4,7 +4,8 @@ import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { BookOpen, CheckCircle2, Target, Award, Play, ArrowRight } from 'lucide-react';
+import { BookOpen, CheckCircle2, Target, Award, Play, ArrowRight, Star } from 'lucide-react';
+import ReviewModal from '@/components/reviews/ReviewModal';
 import EmptyState from '@/components/common/EmptyState';
 import RequireAuth from '@/components/auth/RequireAuth';
 import ErrorMessage from '@/components/common/ErrorMessage';
@@ -30,6 +31,8 @@ interface EnrolledCourse {
 interface EnrollmentWithCounts {
   id: string;
   courseId: string;
+  hasReview: boolean;
+  canReview: boolean;
   progress: number;
   completedAt: string | null;
   enrolledAt: string;
@@ -307,7 +310,11 @@ function DashboardContent() {
 
                 <div className="grid gap-[18px] mt-[22px]" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))' }}>
                   {visibleCourses.map((e) => (
-                    <MyCourseCard key={e.id} enrollment={e} />
+                    <MyCourseCard
+                      key={e.id}
+                      enrollment={e}
+                      onReviewed={() => setStats((prev) => prev && { ...prev, enrollments: prev.enrollments.map((x) => (x.id === e.id ? { ...x, hasReview: true, canReview: false } : x)) })}
+                    />
                   ))}
                   {visibleCourses.length === 0 && (
                     <div className="col-span-full rounded-card border border-border bg-white">
@@ -488,7 +495,8 @@ function ResumeCard({ resume }: { resume: Resume }) {
 
 // ─── My-courses card ───────────────────────────────────────────────────────────
 
-function MyCourseCard({ enrollment: e }: { enrollment: EnrollmentWithCounts }) {
+function MyCourseCard({ enrollment: e, onReviewed }: { enrollment: EnrollmentWithCounts; onReviewed: () => void }) {
+  const [reviewOpen, setReviewOpen] = useState(false);
   const thumbUrl = getImageUrl(e.course.thumbnail);
   const isCompleted = e.progress >= 100;
   const isStarted = e.progress > 0;
@@ -497,22 +505,20 @@ function MyCourseCard({ enrollment: e }: { enrollment: EnrollmentWithCounts }) {
   const badgeClass = isCompleted ? 'bg-success-bg text-success-text' : isStarted ? 'bg-tint text-accent-deep' : 'bg-header text-subtle';
   const barClass = isCompleted ? 'bg-success' : 'bg-accent';
 
-  // A finished course stays fully accessible: "Review course" re-opens the
-  // player, and the certificate is a secondary link beneath it.
-  const cta = isCompleted ? 'Review course' : isStarted ? 'Continue' : 'Start course';
+  // A finished course stays reachable through its picture and title; the buttons below are
+  // the certificate and (once a lesson is done) a review. In progress shows Continue only.
+  const cta = isStarted ? 'Continue' : 'Start course';
   const ctaHref = `/learner/courses/${e.courseId}/learn`;
-  const ctaClass = isCompleted
-    ? buttonVariants({ variant: 'dark', size: 'sm' })
-    : cn(buttonVariants({ variant: 'outline-light', size: 'sm' }), 'border-accent text-accent hover:bg-tint');
+  const ctaClass = cn(buttonVariants({ variant: 'outline-light', size: 'sm' }), 'border-accent text-accent hover:bg-tint');
 
   return (
     <article className="bg-white border border-border rounded-card p-2.5 flex flex-col">
-      <div className="relative h-[150px] rounded-2xl overflow-hidden bg-tint-strong">
+      <Link href={ctaHref} aria-label={`Open ${e.course.title}`} className="relative block h-[150px] rounded-2xl overflow-hidden bg-tint-strong">
         {thumbUrl && <Image src={thumbUrl} alt="" fill className="object-cover" sizes="260px" />}
         <span className={`absolute top-2.5 left-2.5 rounded-full px-2.5 py-1 text-xs font-bold ${badgeClass}`}>
           {badge}
         </span>
-      </div>
+      </Link>
       <div className="pt-3.5 px-2 pb-1.5 flex flex-col flex-1">
         <div className="text-xs font-bold tracking-[.08em] text-accent uppercase">{e.course.category}</div>
         <h3 className="mt-1 text-[17px] leading-tight font-bold line-clamp-2">{e.course.title}</h3>
@@ -523,21 +529,31 @@ function MyCourseCard({ enrollment: e }: { enrollment: EnrollmentWithCounts }) {
           <span>{e.progress}% complete</span>
           <span>Lesson {e.lessonNumber} of {e.totalLessons}</span>
         </div>
-        <Link
-          href={ctaHref}
-          className={cn(ctaClass, 'mt-3.5')}
-        >
-          {cta}
-        </Link>
-        {isCompleted && (
-          <Link
-            href="/learner/certificates"
-            className="mt-2 text-center text-xs font-bold text-accent hover:underline"
-          >
-            View certificate
-          </Link>
+        {isCompleted ? (
+          <div className="mt-3.5 flex flex-col gap-2">
+            <Link href="/learner/certificates" className={cn(buttonVariants({ variant: 'outline-light', size: 'sm' }))}>View certificate</Link>
+            {e.hasReview ? (
+              <span className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full bg-tint px-3 text-xs font-bold text-accent-deep">
+                <Star className="size-3 fill-star text-star" aria-hidden="true" />You reviewed this course
+              </span>
+            ) : e.canReview ? (
+              <button type="button" onClick={() => setReviewOpen(true)} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                <Star className="fill-star text-star" aria-hidden="true" />Leave a review
+              </button>
+            ) : null}
+          </div>
+        ) : (
+          <Link href={ctaHref} className={cn(ctaClass, 'mt-3.5')}>{cta}</Link>
         )}
       </div>
+      {reviewOpen && (
+        <ReviewModal
+          open={reviewOpen}
+          onOpenChange={setReviewOpen}
+          course={{ id: e.courseId, title: e.course.title, thumbnail: e.course.thumbnail }}
+          onSaved={onReviewed}
+        />
+      )}
     </article>
   );
 }

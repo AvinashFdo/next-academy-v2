@@ -31,7 +31,9 @@ export interface CourseReview {
   rating: number;
   comment: string | null;
   createdAt: string;
-  user: { id: string; name: string; profileImage: string | null };
+  /** The reviewer. The name is already first name plus last initial. */
+  user: { name: string; profileImage: string | null };
+  userId: string;
 }
 
 export interface ReviewBreakdownBar {

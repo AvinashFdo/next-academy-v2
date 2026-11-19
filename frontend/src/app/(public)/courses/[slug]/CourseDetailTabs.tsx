@@ -8,6 +8,7 @@ import { apiGet } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import Avatar from '@/components/common/Avatar';
 import EnrollButton from '@/components/course/EnrollButton';
+import MyReviewPanel, { panelKindOf, useMyReview, type MineResponse } from '@/components/reviews/MyReviewPanel';
 import type { CourseDetail, CourseReview, ReviewBreakdownBar } from './page';
 
 // ─── Sections — rendered as one continuous scroll; the tab bar is anchor
@@ -65,6 +66,9 @@ export default function CourseDetailTabs({
   previewMode = false,
 }: CourseDetailTabsProps) {
   const hasReviews = reviewTotal > 0;
+  // The signed-in learner's own review state (null for guests, staff and the admin preview).
+  const { mine, learnerId, reload: reloadMine } = useMyReview(course.id, !previewMode);
+  const showReviews = hasReviews || panelKindOf(mine) !== null;
 
   const tabs: SectionTab[] = useMemo(() => [
     { id: 'overview', label: 'Overview' },
@@ -73,9 +77,9 @@ export default function CourseDetailTabs({
     ...(course.entryRequirements.length > 0 ? [{ id: 'entry-requirements' as const, label: 'Entry Requirements' }] : []),
     { id: 'curriculum', label: 'Curriculum' },
     ...(course.instructorDetail ? [{ id: 'instructor' as const, label: 'Instructor' }] : []),
-    ...(hasReviews ? [{ id: 'reviews' as const, label: 'Reviews' }] : []),
+    ...(showReviews ? [{ id: 'reviews' as const, label: 'Reviews' }] : []),
     ...(course.faqs.length > 0 ? [{ id: 'faq' as const, label: 'FAQ' }] : []),
-  ], [course.learningOutcomes.length, course.whoIsItFor.length, course.entryRequirements.length, course.instructorDetail, hasReviews, course.faqs.length]);
+  ], [course.learningOutcomes.length, course.whoIsItFor.length, course.entryRequirements.length, course.instructorDetail, showReviews, course.faqs.length]);
 
   const [activeTab, setActiveTab] = useState<SectionId>('overview');
   const [openModule, setOpenModule] = useState(0);
@@ -411,8 +415,12 @@ export default function CourseDetailTabs({
       </div>
 
       {/* REVIEWS — rating summary + breakdown bars, then individual cards */}
-      {hasReviews && (
+      {showReviews && (
         <ReviewsSection
+          course={{ id: course.id, title: course.title, thumbnail: course.thumbnail }}
+          mine={mine}
+          learnerId={learnerId}
+          reloadMine={reloadMine}
           courseId={course.id}
           initialReviews={initialReviews}
           initialTotalPages={reviewTotalPages}
@@ -460,6 +468,10 @@ export default function CourseDetailTabs({
 type ReviewSort = 'recent' | 'highest' | 'lowest';
 
 function ReviewsSection({
+  course,
+  mine,
+  learnerId,
+  reloadMine,
   courseId,
   initialReviews,
   initialTotalPages,
@@ -467,6 +479,10 @@ function ReviewsSection({
   ratingCount,
   breakdown,
 }: {
+  course: { id: string; title: string; thumbnail: string | null };
+  mine: MineResponse | null;
+  learnerId: string | null;
+  reloadMine: () => Promise<void>;
   courseId: string;
   initialReviews: CourseReview[];
   initialTotalPages: number;
@@ -494,6 +510,17 @@ function ReviewsSection({
       setIsLoading(false);
     }
   };
+
+  // After the learner writes, edits or deletes their review, refresh the public list.
+  useEffect(() => {
+    const refresh = () => {
+      apiGet<{ reviews: CourseReview[]; totalPages: number }>(`/api/courses/${courseId}/reviews?sort=${sort}&page=1&limit=6`)
+        .then((res) => { setReviews(res.data.reviews); setTotalPages(res.data.totalPages); setPage(1); })
+        .catch(() => {});
+    };
+    window.addEventListener('reviews:mine-changed', refresh);
+    return () => window.removeEventListener('reviews:mine-changed', refresh);
+  }, [courseId, sort]);
 
   const handleShowMore = async () => {
     const nextPage = page + 1;
@@ -525,6 +552,13 @@ function ReviewsSection({
         </select>
       </div>
 
+      {mine && panelKindOf(mine) && (
+        <div className="mt-4">
+          <MyReviewPanel course={course} mine={mine} reload={reloadMine} />
+        </div>
+      )}
+
+      {ratingCount > 0 && (
       <div className="mt-4 bg-header rounded-[24px] px-5 sm:px-[26px] py-6 flex gap-7 flex-wrap items-center">
         <div className="flex-none text-center min-w-[150px]">
           <div className="text-[56px] font-extrabold tracking-[-0.04em] leading-none">{ratingAvg.toFixed(1)}</div>
@@ -547,9 +581,10 @@ function ReviewsSection({
           ))}
         </div>
       </div>
+      )}
 
       <div className="grid gap-3.5 mt-3.5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))' }}>
-        {reviews.map((review, i) => (
+        {reviews.filter((r) => !learnerId || r.userId !== learnerId).map((review, i) => (
           <div key={review.id} className="border border-border rounded-[20px] p-5 flex flex-col gap-3">
             <div className="flex items-center gap-3">
               <span className={`flex-none size-10 rounded-full ${REVIEW_CARD_BG[i % REVIEW_CARD_BG.length]} grid place-items-center font-extrabold text-sm`}>

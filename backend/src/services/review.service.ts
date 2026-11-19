@@ -1,7 +1,7 @@
 import prisma from '../utils/prisma';
 import { AppError } from '../utils/errors';
 import { Prisma, ReviewEventKind, ReviewStatus } from '../generated/prisma';
-import { getCourseAccess, assertCourseAccess } from './courseAccess.service';
+import { getCourseAccess, assertCourseAccess, hasAccessStatus } from './courseAccess.service';
 
 // ─── Rules (Phase 13) ─────────────────────────────────────────────────────────
 // Learners never see moderation. A learner always sees their own latest text;
@@ -144,18 +144,37 @@ const snapshotOf = (r: Record<string, unknown>): Prisma.InputJsonValue => {
   return out as Prisma.InputJsonValue;
 };
 
+/** For a learner's course list: which courses they have reviewed, and which they may review now. */
+export const getReviewFlags = async (userId: string, courseIds: string[]) => {
+  if (courseIds.length === 0) return (courseId: string) => ({ hasReview: false, canReview: false });
+  const [reviews, doneRows] = await Promise.all([
+    prisma.review.findMany({ where: { userId, courseId: { in: courseIds } }, select: { courseId: true } }),
+    prisma.lessonProgress.groupBy({ by: ['courseId'], where: { userId, courseId: { in: courseIds }, completed: true }, _count: { _all: true } }),
+  ]);
+  const reviewed = new Set(reviews.map((r) => r.courseId));
+  const started = new Set(doneRows.map((r) => r.courseId));
+  return (courseId: string) => ({ hasReview: reviewed.has(courseId), canReview: !reviewed.has(courseId) && started.has(courseId) });
+};
+
 // ─── Learner: my review for a course (never includes moderation fields) ──────
 
 export const getMyReview = async (userId: string, courseId: string) => {
-  const [review, canReview] = await Promise.all([
+  const [review, enrollment, completed, started] = await Promise.all([
     prisma.review.findUnique({ where: { userId_courseId: { userId, courseId } } }),
-    canWriteReview(userId, courseId),
+    prisma.enrollment.findUnique({ where: { userId_courseId: { userId, courseId } }, select: { paymentStatus: true } }),
+    prisma.lessonProgress.count({ where: { userId, courseId, completed: true } }),
+    prisma.lessonProgress.count({ where: { userId, courseId } }),
   ]);
-  if (!review) return { review: null, canReview };
+  // none: never enrolled. ended: had access once (refunded or removed). active: can learn now.
+  const access = !enrollment ? 'none' : hasAccessStatus(enrollment.paymentStatus) ? 'active' : 'ended';
+  const canReview = !review && access === 'active' && completed > 0;
+  if (!review) return { review: null, canReview, access, started: started > 0 };
   const text = latestText(review);
   return {
     review: { id: review.id, rating: text.rating, comment: text.comment, createdAt: review.createdAt, editedAt: review.editedAt },
     canReview: false,
+    access,
+    started: started > 0,
   };
 };
 

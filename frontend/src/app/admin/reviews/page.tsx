@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CheckCheck, Clock, EyeOff, Loader2, MessageSquareText, Star, type LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiGet, apiPost } from '@/lib/api';
+import ReviewEditDrawer, { type EditAction } from '@/components/admin/ReviewEditDrawer';
 import { cn, formatDate } from '@/lib/utils';
 import Avatar from '@/components/common/Avatar';
 import EmptyState from '@/components/common/EmptyState';
@@ -22,6 +23,9 @@ interface AdminReview {
   comment: string | null;
   status: ReviewStatus;
   createdAt: string;
+  editWaiting: boolean;
+  pendingRating: number | null;
+  pendingComment: string | null;
   user: { id: string; name: string; email: string; profileImage: string | null };
   course: { id: string; title: string; slug: string };
 }
@@ -76,6 +80,12 @@ const ACTIONS: Record<ReviewStatus, { label: string; to: ReviewStatus; primary?:
   HIDDEN: [{ label: 'Restore', to: 'PUBLISHED' }],
 };
 
+const EDIT_COPY: Record<EditAction, string> = {
+  publish: 'Edit published. The course page now shows the new version.',
+  keep: 'Edit declined. The previous version stays on the course page.',
+  hide: 'Review hidden from the course page.',
+};
+
 const SUCCESS_COPY: Record<ReviewStatus, string> = {
   PUBLISHED: 'Review published',
   HIDDEN: 'Review hidden',
@@ -97,6 +107,8 @@ export default function AdminReviewsPage() {
   const [error, setError] = useState<string | null>(null);
   const [fetchKey, setFetchKey] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // The edited review open in the compare drawer (from a row, or a link from the bell).
+  const [openEditId, setOpenEditId] = useState<string | null>(linkedReview);
 
   // First page whenever the filter changes (or after a moderation action).
   useEffect(() => {
@@ -144,11 +156,33 @@ export default function AdminReviewsPage() {
     }
   }, [filter, page]);
 
+  // Every decision can be undone for 10 seconds (the server also enforces a short window).
+  const undoable = (message: string, reviewId: string, eventId: string) => {
+    toast.success(message, {
+      duration: 10000,
+      action: eventId
+        ? {
+            label: 'Undo',
+            onClick: async () => {
+              try {
+                await apiPost(`/api/reviews/admin/${reviewId}/undo`, { eventId });
+                toast.success('Undone.');
+                setFetchKey((k) => k + 1);
+                window.dispatchEvent(new Event('reviews:changed'));
+              } catch {
+                toast.error('That can no longer be undone.', { duration: 6000 });
+              }
+            },
+          }
+        : undefined,
+    });
+  };
+
   const moderate = async (review: AdminReview, to: ReviewStatus) => {
     setBusyId(review.id);
     try {
-      await apiPost(`/api/reviews/admin/${review.id}/status`, { status: to });
-      toast.success(SUCCESS_COPY[to]);
+      const res = await apiPost<{ eventId: string }>(`/api/reviews/admin/${review.id}/status`, { status: to });
+      undoable(SUCCESS_COPY[to], review.id, res.data.eventId);
       setFetchKey((k) => k + 1);
       // Keeps the sidebar's "pending" badge in step.
       window.dispatchEvent(new Event('reviews:changed'));
@@ -157,6 +191,16 @@ export default function AdminReviewsPage() {
     } finally {
       setBusyId(null);
     }
+  };
+
+  const onEditDecided = (action: EditAction, eventId: string) => {
+    if (!eventId) {
+      toast.error('Could not update the review. Please try again.', { duration: 6000 });
+      return;
+    }
+    undoable(EDIT_COPY[action], openEditId ?? '', eventId);
+    setFetchKey((k) => k + 1);
+    window.dispatchEvent(new Event('reviews:changed'));
   };
 
   return (
@@ -205,6 +249,7 @@ export default function AdminReviewsPage() {
               id={`review-${r.id}`}
               className={cn(
                 "bg-white border border-border rounded-[18px] px-[18px] py-4 flex gap-4 items-start flex-wrap",
+                r.editWaiting && "border-l-[3px] border-l-[#CFC6F5]",
                 r.id === linkedReview && "border-accent ring-4 ring-tint-strong"
               )}
             >
@@ -217,7 +262,9 @@ export default function AdminReviewsPage() {
                     {r.course.title} · {formatDate(r.createdAt)}
                   </span>
                 </div>
-                {r.comment ? (
+                {r.editWaiting ? (
+                  <p className="mt-1.5 text-sm leading-[1.55] text-body whitespace-pre-line break-words line-clamp-2">{r.pendingComment}</p>
+                ) : r.comment ? (
                   <p className="mt-1.5 text-sm leading-[1.55] text-body whitespace-pre-line break-words">{r.comment}</p>
                 ) : (
                   <p className="mt-1.5 text-sm text-faint italic">Rating only, no written comment.</p>
@@ -225,7 +272,11 @@ export default function AdminReviewsPage() {
               </div>
               <div className="flex gap-1.5 items-center flex-wrap">
                 <StatusPill status={r.status} />
-                {ACTIONS[r.status].map((action) => (
+                {r.editWaiting && <span className="inline-flex h-6 items-center rounded-full bg-lavender px-2.5 text-xs font-bold text-lavender-text">Edit waiting</span>}
+                {r.editWaiting && (
+                  <Button type="button" size="sm" variant="primary" onClick={() => setOpenEditId(r.id)}>Review edit</Button>
+                )}
+                {!r.editWaiting && ACTIONS[r.status].map((action) => (
                   <Button
                     key={action.label}
                     type="button"
@@ -243,6 +294,8 @@ export default function AdminReviewsPage() {
           ))
         )}
       </div>
+
+      <ReviewEditDrawer reviewId={openEditId} onOpenChange={(o) => !o && setOpenEditId(null)} onDecided={onEditDecided} />
 
       {isLoadingMore && (
         <div className="mt-2.5 flex flex-col gap-2.5">

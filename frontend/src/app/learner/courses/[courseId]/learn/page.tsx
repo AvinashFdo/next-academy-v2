@@ -19,6 +19,8 @@ import api from '@/lib/api';
 
 import PageSkeleton from '@/components/common/PageSkeleton';
 import ErrorMessage from '@/components/common/ErrorMessage';
+import CourseCompletion from '@/components/reviews/CourseCompletion';
+import { useAuth } from '@/hooks/useAuth';
 // ─── Types — shaped to match progress.service.ts's getCourseLearningData() ────
 
 interface Resource {
@@ -77,7 +79,9 @@ interface ModuleWithLessons {
 
 interface Course {
   id: string;
+  slug: string;
   title: string;
+  thumbnail: string | null;
 }
 
 interface Enrollment {
@@ -369,6 +373,8 @@ function LearnPageContent() {
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
   const [isCompleting, setIsCompleting] = useState(false);
   const [downloading, setDownloading] = useState<string | null>(null);
+  const [showCompletion, setShowCompletion] = useState(false);
+  const { user } = useAuth();
 
   const load = useCallback(async () => {
     try {
@@ -424,6 +430,20 @@ function LearnPageContent() {
       // Non-critical — resume tracking failing shouldn't block the learner.
     });
   }, [activeLesson?.id]);
+
+  const progressNow = data?.enrollment.progress ?? 0;
+  useEffect(() => {
+    if (progressNow < 100) return;
+    const key = `na_completion_seen:${courseId}`;
+    try {
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, '1');
+    } catch {
+      return; // storage unavailable: skip the screen rather than show it on every visit
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setShowCompletion(true);
+  }, [progressNow, courseId]);
 
   const handleSelectLesson = (lesson: Lesson) => setActiveLesson(lesson);
 
@@ -500,6 +520,31 @@ function LearnPageContent() {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">
         <p className="text-faint text-sm">No lessons available</p>
+      </div>
+    );
+  }
+
+  if (showCompletion) {
+    return (
+      <div className="min-h-screen bg-off">
+        <LearnerNav
+          backLabel="My dashboard"
+          backHref="/learner/dashboard"
+          centerContent={
+            <>
+              <span className="text-sm font-bold truncate max-w-[220px]">{data.course.title}</span>
+              <span className="w-[140px] h-1.5 rounded-full bg-track overflow-hidden shrink-0">
+                <span className="block h-full bg-success rounded-full" style={{ width: '100%' }} />
+              </span>
+              <span className="shrink-0 rounded-full bg-success-bg px-2.5 py-0.5 text-[13px] font-bold text-success-text">100% complete</span>
+            </>
+          }
+        />
+        <CourseCompletion
+          course={{ id: data.course.id, slug: data.course.slug, title: data.course.title, thumbnail: data.course.thumbnail }}
+          firstName={user?.name?.split(' ')[0] || 'there'}
+          onClose={() => setShowCompletion(false)}
+        />
       </div>
     );
   }
