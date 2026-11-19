@@ -38,7 +38,7 @@ export default function ExportReportDialog({
 }
 
 const dateField =
-  'box-border h-10 w-full rounded-[11px] border-[1.5px] border-border-strong bg-white px-3 text-sm font-semibold text-ink outline-none focus:border-accent';
+  'box-border h-10 w-full rounded-control border-[1.5px] border-border-strong bg-white px-3 text-sm font-semibold text-ink outline-none focus:border-accent';
 
 function ExportForm({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const today = toIsoDate(new Date());

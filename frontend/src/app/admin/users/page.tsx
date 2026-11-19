@@ -413,7 +413,7 @@ function UsersView() {
         confirmLabel={statusTarget?.status === 'ACTIVE' ? 'Deactivate' : 'Reactivate'}
         onConfirm={toggleStatus}
         isLoading={isChangingStatus}
-        tone={statusTarget?.status === 'ACTIVE' ? 'danger' : 'default'}
+        destructive={statusTarget?.status === 'ACTIVE'}
       >
         <p className="text-sm text-body">
           {statusTarget?.status === 'ACTIVE'

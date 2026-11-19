@@ -48,7 +48,7 @@ export default function ContinueLearningCard() {
   return (
     <Link
       href={href}
-      className="col-span-2 bg-white rounded-[20px] p-3 flex gap-3.5 items-center min-w-0 hover:shadow-[0_22px_40px_-22px_rgba(40,70,120,.3)] transition-shadow"
+      className="col-span-2 bg-white rounded-[20px] p-3 flex gap-3.5 items-center min-w-0 hover:shadow-card transition-shadow"
     >
       <div className="relative w-[108px] shrink-0 self-stretch min-h-[120px] rounded-[14px] overflow-hidden bg-tint-strong">
         <Image src={thumbnailUrl} alt="" fill sizes="108px" className="object-cover" />

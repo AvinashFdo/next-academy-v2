@@ -39,7 +39,7 @@ import api from '@/lib/api';
 import { cn } from '@/lib/utils';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
 import ErrorMessage from '@/components/common/ErrorMessage';
-import ConfirmModal from '@/components/common/ConfirmModal';
+import ConfirmDialog from '@/components/common/ConfirmDialog';
 import SegmentedControl from '@/components/common/SegmentedControl';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
@@ -220,12 +220,12 @@ function LessonRow({ lesson, selected, onSelect }: LessonRowProps) {
 
   const tags: { label: string; className: string }[] = [];
   if (lesson.videoUrl || lesson.embedCode) tags.push({ label: 'Video', className: 'bg-tint text-accent' });
-  if (lesson.resources.length > 0) tags.push({ label: 'Resources', className: 'bg-butter text-[#8A5A00]' });
-  if (lesson.interactiveUrl) tags.push({ label: 'Interactive', className: 'bg-lavender text-[#4B3AA8]' });
+  if (lesson.resources.length > 0) tags.push({ label: 'Resources', className: 'bg-butter text-warning-text' });
+  if (lesson.interactiveUrl) tags.push({ label: 'Interactive', className: 'bg-lavender text-lavender-text' });
   if (lesson.quiz) {
     tags.push(
       lesson.quiz.isHidden
-        ? { label: 'Quiz · Hidden', className: 'bg-[#EEF2F8] text-faint opacity-70' }
+        ? { label: 'Quiz · Hidden', className: 'bg-chip text-faint opacity-70' }
         : { label: 'Quiz', className: 'bg-mint text-success-text' },
     );
   }
@@ -245,7 +245,7 @@ function LessonRow({ lesson, selected, onSelect }: LessonRowProps) {
         {...attributes}
         {...listeners}
         onClick={(e) => e.stopPropagation()}
-        className="box-border inline-flex size-8 shrink-0 items-center justify-center rounded-[9px] text-border-strong hover:text-faint cursor-grab active:cursor-grabbing touch-none"
+        className="box-border inline-flex size-8 shrink-0 items-center justify-center rounded-control-sm text-border-strong hover:text-faint cursor-grab active:cursor-grabbing touch-none"
         aria-label="Drag to reorder lesson"
       >
         <GripVertical className="h-4 w-4" />
@@ -316,7 +316,7 @@ function AssessmentRow({ courseId, moduleId, assessment, unlockLabel, onAdd, isA
 
   return (
     <div className="mx-3 mb-3 flex flex-wrap items-center gap-3 rounded-[14px] border-[1.5px] border-dashed border-[#BFCDE0] bg-off px-3.5 py-3">
-      <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] bg-[#EEF2F8] text-sm font-extrabold text-faint">
+      <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] bg-chip text-sm font-extrabold text-faint">
         A
       </span>
       <div className="min-w-[180px] flex-1">
@@ -401,17 +401,17 @@ function ModuleCard({
 
   return (
     <div ref={setNodeRef} style={style} className="bg-white border border-border rounded-[20px] overflow-hidden">
-      <div className="flex items-center gap-3 px-4 py-3.5 bg-off border-b border-[#EEF2F8]">
+      <div className="flex items-center gap-3 px-4 py-3.5 bg-off border-b border-hairline">
         <button
           type="button"
           {...attributes}
           {...listeners}
-          className="box-border inline-flex size-8 shrink-0 items-center justify-center rounded-[9px] text-border-strong hover:text-faint cursor-grab active:cursor-grabbing touch-none"
+          className="box-border inline-flex size-8 shrink-0 items-center justify-center rounded-control-sm text-border-strong hover:text-faint cursor-grab active:cursor-grabbing touch-none"
           aria-label="Drag to reorder module"
         >
           <GripVertical className="h-4 w-4" />
         </button>
-        <span className="shrink-0 w-[30px] h-[30px] rounded-[9px] bg-white border border-border-strong grid place-items-center font-extrabold text-xs">
+        <span className="shrink-0 w-[30px] h-[30px] rounded-control-sm bg-white border border-border-strong grid place-items-center font-extrabold text-xs">
           {index + 1}
         </span>
         <div className="flex-1 min-w-0">
@@ -444,7 +444,7 @@ function ModuleCard({
           </Button>
         )}
         <DropdownMenu>
-          <DropdownMenuTrigger className="box-border inline-flex size-8 shrink-0 items-center justify-center rounded-[9px] text-faint hover:text-ink hover:bg-white transition-colors">
+          <DropdownMenuTrigger className="box-border inline-flex size-8 shrink-0 items-center justify-center rounded-control-sm text-faint hover:text-ink hover:bg-white transition-colors">
             <MoreVertical className="h-4 w-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -582,7 +582,7 @@ function LessonEditorPanel({
           <input
             value={fields.title}
             onChange={(e) => setFields((f) => ({ ...f, title: e.target.value }))}
-            className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-[11px] outline-none focus:border-accent"
+            className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-control outline-none focus:border-accent"
           />
         </label>
 
@@ -593,12 +593,12 @@ function LessonEditorPanel({
               value={fields.description}
               onChange={(e) => setFields((f) => ({ ...f, description: e.target.value }))}
               placeholder="Brief lesson overview"
-              className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-[11px] outline-none focus:border-accent"
+              className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-control outline-none focus:border-accent"
             />
           </label>
           <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
             Duration
-            <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-[11px] overflow-hidden focus-within:border-accent">
+            <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-control overflow-hidden focus-within:border-accent">
               <input
                 type="number" min="0" step="1"
                 value={fields.durationMinutes}
@@ -624,7 +624,7 @@ function LessonEditorPanel({
                 value={fields.videoUrl}
                 onChange={(e) => setFields((f) => ({ ...f, videoUrl: e.target.value }))}
                 placeholder="https://vimeo.com/…"
-                className="box-border h-10 mt-2 w-full text-sm px-3 border-[1.5px] border-border-strong rounded-[11px] outline-none focus:border-accent"
+                className="box-border h-10 mt-2 w-full text-sm px-3 border-[1.5px] border-border-strong rounded-control outline-none focus:border-accent"
               />
               <p className="mt-1.5 text-xs text-faint">
                 Paste a YouTube or Vimeo link. For other platforms use Embed code below.
@@ -651,7 +651,7 @@ function LessonEditorPanel({
           <p className="text-xs text-faint mt-0.5">Bullet points shown in the lesson Overview tab</p>
           <div className="flex flex-col gap-1.5 mt-1.5">
             {fields.keyTakeaways.map((item, index) => (
-              <div key={index} className="box-border flex h-10 items-center gap-2 rounded-[11px] border border-border-strong pl-3 pr-1">
+              <div key={index} className="box-border flex h-10 items-center gap-2 rounded-control border border-border-strong pl-3 pr-1">
                 <input
                   type="text"
                   value={item}
@@ -680,7 +680,7 @@ function LessonEditorPanel({
             <button
               type="button"
               onClick={() => setFields((f) => ({ ...f, keyTakeaways: [...f.keyTakeaways, ''] }))}
-              className="box-border flex h-10 w-full items-center rounded-[11px] border-[1.5px] border-dashed border-border-strong px-3 text-left text-[13px] font-bold text-accent hover:bg-off transition-colors"
+              className="box-border flex h-10 w-full items-center rounded-control border-[1.5px] border-dashed border-border-strong px-3 text-left text-[13px] font-bold text-accent hover:bg-off transition-colors"
             >
               + Add takeaway
             </button>
@@ -692,7 +692,7 @@ function LessonEditorPanel({
           <div className="flex flex-col gap-1.5 mt-1.5">
             {lesson.resources.map((r) => (
               <div key={r.id} className="flex items-center gap-2.5 border border-border rounded-[10px] px-2.5 py-2 text-[13px]">
-                <span className="bg-butter text-[#8A5A00] rounded-md px-1.5 py-0.5 text-[10px] font-extrabold">
+                <span className="bg-butter text-warning-text rounded-md px-1.5 py-0.5 text-[10px] font-extrabold">
                   {resourceTypeLabel(r.fileType)}
                 </span>
                 <span className="flex-1 min-w-0 truncate">{r.name}</span>
@@ -764,7 +764,7 @@ function LessonEditorPanel({
               type="button"
               onClick={() => interactiveFileRef.current?.click()}
               disabled={uploadingInteractive}
-              className="box-border mt-1.5 inline-flex h-10 items-center gap-1.5 text-[13px] font-bold px-3 rounded-[11px] border-[1.5px] border-dashed border-border-strong text-muted hover:bg-off transition-colors disabled:opacity-60 w-full justify-center"
+              className="box-border mt-1.5 inline-flex h-10 items-center gap-1.5 text-[13px] font-bold px-3 rounded-control border-[1.5px] border-dashed border-border-strong text-muted hover:bg-off transition-colors disabled:opacity-60 w-full justify-center"
             >
               {uploadingInteractive ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
               Upload HTML file · max 50MB
@@ -786,7 +786,7 @@ function LessonEditorPanel({
         <div className="flex items-center gap-3 bg-mint rounded-xl px-3.5 py-3">
           <div className="flex-1 min-w-0">
             <div className="font-bold text-sm">{lesson.quiz ? lesson.quiz.title : 'No quiz yet'}</div>
-            <div className="text-xs text-[#2F4A3B]">
+            <div className="text-xs text-mint-text">
               {lesson.quiz
                 ? `${lesson.quiz.questionsCount} question${lesson.quiz.questionsCount === 1 ? '' : 's'} · ${lesson.quiz.passMark}% pass${lesson.quiz.isHidden ? ' · Hidden from learners' : ''}`
                 : 'Add a quiz to test understanding'}
@@ -1334,12 +1334,12 @@ export default function CourseBuilderPage() {
 
         <DragOverlay>
           {dragGhostModule && (
-            <div className="bg-white border border-border rounded-[20px] px-4 py-3.5 shadow-[0_30px_60px_-30px_rgba(20,35,70,.4)] font-extrabold text-[15px]">
+            <div className="bg-white border border-border rounded-[20px] px-4 py-3.5 shadow-modal font-extrabold text-[15px]">
               {dragGhostModule.title}
             </div>
           )}
           {dragGhostLesson && (
-            <div className="bg-white border border-border rounded-xl px-4 py-2.5 shadow-[0_30px_60px_-30px_rgba(20,35,70,.4)] font-bold text-sm">
+            <div className="bg-white border border-border rounded-xl px-4 py-2.5 shadow-modal font-bold text-sm">
               {dragGhostLesson.title}
             </div>
           )}
@@ -1347,7 +1347,7 @@ export default function CourseBuilderPage() {
       </DndContext>
 
       {/* ── Modals ── */}
-      <ConfirmModal
+      <ConfirmDialog
         open={!!deleteModuleTarget}
         onOpenChange={(open) => { if (!open) setDeleteModuleTarget(null); }}
         title="Delete module"
@@ -1361,10 +1361,10 @@ export default function CourseBuilderPage() {
         confirmLabel="Delete"
         onConfirm={handleDeleteModule}
         isLoading={isDeletingModule}
-        variant="danger"
+        destructive
       />
 
-      <ConfirmModal
+      <ConfirmDialog
         open={!!deleteLessonTarget}
         onOpenChange={(open) => { if (!open) setDeleteLessonTarget(null); }}
         title="Delete lesson"
@@ -1372,10 +1372,10 @@ export default function CourseBuilderPage() {
         confirmLabel="Delete"
         onConfirm={handleDeleteLesson}
         isLoading={isDeletingLesson}
-        variant="danger"
+        destructive
       />
 
-      <ConfirmModal
+      <ConfirmDialog
         open={!!deleteResourceTarget}
         onOpenChange={(open) => { if (!open) setDeleteResourceTarget(null); }}
         title="Delete resource"
@@ -1383,10 +1383,10 @@ export default function CourseBuilderPage() {
         confirmLabel="Delete"
         onConfirm={handleDeleteResource}
         isLoading={isDeletingResource}
-        variant="danger"
+        destructive
       />
 
-      <ConfirmModal
+      <ConfirmDialog
         open={!!deleteInteractiveTarget}
         onOpenChange={(open) => { if (!open) setDeleteInteractiveTarget(null); }}
         title="Remove interactive content"
@@ -1394,7 +1394,7 @@ export default function CourseBuilderPage() {
         confirmLabel="Remove"
         onConfirm={handleDeleteInteractive}
         isLoading={isDeletingInteractive}
-        variant="danger"
+        destructive
       />
     </div>
   );

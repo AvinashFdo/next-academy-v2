@@ -24,7 +24,7 @@ const LEVEL_LABELS: Record<CourseDetail['level'], string> = {
 
 type Phase = 'loading' | 'idle' | 'redirecting';
 
-const CARD = 'bg-white border border-[#E4EAF2] rounded-[24px] shadow-[0_20px_50px_-34px_rgba(20,35,70,.35)]';
+const CARD = 'bg-white border border-border rounded-[24px] shadow-[0_20px_50px_-34px_rgba(20,35,70,.35)]';
 
 const apiError = (err: unknown) =>
   (err as { response?: { status?: number; data?: { error?: string; code?: string } } })?.response;
@@ -186,7 +186,7 @@ export default function CheckoutReviewPage() {
               <p className="mt-1.5 text-[15px] leading-relaxed text-muted">{course.shortDescription}</p>
 
               <div
-                className="grid gap-0.5 mt-[18px] bg-[#EEF2F8] rounded-2xl overflow-hidden"
+                className="grid gap-0.5 mt-[18px] bg-chip rounded-2xl overflow-hidden"
                 style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))' }}
               >
                 {course.instructorDetail && (
@@ -259,7 +259,7 @@ export default function CheckoutReviewPage() {
               </div>
             </div>
 
-            <div className="mt-5 bg-off border border-[#EEF2F8] rounded-2xl px-3.5 py-3">
+            <div className="mt-5 bg-off border border-hairline rounded-2xl px-3.5 py-3">
               <div className="text-[11px] font-bold tracking-[.1em] text-subtle">ENROLLING AS</div>
               <div className="flex items-center gap-3 mt-2">
                 <Avatar name={user.name} profileImage={user.profileImage} className="!size-[38px]" />

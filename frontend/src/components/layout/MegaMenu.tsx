@@ -94,7 +94,7 @@ function MegaMenuPanel({ categories, selectedSlug, onSelect, onNavigate }: MegaM
         </div>
 
         {/* Selected category + sub-categories */}
-        <div className="p-[26px_28px] border-r border-[#EEF2F8]">
+        <div className="p-[26px_28px] border-r border-hairline">
           {selected && (
             <>
               <div className="text-[22px] font-extrabold tracking-[-0.02em]">{selected.name}</div>

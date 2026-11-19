@@ -138,7 +138,7 @@ export default function ReceiptModal({ paymentId, onClose }: ReceiptModalProps) 
         role="dialog"
         aria-modal="true"
         aria-label="Receipt"
-        className="relative w-full sm:max-w-[520px] h-full sm:h-auto sm:max-h-[92vh] overflow-y-auto bg-white sm:rounded-[28px] shadow-[0_40px_80px_-30px_rgba(10,20,45,.55)] px-[clamp(18px,4vw,30px)] pt-[26px] pb-6 text-left"
+        className="relative w-full sm:max-w-[520px] h-full sm:h-auto sm:max-h-[92vh] overflow-y-auto bg-white sm:rounded-frame shadow-[0_40px_80px_-30px_rgba(10,20,45,.55)] px-[clamp(18px,4vw,30px)] pt-[26px] pb-6 text-left"
       >
         <div className="flex justify-between items-center gap-3">
           <Logo variant="horizontal" className="h-8" />
@@ -201,9 +201,9 @@ export default function ReceiptModal({ paymentId, onClose }: ReceiptModalProps) 
               </div>
             </div>
 
-            <div className="mt-[18px] border border-[#E4EAF2] rounded-[18px] px-4 py-3.5">
+            <div className="mt-[18px] border border-border rounded-[18px] px-4 py-3.5">
               <div className="flex gap-3 items-center">
-                <div className="relative w-14 h-[42px] rounded-[9px] overflow-hidden bg-tint-strong shrink-0">
+                <div className="relative w-14 h-[42px] rounded-control-sm overflow-hidden bg-tint-strong shrink-0">
                   {thumb && <Image src={thumb} alt="" fill sizes="56px" className="object-cover" />}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -214,7 +214,7 @@ export default function ReceiptModal({ paymentId, onClose }: ReceiptModalProps) 
                 </div>
                 <span className="font-bold tabular-nums">{formatPrice(payment.originalAmount, { cents: true })}</span>
               </div>
-              <div className="border-t border-[#EEF2F8] mt-3 pt-3 flex flex-col gap-2 text-sm text-body">
+              <div className="border-t border-hairline mt-3 pt-3 flex flex-col gap-2 text-sm text-body">
                 {payment.discountAmount > 0 && (
                   <div className="flex justify-between">
                     <span>Discount</span>

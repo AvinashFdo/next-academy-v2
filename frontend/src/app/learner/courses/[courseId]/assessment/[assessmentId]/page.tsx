@@ -8,7 +8,7 @@ import { ArrowRight, Check, Clock, Lock, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import RequireAuth from '@/components/auth/RequireAuth';
 import LearnerNav from '@/components/learner/LearnerNav';
-import ConfirmModal from '@/components/common/ConfirmModal';
+import ConfirmDialog from '@/components/common/ConfirmDialog';
 import { apiGet, apiPatch, apiPost } from '@/lib/api';
 import { getImageUrl, cn, timerTone } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -163,7 +163,7 @@ function AssessmentStartScreen({ intro, courseId, courseThumbnail, isStarting, o
             <h1 className="mt-4.5 text-[clamp(38px,4.6vw,56px)] tracking-[-0.04em] font-extrabold leading-[1.02]">
               Module Assessment
             </h1>
-            <div className="text-lg font-bold text-[#BFD7F7] mt-2.5">{intro.module.title}</div>
+            <div className="text-lg font-bold text-tint-mid mt-2.5">{intro.module.title}</div>
             <p className="mt-3 text-[15px] leading-relaxed text-[#C9D3E3] max-w-[500px] text-pretty">
               One final check across every lesson in this module. It&apos;s harder than the lesson quizzes, so
               take your time and read each option carefully.
@@ -183,11 +183,11 @@ function AssessmentStartScreen({ intro, courseId, courseThumbnail, isStarting, o
               ))}
             </div>
           </div>
-          <div className="relative flex-[1_1_300px] min-h-[320px] rounded-[22px] overflow-hidden bg-[#24304A]">
+          <div className="relative flex-[1_1_300px] min-h-[320px] rounded-card overflow-hidden bg-[#24304A]">
             {thumbUrl && <Image src={thumbUrl} alt="" fill className="object-cover" sizes="400px" />}
             <div className="absolute inset-0 bg-gradient-to-b from-transparent from-40% to-[rgba(22,27,38,.6)]" />
             <div className="absolute left-4 right-4 bottom-4 bg-white text-ink rounded-2xl px-4 py-3.5 flex items-center gap-3">
-              <span className="flex-none size-[38px] rounded-[11px] bg-butter grid place-items-center text-[#8A5A00]">
+              <span className="flex-none size-[38px] rounded-control bg-butter grid place-items-center text-warning-text">
                 <Lock className="h-4 w-4" />
               </span>
               <div className="min-w-0">
@@ -224,22 +224,22 @@ function AssessmentStartScreen({ intro, courseId, courseThumbnail, isStarting, o
         {/* Warning banner, or an already-passed notice */}
         {hasPassed ? (
           <div className="mt-3 bg-mint border-[1.5px] border-success rounded-[20px] p-[18px_20px] flex gap-3.5 items-start">
-            <span className="flex-none size-[38px] rounded-[11px] bg-success text-white grid place-items-center">
+            <span className="flex-none size-[38px] rounded-control bg-success text-white grid place-items-center">
               <Check className="h-4 w-4" strokeWidth={3} />
             </span>
             <div>
               <div className="font-extrabold text-base">You passed this assessment. Best score: {lastScore}%</div>
-              <div className="text-sm text-[#2F4A3B] mt-1 leading-relaxed">
+              <div className="text-sm text-mint-text mt-1 leading-relaxed">
                 You can retake it to improve your score. {unlockTargetLabel} stays unlocked either way, because passing once is enough.
               </div>
             </div>
           </div>
         ) : (
           <div className="mt-3 bg-warning-bg border-[1.5px] border-[#F5D9A0] rounded-[20px] p-[18px_20px] flex gap-3.5 items-start">
-            <span className="flex-none size-[38px] rounded-[11px] bg-sun text-ink grid place-items-center font-extrabold text-lg">!</span>
+            <span className="flex-none size-[38px] rounded-control bg-sun text-ink grid place-items-center font-extrabold text-lg">!</span>
             <div>
               <div className="font-extrabold text-base">You must pass to unlock {intro.isLastModule ? 'your certificate' : 'the next module'}</div>
-              <div className="text-sm text-[#5A4A22] mt-1 leading-relaxed">
+              <div className="text-sm text-butter-text mt-1 leading-relaxed">
                 {unlockTargetLabel} stays locked until you score {intro.passMark}% or more.
                 You can retry as many times as you need. Only your best score counts.
               </div>
@@ -256,8 +256,8 @@ function AssessmentStartScreen({ intro, courseId, courseThumbnail, isStarting, o
                 {lastScore}% · Not passed
               </span>
             </div>
-            <div className="relative h-3 rounded-[9px] bg-[#EEF2F8] mt-5.5">
-              <div className="h-full rounded-[9px] bg-[#E06666]" style={{ width: `${lastScore}%` }} />
+            <div className="relative h-3 rounded-control-sm bg-chip mt-5.5">
+              <div className="h-full rounded-control-sm bg-[#E06666]" style={{ width: `${lastScore}%` }} />
               <div className="absolute -top-1.5 -bottom-1.5 w-0.5 bg-ink rounded-sm" style={{ left: `${intro.passMark}%` }} />
               <div className="absolute -top-6 -translate-x-1/2 text-[11px] font-extrabold whitespace-nowrap" style={{ left: `${intro.passMark}%` }}>
                 Pass {intro.passMark}%
@@ -433,7 +433,7 @@ function AssessmentInProgress({ intro, courseId, attempt, questions, initialAnsw
 
       <div className="max-w-[1100px] mx-auto px-6 py-7">
         {/* Header card */}
-        <div className="relative overflow-hidden bg-ink text-white rounded-[22px] p-[20px_24px] flex items-center gap-5 flex-wrap">
+        <div className="relative overflow-hidden bg-ink text-white rounded-card p-[20px_24px] flex items-center gap-5 flex-wrap">
           <div className="absolute -right-[60px] -top-[90px] w-[220px] h-[220px] rounded-full bg-accent opacity-25" />
           <div className="relative flex-[1_1_280px] min-w-0">
             <div className="text-xs font-extrabold tracking-[.1em] text-sun">
@@ -502,7 +502,7 @@ function AssessmentInProgress({ intro, courseId, attempt, questions, initialAnsw
               })}
             </div>
 
-            <div className="flex justify-between gap-2.5 mt-7 pt-5 border-t border-[#EEF2F8]">
+            <div className="flex justify-between gap-2.5 mt-7 pt-5 border-t border-hairline">
               <Button
                 variant="outline-light"
                 size="md"
@@ -578,7 +578,7 @@ function AssessmentInProgress({ intro, courseId, attempt, questions, initialAnsw
         </div>
       </div>
 
-      <ConfirmModal
+      <ConfirmDialog
         open={showConfirm}
         onOpenChange={setShowConfirm}
         title="Submit assessment"
@@ -604,7 +604,7 @@ interface ResultScreenProps {
 function AssessmentResultScreen({ intro, result, courseId, courseThumbnail, onRetry }: ResultScreenProps) {
   const { passed, score } = result;
   const heroBg = passed ? 'bg-mint' : 'bg-danger-bg';
-  const ringColor = passed ? '#3FB984' : '#E06666';
+  const ringColor = passed ? 'var(--color-success)' : '#E06666';
   const fgClass = passed ? 'text-success-text' : 'text-danger';
   const deg = Math.round((score / 100) * 360);
   const markerDeg = Math.round((result.passMark / 100) * 360);
@@ -619,7 +619,7 @@ function AssessmentResultScreen({ intro, result, courseId, courseThumbnail, onRe
       <LearnerNav backLabel="Back to lesson" backHref={`/learner/courses/${courseId}/learn`} />
 
       <div className="max-w-[1100px] mx-auto px-6 py-7">
-        <div className={`${heroBg} rounded-[28px] p-8 flex gap-8 items-center flex-wrap`}>
+        <div className={`${heroBg} rounded-frame p-8 flex gap-8 items-center flex-wrap`}>
           <div
             className="flex-none size-[180px] rounded-full grid place-items-center relative"
             style={{ background: `conic-gradient(${ringColor} ${deg}deg, #FFFFFF 0)` }}
@@ -761,10 +761,10 @@ function AssessmentResultScreen({ intro, result, courseId, courseThumbnail, onRe
                     <div className="font-bold text-[15px] mt-0.5">{t.lessonTitle}</div>
                   </div>
                   <div className="flex-[1_1_200px] flex items-center gap-2.5">
-                    <span className="flex-1 h-2 rounded-full bg-[#EEF2F8] overflow-hidden">
+                    <span className="flex-1 h-2 rounded-full bg-chip overflow-hidden">
                       <span className={`block h-full rounded-full ${weak ? 'bg-[#E8962E]' : 'bg-success'}`} style={{ width: `${pct}%` }} />
                     </span>
-                    <span className={`text-[13px] font-extrabold w-[44px] text-right ${weak ? 'text-[#8A5A00]' : 'text-success-text'}`}>{pct}%</span>
+                    <span className={`text-[13px] font-extrabold w-[44px] text-right ${weak ? 'text-warning-text' : 'text-success-text'}`}>{pct}%</span>
                   </div>
                   {weak ? (
                     <Link
@@ -782,7 +782,7 @@ function AssessmentResultScreen({ intro, result, courseId, courseThumbnail, onRe
           </div>
 
           {!passed && !intro.isLastModule && (
-            <div className="flex gap-2.5 items-center mt-4 text-[13px] text-[#5A4A22]">
+            <div className="flex gap-2.5 items-center mt-4 text-[13px] text-butter-text">
               <Lock className="h-3.5 w-3.5" />
               Module {String(intro.module.order + 1).padStart(2, '0')}{intro.nextModule ? ` · ${intro.nextModule.title}` : ''} stays locked until you pass.
             </div>

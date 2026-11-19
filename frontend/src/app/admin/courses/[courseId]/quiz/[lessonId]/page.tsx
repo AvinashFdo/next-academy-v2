@@ -16,7 +16,7 @@ import { apiGet, apiPost, apiPut, apiPatch, apiDelete } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
 import ErrorMessage from '@/components/common/ErrorMessage';
-import ConfirmModal from '@/components/common/ConfirmModal';
+import ConfirmDialog from '@/components/common/ConfirmDialog';
 import SegmentedControl from '@/components/common/SegmentedControl';
 import Toggle from '@/components/common/Toggle';
 import SortableList from '@/components/admin/SortableList';
@@ -203,9 +203,9 @@ interface DndItemRow {
 
 const ZONE_TINTS = [
   { bg: 'bg-mint', ink: '#1F7A4E' },
-  { bg: 'bg-butter', ink: '#8A5A00' },
+  { bg: 'bg-butter', ink: 'var(--color-warning-text)' },
   { bg: 'bg-lavender', ink: '#4B3AA8' },
-  { bg: 'bg-tint-strong', ink: '#2F6FDB' },
+  { bg: 'bg-tint-strong', ink: 'var(--color-accent)' },
 ];
 
 function makeShortId(prefix: string): string {
@@ -247,7 +247,7 @@ function SortableDndItemRow({ item, zones, onChangeText, onRemove, onPickZone }:
       )}
     >
       <div className="flex items-center gap-2.5">
-        <button type="button" {...attributes} {...listeners} aria-label="Drag to reorder item" className="box-border inline-flex size-8 items-center justify-center rounded-[9px] text-border-strong cursor-grab touch-none shrink-0">
+        <button type="button" {...attributes} {...listeners} aria-label="Drag to reorder item" className="box-border inline-flex size-8 items-center justify-center rounded-control-sm text-border-strong cursor-grab touch-none shrink-0">
           <GripVertical className="h-4 w-4" />
         </button>
         <input
@@ -580,7 +580,7 @@ function QuestionEditorPanel({
                 <button
                   type="button"
                   onClick={() => toggleCorrect(i)}
-                  className="box-border inline-flex size-8 shrink-0 items-center justify-center rounded-[9px]"
+                  className="box-border inline-flex size-8 shrink-0 items-center justify-center rounded-control-sm"
                   aria-label={opt.isCorrect ? 'Correct answer' : 'Mark as correct answer'}
                 >
                   <span
@@ -632,7 +632,7 @@ function QuestionEditorPanel({
               onChange={(e) => setExpectedAnswer(e.target.value)}
               placeholder="Answer"
               className={cn(
-                'box-border h-10 text-sm px-3 border-[1.5px] rounded-[11px] outline-none focus:border-accent min-w-0',
+                'box-border h-10 text-sm px-3 border-[1.5px] rounded-control outline-none focus:border-accent min-w-0',
                 expectedAnswer.trim() ? 'border-border-strong' : 'border-danger',
               )}
             />
@@ -640,7 +640,7 @@ function QuestionEditorPanel({
               value={shortAlsoAccept}
               onChange={(e) => setShortAlsoAccept(e.target.value)}
               placeholder="Also accept (comma separated)"
-              className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-[11px] outline-none focus:border-accent min-w-0"
+              className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-control outline-none focus:border-accent min-w-0"
             />
           </div>
 
@@ -730,7 +730,7 @@ function QuestionEditorPanel({
           </div>
 
           {fillBlanks.length === 0 && (
-            <div className="mt-2.5 bg-warning-bg text-[#8A5A00] rounded-[10px] px-3 py-2.5 text-[13px] font-semibold">
+            <div className="mt-2.5 bg-warning-bg text-warning-text rounded-[10px] px-3 py-2.5 text-[13px] font-semibold">
               Add at least one [blank] to the sentence.
             </div>
           )}
@@ -751,7 +751,7 @@ function QuestionEditorPanel({
                       onChange={(e) => updateBlankRow(i, 'answer', e.target.value)}
                       placeholder="Answer"
                       className={cn(
-                        'box-border h-10 text-sm px-3 border-[1.5px] rounded-[11px] outline-none focus:border-accent min-w-0',
+                        'box-border h-10 text-sm px-3 border-[1.5px] rounded-control outline-none focus:border-accent min-w-0',
                         b.answer.trim() ? 'border-border-strong' : 'border-danger',
                       )}
                     />
@@ -759,7 +759,7 @@ function QuestionEditorPanel({
                       value={b.alsoAccept}
                       onChange={(e) => updateBlankRow(i, 'alsoAccept', e.target.value)}
                       placeholder="Also accept (comma separated)"
-                      className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-[11px] outline-none focus:border-accent min-w-0"
+                      className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-control outline-none focus:border-accent min-w-0"
                     />
                   </div>
                 ))}
@@ -890,7 +890,7 @@ function QuestionEditorPanel({
       </Button>
 
       {question && (
-        <div className="flex items-center justify-between mt-3 pt-4 border-t border-[#EEF2F8]">
+        <div className="flex items-center justify-between mt-3 pt-4 border-t border-hairline">
           <button type="button" onClick={() => onDelete(question)} className="text-[13px] font-bold text-danger hover:underline">
             Delete question
           </button>
@@ -905,7 +905,7 @@ function QuestionEditorPanel({
         </div>
       )}
 
-      <ConfirmModal
+      <ConfirmDialog
         open={pendingType !== null}
         onOpenChange={(open) => { if (!open) setPendingType(null); }}
         title="Change question type?"
@@ -1223,7 +1223,7 @@ export default function AdminQuizBuilderPage() {
       {quiz && (
         <div className="mt-4">
           {quiz.isHidden && (
-            <div className="bg-warning-bg text-[#8A5A00] rounded-xl px-3.5 py-2.5 text-[13px] font-semibold mb-2.5">
+            <div className="bg-warning-bg text-warning-text rounded-xl px-3.5 py-2.5 text-[13px] font-semibold mb-2.5">
               This quiz is hidden, so learners cannot see it
             </div>
           )}
@@ -1252,13 +1252,13 @@ export default function AdminQuizBuilderPage() {
                 value={createTitle}
                 onChange={(e) => setCreateTitle(e.target.value)}
                 placeholder="e.g. Module 1 quiz"
-                className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-[11px] outline-none focus:border-accent"
+                className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-control outline-none focus:border-accent"
               />
             </label>
             <div className="grid grid-cols-2 gap-2.5">
               <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
                 Pass mark
-                <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-[11px] overflow-hidden focus-within:border-accent">
+                <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-control overflow-hidden focus-within:border-accent">
                   <input
                     type="number" min={0} max={100}
                     value={createPassMark}
@@ -1270,7 +1270,7 @@ export default function AdminQuizBuilderPage() {
               </label>
               <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
                 Time limit
-                <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-[11px] overflow-hidden focus-within:border-accent">
+                <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-control overflow-hidden focus-within:border-accent">
                   <input
                     type="number" min={1}
                     value={createTimeLimit}
@@ -1309,12 +1309,12 @@ export default function AdminQuizBuilderPage() {
               <input
                 value={settingsTitle}
                 onChange={(e) => setSettingsTitle(e.target.value)}
-                className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-[11px] outline-none focus:border-accent"
+                className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-control outline-none focus:border-accent"
               />
             </label>
             <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
               Pass mark
-              <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-[11px] overflow-hidden focus-within:border-accent">
+              <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-control overflow-hidden focus-within:border-accent">
                 <input
                   type="number" min={0} max={100}
                   value={settingsPassMark}
@@ -1326,7 +1326,7 @@ export default function AdminQuizBuilderPage() {
             </label>
             <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
               Time limit
-              <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-[11px] overflow-hidden focus-within:border-accent">
+              <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-control overflow-hidden focus-within:border-accent">
                 <input
                   type="number" min={1}
                   value={settingsTimeLimit}
@@ -1342,7 +1342,7 @@ export default function AdminQuizBuilderPage() {
 
           <div className="flex gap-[18px] mt-3.5 flex-wrap items-start">
             <div className="flex-[0_1_340px] min-w-[260px] bg-white border border-border rounded-[20px] overflow-hidden">
-              <div className="px-4 py-3.5 font-extrabold text-[15px] border-b border-[#EEF2F8]">
+              <div className="px-4 py-3.5 font-extrabold text-[15px] border-b border-hairline">
                 Questions ({quiz.questions.length})
               </div>
               <SortableList
@@ -1384,7 +1384,7 @@ export default function AdminQuizBuilderPage() {
         </>
       )}
 
-      <ConfirmModal
+      <ConfirmDialog
         open={deleteQuizOpen}
         onOpenChange={setDeleteQuizOpen}
         title="Delete quiz"
@@ -1392,10 +1392,10 @@ export default function AdminQuizBuilderPage() {
         confirmLabel="Delete quiz"
         onConfirm={handleDeleteQuiz}
         isLoading={isDeletingQuiz}
-        variant="danger"
+        destructive
       />
 
-      <ConfirmModal
+      <ConfirmDialog
         open={!!deleteQuestionTarget}
         onOpenChange={(open) => { if (!open) setDeleteQuestionTarget(null); }}
         title="Delete question"
@@ -1403,7 +1403,7 @@ export default function AdminQuizBuilderPage() {
         confirmLabel="Delete"
         onConfirm={handleDeleteQuestion}
         isLoading={isDeletingQuestion}
-        variant="danger"
+        destructive
       />
     </div>
   );

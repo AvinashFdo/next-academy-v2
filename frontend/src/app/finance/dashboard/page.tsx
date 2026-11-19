@@ -166,9 +166,9 @@ export default function FinanceDashboardPage() {
         <>
           <div className="grid gap-3.5 mt-5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))' }}>
             {isLoading || !summary
-              ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[112px] rounded-[22px]" />)
+              ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[112px] rounded-card" />)
               : kpis.map((k) => (
-                  <div key={k.label} className={cn('rounded-[22px] px-5 py-[18px]', k.bg)}>
+                  <div key={k.label} className={cn('rounded-card px-5 py-[18px]', k.bg)}>
                     <div className="flex justify-between items-start gap-2">
                       <span className="text-[13px] font-bold text-body">{k.label}</span>
                       {k.pill && (
@@ -184,7 +184,7 @@ export default function FinanceDashboardPage() {
           </div>
 
           <div className="flex gap-3.5 mt-3.5 flex-wrap">
-            <section className="flex-[2_1_520px] min-w-0 bg-white border border-[#E4EAF2] rounded-[22px] px-[22px] py-5">
+            <section className="flex-[2_1_520px] min-w-0 bg-white border border-border rounded-card px-[22px] py-5">
               <h2 className="font-extrabold text-[17px]">Monthly revenue</h2>
               <p className="text-[13px] text-subtle">Net of refunds</p>
               {isLoading ? (
@@ -196,7 +196,7 @@ export default function FinanceDashboardPage() {
               ) : (
                 <div className="overflow-x-auto">
                   <div className="min-w-[460px]">
-                    <div className="h-[220px] flex items-end gap-3 mt-[18px] border-b border-[#EEF2F8]">
+                    <div className="h-[220px] flex items-end gap-3 mt-[18px] border-b border-hairline">
                       {months.map((m) => {
                         const heightPct = maxMonth > 0 ? Math.max(0, (m.revenue / maxMonth) * 100) : 0;
                         return (
@@ -228,7 +228,7 @@ export default function FinanceDashboardPage() {
               )}
             </section>
 
-            <section className="flex-[1_1_300px] min-w-0 bg-white border border-[#E4EAF2] rounded-[22px] px-[22px] py-5">
+            <section className="flex-[1_1_300px] min-w-0 bg-white border border-border rounded-card px-[22px] py-5">
               <h2 className="font-extrabold text-[17px]">Revenue by course</h2>
               <p className="text-[13px] text-subtle">{year}, net of refunds</p>
               {isLoading ? (

@@ -30,7 +30,7 @@ const STATS = [
 // (NEXT Academy Redesign v2.dc.html, ~line 619) — glyphs mapped to the
 // closest lucide-react equivalent: ✓ → Check, ▶ → Play, A+ → Award, ★ → Star.
 const FLOAT_TILES = [
-  { Icon: Check, bg: '#FFD98A', style: { left: '8%', top: '90px', rotate: '-8deg' }, delay: '0s' },
+  { Icon: Check, bg: 'var(--color-sun)', style: { left: '8%', top: '90px', rotate: '-8deg' }, delay: '0s' },
   { Icon: Play, bg: '#9DC2F5', style: { left: '86%', top: '150px', rotate: '9deg' }, delay: '1.2s' },
   { Icon: Award, bg: '#C9C0F5', style: { left: '13%', top: '330px', rotate: '6deg' }, delay: '2.1s' },
   { Icon: Star, bg: '#A9DEC2', style: { left: '80%', top: '360px', rotate: '-6deg' }, delay: '0.6s' },
@@ -66,7 +66,7 @@ export default function HeroSection() {
           <span className="text-accent">advance your career.</span>
         </h1>
         <svg width="260" height="22" viewBox="0 0 260 22" className="block mx-auto mt-2.5" aria-hidden="true">
-          <path d="M4 14 C 60 2, 120 22, 180 10 S 240 8, 256 12" fill="none" stroke="#3FB984" strokeWidth="4" strokeLinecap="round" />
+          <path d="M4 14 C 60 2, 120 22, 180 10 S 240 8, 256 12" fill="none" stroke="var(--color-success)" strokeWidth="4" strokeLinecap="round" />
         </svg>
         <p className="mt-5 mx-auto max-w-[620px] text-xl leading-relaxed text-body text-pretty">
           Expert-led courses built for real-world results. Learn at your own pace, on any device, at any skill level.
@@ -86,7 +86,7 @@ export default function HeroSection() {
         {/* Row 1 */}
         <div className="flex gap-4 flex-wrap">
           {/* Hero reel card */}
-          <div className="flex-[1.5_1_440px] h-[380px] relative rounded-[28px] bg-tint-strong p-3">
+          <div className="flex-[1.5_1_440px] h-[380px] relative rounded-frame bg-tint-strong p-3">
             <div className="relative w-full h-full rounded-[20px] overflow-hidden">
               <ImageReel images={HERO_IMAGES} alt="Learners studying" sizes="(max-width: 768px) 100vw, (max-width: 1240px) 60vw, 750px" className="absolute inset-0" />
               <div
@@ -101,7 +101,7 @@ export default function HeroSection() {
 
           {/* Experts + ticker column */}
           <div className="flex-[1_1_260px] h-[380px] flex flex-col gap-4">
-            <div className="bg-butter rounded-[28px] p-[22px_24px]">
+            <div className="bg-butter rounded-frame p-[22px_24px]">
               <div className="flex">
                 {EXPERT_AVATARS.map((src, i) => (
                   <div key={i} className="relative size-11 rounded-full overflow-hidden border-[3px] border-butter -mr-2.5 bg-butter">
@@ -112,7 +112,7 @@ export default function HeroSection() {
               <div className="text-xl font-bold leading-tight mt-3.5 tracking-[-0.01em]">Learn from industry experts</div>
               <div className="text-sm text-muted mt-1.5">Real practitioners, practical lessons.</div>
             </div>
-            <div className="flex-1 min-h-0 bg-lavender rounded-[28px] overflow-hidden relative px-5">
+            <div className="flex-1 min-h-0 bg-lavender rounded-frame overflow-hidden relative px-5">
               <div
                 className="absolute inset-0 z-[2] pointer-events-none"
                 style={{ background: 'linear-gradient(180deg, #E9E4FB 0%, rgba(233,228,251,0) 22%, rgba(233,228,251,0) 78%, #E9E4FB 100%)' }}
@@ -125,7 +125,7 @@ export default function HeroSection() {
                   >
                     <span
                       className="size-5 rounded-[6px] shrink-0"
-                      style={{ background: ['#2F6FDB', '#F2A93B', '#7B6CE0', '#3FB984'][i % 4] }}
+                      style={{ background: ['var(--color-accent)', '#F2A93B', '#7B6CE0', 'var(--color-success)'][i % 4] }}
                     />
                     {pill}
                   </span>
@@ -135,7 +135,7 @@ export default function HeroSection() {
           </div>
 
           {/* Dark stats card */}
-          <div className="flex-[1_1_300px] h-[380px] bg-ink text-white rounded-[28px] p-[26px] flex flex-col relative overflow-hidden">
+          <div className="flex-[1_1_300px] h-[380px] bg-ink text-white rounded-frame p-[26px] flex flex-col relative overflow-hidden">
             <div className="grid grid-cols-2 gap-x-[12px] gap-y-[18px]">
               {STATS.map((stat) => (
                 <div key={stat.label}>
@@ -151,7 +151,7 @@ export default function HeroSection() {
             </div>
             <div className="flex-1 relative -mx-[26px] -mb-[26px] mt-[14px] min-h-0">
               <svg viewBox="0 0 300 160" preserveAspectRatio="none" className="absolute inset-0 w-full h-full" aria-hidden="true">
-                <path d="M0 150 L0 130 L40 118 L80 124 L120 96 L160 102 L200 70 L240 58 L300 20 L300 160 L0 160 Z" fill="#2F6FDB" opacity=".35" />
+                <path d="M0 150 L0 130 L40 118 L80 124 L120 96 L160 102 L200 70 L240 58 L300 20 L300 160 L0 160 Z" fill="var(--color-accent)" opacity=".35" />
                 <path d="M0 130 L40 118 L80 124 L120 96 L160 102 L200 70 L240 58 L300 20" fill="none" stroke="#8FB8F5" strokeWidth="3" />
               </svg>
             </div>
@@ -160,15 +160,15 @@ export default function HeroSection() {
 
         {/* Row 2 */}
         <div className="flex gap-4 flex-wrap">
-          <div className="flex-[2_1_560px] bg-[#EEF3F9] rounded-[28px] p-3.5 grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
+          <div className="flex-[2_1_560px] bg-[#EEF3F9] rounded-frame p-3.5 grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
             <ContinueLearningCard />
             <div className="bg-sun rounded-[20px] p-[18px] flex flex-col justify-between gap-4">
-              <span className="size-9 rounded-[11px] bg-white grid place-items-center">
+              <span className="size-9 rounded-control bg-white grid place-items-center">
                 <Play className="h-3.5 w-3.5 fill-ink" />
               </span>
               <div>
                 <div className="font-bold text-base leading-tight">Interactive lessons</div>
-                <div className="text-[13px] text-[#5A4A22] mt-1">Video, quizzes &amp; exercises</div>
+                <div className="text-[13px] text-butter-text mt-1">Video, quizzes &amp; exercises</div>
               </div>
             </div>
             <div className="bg-tint-mid rounded-[20px] p-[18px] flex flex-col justify-between gap-4">
@@ -180,7 +180,7 @@ export default function HeroSection() {
             </div>
           </div>
 
-          <div className="flex-[1_1_300px] bg-mint rounded-[28px] p-6 flex gap-4 items-center">
+          <div className="flex-[1_1_300px] bg-mint rounded-frame p-6 flex gap-4 items-center">
             <div className="flex-1">
               <div className="text-xl font-bold leading-tight tracking-[-0.01em]">Earn a certificate you can share</div>
               <div className="text-sm text-[#44574C] mt-2">Add it to your CV and LinkedIn the day you finish.</div>

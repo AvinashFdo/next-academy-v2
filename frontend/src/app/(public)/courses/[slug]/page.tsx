@@ -142,7 +142,7 @@ export default async function CourseDetailPage(
     getReviewBreakdown(course.id),
   ]);
 
-  const categoryColor = course.categoryDetail?.color ?? '#DCEAFB';
+  const categoryColor = course.categoryDetail?.color ?? 'var(--color-tint-strong)';
   const fallbackIncludes = [
     `${course.totals.lessons} lesson${course.totals.lessons !== 1 ? 's' : ''}`,
     `${course.duration} of content`,

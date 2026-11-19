@@ -206,7 +206,7 @@ function DashboardContent() {
 
             {isLoading ? (
               <div className="flex gap-4 flex-wrap mt-7">
-                <div className="flex-[2_1_560px] h-[260px] rounded-[28px] bg-white animate-pulse" />
+                <div className="flex-[2_1_560px] h-[260px] rounded-frame bg-white animate-pulse" />
                 <div className="flex-[1_1_300px] grid grid-cols-2 gap-4">
                   {[1, 2, 3, 4].map((i) => (
                     <div key={i} className="h-[124px] rounded-3xl bg-white animate-pulse" />
@@ -223,21 +223,21 @@ function DashboardContent() {
                 {stats?.resume && stats.resume.progress > 0 ? (
                   <ResumeCard resume={stats.resume} />
                 ) : stats?.resume ? (
-                  <div className="flex-[2_1_560px] bg-white rounded-[28px] shadow-[0_24px_50px_-34px_rgba(20,35,70,.35)] p-7 flex items-center justify-center text-center">
+                  <div className="flex-[2_1_560px] bg-white rounded-frame shadow-[0_24px_50px_-34px_rgba(20,35,70,.35)] p-7 flex items-center justify-center text-center">
                     <div>
                       <p className="text-lg font-bold">Ready when you are</p>
                       <p className="text-sm text-body mt-1.5">Pick a course below to start your first lesson.</p>
                     </div>
                   </div>
                 ) : hasEnrollments && stats!.completedCourses === stats!.totalEnrolled ? (
-                  <div className="flex-[2_1_560px] bg-white rounded-[28px] shadow-[0_24px_50px_-34px_rgba(20,35,70,.35)] p-7 flex items-center justify-center text-center">
+                  <div className="flex-[2_1_560px] bg-white rounded-frame shadow-[0_24px_50px_-34px_rgba(20,35,70,.35)] p-7 flex items-center justify-center text-center">
                     <div>
                       <p className="text-lg font-bold">You&apos;re all caught up</p>
                       <p className="text-sm text-body mt-1.5">Every course you&apos;ve started is complete. Nice work.</p>
                     </div>
                   </div>
                 ) : (
-                  <div className="flex-[2_1_560px] bg-white rounded-[28px] shadow-[0_24px_50px_-34px_rgba(20,35,70,.35)] p-7 flex flex-col items-center justify-center text-center gap-3">
+                  <div className="flex-[2_1_560px] bg-white rounded-frame shadow-[0_24px_50px_-34px_rgba(20,35,70,.35)] p-7 flex flex-col items-center justify-center text-center gap-3">
                     <span className="size-12 rounded-2xl bg-tint grid place-items-center">
                       <BookOpen className="h-5 w-5 text-accent" />
                     </span>
@@ -263,7 +263,7 @@ function DashboardContent() {
                     { icon: Award, value: stats?.certificateCount ?? 0, label: 'Certificates' },
                   ].map((s, i) => (
                     <div key={s.label} className={`${STAT_TINTS[i]} rounded-3xl p-5 flex flex-col justify-between gap-4.5`}>
-                      <span className="size-9 rounded-[11px] bg-white grid place-items-center">
+                      <span className="size-9 rounded-control bg-white grid place-items-center">
                         <s.icon className="h-4 w-4 text-ink" />
                       </span>
                       <div>
@@ -294,7 +294,7 @@ function DashboardContent() {
                       <button
                         key={t.key}
                         onClick={() => setCourseTab(t.key)}
-                        className={`h-8 box-border inline-flex items-center text-[13px] font-bold px-3 rounded-[9px] whitespace-nowrap transition-colors ${
+                        className={`h-8 box-border inline-flex items-center text-[13px] font-bold px-3 rounded-control-sm whitespace-nowrap transition-colors ${
                           courseTab === t.key ? 'bg-ink text-white' : 'text-body hover:text-ink'
                         }`}
                       >
@@ -315,7 +315,7 @@ function DashboardContent() {
               </div>
 
               <aside className="w-full lg:w-auto lg:flex-[0_1_340px] lg:min-w-[280px] min-w-0 flex flex-col gap-4">
-                <div className="border border-border rounded-[22px] overflow-hidden">
+                <div className="border border-border rounded-card overflow-hidden">
                   <div className="flex justify-between items-center px-5 pt-[18px] pb-3">
                     <h3 className="text-lg font-extrabold">Recent results</h3>
                     {(stats?.recentQuizAttempts.length ?? 0) > 0 && (
@@ -326,7 +326,7 @@ function DashboardContent() {
                     <p className="px-5 pb-5 text-sm text-faint">No results yet</p>
                   ) : (
                     stats?.recentQuizAttempts.map((q) => (
-                      <div key={q.id} className="flex items-center gap-3 px-5 py-3 border-t border-[#EEF2F8]">
+                      <div key={q.id} className="flex items-center gap-3 px-5 py-3 border-t border-hairline">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 min-w-0">
                             <span className="text-sm font-bold truncate">{q.quiz.title}</span>
@@ -357,17 +357,17 @@ function DashboardContent() {
 
                 <button
                   onClick={() => router.push('/learner/certificates')}
-                  className="bg-butter rounded-[22px] p-5 flex gap-3.5 items-center text-left hover:brightness-[0.98] transition-[filter]"
+                  className="bg-butter rounded-card p-5 flex gap-3.5 items-center text-left hover:brightness-[0.98] transition-[filter]"
                 >
                   <div className="flex-1">
-                    <div className="text-xs font-bold tracking-[.1em] text-[#8A5A00]">CERTIFICATES</div>
+                    <div className="text-xs font-bold tracking-[.1em] text-warning-text">CERTIFICATES</div>
                     <div className="font-extrabold text-lg mt-1">
                       {stats && stats.certificateCount > 0
                         ? `You've earned ${stats.certificateCount} certificate${stats.certificateCount !== 1 ? 's' : ''}`
                         : 'No certificates yet'}
                     </div>
                     {latestCertificate && (
-                      <div className="text-[13px] text-[#5A4A22] mt-1">{latestCertificate.course.title}</div>
+                      <div className="text-[13px] text-butter-text mt-1">{latestCertificate.course.title}</div>
                     )}
                   </div>
                   <span className="size-10 rounded-full bg-white grid place-items-center shrink-0">
@@ -405,7 +405,7 @@ function DashboardContent() {
                     <Link
                       key={c.id}
                       href={`/courses/${c.slug}`}
-                      className="bg-white rounded-[22px] p-2.5 flex gap-3.5 items-center hover:shadow-[0_22px_40px_-22px_rgba(40,70,120,.3)] transition-shadow"
+                      className="bg-white rounded-card p-2.5 flex gap-3.5 items-center hover:shadow-card transition-shadow"
                     >
                       <div className="relative size-24 rounded-2xl overflow-hidden shrink-0 bg-tint-strong">
                         {thumbUrl && <Image src={thumbUrl} alt="" fill className="object-cover" sizes="96px" />}
@@ -434,7 +434,7 @@ function DashboardContent() {
 function ResumeCard({ resume }: { resume: Resume }) {
   const thumbUrl = getImageUrl(resume.thumbnail);
   return (
-    <div className="flex-[2_1_560px] bg-white rounded-[28px] p-3 flex gap-5 flex-wrap shadow-[0_24px_50px_-34px_rgba(20,35,70,.35)]">
+    <div className="flex-[2_1_560px] bg-white rounded-frame p-3 flex gap-5 flex-wrap shadow-[0_24px_50px_-34px_rgba(20,35,70,.35)]">
       <Link
         href={`/learner/courses/${resume.courseId}/learn`}
         className="flex-[1_1_260px] min-h-[230px] relative rounded-[20px] overflow-hidden bg-tint-strong block"
@@ -498,7 +498,7 @@ function MyCourseCard({ enrollment: e }: { enrollment: EnrollmentWithCounts }) {
     : cn(buttonVariants({ variant: 'outline-light', size: 'sm' }), 'border-accent text-accent hover:bg-tint');
 
   return (
-    <article className="bg-white border border-border rounded-[22px] p-2.5 flex flex-col">
+    <article className="bg-white border border-border rounded-card p-2.5 flex flex-col">
       <div className="relative h-[150px] rounded-2xl overflow-hidden bg-tint-strong">
         {thumbUrl && <Image src={thumbUrl} alt="" fill className="object-cover" sizes="260px" />}
         <span className={`absolute top-2.5 left-2.5 rounded-full px-2.5 py-1 text-xs font-bold ${badgeClass}`}>

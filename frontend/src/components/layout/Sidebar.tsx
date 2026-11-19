@@ -209,7 +209,7 @@ export default function Sidebar() {
       <div className="lg:hidden fixed top-0 left-0 right-0 z-40 h-14 bg-white border-b border-border flex items-center gap-3 px-4">
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
           <SheetTrigger
-            className="box-border inline-flex size-8 -ml-1.5 items-center justify-center text-subtle hover:text-ink rounded-[9px] transition-colors"
+            className="box-border inline-flex size-8 -ml-1.5 items-center justify-center text-subtle hover:text-ink rounded-control-sm transition-colors"
             aria-label="Open navigation"
           >
             <Menu className="h-5 w-5" />

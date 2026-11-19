@@ -87,7 +87,7 @@ function timeAgo(iso: string): string {
 }
 
 
-const CARD = 'bg-white border border-border rounded-[22px]';
+const CARD = 'bg-white border border-border rounded-card';
 
 // "Needs attention": each row opens the specific thing that needs doing. A kind shows
 // its first two items; if there are more, a final row opens the full list.
@@ -168,7 +168,7 @@ interface KpiCardProps {
 
 function KpiCard({ label, value, sub, pill, bg }: KpiCardProps) {
   return (
-    <div className={cn('rounded-[22px] px-5 py-[18px]', bg)}>
+    <div className={cn('rounded-card px-5 py-[18px]', bg)}>
       <div className="flex justify-between items-center gap-2">
         <span className="text-[13px] font-bold text-body">{label}</span>
         {pill}
@@ -266,7 +266,7 @@ function AdminDashboardContent() {
       {/* KPI cards */}
       <div className="grid gap-3.5 mt-[22px]" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))' }}>
         {isLoading || !kpis ? (
-          Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[118px] rounded-[22px]" />)
+          Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[118px] rounded-card" />)
         ) : (
           <>
             <KpiCard
@@ -338,22 +338,22 @@ function AdminDashboardContent() {
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ top: 4, right: 0, left: -24, bottom: 0 }}>
-                  <CartesianGrid vertical={false} stroke="#EEF2F8" />
+                  <CartesianGrid vertical={false} stroke="var(--color-chip)" />
                   <XAxis
                     dataKey="label"
                     tickLine={false}
                     axisLine={false}
                     interval="preserveStartEnd"
-                    tick={{ fontSize: 11, fill: '#68717F' }}
+                    tick={{ fontSize: 11, fill: 'var(--color-faint)' }}
                   />
-                  <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: '#68717F' }} />
+                  <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: 'var(--color-faint)' }} />
                   <Tooltip
-                    cursor={{ fill: '#F7F9FC' }}
+                    cursor={{ fill: 'var(--color-off)' }}
                     contentStyle={{ borderRadius: 12, border: '1px solid #E2E9F3', fontSize: 12 }}
                     labelFormatter={(l) => (data?.chart.granularity === "week" ? `Week of ${l}` : String(l))}
                   />
-                  <Bar dataKey="free" name="Free" stackId="e" fill="#BFD7F7" radius={[0, 0, 4, 4]} />
-                  <Bar dataKey="paid" name="Paid" stackId="e" fill="#2F6FDB" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="free" name="Free" stackId="e" fill="var(--color-tint-mid)" radius={[0, 0, 4, 4]} />
+                  <Bar dataKey="paid" name="Paid" stackId="e" fill="var(--color-accent)" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -406,10 +406,10 @@ function AdminDashboardContent() {
             </div>
             {isLoading ? (
               Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="px-5 py-3 border-t border-[#EEF2F8] sm:min-w-[640px]"><Skeleton className="h-[30px] w-full" /></div>
+                <div key={i} className="px-5 py-3 border-t border-hairline sm:min-w-[640px]"><Skeleton className="h-[30px] w-full" /></div>
               ))
             ) : data && data.topCourses.length === 0 ? (
-              <div className="px-5 py-10 text-center text-sm text-subtle border-t border-[#EEF2F8]">
+              <div className="px-5 py-10 text-center text-sm text-subtle border-t border-hairline">
                 <BookOpen className="h-7 w-7 mx-auto mb-2 text-faint" />
                 No courses yet.
               </div>
@@ -420,7 +420,7 @@ function AdminDashboardContent() {
                   <Link
                     key={c.id}
                     href={`/admin/courses/${c.id}/edit`}
-                    className="grid gap-3 px-5 py-2.5 border-t border-[#EEF2F8] items-center text-sm hover:bg-[#FAFBFD] transition-colors grid-cols-[minmax(0,1fr)_64px_84px] sm:grid-cols-[minmax(220px,1fr)_90px_100px_70px_120px] sm:min-w-[640px]"
+                    className="grid gap-3 px-5 py-2.5 border-t border-hairline items-center text-sm hover:bg-row-hover transition-colors grid-cols-[minmax(0,1fr)_64px_84px] sm:grid-cols-[minmax(220px,1fr)_90px_100px_70px_120px] sm:min-w-[640px]"
                   >
                     <div className="flex gap-2.5 items-center min-w-0">
                       <div className="relative w-10 h-[30px] rounded-lg overflow-hidden bg-tint-strong shrink-0">
@@ -455,13 +455,13 @@ function AdminDashboardContent() {
           </div>
           {isLoading ? (
             Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="px-5 py-2.5 border-t border-[#EEF2F8]"><Skeleton className="h-9 w-full" /></div>
+              <div key={i} className="px-5 py-2.5 border-t border-hairline"><Skeleton className="h-9 w-full" /></div>
             ))
           ) : data && data.recentEnrollments.length === 0 ? (
-            <div className="px-5 py-10 text-center text-sm text-subtle border-t border-[#EEF2F8]">No enrolments yet.</div>
+            <div className="px-5 py-10 text-center text-sm text-subtle border-t border-hairline">No enrolments yet.</div>
           ) : (
             data?.recentEnrollments.map((e) => (
-              <div key={e.id} className="flex items-center gap-3 px-5 py-2.5 border-t border-[#EEF2F8]">
+              <div key={e.id} className="flex items-center gap-3 px-5 py-2.5 border-t border-hairline">
                 <Avatar name={e.user.name} profileImage={e.user.profileImage} size="sm" />
                 <div className="flex-1 min-w-0">
                   <Link href="/admin/users" className="block font-bold text-sm truncate hover:text-accent transition-colors">

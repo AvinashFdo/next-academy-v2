@@ -95,7 +95,7 @@ const EMPTY: Record<Tab, { icon: LucideIcon; tile: string; title: string; descri
   ALL: { icon: ArrowLeftRight, tile: 'bg-tint-strong', title: 'No transactions in this period', description: 'Nothing was bought between these dates. Try a wider date range.' },
   COMPLETED: { icon: Check, tile: 'bg-mint', title: 'No completed payments', description: 'Paid orders in the selected dates will show here.' },
   PENDING: { icon: Clock, tile: 'bg-butter', title: 'Nothing pending', description: 'Payments waiting for Stripe to confirm appear here. Most confirm within a few seconds.' },
-  REFUNDED: { icon: Undo2, tile: 'bg-[#EEF2F8]', title: 'No refunds', description: 'Refunded orders in the selected dates will show here.' },
+  REFUNDED: { icon: Undo2, tile: 'bg-chip', title: 'No refunds', description: 'Refunded orders in the selected dates will show here.' },
   FAILED: { icon: Hourglass, tile: 'bg-lavender', title: 'No abandoned checkouts', description: 'Learners who opened Stripe Checkout but didn’t pay within 24 hours appear here.' },
   NEEDS_REVIEW: { icon: TriangleAlert, tile: 'bg-butter', title: 'Nothing needs review', description: 'We flag a payment when the amount doesn’t match the course price, or a learner pays twice for the same course.' },
 };
@@ -119,7 +119,7 @@ const reviewLabel = (reason: ReviewReason | null) =>
 
 function ReviewPill() {
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-sun px-2.5 py-1 text-xs font-bold text-[#5C3D00]">
+    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-sun px-2.5 py-1 text-xs font-bold text-butter-text">
       <TriangleAlert className="size-3" aria-hidden="true" />
       Needs review
     </span>
@@ -212,7 +212,7 @@ function CopyRow({ label, value }: { label: string; value: string | null }) {
   };
 
   return (
-    <div className="flex items-center gap-2.5 border-b border-[#EEF2F8] px-3.5 py-[11px]">
+    <div className="flex items-center gap-2.5 border-b border-hairline px-3.5 py-[11px]">
       <div className="min-w-0 flex-1">
         <div className="text-xs font-bold text-faint">{label}</div>
         <div className="mt-0.5 truncate font-mono text-[13px] text-ink">{value ?? 'None'}</div>
@@ -254,13 +254,13 @@ function ReviewBanner({ t, onReview, reviewing }: { t: TransactionDetail; onRevi
     t.amountReceived !== null ? money(t.amountReceived, t.currencyReceived ?? t.currency) : 'a different amount';
   return (
     <div className="rounded-[14px] border border-[#F5D9A8] bg-warning-bg px-4 py-3.5">
-      <div className="flex items-center gap-2 text-sm font-extrabold text-[#5C3D00]">
+      <div className="flex items-center gap-2 text-sm font-extrabold text-butter-text">
         <span className="grid size-[22px] place-items-center rounded-[7px] bg-sun">
           <TriangleAlert className="size-3" aria-hidden="true" />
         </span>
         Needs review · {reviewLabel(t.reviewReason)}
       </div>
-      <p className="mt-1.5 text-[13px] leading-[1.55] text-[#5C3D00] text-pretty">
+      <p className="mt-1.5 text-[13px] leading-[1.55] text-butter-text text-pretty">
         {mismatch
           ? `Stripe reports ${received} received, but the price at checkout was ${money(t.amount, t.currency)}. Payment received, learner not enrolled. Refund in Stripe or enrol manually.`
           : t.reviewReason === 'REFUND_FAILED'
@@ -272,7 +272,7 @@ function ReviewBanner({ t, onReview, reviewing }: { t: TransactionDetail; onRevi
           {reviewing && <Loader2 className="animate-spin" aria-hidden="true" />}
           Mark as reviewed
         </Button>
-        <StripeLink url={t.stripeDashboardUrl} className="border-[#E9C98E] text-[#5C3D00]" />
+        <StripeLink url={t.stripeDashboardUrl} className="border-[#E9C98E] text-butter-text" />
       </div>
     </div>
   );
@@ -509,8 +509,8 @@ function TransactionDrawer({
 
           {detail.refunds.length > 0 && (
             <div className="rounded-2xl border border-border">
-              <div className="border-b border-[#EEF2F8] px-3.5 py-2.5 text-[13px] font-bold text-ink">Refunds</div>
-              <ul className="divide-y divide-[#EEF2F8]">
+              <div className="border-b border-hairline px-3.5 py-2.5 text-[13px] font-bold text-ink">Refunds</div>
+              <ul className="divide-y divide-hairline">
                 {detail.refunds.map((r) => (
                   <li key={r.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm">
                     <div className="min-w-0">
@@ -521,7 +521,7 @@ function TransactionDrawer({
                         {r.reason ? ` · ${r.reason.replace(/_/g, ' ')}` : ''}
                       </div>
                     </div>
-                    <span className={cn('shrink-0 rounded-full px-2.5 py-1 text-xs font-bold', r.status === 'FAILED' || r.status === 'CANCELED' ? 'bg-danger-bg text-danger' : r.status === 'PENDING' ? 'bg-warning-bg text-warning-text' : 'bg-[#EEF2F8] text-muted')}>
+                    <span className={cn('shrink-0 rounded-full px-2.5 py-1 text-xs font-bold', r.status === 'FAILED' || r.status === 'CANCELED' ? 'bg-danger-bg text-danger' : r.status === 'PENDING' ? 'bg-warning-bg text-warning-text' : 'bg-chip text-muted')}>
                       {r.status === 'SUCCEEDED' ? 'Refunded' : r.status === 'PENDING' ? 'Pending' : r.status === 'FAILED' ? 'Failed' : 'Cancelled'}
                     </span>
                   </li>
@@ -535,7 +535,7 @@ function TransactionDrawer({
             <CopyRow label="Stripe payment intent" value={detail.stripePaymentIntentId} />
             <CopyRow label="Stripe checkout session" value={detail.stripeCheckoutSessionId} />
             {!detail.needsReview && detail.stripeDashboardUrl && (
-              <div className="border-b border-[#EEF2F8] px-3.5 py-2.5">
+              <div className="border-b border-hairline px-3.5 py-2.5">
                 <StripeLink url={detail.stripeDashboardUrl} />
               </div>
             )}
@@ -579,7 +579,7 @@ function TransactionDrawer({
           title="Refund this payment"
           description={`${detail.user.name} paid ${money(detail.amount, detail.currency)} for ${detail.course.title}.`}
           confirmLabel={refunding ? 'Requesting…' : 'Refund'}
-          tone="danger"
+          destructive
           isLoading={refunding}
           confirmDisabled={!refundValid}
           onConfirm={submitRefund}
@@ -603,7 +603,7 @@ function TransactionDrawer({
               id="refund-reason"
               value={refundReason}
               onChange={(e) => setRefundReason(e.target.value)}
-              className="h-10 w-full rounded-[11px] border border-border-strong bg-white px-3 text-sm text-ink"
+              className="h-10 w-full rounded-control border border-border-strong bg-white px-3 text-sm text-ink"
             >
               <option value="">No reason given</option>
               <option value="requested_by_customer">Requested by the customer</option>

@@ -280,7 +280,7 @@ function CertificatesPageContent() {
                   ))}
                 </div>
               ) : (
-                <div className="bg-white rounded-[28px] p-10 flex flex-col items-center text-center gap-3">
+                <div className="bg-white rounded-frame p-10 flex flex-col items-center text-center gap-3">
                   <span className="size-12 rounded-2xl bg-tint grid place-items-center">
                     <Award className="h-5 w-5 text-accent" />
                   </span>

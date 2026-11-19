@@ -28,7 +28,7 @@ export default function Reviews() {
           style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}
         >
           {REVIEWS.map((r) => (
-            <div key={r.name} className={`${r.bg} rounded-[22px] p-[22px] flex flex-col gap-3.5`}>
+            <div key={r.name} className={`${r.bg} rounded-card p-[22px] flex flex-col gap-3.5`}>
               <div className="text-star tracking-[2px] text-sm">★★★★★</div>
               <p className="text-[15px] leading-relaxed text-[#262C38] flex-1">&quot;{r.quote}&quot;</p>
               <div className="flex gap-2.5 items-center">

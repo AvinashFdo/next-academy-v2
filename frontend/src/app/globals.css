@@ -90,6 +90,20 @@
   --color-danger-bg: #FDECEC;
   --color-star: #F2A93B;
 
+  /* repeated UI values: use these, never the raw hex */
+  --color-chip: #EEF2F8;           /* neutral chip, pill and icon-tile fill (Draft, Hidden, Refunded) */
+  --color-hairline: #EEF2F8;       /* row and section dividers */
+  --color-row-hover: #FAFBFD;      /* table row hover */
+  --color-lavender-text: #4B3AA8;  /* text on lavender (Finance role pill) */
+  --color-butter-text: #5C3D00;    /* text on butter */
+  --color-mint-text: #2F4A3B;      /* text on mint */
+
+  /* radius: frame = big bento/section cards, card = course and dashboard cards, control = inputs and buttons */
+  --radius-frame: 28px;
+  --radius-card: 22px;
+  --radius-control: 11px;
+  --radius-control-sm: 9px;
+
   /* dark surfaces */
   --color-navy: #1C2C4A;   /* course detail header gradient start */
   --color-navy-deep: #131E33;

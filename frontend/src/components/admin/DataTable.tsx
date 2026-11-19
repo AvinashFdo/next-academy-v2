@@ -49,7 +49,7 @@ export default function DataTable<T>({
       <div className="md:hidden">
         {isLoading ? (
           Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="border-t first:border-t-0 border-[#EEF2F8] p-4 flex flex-col gap-3">
+            <div key={i} className="border-t first:border-t-0 border-hairline p-4 flex flex-col gap-3">
               <div className="h-5 w-2/3 rounded bg-off animate-pulse" />
               <div className="h-4 w-1/2 rounded bg-off animate-pulse" />
             </div>
@@ -78,8 +78,8 @@ export default function DataTable<T>({
                     : undefined
                 }
                 className={cn(
-                  'border-t first:border-t-0 border-[#EEF2F8] p-4 flex flex-col gap-3 text-sm text-body',
-                  onRowClick && 'cursor-pointer active:bg-[#FAFBFD] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
+                  'border-t first:border-t-0 border-hairline p-4 flex flex-col gap-3 text-sm text-body',
+                  onRowClick && 'cursor-pointer active:bg-row-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
                   rowClassName?.(row),
                 )}
               >
@@ -95,7 +95,7 @@ export default function DataTable<T>({
                   </dl>
                 )}
                 {actionColumns.length > 0 && (
-                  <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#EEF2F8] pt-3" onClick={(e) => e.stopPropagation()}>
+                  <div className="flex flex-wrap items-center justify-end gap-2 border-t border-hairline pt-3" onClick={(e) => e.stopPropagation()}>
                     {actionColumns.map((col) => (
                       <div key={col.key} className="flex items-center gap-2">{col.render(row)}</div>
                     ))}
@@ -134,7 +134,7 @@ export default function DataTable<T>({
             Array.from({ length: 5 }).map((_, i) => (
               <div
                 key={i}
-                className="grid gap-x-3 border-t border-[#EEF2F8]"
+                className="grid gap-x-3 border-t border-hairline"
                 style={rowStyle}
               >
                 {columns.map((col) => (
@@ -166,8 +166,8 @@ export default function DataTable<T>({
                     : undefined
                 }
                 className={cn(
-                  'grid gap-x-3 border-t border-[#EEF2F8] text-sm text-body transition-colors',
-                  onRowClick && 'cursor-pointer hover:bg-[#FAFBFD] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
+                  'grid gap-x-3 border-t border-hairline text-sm text-body transition-colors',
+                  onRowClick && 'cursor-pointer hover:bg-row-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
                   rowClassName?.(row),
                 )}
                 style={rowStyle}

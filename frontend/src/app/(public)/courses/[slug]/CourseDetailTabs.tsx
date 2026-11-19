@@ -204,13 +204,13 @@ export default function CourseDetailTabs({
         )}
 
         {/* Always shown — a platform-wide section, not per-course data */}
-        <div className="mt-11 bg-[#EEF3FA] rounded-[28px] p-5 sm:p-8">
+        <div className="mt-11 bg-[#EEF3FA] rounded-frame p-5 sm:p-8">
           <h2 className="text-[26px] tracking-[-0.02em] font-extrabold">What sets this course apart</h2>
           <p className="mt-2 text-sm text-muted">Flexible learning, real support, and extras included with every enrolment.</p>
           <div className="grid gap-3.5 mt-5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
             {perks.map((perk, i) => (
               <div key={perk.t} className="bg-white rounded-[18px] p-5">
-                <span className={`size-[38px] rounded-[11px] ${PERK_BG[i % PERK_BG.length]} grid place-items-center font-extrabold text-[15px]`}>
+                <span className={`size-[38px] rounded-control ${PERK_BG[i % PERK_BG.length]} grid place-items-center font-extrabold text-[15px]`}>
                   {String(i + 1).padStart(2, '0')}
                 </span>
                 <div className="font-bold text-[15px] mt-3.5">{perk.t}</div>
@@ -240,7 +240,7 @@ export default function CourseDetailTabs({
 
       {/* WHO'S IT FOR? */}
       {course.whoIsItFor.length > 0 && (
-        <section id="whos-it-for" data-section-id="whos-it-for" className="scroll-mt-[120px] mt-11 bg-butter rounded-[28px] pt-[30px] px-5 sm:px-8 flex gap-6 items-end flex-wrap overflow-hidden">
+        <section id="whos-it-for" data-section-id="whos-it-for" className="scroll-mt-[120px] mt-11 bg-butter rounded-frame pt-[30px] px-5 sm:px-8 flex gap-6 items-end flex-wrap overflow-hidden">
           <div className="flex-[1_1_320px] pb-[30px]">
             <h2 className="text-[26px] tracking-[-0.02em] font-extrabold">Who is this course for?</h2>
             <div className="flex flex-col gap-2.5 mt-4 text-[15px] text-body leading-normal">
@@ -332,17 +332,17 @@ export default function CourseDetailTabs({
       {course.instructorDetail && (
         <section id="instructor" data-section-id="instructor" className="scroll-mt-[120px]">
           <h2 className="mt-11 text-2xl tracking-[-0.02em] font-extrabold">Your instructor</h2>
-          <div className="mt-4 flex gap-[22px] items-center flex-wrap border border-border-strong rounded-[22px] p-5">
+          <div className="mt-4 flex gap-[22px] items-center flex-wrap border border-border-strong rounded-card p-5">
             {getImageUrl(course.instructorDetail.photo) ? (
               <Image
                 src={getImageUrl(course.instructorDetail.photo)!}
                 alt={course.instructorDetail.name}
                 width={110}
                 height={110}
-                className="rounded-[22px] object-cover size-[110px] bg-off"
+                className="rounded-card object-cover size-[110px] bg-off"
               />
             ) : (
-              <Avatar name={course.instructorDetail.name} className="size-[110px] rounded-[22px] text-2xl" />
+              <Avatar name={course.instructorDetail.name} className="size-[110px] rounded-card text-2xl" />
             )}
             <div className="flex-[1_1_300px]">
               <div className="font-extrabold text-[19px]">{course.instructorDetail.name}</div>
@@ -358,7 +358,7 @@ export default function CourseDetailTabs({
       )}
 
       {/* CERTIFICATE BANNER — sits between Instructor and Reviews, not a tab */}
-      <div className="mt-11 bg-tint-strong rounded-[28px] pt-[30px] px-5 sm:px-8 flex gap-6 items-end flex-wrap overflow-hidden">
+      <div className="mt-11 bg-tint-strong rounded-frame pt-[30px] px-5 sm:px-8 flex gap-6 items-end flex-wrap overflow-hidden">
         <div className="flex-[1_1_320px] pb-[30px]">
           <p className="text-sm font-semibold text-accent-deep">When you finish</p>
           <h2 className="mt-1.5 text-[26px] tracking-[-0.02em] font-extrabold">Earn a certificate you can be proud of</h2>
@@ -517,7 +517,7 @@ function ReviewsSection({
         <select
           value={sort}
           onChange={(e) => handleSortChange(e.target.value as ReviewSort)}
-          className="h-10 box-border text-sm font-semibold px-3 rounded-[11px] border border-border-strong bg-white text-ink outline-none focus-visible:border-slate-400"
+          className="h-10 box-border text-sm font-semibold px-3 rounded-control border border-border-strong bg-white text-ink outline-none focus-visible:border-faint"
         >
           <option value="recent">Most recent</option>
           <option value="highest">Highest rated</option>

@@ -15,10 +15,10 @@ const STYLES: Record<StatusPillStatus, string> = {
   COMPLETED: 'bg-mint text-success-text',
   PASSED: 'bg-mint text-success-text',
 
-  DRAFT: 'bg-[#EEF2F8] text-muted',
-  REFUNDED: 'bg-[#EEF2F8] text-muted',
-  HIDDEN: 'bg-[#EEF2F8] text-muted',
-  ARCHIVED: 'bg-[#EEF2F8] text-muted',
+  DRAFT: 'bg-chip text-muted',
+  REFUNDED: 'bg-chip text-muted',
+  HIDDEN: 'bg-chip text-muted',
+  ARCHIVED: 'bg-chip text-muted',
 
   UNPUBLISHED: 'bg-warning-bg text-warning-text',
   PENDING: 'bg-warning-bg text-warning-text',
@@ -26,16 +26,16 @@ const STYLES: Record<StatusPillStatus, string> = {
   FAILED: 'bg-danger-bg text-danger',
   // A checkout that was never paid: neutral, not an error.
   ABANDONED: 'bg-white text-subtle ring-1 ring-inset ring-border-strong',
-  NEEDS_REVIEW: 'bg-sun text-[#5C3D00]',
+  NEEDS_REVIEW: 'bg-sun text-butter-text',
   // Payment arrived but the learner was not enrolled (amount mismatch).
   NOT_ENROLLED: 'bg-warning-bg text-warning-text',
   REVOKED: 'bg-danger-bg text-danger',
 
   FREE: 'bg-tint text-accent',
-  COMPLIMENTARY: 'bg-lavender text-[#4B3AA8]',
+  COMPLIMENTARY: 'bg-lavender text-lavender-text',
 
   ADMIN: 'bg-ink text-white',
-  FINANCE: 'bg-lavender text-[#4B3AA8]',
+  FINANCE: 'bg-lavender text-lavender-text',
 };
 
 const LABELS: Record<StatusPillStatus, string> = {

@@ -33,7 +33,7 @@ function PopoverContent({
         <PopoverPrimitive.Popup
           data-slot="popover-content"
           className={cn(
-            "rounded-[18px] border border-border bg-white text-ink shadow-[0_30px_60px_-30px_rgba(20,35,70,.4)] outline-none",
+            "rounded-[18px] border border-border bg-white text-ink shadow-modal outline-none",
             className
           )}
           {...props}

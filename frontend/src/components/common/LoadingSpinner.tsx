@@ -20,7 +20,7 @@ export default function LoadingSpinner({
   const spinner = (
     <div
       className={cn(
-        'animate-spin rounded-full border-[#E2E8F0] border-t-[#2563EB]',
+        'animate-spin rounded-full border-border border-t-accent',
         sizeClasses[size],
         className
       )}

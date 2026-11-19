@@ -47,7 +47,7 @@ function CancelledContent() {
       </p>
 
       {course && (
-        <div className="mt-[26px] flex gap-3.5 items-center bg-white border border-[#E4EAF2] rounded-[20px] p-2.5 text-left">
+        <div className="mt-[26px] flex gap-3.5 items-center bg-white border border-border rounded-[20px] p-2.5 text-left">
           <div className="relative w-[76px] h-[58px] rounded-xl overflow-hidden bg-tint-strong shrink-0">
             {thumb && <Image src={thumb} alt="" fill sizes="76px" className="object-cover" />}
           </div>

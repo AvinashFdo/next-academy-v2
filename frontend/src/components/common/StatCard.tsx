@@ -33,7 +33,7 @@ export default function StatCard({
 }: StatCardProps) {
   if (isLoading) {
     return (
-      <div className={cn('rounded-[28px] p-6', TINT_BG[tint], className)}>
+      <div className={cn('rounded-frame p-6', TINT_BG[tint], className)}>
         <div className="animate-pulse">
           <div className="flex items-center justify-between mb-5">
             <div className="h-3 w-24 rounded bg-white/50" />
@@ -46,7 +46,7 @@ export default function StatCard({
   }
 
   return (
-    <div className={cn('rounded-[28px] p-6', TINT_BG[tint], className)}>
+    <div className={cn('rounded-frame p-6', TINT_BG[tint], className)}>
       <div className="flex items-center justify-between mb-5">
         <span className="text-xs font-semibold uppercase tracking-wide text-subtle">{label}</span>
         {Icon && (

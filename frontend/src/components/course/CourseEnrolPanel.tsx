@@ -89,7 +89,7 @@ export default function CourseEnrolPanel({ course }: CourseEnrolPanelProps) {
           the default `stretch`) and no `overflow` on any ancestor are both
           required for `position: sticky` to take effect on a flex child.
           Hidden below 768px, where the bottom bar below replaces it. */}
-      <aside className="hidden md:block flex-[0_1_360px] min-w-[300px] w-full lg:sticky lg:top-[84px] lg:self-start z-[5] bg-white rounded-[24px] shadow-[0_30px_60px_-30px_rgba(20,35,70,.4)] border border-border overflow-hidden">
+      <aside className="hidden md:block flex-[0_1_360px] min-w-[300px] w-full lg:sticky lg:top-[84px] lg:self-start z-[5] bg-white rounded-[24px] shadow-modal border border-border overflow-hidden">
         <div className="relative h-[150px] lg:h-[190px] bg-tint-strong">
           {thumbnailUrl ? (
             <Image src={thumbnailUrl} alt={course.title} fill className="object-cover" priority sizes="360px" />
@@ -149,7 +149,7 @@ export default function CourseEnrolPanel({ course }: CourseEnrolPanelProps) {
           ) : null}
 
           {!isEnrolled && course.includes.length > 0 && (
-            <div className="flex flex-col gap-2 mt-4 pt-4 border-t border-[#EEF2F8]">
+            <div className="flex flex-col gap-2 mt-4 pt-4 border-t border-hairline">
               {course.includes.map((item, i) => (
                 <div key={i} className="flex items-center gap-2 text-sm text-body">
                   <Check className="h-4 w-4 text-success shrink-0" strokeWidth={3} />

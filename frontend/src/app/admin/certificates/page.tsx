@@ -267,7 +267,7 @@ function CertificatesView() {
               onClose={() => setSelectedId(null)}
             />
           ) : (
-            <div className="rounded-[22px] border border-dashed border-border-strong bg-white/60 px-5 py-10 text-center text-sm text-subtle">
+            <div className="rounded-card border border-dashed border-border-strong bg-white/60 px-5 py-10 text-center text-sm text-subtle">
               Select a certificate to preview it, download the PDF, resend it or revoke it.
             </div>
           )}
@@ -347,7 +347,7 @@ function PreviewCard({
   };
 
   return (
-    <article className="bg-white border border-border rounded-[26px] p-3 shadow-[0_22px_40px_-22px_rgba(40,70,120,.3)]">
+    <article className="bg-white border border-border rounded-[26px] p-3 shadow-card">
       <div className="bg-tint rounded-[20px] p-[18px] relative">
         <Button
           type="button"
@@ -538,10 +538,10 @@ function IssueForm({
           max={today}
           onChange={(e) => setIssuedOn(e.target.value)}
           disabled={busy}
-          className="box-border h-10 w-full rounded-[11px] border-[1.5px] border-border-strong bg-white px-3 text-sm text-ink outline-none focus:border-accent disabled:opacity-60"
+          className="box-border h-10 w-full rounded-control border-[1.5px] border-border-strong bg-white px-3 text-sm text-ink outline-none focus:border-accent disabled:opacity-60"
         />
       </div>
-      <div className="flex items-start gap-2.5 rounded-[14px] border border-[#F5D9A8] bg-warning-bg px-3.5 py-3 text-[13px] leading-[1.5] text-[#5C3D00]">
+      <div className="flex items-start gap-2.5 rounded-[14px] border border-[#F5D9A8] bg-warning-bg px-3.5 py-3 text-[13px] leading-[1.5] text-butter-text">
         <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <span>This bypasses the completion rules: the learner doesn’t need to have finished the course or passed its quizzes.</span>
       </div>
@@ -605,7 +605,7 @@ function RevokeForm({
       title="Revoke this certificate?"
       description={`${certificate.certificateNumber} for ${certificate.user.name}`}
       confirmLabel="Revoke certificate"
-      tone="danger"
+      destructive
       onConfirm={revoke}
       isLoading={busy}
     >

@@ -51,7 +51,7 @@ export default function SegmentedTabs<T extends string>({
       className={cn(
         // shrink-0: in a toolbar row the strip keeps its natural width (and wraps as
         // a whole to the next line) instead of squeezing into a stack of items.
-        'box-border inline-flex min-h-10 max-w-full shrink-0 flex-wrap items-center gap-1 rounded-[11px] border border-border-strong bg-white p-[3px]',
+        'box-border inline-flex min-h-10 max-w-full shrink-0 flex-wrap items-center gap-1 rounded-control border border-border-strong bg-white p-[3px]',
         className,
       )}
     >
@@ -78,7 +78,7 @@ export default function SegmentedTabs<T extends string>({
                 className={cn(
                   'rounded-full px-[7px] py-px text-[11px] font-extrabold leading-4',
                   option.tone === 'warning'
-                    ? 'bg-sun text-[#5C3D00]'
+                    ? 'bg-sun text-butter-text'
                     : active
                       ? 'bg-white/25 text-white'
                       : 'bg-off text-muted',

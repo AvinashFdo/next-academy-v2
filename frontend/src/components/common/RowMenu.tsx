@@ -61,7 +61,7 @@ export default function RowMenu({ items, label, className }: RowMenuProps) {
       >
         <MoreHorizontal aria-hidden="true" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64 min-w-64 rounded-[14px] p-1.5 shadow-[0_30px_60px_-30px_rgba(20,35,70,.4)]">
+      <DropdownMenuContent align="end" className="w-64 min-w-64 rounded-[14px] p-1.5 shadow-modal">
         {items.map((item) => (
           <div key={item.key}>
             {item.separatorBefore && <DropdownMenuSeparator />}

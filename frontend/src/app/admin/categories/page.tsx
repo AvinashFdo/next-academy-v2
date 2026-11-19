@@ -22,7 +22,7 @@ import { apiGet, apiPost, apiPatch, apiDelete } from '@/lib/api';
 import { cn, slugify } from '@/lib/utils';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
 import ErrorMessage from '@/components/common/ErrorMessage';
-import ConfirmModal from '@/components/common/ConfirmModal';
+import ConfirmDialog from '@/components/common/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -514,7 +514,7 @@ export default function AdminCategoriesPage() {
         )}
       </div>
 
-      <ConfirmModal
+      <ConfirmDialog
         open={!!deleteCategoryTarget}
         onOpenChange={(open) => { if (!open) setDeleteCategoryTarget(null); }}
         title="Delete category"
@@ -522,10 +522,10 @@ export default function AdminCategoriesPage() {
         confirmLabel="Delete"
         onConfirm={handleDeleteCategory}
         isLoading={isDeletingCategory}
-        variant="danger"
+        destructive
       />
 
-      <ConfirmModal
+      <ConfirmDialog
         open={!!deleteSubTarget}
         onOpenChange={(open) => { if (!open) setDeleteSubTarget(null); }}
         title="Delete sub-category"
@@ -533,7 +533,7 @@ export default function AdminCategoriesPage() {
         confirmLabel="Delete"
         onConfirm={handleDeleteSubCategory}
         isLoading={isDeletingSub}
-        variant="danger"
+        destructive
       />
     </div>
   );

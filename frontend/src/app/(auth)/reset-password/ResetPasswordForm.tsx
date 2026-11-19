@@ -115,7 +115,7 @@ export default function ResetPasswordForm({ token }: Props) {
           <h1 className="mt-[18px] text-[30px] leading-tight tracking-[-0.03em] font-extrabold">
             Password updated!
           </h1>
-          <p className="mt-2 text-[15px] leading-relaxed text-[#2F4A3B]">
+          <p className="mt-2 text-[15px] leading-relaxed text-mint-text">
             Your password has been reset successfully.
           </p>
         </div>

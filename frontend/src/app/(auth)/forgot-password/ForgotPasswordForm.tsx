@@ -60,7 +60,7 @@ export default function ForgotPasswordForm() {
           <h1 className="mt-[18px] text-[30px] leading-tight tracking-[-0.03em] font-extrabold">
             Check your inbox
           </h1>
-          <p className="mt-2 text-[15px] leading-relaxed text-[#2F4A3B]">
+          <p className="mt-2 text-[15px] leading-relaxed text-mint-text">
             If an account exists for that email, we&apos;ve sent a reset link. It expires in 1 hour.
           </p>
         </div>

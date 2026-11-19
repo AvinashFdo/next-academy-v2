@@ -10,7 +10,7 @@ import { cn, getImageUrl } from '@/lib/utils';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
 import ErrorMessage from '@/components/common/ErrorMessage';
 import EmptyState from '@/components/common/EmptyState';
-import ConfirmModal from '@/components/common/ConfirmModal';
+import ConfirmDialog from '@/components/common/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
@@ -58,7 +58,7 @@ function InstructorCard({ instructor, onEdit, onDelete }: InstructorCardProps) {
   const initial = instructor.name.trim().charAt(0).toUpperCase() || '?';
 
   return (
-    <div className="bg-white border border-border rounded-[22px] p-2.5">
+    <div className="bg-white border border-border rounded-card p-2.5">
       <div className={cn('rounded-2xl h-[150px] flex items-end justify-center overflow-hidden', tintFor(instructor.id))}>
         {imageUrl ? (
           <div className="relative w-[120px] h-[140px] shrink-0">
@@ -84,7 +84,7 @@ function InstructorCard({ instructor, onEdit, onDelete }: InstructorCardProps) {
             Edit profile
           </Button>
           <DropdownMenu>
-            <DropdownMenuTrigger className="box-border inline-flex size-8 shrink-0 items-center justify-center rounded-[9px] border-[1.5px] border-border-strong text-faint hover:text-ink hover:bg-off transition-colors">
+            <DropdownMenuTrigger className="box-border inline-flex size-8 shrink-0 items-center justify-center rounded-control-sm border-[1.5px] border-border-strong text-faint hover:text-ink hover:bg-off transition-colors">
               <MoreVertical className="h-4 w-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -184,7 +184,7 @@ function InstructorDialog({ open, onOpenChange, instructor, isSaving, onSubmit }
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Jordan Reyes"
-              className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-[11px] outline-none focus:border-accent"
+              className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-control outline-none focus:border-accent"
             />
           </label>
 
@@ -194,7 +194,7 @@ function InstructorDialog({ open, onOpenChange, instructor, isSaving, onSubmit }
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Senior Product Designer"
-              className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-[11px] outline-none focus:border-accent"
+              className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-control outline-none focus:border-accent"
             />
           </label>
 
@@ -354,7 +354,7 @@ export default function AdminInstructorsPage() {
         onSubmit={handleSubmit}
       />
 
-      <ConfirmModal
+      <ConfirmDialog
         open={!!deleteTarget}
         onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}
         title="Delete instructor"
@@ -366,7 +366,7 @@ export default function AdminInstructorsPage() {
         confirmLabel="Delete"
         onConfirm={handleDelete}
         isLoading={isDeleting}
-        variant="danger"
+        destructive
       />
     </div>
   );

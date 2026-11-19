@@ -20,7 +20,7 @@ const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(function Sear
   return (
     <div
       className={cn(
-        'box-border flex h-10 items-center gap-2 rounded-[11px] border border-border-strong bg-white px-3 transition-colors focus-within:border-accent',
+        'box-border flex h-10 items-center gap-2 rounded-control border border-border-strong bg-white px-3 transition-colors focus-within:border-accent',
         className,
       )}
     >

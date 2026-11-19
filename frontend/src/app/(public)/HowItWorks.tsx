@@ -19,7 +19,7 @@ export default function HowItWorks() {
         {/* Framed reel */}
         <div className="flex-[1_1_480px] relative h-[520px]">
           <div className="absolute right-0 top-0 w-[78%] h-[86%] rounded-[32px] bg-tint-strong" />
-          <div className="absolute left-0 bottom-0 w-[86%] h-[88%] rounded-[28px] overflow-hidden shadow-[0_30px_60px_-30px_rgba(30,50,90,.4)]">
+          <div className="absolute left-0 bottom-0 w-[86%] h-[88%] rounded-frame overflow-hidden shadow-[0_30px_60px_-30px_rgba(30,50,90,.4)]">
             <ImageReel images={HOW_IMAGES} alt="Learner watching a course" sizes="(max-width: 768px) 100vw, (max-width: 1240px) 55vw, 700px" className="absolute inset-0" />
           </div>
           <div className="absolute right-1.5 bottom-10 bg-white rounded-[18px] p-3.5 flex items-center gap-3 shadow-[0_16px_40px_-16px_rgba(0,0,0,.3)]">

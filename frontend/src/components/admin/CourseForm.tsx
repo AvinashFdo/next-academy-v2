@@ -794,7 +794,7 @@ export default function CourseForm({
                   </FormItem>
                 )}
               />
-              <div className="flex items-center gap-3 mt-3.5 pt-3.5 border-t border-[#EEF2F8]">
+              <div className="flex items-center gap-3 mt-3.5 pt-3.5 border-t border-hairline">
                 <div className="flex-1">
                   <p className="text-sm font-bold text-ink">Featured course</p>
                   <p className="text-xs text-subtle mt-0.5">Shown in &quot;Featured courses&quot; on the home page</p>

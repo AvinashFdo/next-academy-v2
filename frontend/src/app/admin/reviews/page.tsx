@@ -43,7 +43,7 @@ const EMPTY: Record<Filter, { icon: LucideIcon; tile: string; title: string; des
   ALL: { icon: MessageSquareText, tile: 'bg-tint-strong', title: 'No reviews yet', description: 'Learners can review a course once they are enrolled. Their reviews will show here.' },
   PENDING: { icon: Clock, tile: 'bg-butter', title: 'Nothing waiting for approval', description: 'New reviews that need a decision will appear here.' },
   PUBLISHED: { icon: CheckCheck, tile: 'bg-mint', title: 'No published reviews', description: 'Reviews you approve are shown on the course page and count towards its rating.' },
-  HIDDEN: { icon: EyeOff, tile: 'bg-[#EEF2F8]', title: 'No hidden reviews', description: 'Reviews you hide are kept here, and can be restored at any time.' },
+  HIDDEN: { icon: EyeOff, tile: 'bg-chip', title: 'No hidden reviews', description: 'Reviews you hide are kept here, and can be restored at any time.' },
 };
 
 const FILTER_NOUN: Record<Filter, string> = { ALL: '', PENDING: 'pending ', PUBLISHED: 'published ', HIDDEN: 'hidden ' };
@@ -203,7 +203,7 @@ export default function AdminReviewsPage() {
             </Button>
           </div>
         ) : reviews.length === 0 ? (
-          <div className="rounded-[18px] border border-[#E4EAF2] bg-white">
+          <div className="rounded-[18px] border border-border bg-white">
             <EmptyState
               icon={EMPTY[filter].icon}
               tileClassName={EMPTY[filter].tile}
@@ -217,7 +217,7 @@ export default function AdminReviewsPage() {
               key={r.id}
               id={`review-${r.id}`}
               className={cn(
-                "bg-white border border-[#E4EAF2] rounded-[18px] px-[18px] py-4 flex gap-4 items-start flex-wrap",
+                "bg-white border border-border rounded-[18px] px-[18px] py-4 flex gap-4 items-start flex-wrap",
                 r.id === linkedReview && "border-accent ring-4 ring-tint-strong"
               )}
             >
@@ -291,7 +291,7 @@ function ReviewSkeletons({ count }: { count: number }) {
   return (
     <>
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} aria-hidden="true" className="flex items-start gap-4 rounded-[18px] border border-[#E4EAF2] bg-white px-[18px] py-4">
+        <div key={i} aria-hidden="true" className="flex items-start gap-4 rounded-[18px] border border-border bg-white px-[18px] py-4">
           <div className="size-10 shrink-0 animate-pulse rounded-full bg-off" />
           <div className="flex-1 space-y-2.5">
             <div className="h-4 w-1/3 animate-pulse rounded bg-off" />

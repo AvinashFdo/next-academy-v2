@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 import RequireAuth from '@/components/auth/RequireAuth';
 import LearnerNav from '@/components/learner/LearnerNav';
 import { apiGet, apiPatch, apiPost } from '@/lib/api';
-import ConfirmModal from '@/components/common/ConfirmModal';
+import ConfirmDialog from '@/components/common/ConfirmDialog';
 import { getImageUrl, cn, timerTone } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { redirectIfRefunded } from '@/lib/courseAccess';
@@ -134,8 +134,8 @@ const TYPE_LABEL: Record<Question['type'], string> = {
 
 const DND_ZONE_TINTS = [
   { bg: 'bg-mint', text: 'text-success-text', border: 'border-success' },
-  { bg: 'bg-butter', text: 'text-[#8A5A00]', border: 'border-[#8A5A00]' },
-  { bg: 'bg-lavender', text: 'text-[#4B3AA8]', border: 'border-[#4B3AA8]' },
+  { bg: 'bg-butter', text: 'text-warning-text', border: 'border-warning-text' },
+  { bg: 'bg-lavender', text: 'text-lavender-text', border: 'border-lavender-text' },
   { bg: 'bg-tint-strong', text: 'text-accent', border: 'border-accent' },
 ];
 
@@ -166,7 +166,7 @@ function StartScreen({ quiz, eyebrow, startContext, latestAttempt, isStarting, c
     ? `MODULE ${String(startContext.moduleNumber).padStart(2, '0')}`
     : null;
 
-  const pillClass = hasAttempt ? 'bg-warning-bg text-[#8A5A00]' : 'bg-tint text-accent-deep';
+  const pillClass = hasAttempt ? 'bg-warning-bg text-warning-text' : 'bg-tint text-accent-deep';
   const pillText = hasAttempt ? 'RETAKE · QUIZ' : eyebrow;
   const title = hasAttempt ? 'Ready for another go?' : quiz.title;
   const subtitle = hasAttempt
@@ -202,13 +202,13 @@ function StartScreen({ quiz, eyebrow, startContext, latestAttempt, isStarting, c
       <div className="max-w-[1100px] mx-auto px-6 py-8 pb-20">
         <div className="flex gap-7 flex-wrap items-stretch">
           {/* Framed lesson image */}
-          <div className={`flex-[1_1_380px] min-h-[460px] relative rounded-[28px] p-3 ${hasAttempt ? 'bg-butter' : 'bg-tint'}`}>
+          <div className={`flex-[1_1_380px] min-h-[460px] relative rounded-frame p-3 ${hasAttempt ? 'bg-butter' : 'bg-tint'}`}>
             <div className="relative w-full h-full min-h-[436px] rounded-[20px] overflow-hidden bg-tint-strong">
               {thumbUrl && <Image src={thumbUrl} alt="" fill className="object-cover" sizes="480px" />}
               <div className="absolute inset-0 bg-gradient-to-b from-transparent from-50% to-[rgba(22,27,38,.55)]" />
 
               <div className="absolute top-7 left-7 bg-white rounded-[14px] px-3.5 py-2.5 flex items-center gap-2.5 shadow-[0_16px_30px_-16px_rgba(20,35,70,.45)]">
-                <span className="w-[30px] h-[30px] rounded-[9px] bg-tint text-accent grid place-items-center font-extrabold text-[13px]">
+                <span className="w-[30px] h-[30px] rounded-control-sm bg-tint text-accent grid place-items-center font-extrabold text-[13px]">
                   {lessonNumberLabel}
                 </span>
                 <div>
@@ -247,18 +247,18 @@ function StartScreen({ quiz, eyebrow, startContext, latestAttempt, isStarting, c
                 <div className="text-xs text-muted mt-0.5">{questionsSubtitle}</div>
               </div>
               <div className="bg-butter rounded-[18px] p-4">
-                <div className="text-xs font-bold text-[#5A4A22]">Time limit</div>
+                <div className="text-xs font-bold text-butter-text">Time limit</div>
                 <div className="text-[26px] font-extrabold mt-1.5 tracking-[-0.02em]">
                   {quiz.timeLimitMinutes ? `${quiz.timeLimitMinutes} min` : 'None'}
                 </div>
-                <div className="text-xs text-[#5A4A22] mt-0.5">
+                <div className="text-xs text-butter-text mt-0.5">
                   {quiz.timeLimitMinutes ? 'Timer starts on begin' : 'Take your time'}
                 </div>
               </div>
               <div className="bg-mint rounded-[18px] p-4">
-                <div className="text-xs font-bold text-[#2F4A3B]">Pass mark</div>
+                <div className="text-xs font-bold text-mint-text">Pass mark</div>
                 <div className="text-[26px] font-extrabold mt-1.5 tracking-[-0.02em]">{quiz.passMark}%</div>
-                <div className="text-xs text-[#2F4A3B] mt-0.5">{neededCorrect} of {total} correct</div>
+                <div className="text-xs text-mint-text mt-0.5">{neededCorrect} of {total} correct</div>
               </div>
             </div>
 
@@ -274,9 +274,9 @@ function StartScreen({ quiz, eyebrow, startContext, latestAttempt, isStarting, c
                     {lastScore}% · {latestAttempt.passed ? 'Passed' : 'Not passed'}
                   </span>
                 </div>
-                <div className="relative h-3 rounded-[9px] bg-[#EEF2F8] mt-4">
+                <div className="relative h-3 rounded-control-sm bg-chip mt-4">
                   <div
-                    className={`h-full rounded-[9px] ${latestAttempt.passed ? 'bg-success' : 'bg-[#E06666]'}`}
+                    className={`h-full rounded-control-sm ${latestAttempt.passed ? 'bg-success' : 'bg-[#E06666]'}`}
                     style={{ width: `${lastScore}%` }}
                   />
                   <div
@@ -390,7 +390,7 @@ function DragDropQuestion({ config, placement, onChange }: DragDropQuestionProps
         setSelectedId((prev) => (prev === item.id ? null : item.id));
       }}
       className={`flex items-center gap-2 bg-white border-[1.5px] rounded-xl px-3.5 py-2.5 text-sm font-semibold text-left cursor-grab select-none transition-opacity ${
-        selectedId === item.id ? 'border-accent shadow-[0_0_0_4px_#DCEAFB]' : 'border-border-strong shadow-[0_1px_2px_rgba(20,35,70,.06)]'
+        selectedId === item.id ? 'border-accent shadow-[0_0_0_4px_var(--color-tint-strong)]' : 'border-border-strong shadow-[0_1px_2px_rgba(20,35,70,.06)]'
       } ${dragId === item.id ? 'opacity-40' : 'opacity-100'}`}
     >
       <span className="text-border-strong text-xs tracking-[-2px]">⋮⋮</span>
@@ -579,7 +579,7 @@ function QuizInProgress({ quiz, eyebrow, courseId, attemptId, startedAt, onCompl
       <div className="max-w-[1100px] mx-auto px-6 py-7">
 
         {/* Header card */}
-        <div className="bg-white border border-border rounded-[22px] px-6 py-5 flex items-center gap-5 flex-wrap">
+        <div className="bg-white border border-border rounded-card px-6 py-5 flex items-center gap-5 flex-wrap">
           <div className="flex-[1_1_260px]">
             <div className="text-xs font-bold tracking-[.1em] text-accent">{eyebrow}</div>
             <h1 className="mt-1 text-[26px] tracking-[-0.025em] font-extrabold">{quiz.title}</h1>
@@ -698,7 +698,7 @@ function QuizInProgress({ quiz, eyebrow, courseId, attemptId, startedAt, onCompl
                               aria-label={`Blank ${i + 1}`}
                               placeholder="type here"
                               style={{ width: `${Math.max(120, value.length * 11 + 36)}px` }}
-                              className={`font-inherit text-[17px] font-bold text-accent bg-white border-none border-b-[2.5px] rounded-t-[8px] rounded-b-[2px] px-2.5 py-[7px] outline-none focus:shadow-[0_0_0_4px_#DCEAFB] ${
+                              className={`font-inherit text-[17px] font-bold text-accent bg-white border-none border-b-[2.5px] rounded-t-[8px] rounded-b-[2px] px-2.5 py-[7px] outline-none focus:shadow-[0_0_0_4px_var(--color-tint-strong)] ${
                                 value ? 'border-accent' : 'border-[#BFCDE0]'
                               }`}
                             />
@@ -734,13 +734,13 @@ function QuizInProgress({ quiz, eyebrow, courseId, attemptId, startedAt, onCompl
                   onChange={(e) => setAnswer(currentQuestion.id, { textAnswer: e.target.value })}
                   placeholder="Type your answer here..."
                   rows={5}
-                  className="mt-6 w-full text-base p-4 border-[1.5px] border-border-strong rounded-2xl outline-none focus:border-slate-400 resize-y"
+                  className="mt-6 w-full text-base p-4 border-[1.5px] border-border-strong rounded-2xl outline-none focus:border-faint resize-y"
                 />
                 <div className="text-[13px] text-subtle mt-2">Keep it to one or two sentences.</div>
               </>
             )}
 
-            <div className="flex justify-between gap-2.5 mt-7 pt-5 border-t border-[#EEF2F8]">
+            <div className="flex justify-between gap-2.5 mt-7 pt-5 border-t border-hairline">
               <Button
                 variant="outline-light"
                 size="md"
@@ -781,7 +781,7 @@ function QuizInProgress({ quiz, eyebrow, courseId, attemptId, startedAt, onCompl
                   <button
                     key={q.id}
                     onClick={() => setCurrentIndex(i)}
-                    className={`aspect-square rounded-[11px] border-[1.5px] font-extrabold text-sm transition-colors ${
+                    className={`aspect-square rounded-control border-[1.5px] font-extrabold text-sm transition-colors ${
                       isCurrent
                         ? 'bg-ink border-ink text-white'
                         : isAnswered
@@ -814,7 +814,7 @@ function QuizInProgress({ quiz, eyebrow, courseId, attemptId, startedAt, onCompl
         </div>
       </div>
 
-      <ConfirmModal
+      <ConfirmDialog
         open={showConfirm}
         onOpenChange={setShowConfirm}
         title="Submit quiz"
@@ -850,7 +850,7 @@ function ResultScreen({ result, passMark, quizTitle, courseId, lessonId, onRetak
     : 0;
 
   const heroBg = passed ? 'bg-mint' : 'bg-danger-bg';
-  const ringColor = passed ? '#3FB984' : '#C23B3B';
+  const ringColor = passed ? 'var(--color-success)' : '#C23B3B';
   const fgClass = passed ? 'text-success-text' : 'text-danger';
   const deg = Math.round((score / 100) * 360);
 
@@ -872,7 +872,7 @@ function ResultScreen({ result, passMark, quizTitle, courseId, lessonId, onRetak
       <LearnerNav backLabel="Back to lesson" backHref={`/learner/courses/${courseId}/learn`} />
 
       <div className="max-w-[1100px] mx-auto px-6 py-7">
-        <div className={`${heroBg} rounded-[28px] p-8 flex gap-8 items-center flex-wrap`}>
+        <div className={`${heroBg} rounded-frame p-8 flex gap-8 items-center flex-wrap`}>
           <div
             className="flex-none size-[180px] rounded-full grid place-items-center"
             style={{ background: `conic-gradient(${ringColor} ${deg}deg, #FFFFFF 0)` }}
@@ -947,12 +947,12 @@ function ResultScreen({ result, passMark, quizTitle, courseId, lessonId, onRetak
                 const badgeClass = status === 'correct'
                   ? 'bg-success-bg text-success-text'
                   : status === 'partial'
-                    ? 'bg-warning-bg text-[#8A5A00]'
+                    ? 'bg-warning-bg text-warning-text'
                     : 'bg-danger-bg text-danger';
                 const labelClass = status === 'correct'
                   ? 'text-success-text'
                   : status === 'partial'
-                    ? 'text-[#8A5A00]'
+                    ? 'text-warning-text'
                     : 'text-danger';
                 const label = status === 'correct' ? 'Correct' : status === 'partial' ? 'Partly correct' : 'Incorrect';
                 return (

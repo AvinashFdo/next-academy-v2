@@ -5,8 +5,7 @@ import { Archive, ArchiveRestore, Loader2, MoreHorizontal, Trash2 } from 'lucide
 import { toast } from 'sonner';
 import { apiDelete, apiPatch } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import ConfirmModal from '@/components/common/ConfirmModal';
-import TypeToConfirmModal from '@/components/common/TypeToConfirmModal';
+import ConfirmDialog from '@/components/common/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -159,7 +158,7 @@ export default function CourseLifecycleActions({ course, variant, onChanged, onD
         </TooltipProvider>
       )}
 
-      <ConfirmModal
+      <ConfirmDialog
         open={dialog === 'archive'}
         onOpenChange={(open) => !open && !busy && setDialog(null)}
         title="Archive this course?"
@@ -195,7 +194,7 @@ export default function CourseLifecycleActions({ course, variant, onChanged, onD
                   value={value}
                   checked={restoreAs === value}
                   onChange={() => setRestoreAs(value)}
-                  className="mt-1 accent-[#2F6FDB]"
+                  className="mt-1 accent-accent"
                 />
                 <span>
                   <span className="block text-sm font-bold text-ink">{label}</span>
@@ -221,12 +220,12 @@ export default function CourseLifecycleActions({ course, variant, onChanged, onD
         </DialogContent>
       </Dialog>
 
-      <TypeToConfirmModal
+      <ConfirmDialog
         open={dialog === 'delete'}
         onOpenChange={(open) => !open && setDialog(null)}
         title="Delete this course permanently?"
         description="This removes the course, its modules, lessons, quizzes, assessments, resources and uploaded files. It can't be undone. Courses that have enrolments, payments or certificates can only be archived."
-        confirmPhrase={course.title}
+        typeToConfirm={course.title}
         confirmLabel="Delete course"
         isLoading={busy}
         onConfirm={remove}

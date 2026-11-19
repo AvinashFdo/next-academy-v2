@@ -122,7 +122,7 @@ export default async function VerifyCertificatePage({ params }: PageProps) {
           </div>
         ) : cert ? (
           <div className="flex flex-wrap items-center justify-center gap-x-[clamp(28px,5vw,64px)] gap-y-8">
-            <div className="w-full max-w-[480px] bg-header rounded-[28px] p-3 shadow-[0_22px_40px_-22px_rgba(40,70,120,.3)] border border-border">
+            <div className="w-full max-w-[480px] bg-header rounded-frame p-3 shadow-card border border-border">
               <Image
                 src={imageUrl(cert.certificateNumber, 'thumbnail.png')}
                 alt={`Certificate of completion for ${cert.learnerName}, ${cert.courseTitle}`}

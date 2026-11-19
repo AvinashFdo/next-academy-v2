@@ -199,7 +199,7 @@ export default function EnrollButton({
             role="dialog"
             aria-modal="true"
             aria-labelledby="guest-enrol-title"
-            className="relative w-full sm:max-w-[820px] max-h-[92vh] overflow-y-auto sm:overflow-hidden bg-white rounded-t-[28px] sm:rounded-[28px] shadow-[0_40px_80px_-30px_rgba(10,20,45,.55)]"
+            className="relative w-full sm:max-w-[820px] max-h-[92vh] overflow-y-auto sm:overflow-hidden bg-white rounded-t-[28px] sm:rounded-frame shadow-[0_40px_80px_-30px_rgba(10,20,45,.55)]"
           >
             {/* ── Mobile bottom sheet (< 640px) ── */}
             <div className="sm:hidden px-5 pt-2.5 pb-[max(30px,env(safe-area-inset-bottom))]">
@@ -216,7 +216,7 @@ export default function EnrollButton({
               </div>
 
               <div className="mt-3.5 flex gap-3 items-center bg-tint-strong rounded-2xl p-2">
-                <div className="relative w-16 h-[52px] rounded-[11px] overflow-hidden bg-tint-mid shrink-0">
+                <div className="relative w-16 h-[52px] rounded-control overflow-hidden bg-tint-mid shrink-0">
                   {thumbnailUrl && <Image src={thumbnailUrl} alt="" fill sizes="64px" className="object-cover" />}
                 </div>
                 <div className="flex-1 min-w-0">

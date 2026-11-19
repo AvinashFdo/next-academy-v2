@@ -122,13 +122,13 @@ export default function CoursePreviewPage() {
             <div
               className="absolute inset-0 z-0 overflow-hidden pointer-events-none"
               style={{
-                background: `linear-gradient(180deg, ${course.categoryDetail?.color ?? '#DCEAFB'} 0%, ${course.categoryDetail?.color ?? '#DCEAFB'} 70%, color-mix(in srgb, ${course.categoryDetail?.color ?? '#DCEAFB'} 45%, white) 88%, #FFFFFF 100%)`,
+                background: `linear-gradient(180deg, ${course.categoryDetail?.color ?? 'var(--color-tint-strong)'} 0%, ${course.categoryDetail?.color ?? 'var(--color-tint-strong)'} 70%, color-mix(in srgb, ${course.categoryDetail?.color ?? 'var(--color-tint-strong)'} 45%, white) 88%, #FFFFFF 100%)`,
                 clipPath: 'polygon(0 0, 100% 0, 100% 80%, 0 100%)',
               }}
             >
               <div
                 className="absolute -top-28 -right-28 w-[440px] h-[440px] rounded-full opacity-50"
-                style={{ background: course.categoryDetail?.color ?? '#DCEAFB' }}
+                style={{ background: course.categoryDetail?.color ?? 'var(--color-tint-strong)' }}
               />
             </div>
             <div className="max-w-[1240px] mx-auto px-7 pt-9 pb-[180px] relative z-[1]">
@@ -168,7 +168,7 @@ export default function CoursePreviewPage() {
           </section>
 
           <section className="relative z-10 max-w-[1240px] mx-auto px-7 pb-[100px] -mt-[120px] flex flex-col lg:flex-row-reverse gap-8 items-start flex-wrap">
-            <aside className="flex-[0_1_360px] min-w-[300px] w-full lg:sticky lg:top-[84px] lg:self-start z-[5] bg-white rounded-[24px] shadow-[0_30px_60px_-30px_rgba(20,35,70,.4)] border border-border overflow-hidden">
+            <aside className="flex-[0_1_360px] min-w-[300px] w-full lg:sticky lg:top-[84px] lg:self-start z-[5] bg-white rounded-[24px] shadow-modal border border-border overflow-hidden">
               <div className="relative h-[210px] bg-tint-strong">
                 {getImageUrl(course.thumbnail) ? (
                   <Image src={getImageUrl(course.thumbnail)!} alt={course.title} fill className="object-cover" priority sizes="360px" />

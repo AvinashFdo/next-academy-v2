@@ -123,7 +123,7 @@ export default function AsyncPicker({
       </label>
 
       {value ? (
-        <div className="box-border flex h-10 items-center gap-2 rounded-[11px] border-[1.5px] border-border-strong bg-white px-3">
+        <div className="box-border flex h-10 items-center gap-2 rounded-control border-[1.5px] border-border-strong bg-white px-3">
           <Check className="h-4 w-4 text-success-text shrink-0" aria-hidden="true" />
           <div className="flex min-w-0 flex-1 items-baseline gap-2">
             <span className="truncate text-sm font-bold text-ink">{value.label}</span>
@@ -134,7 +134,7 @@ export default function AsyncPicker({
             onClick={() => onChange(null)}
             disabled={disabled}
             aria-label={`Clear ${label.toLowerCase()}`}
-            className="shrink-0 size-8 -mr-2 grid place-items-center rounded-[9px] text-subtle hover:bg-off hover:text-ink transition-colors disabled:opacity-50"
+            className="shrink-0 size-8 -mr-2 grid place-items-center rounded-control-sm text-subtle hover:bg-off hover:text-ink transition-colors disabled:opacity-50"
           >
             <X className="h-4 w-4" />
           </button>
@@ -155,7 +155,7 @@ export default function AsyncPicker({
             onFocus={() => setOpen(true)}
             onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
             onKeyDown={onKeyDown}
-            className="box-border h-10 w-full rounded-[11px] border-[1.5px] border-border-strong bg-white pl-9 pr-9 text-sm outline-none focus:border-accent disabled:opacity-60"
+            className="box-border h-10 w-full rounded-control border-[1.5px] border-border-strong bg-white pl-9 pr-9 text-sm outline-none focus:border-accent disabled:opacity-60"
           />
           {loading && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-faint" aria-hidden="true" />}
         </div>
@@ -166,7 +166,7 @@ export default function AsyncPicker({
           id={listId}
           role="listbox"
           aria-label={label}
-          className="absolute z-50 left-0 right-0 mt-1 max-h-60 overflow-y-auto rounded-xl border border-border bg-white p-1 shadow-[0_30px_60px_-30px_rgba(20,35,70,.4)]"
+          className="absolute z-50 left-0 right-0 mt-1 max-h-60 overflow-y-auto rounded-xl border border-border bg-white p-1 shadow-modal"
         >
           {!loading && options.length === 0 ? (
             <li className="px-3 py-2.5 text-sm text-subtle">{emptyText}</li>

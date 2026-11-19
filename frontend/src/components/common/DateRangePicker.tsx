@@ -130,7 +130,7 @@ export default function DateRangePicker({ value, onChange, className }: DateRang
 
       <PopoverContent align="end" className="w-[700px] max-w-[calc(100vw-2rem)] lg:max-w-[calc(100vw-320px)] overflow-hidden">
         <div className="flex flex-col sm:flex-row">
-          <div className="flex w-full sm:w-[168px] shrink-0 flex-row flex-wrap sm:flex-col gap-1 sm:gap-0.5 border-b sm:border-b-0 sm:border-r border-[#EEF2F8] bg-[#FAFBFD] p-2.5 sm:p-3">
+          <div className="flex w-full sm:w-[168px] shrink-0 flex-row flex-wrap sm:flex-col gap-1 sm:gap-0.5 border-b sm:border-b-0 sm:border-r border-hairline bg-row-hover p-2.5 sm:p-3">
             {PRESETS.map((preset) => {
               const active = draft.preset === preset;
               return (
@@ -163,7 +163,7 @@ export default function DateRangePicker({ value, onChange, className }: DateRang
                     {label}
                     <span
                       className={cn(
-                        'box-border flex h-10 items-center rounded-[11px] border-[1.5px] px-3 text-sm font-semibold',
+                        'box-border flex h-10 items-center rounded-control border-[1.5px] px-3 text-sm font-semibold',
                         date ? 'text-ink' : 'text-faint',
                         active ? 'border-accent shadow-[0_0_0_3px_rgba(47,111,219,.15)]' : 'border-border-strong',
                       )}
@@ -193,7 +193,7 @@ export default function DateRangePicker({ value, onChange, className }: DateRang
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 border-t border-[#EEF2F8] px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2.5 border-t border-hairline px-4 py-3">
           <div className="flex-1 text-[13px] text-muted">
             {complete ? (
               <>

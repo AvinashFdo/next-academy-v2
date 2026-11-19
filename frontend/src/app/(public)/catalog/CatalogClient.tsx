@@ -334,7 +334,7 @@ export default function CatalogClient({
                   value={minPrice}
                   onChange={(e) => setMinPrice(Math.min(Math.max(Number(e.target.value), 0), maxPrice - PRICE_STEP))}
                   aria-label="Minimum price"
-                  className="w-16 h-10 box-border rounded-lg border border-border-strong px-2 text-sm text-ink outline-none focus-visible:border-slate-400"
+                  className="w-16 h-10 box-border rounded-lg border border-border-strong px-2 text-sm text-ink outline-none focus-visible:border-faint"
                 />
               </span>
             </label>
@@ -350,7 +350,7 @@ export default function CatalogClient({
                   value={maxPrice}
                   onChange={(e) => setMaxPrice(Math.max(Math.min(Number(e.target.value), PRICE_MAX), minPrice + PRICE_STEP))}
                   aria-label="Maximum price"
-                  className="w-16 h-10 box-border rounded-lg border border-border-strong px-2 text-sm text-ink outline-none focus-visible:border-slate-400"
+                  className="w-16 h-10 box-border rounded-lg border border-border-strong px-2 text-sm text-ink outline-none focus-visible:border-faint"
                 />
               </span>
             </label>
@@ -411,7 +411,7 @@ export default function CatalogClient({
         ) : isLoading ? (
           <div className="grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="bg-white rounded-[22px] border border-border overflow-hidden p-2.5">
+              <div key={i} className="bg-white rounded-card border border-border overflow-hidden p-2.5">
                 <Skeleton className="w-full rounded-2xl" style={{ aspectRatio: '16/9' }} />
                 <div className="p-2 pt-4 space-y-2.5">
                   <Skeleton className="h-2.5 w-20" />

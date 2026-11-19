@@ -41,8 +41,8 @@ export default function InteractivePlayer({
 
   if (hasError) {
     return (
-      <div className="rounded-xl border border-red-200
-        bg-red-50 px-4 py-8 text-sm text-red-600 text-center">
+      <div className="rounded-xl border border-danger/30
+        bg-danger-bg px-4 py-8 text-sm text-danger text-center">
         Failed to load interactive content.
       </div>
     );
@@ -51,14 +51,14 @@ export default function InteractivePlayer({
   return (
     <div
       className="w-full rounded-xl overflow-hidden border
-        border-slate-200 relative bg-white"
+        border-border relative bg-white"
       style={{ minHeight: '500px' }}
     >
       {(!src || !isLoaded) && (
         <div className="absolute inset-0 flex items-center
-          justify-center bg-slate-50">
+          justify-center bg-off">
           <div className="animate-spin rounded-full h-8 w-8
-            border-2 border-[#E2E8F0] border-t-[#2563EB]" />
+            border-2 border-border border-t-accent" />
         </div>
       )}
       {src && (

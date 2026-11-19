@@ -39,7 +39,7 @@ export default function EmptyState({
       )}
     >
       {Icon && (
-        <div className={cn('mb-4 flex size-14 items-center justify-center rounded-[18px] bg-[#EFF6FF]', tileClassName)}>
+        <div className={cn('mb-4 flex size-14 items-center justify-center rounded-[18px] bg-tint', tileClassName)}>
           <Icon className="size-6 text-ink" aria-hidden="true" />
         </div>
       )}

@@ -160,7 +160,7 @@ function AssessmentRow({ assessment, onNavigate }: {
   if (assessment.state === 'locked') {
     return (
       <div className="mx-3.5 mt-2 mb-1 flex items-center gap-3 rounded-[14px] border-[1.5px] border-dashed border-border-strong bg-off px-3 py-2.5 opacity-70 cursor-not-allowed">
-        <span className="flex-none size-7 rounded-[9px] bg-header grid place-items-center text-faint">
+        <span className="flex-none size-7 rounded-control-sm bg-header grid place-items-center text-faint">
           <Lock className="h-3.5 w-3.5" />
         </span>
         <div className="min-w-0 flex-1">
@@ -178,7 +178,7 @@ function AssessmentRow({ assessment, onNavigate }: {
         onClick={onNavigate}
         className="mx-3.5 mt-2 mb-1 flex w-[calc(100%-28px)] items-center gap-3 rounded-[14px] border-[1.5px] border-mint bg-white px-3 py-2.5 text-left hover:bg-off transition-colors"
       >
-        <span className="flex-none size-7 rounded-[9px] bg-mint grid place-items-center text-success-text">
+        <span className="flex-none size-7 rounded-control-sm bg-mint grid place-items-center text-success-text">
           <Check className="h-3.5 w-3.5" strokeWidth={3} />
         </span>
         <div className="min-w-0 flex-1">
@@ -204,7 +204,7 @@ function AssessmentRow({ assessment, onNavigate }: {
           : 'border-accent bg-tint hover:bg-tint-strong'
       }`}
     >
-      <span className={`flex-none size-7 rounded-[9px] grid place-items-center ${isFailed ? 'bg-danger-bg text-danger' : 'bg-accent text-white'}`}>
+      <span className={`flex-none size-7 rounded-control-sm grid place-items-center ${isFailed ? 'bg-danger-bg text-danger' : 'bg-accent text-white'}`}>
         {isFailed ? <XIcon className="h-3.5 w-3.5" strokeWidth={3} /> : <Play className="h-3 w-3 fill-white" />}
       </span>
       <div className="min-w-0 flex-1">
@@ -255,7 +255,7 @@ function CourseContentSidebar({
 
   return (
     <>
-      <div className="px-5 py-[18px] border-b border-[#EEF2F8] shrink-0">
+      <div className="px-5 py-[18px] border-b border-hairline shrink-0">
         <div className="font-extrabold text-[17px]">Course content</div>
         <div className="text-[13px] text-subtle mt-0.5">{completedCount} of {totalLessons} lessons completed</div>
         <div className="h-1.5 rounded-full bg-track mt-3 overflow-hidden">
@@ -270,7 +270,7 @@ function CourseContentSidebar({
           const isOpen = openModuleId === mod.id;
 
           return (
-            <div key={mod.id} className="border-b border-[#EEF2F8]">
+            <div key={mod.id} className="border-b border-hairline">
               <button
                 onClick={() => setOpenModuleId(isOpen ? null : mod.id)}
                 className={`w-full flex items-center gap-3 px-5 py-3.5 text-left transition-colors ${isOpen ? 'bg-off' : 'hover:bg-off'}`}
@@ -279,7 +279,7 @@ function CourseContentSidebar({
                   <div className="text-[11px] font-bold tracking-[.08em] text-faint">MODULE {String(i + 1).padStart(2, '0')}</div>
                   <div className="font-bold text-sm mt-0.5 truncate">{mod.title}</div>
                   {mod.gated ? (
-                    <div className="text-xs font-bold text-[#8A5A00] mt-0.5">
+                    <div className="text-xs font-bold text-warning-text mt-0.5">
                       Locked · Pass the Module {String(i).padStart(2, '0')} assessment
                     </div>
                   ) : (
@@ -662,7 +662,7 @@ function LearnPageContent() {
               <div className="flex flex-col gap-2.5">
                 {activeLesson.resources.map((r) => (
                   <div key={r.id} className="flex items-center gap-3.5 border border-border rounded-2xl px-4 py-3.5">
-                    <span className="size-11 rounded-xl bg-butter grid place-items-center text-[11px] font-extrabold text-[#8A5A00] shrink-0">
+                    <span className="size-11 rounded-xl bg-butter grid place-items-center text-[11px] font-extrabold text-warning-text shrink-0">
                       {fileExtLabel(r.name, r.fileType)}
                     </span>
                     <div className="flex-1 min-w-0">
@@ -705,7 +705,7 @@ function LearnPageContent() {
                     {activeLesson.quiz.timeLimitMinutes && (
                       <span className="bg-white rounded-full px-2.5 py-1 text-xs font-semibold">{activeLesson.quiz.timeLimitMinutes} min limit</span>
                     )}
-                    <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${quizPassed ? 'bg-success-bg text-success-text' : 'bg-warning-bg text-[#8A5A00]'}`}>
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${quizPassed ? 'bg-success-bg text-success-text' : 'bg-warning-bg text-warning-text'}`}>
                       {quizPassed ? 'Passed' : 'Not attempted'}
                     </span>
                   </div>
@@ -724,7 +724,7 @@ function LearnPageContent() {
           <div className="mt-[18px] bg-white border border-border rounded-[20px] px-5 py-4 flex items-center gap-3.5 flex-wrap">
             {isBlockedByQuiz && (
               <div className="flex-[1_1_260px] flex gap-2.5 items-center">
-                <span className="size-[30px] rounded-full bg-warning-bg text-[#8A5A00] grid place-items-center font-extrabold text-[13px] shrink-0">
+                <span className="size-[30px] rounded-full bg-warning-bg text-warning-text grid place-items-center font-extrabold text-[13px] shrink-0">
                   <AlertCircle className="h-3.5 w-3.5" />
                 </span>
                 <span className="text-sm text-body">Pass the quiz to complete this lesson and unlock the next one.</span>
@@ -749,7 +749,7 @@ function LearnPageContent() {
         </div>
 
         {/* ── Right sidebar (desktop only) ── */}
-        <aside className="hidden lg:flex flex-col flex-[0_1_360px] min-w-[300px] sticky top-[80px] bg-white border border-border rounded-[22px] overflow-hidden max-h-[calc(100vh-104px)]">
+        <aside className="hidden lg:flex flex-col flex-[0_1_360px] min-w-[300px] sticky top-[80px] bg-white border border-border rounded-card overflow-hidden max-h-[calc(100vh-104px)]">
           <CourseContentSidebar {...sidebarProps} />
         </aside>
 

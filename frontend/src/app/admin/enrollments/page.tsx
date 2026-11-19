@@ -365,7 +365,7 @@ export default function AdminEnrollmentsPage() {
         title="Remove this enrolment?"
         description={removeTarget ? `${removeTarget.user.name} will lose access to this course.` : ''}
         confirmLabel="Remove enrolment"
-        tone="danger"
+        destructive
         isLoading={isRemoving}
         onConfirm={remove}
       >
@@ -390,7 +390,7 @@ export default function AdminEnrollmentsPage() {
                     ? 'This was a free enrolment, so there is nothing to refund.'
                     : 'No payment was completed for this enrolment, so there is nothing to refund.'}
             </p>
-            <p className="rounded-[14px] bg-warning-bg px-3.5 py-3 text-[13px] leading-[1.55] text-[#5C3D00]">
+            <p className="rounded-[14px] bg-warning-bg px-3.5 py-3 text-[13px] leading-[1.55] text-butter-text">
               Their lesson progress and quiz results are kept, and any certificate stays valid. Module assessment
               passes are deleted, so if they are enrolled again they will need to retake the module assessments.
               Their overall progress is recalculated from the lesson progress that was kept.

@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import RequireAuth from '@/components/auth/RequireAuth';
-import ConfirmModal from '@/components/common/ConfirmModal';
+import ConfirmDialog from '@/components/common/ConfirmDialog';
 import ErrorMessage from '@/components/common/ErrorMessage';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
 import Navbar from '@/components/layout/Navbar';
@@ -151,7 +151,7 @@ function DetailsPanel({ me, onUpdated }: { me: Me; onUpdated: (me: Me) => void }
       <h2 className="text-[22px] font-extrabold">Profile details</h2>
 
       <div className="flex items-center gap-4 mt-[22px] flex-wrap">
-        <div className="relative w-[72px] h-[72px] rounded-[22px] overflow-hidden bg-tint-strong flex-none">
+        <div className="relative w-[72px] h-[72px] rounded-card overflow-hidden bg-tint-strong flex-none">
           {displayPhotoUrl ? (
             <SafeImage
               src={displayPhotoUrl}
@@ -198,7 +198,7 @@ function DetailsPanel({ me, onUpdated }: { me: Me; onUpdated: (me: Me) => void }
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="box-border h-10 text-[15px] px-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent focus:shadow-[0_0_0_4px_#DCEAFB] transition-shadow"
+            className="box-border h-10 text-[15px] px-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent focus:shadow-[0_0_0_4px_var(--color-tint-strong)] transition-shadow"
           />
         </label>
         <label className="flex flex-col gap-1.5 text-sm font-semibold">
@@ -220,7 +220,7 @@ function DetailsPanel({ me, onUpdated }: { me: Me; onUpdated: (me: Me) => void }
         </div>
       )}
 
-      <div className="flex justify-end gap-2.5 mt-7 pt-5 border-t border-[#EEF2F8]">
+      <div className="flex justify-end gap-2.5 mt-7 pt-5 border-t border-hairline">
         <Button
           variant="outline-light"
           size="md"
@@ -241,13 +241,13 @@ function DetailsPanel({ me, onUpdated }: { me: Me; onUpdated: (me: Me) => void }
         </Button>
       </div>
 
-      <ConfirmModal
+      <ConfirmDialog
         open={showRemoveConfirm}
         onOpenChange={setShowRemoveConfirm}
         title="Remove profile photo?"
         description="You can add a new one any time. This takes effect after you save changes."
         confirmLabel="Remove"
-        variant="danger"
+        destructive
         onConfirm={handleConfirmRemove}
       />
     </>
@@ -306,7 +306,7 @@ function SecurityPanel({ me }: { me: Me }) {
               onChange={(e) => setCurrentPassword(e.target.value)}
               placeholder="••••••••"
               required
-              className="box-border h-10 text-[15px] px-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent focus:shadow-[0_0_0_4px_#DCEAFB] transition-shadow"
+              className="box-border h-10 text-[15px] px-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent focus:shadow-[0_0_0_4px_var(--color-tint-strong)] transition-shadow"
             />
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-semibold">
@@ -317,7 +317,7 @@ function SecurityPanel({ me }: { me: Me }) {
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder="Min. 8 characters"
               required
-              className="box-border h-10 text-[15px] px-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent focus:shadow-[0_0_0_4px_#DCEAFB] transition-shadow"
+              className="box-border h-10 text-[15px] px-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent focus:shadow-[0_0_0_4px_var(--color-tint-strong)] transition-shadow"
             />
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-semibold">
@@ -328,7 +328,7 @@ function SecurityPanel({ me }: { me: Me }) {
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Repeat password"
               required
-              className="box-border h-10 text-[15px] px-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent focus:shadow-[0_0_0_4px_#DCEAFB] transition-shadow"
+              className="box-border h-10 text-[15px] px-3 border-[1.5px] border-border-strong rounded-xl outline-none focus:border-accent focus:shadow-[0_0_0_4px_var(--color-tint-strong)] transition-shadow"
             />
           </label>
           <Button
@@ -349,7 +349,7 @@ function SecurityPanel({ me }: { me: Me }) {
         <>
           <h3 className="text-[17px] font-extrabold mt-8">Connected accounts</h3>
           <div className="mt-3 flex items-center gap-3.5 border border-border rounded-2xl px-4 py-3.5">
-            <span className="w-[38px] h-[38px] rounded-[11px] bg-tint grid place-items-center font-extrabold text-accent flex-none">
+            <span className="w-[38px] h-[38px] rounded-control bg-tint grid place-items-center font-extrabold text-accent flex-none">
               G
             </span>
             <div className="flex-1 min-w-0">
@@ -420,7 +420,7 @@ function NotificationsPanel() {
       ) : (
         <div className="flex flex-col mt-4">
           {NOTIFICATION_ITEMS.map((item) => (
-            <div key={item.key} className="flex items-center gap-4 py-4 border-b border-[#EEF2F8] last:border-b-0">
+            <div key={item.key} className="flex items-center gap-4 py-4 border-b border-hairline last:border-b-0">
               <div className="flex-1">
                 <div className="font-bold text-[15px]">{item.title}</div>
                 <div className="text-[13px] text-subtle mt-0.5">{item.desc}</div>
@@ -501,7 +501,7 @@ function ProfilePageContent() {
       <div className="pt-16 bg-off min-h-screen">
         <section style={{ background: 'linear-gradient(180deg, #FFFFFF 0%, #EAF2FC 100%)' }}>
           <div className="max-w-[1240px] mx-auto px-4 sm:px-7 pt-8 sm:pt-10 pb-9 flex items-center gap-5 flex-wrap">
-            <div className="relative w-[88px] h-[88px] rounded-[28px] overflow-hidden bg-tint-strong border-4 border-white shadow-[0_16px_30px_-18px_rgba(20,35,70,.5)] flex-none">
+            <div className="relative w-[88px] h-[88px] rounded-frame overflow-hidden bg-tint-strong border-4 border-white shadow-[0_16px_30px_-18px_rgba(20,35,70,.5)] flex-none">
               {avatarUrl ? (
                 <SafeImage
                   src={avatarUrl}

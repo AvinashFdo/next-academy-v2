@@ -48,7 +48,7 @@ export function DragHandle({
       {...attributes}
       {...listeners}
       aria-label={label}
-      className="touch-target box-border inline-flex size-8 shrink-0 items-center justify-center rounded-[9px] text-border-strong hover:text-faint cursor-grab active:cursor-grabbing touch-none"
+      className="touch-target box-border inline-flex size-8 shrink-0 items-center justify-center rounded-control-sm text-border-strong hover:text-faint cursor-grab active:cursor-grabbing touch-none"
     >
       <GripVertical className="size-4" />
     </button>
@@ -139,7 +139,7 @@ export default function SortableList<T extends SortableItemData>({
       </SortableContext>
       <DragOverlay>
         {activeItem && (
-          <div className="bg-white border border-border rounded-xl px-4 py-2.5 shadow-[0_30px_60px_-30px_rgba(20,35,70,.4)] font-bold text-sm">
+          <div className="bg-white border border-border rounded-xl px-4 py-2.5 shadow-modal font-bold text-sm">
             {overlayLabel(activeItem)}
           </div>
         )}

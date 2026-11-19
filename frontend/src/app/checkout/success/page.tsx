@@ -160,7 +160,7 @@ function SuccessContent() {
             Welcome to {r.courseTitle}{firstName ? `, ${firstName}` : ''}. Your course is ready whenever you are.
           </p>
 
-          <div className="mt-7 bg-white border border-[#E4EAF2] rounded-[24px] p-2 text-left shadow-[0_24px_50px_-34px_rgba(20,35,70,.4)]">
+          <div className="mt-7 bg-white border border-border rounded-[24px] p-2 text-left shadow-[0_24px_50px_-34px_rgba(20,35,70,.4)]">
             <div className="flex gap-3.5 items-center bg-tint-strong rounded-[18px] p-2.5">
               <div className="relative w-[76px] h-[58px] rounded-xl overflow-hidden bg-tint-mid shrink-0">
                 {thumb && <Image src={thumb} alt="" fill sizes="76px" className="object-cover" />}
@@ -175,7 +175,7 @@ function SuccessContent() {
             </div>
             <div className="px-3.5 pt-1.5 pb-2">
               {rows.map(([k, v], i) => (
-                <div key={k} className={cn('flex justify-between gap-4 py-3 text-sm', i > 0 && 'border-t border-[#EEF2F8]')}>
+                <div key={k} className={cn('flex justify-between gap-4 py-3 text-sm', i > 0 && 'border-t border-hairline')}>
                   <span className="text-subtle shrink-0">{k}</span>
                   <span className="font-bold text-right min-w-0 break-words tabular-nums">{v}</span>
                 </div>
@@ -234,7 +234,7 @@ function SuccessContent() {
           This usually takes a few seconds. Please keep this page open.
         </p>
 
-        <div className="mt-7 bg-white border border-[#E4EAF2] rounded-[24px] p-5 text-left">
+        <div className="mt-7 bg-white border border-border rounded-[24px] p-5 text-left">
           {steps.map((s) => (
             <div key={s.t} className="flex gap-3.5 items-center py-2">
               <span
@@ -250,7 +250,7 @@ function SuccessContent() {
               <span className={cn('text-[15px]', s.state === 'todo' ? 'font-medium text-faint' : 'font-bold text-ink')}>{s.t}</span>
             </div>
           ))}
-          <div className="border-t border-[#EEF2F8] mt-3 mb-1" />
+          <div className="border-t border-hairline mt-3 mb-1" />
           <div className="flex gap-3.5 items-center pt-2.5">
             <div className="relative w-16 h-12 rounded-[10px] overflow-hidden bg-tint-strong shrink-0 opacity-85">
               {thumb && <Image src={thumb} alt="" fill sizes="64px" className="object-cover" />}
@@ -259,11 +259,11 @@ function SuccessContent() {
               {session?.course?.title ? (
                 <div className="font-bold text-[15px] truncate">{session.course.title}</div>
               ) : (
-                <div className="h-3.5 w-3/5 rounded-md bg-[#EEF2F8]" />
+                <div className="h-3.5 w-3/5 rounded-md bg-chip" />
               )}
-              <div className="h-2.5 w-[55%] rounded-md bg-[#EEF2F8] mt-2" />
+              <div className="h-2.5 w-[55%] rounded-md bg-chip mt-2" />
             </div>
-            <div className="w-[60px] h-3.5 rounded-md bg-[#EEF2F8]" />
+            <div className="w-[60px] h-3.5 rounded-md bg-chip" />
           </div>
         </div>
 

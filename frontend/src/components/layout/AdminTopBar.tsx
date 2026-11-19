@@ -34,7 +34,7 @@ export default function AdminTopBar() {
       <div className="px-5 lg:px-7 py-3 flex items-center gap-4 flex-wrap">
         <span className="text-[13px] font-semibold text-subtle whitespace-nowrap">{crumb}</span>
         <div className="flex-1" />
-        <div className="hidden sm:flex items-center gap-2 flex-[0_1_320px] min-w-0 box-border h-10 bg-white border border-border rounded-[11px] px-3">
+        <div className="hidden sm:flex items-center gap-2 flex-[0_1_320px] min-w-0 box-border h-10 bg-white border border-border rounded-control px-3">
           <Search className="h-4 w-4 text-faint shrink-0" />
           <span className="text-sm text-faint truncate">Search courses, learners, transactions…</span>
           <span className="ml-auto text-[11px] text-faint border border-border rounded px-1.5 py-0.5 shrink-0">⌘K</span>

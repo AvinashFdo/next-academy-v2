@@ -24,12 +24,12 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
               src="/images/marketing/hero-1.jpg"
               alt=""
               fill
-              className="object-cover rounded-[22px]"
+              className="object-cover rounded-card"
               priority
               sizes="50vw"
             />
             <div
-              className="absolute inset-3.5 rounded-[22px]"
+              className="absolute inset-3.5 rounded-card"
               style={{ background: 'linear-gradient(180deg, rgba(22,27,38,0) 45%, rgba(22,27,38,.7) 100%)' }}
             />
             <div className="absolute left-10 right-10 bottom-10 text-white">

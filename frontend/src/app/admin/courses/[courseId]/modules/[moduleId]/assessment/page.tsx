@@ -9,7 +9,7 @@ import { apiGet, apiPost, apiPut, apiPatch, apiDelete } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
 import ErrorMessage from '@/components/common/ErrorMessage';
-import ConfirmModal from '@/components/common/ConfirmModal';
+import ConfirmDialog from '@/components/common/ConfirmDialog';
 import SortableList from '@/components/admin/SortableList';
 import { Button, buttonVariants } from '@/components/ui/button';
 
@@ -225,7 +225,7 @@ function QuestionEditorPanel({
             <button
               type="button"
               onClick={() => toggleCorrect(i)}
-              className="box-border inline-flex size-8 shrink-0 items-center justify-center rounded-[9px]"
+              className="box-border inline-flex size-8 shrink-0 items-center justify-center rounded-control-sm"
               aria-label={opt.isCorrect ? 'Correct answer' : 'Mark as correct answer'}
             >
               <span
@@ -271,7 +271,7 @@ function QuestionEditorPanel({
         <select
           value={topicLessonId}
           onChange={(e) => setTopicLessonId(e.target.value)}
-          className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-[11px] outline-none focus:border-accent bg-white font-normal"
+          className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-control outline-none focus:border-accent bg-white font-normal"
         >
           <option value="">Select a lesson…</option>
           {lessons.map((l) => (
@@ -287,7 +287,7 @@ function QuestionEditorPanel({
       </Button>
 
       {question && (
-        <div className="flex items-center justify-between mt-3 pt-4 border-t border-[#EEF2F8]">
+        <div className="flex items-center justify-between mt-3 pt-4 border-t border-hairline">
           <button type="button" onClick={() => onDelete(question)} className="text-[13px] font-bold text-danger hover:underline">
             Delete question
           </button>
@@ -573,7 +573,7 @@ export default function AdminAssessmentBuilderPage() {
       </div>
 
       {data.enrollmentCount > 0 && (
-        <div className="mt-3.5 bg-warning-bg text-[#8A5A00] rounded-xl px-4 py-2.5 text-[13px] font-semibold">
+        <div className="mt-3.5 bg-warning-bg text-warning-text rounded-xl px-4 py-2.5 text-[13px] font-semibold">
           {data.enrollmentCount} learner{data.enrollmentCount === 1 ? ' is' : 's are'} already enrolled in this course. Changes here affect their gate immediately.
         </div>
       )}
@@ -586,12 +586,12 @@ export default function AdminAssessmentBuilderPage() {
             <input
               value={settingsTitle}
               onChange={(e) => setSettingsTitle(e.target.value)}
-              className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-[11px] outline-none focus:border-accent"
+              className="box-border h-10 text-sm px-3 border-[1.5px] border-border-strong rounded-control outline-none focus:border-accent"
             />
           </label>
           <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
             Pass mark
-            <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-[11px] overflow-hidden focus-within:border-accent">
+            <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-control overflow-hidden focus-within:border-accent">
               <input
                 type="number" min={50} max={100}
                 value={settingsPassMark}
@@ -604,7 +604,7 @@ export default function AdminAssessmentBuilderPage() {
           </label>
           <label className="flex flex-col gap-1.5 text-[13px] font-bold text-ink">
             Time limit
-            <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-[11px] overflow-hidden focus-within:border-accent">
+            <div className="box-border flex h-10 border-[1.5px] border-border-strong rounded-control overflow-hidden focus-within:border-accent">
               <input
                 type="number" min={5} max={180}
                 value={settingsTimeLimit}
@@ -643,7 +643,7 @@ export default function AdminAssessmentBuilderPage() {
       {/* ── Questions + editor ── */}
       <div className="flex gap-[18px] mt-3.5 flex-wrap items-start">
         <div className="flex-[0_1_360px] min-w-[270px] bg-white border border-border rounded-[20px] overflow-hidden">
-          <div className="px-4 py-3.5 font-extrabold text-[15px] border-b border-[#EEF2F8] flex justify-between items-center gap-2 flex-wrap">
+          <div className="px-4 py-3.5 font-extrabold text-[15px] border-b border-hairline flex justify-between items-center gap-2 flex-wrap">
             <span className="whitespace-nowrap">Questions ({quiz.questions.length})</span>
             <span className="text-xs font-normal text-faint whitespace-nowrap">Recommended 15 to 25</span>
           </div>
@@ -668,7 +668,7 @@ export default function AdminAssessmentBuilderPage() {
           <button
             type="button"
             onClick={() => setSelectedQuestionId(null)}
-            className="box-border flex h-10 w-full items-center px-4 text-left text-[13px] font-bold text-accent hover:bg-off transition-colors border-t border-[#EEF2F8]"
+            className="box-border flex h-10 w-full items-center px-4 text-left text-[13px] font-bold text-accent hover:bg-off transition-colors border-t border-hairline"
           >
             + Add question
           </button>
@@ -696,7 +696,7 @@ export default function AdminAssessmentBuilderPage() {
         </div>
       )}
 
-      <ConfirmModal
+      <ConfirmDialog
         open={deleteAssessmentOpen}
         onOpenChange={setDeleteAssessmentOpen}
         title="Delete assessment"
@@ -704,10 +704,10 @@ export default function AdminAssessmentBuilderPage() {
         confirmLabel="Delete assessment"
         onConfirm={handleDeleteAssessment}
         isLoading={isDeletingAssessment}
-        variant="danger"
+        destructive
       />
 
-      <ConfirmModal
+      <ConfirmDialog
         open={!!deleteQuestionTarget}
         onOpenChange={(open) => { if (!open) setDeleteQuestionTarget(null); }}
         title="Delete question"
@@ -715,7 +715,7 @@ export default function AdminAssessmentBuilderPage() {
         confirmLabel="Delete"
         onConfirm={handleDeleteQuestion}
         isLoading={isDeletingQuestion}
-        variant="danger"
+        destructive
       />
     </div>
   );

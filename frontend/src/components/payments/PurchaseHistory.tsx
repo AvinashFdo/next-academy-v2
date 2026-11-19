@@ -120,7 +120,7 @@ export default function PurchaseHistory({ initialReceiptId }: { initialReceiptId
             {payments.map((p) => (
               <div
                 key={p.id}
-                className="grid gap-3 px-4 py-3 border-t border-[#EEF2F8] text-sm items-center min-w-[700px] hover:bg-[#FAFBFD] transition-colors"
+                className="grid gap-3 px-4 py-3 border-t border-hairline text-sm items-center min-w-[700px] hover:bg-row-hover transition-colors"
                 style={{ gridTemplateColumns: COLUMNS }}
               >
                 <CourseCell row={p} />

@@ -33,18 +33,18 @@ const buttonVariants = cva(
       // Height comes from the size and nothing else — never add h-*/py-* to a
       // Button (see the design rules → Control sizes). sm 32 · md 40 (default) · lg 48.
       size: {
-        md: "h-10 gap-2 rounded-[11px] px-4 text-sm [&_svg:not([class*='size-'])]:size-4",
-        sm: "h-8 gap-1.5 rounded-[9px] px-3 text-[13px] [&_svg:not([class*='size-'])]:size-3.5",
+        md: "h-10 gap-2 rounded-control px-4 text-sm [&_svg:not([class*='size-'])]:size-4",
+        sm: "h-8 gap-1.5 rounded-control-sm px-3 text-[13px] [&_svg:not([class*='size-'])]:size-3.5",
         lg: "h-12 gap-2 rounded-xl px-6 text-base [&_svg:not([class*='size-'])]:size-4",
         // Square icon buttons follow the same three heights.
-        icon: "size-10 rounded-[11px] [&_svg:not([class*='size-'])]:size-4",
-        "icon-sm": "size-8 rounded-[9px] [&_svg:not([class*='size-'])]:size-3.5",
+        icon: "size-10 rounded-control [&_svg:not([class*='size-'])]:size-4",
+        "icon-sm": "size-8 rounded-control-sm [&_svg:not([class*='size-'])]:size-3.5",
         "icon-lg": "size-12 rounded-xl [&_svg:not([class*='size-'])]:size-5",
         // Aliases kept so existing call sites compile; they map to the real
         // sizes above (the app-wide sweep replaces them).
-        default: "h-10 gap-2 rounded-[11px] px-4 text-sm [&_svg:not([class*='size-'])]:size-4",
-        xs: "h-8 gap-1.5 rounded-[9px] px-3 text-[13px] [&_svg:not([class*='size-'])]:size-3.5",
-        "icon-xs": "size-8 rounded-[9px] [&_svg:not([class*='size-'])]:size-3.5",
+        default: "h-10 gap-2 rounded-control px-4 text-sm [&_svg:not([class*='size-'])]:size-4",
+        xs: "h-8 gap-1.5 rounded-control-sm px-3 text-[13px] [&_svg:not([class*='size-'])]:size-3.5",
+        "icon-xs": "size-8 rounded-control-sm [&_svg:not([class*='size-'])]:size-3.5",
       },
     },
     defaultVariants: {
