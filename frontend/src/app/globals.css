@@ -121,7 +121,6 @@
    * them (see the design rules, "Delete / stop using"). Remove this block once no
    * file references the old brand, surface-1 or danger-light utilities.
    */
-  --color-brand-navy: var(--color-ink);
   --color-brand-blue: var(--color-accent);
   --color-brand-blue-vivid: var(--color-accent-hover);
   --color-brand-blue-light: var(--color-tint);

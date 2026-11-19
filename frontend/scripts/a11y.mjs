@@ -74,6 +74,7 @@ const PAGES = [
   { role: null, path: '/contact' },
   { role: null, path: '/terms' },
   { role: null, path: '/privacy' },
+  { role: null, path: '/certificates/verify' },
   { role: null, path: '/login' },
   { role: null, path: '/register' },
   { role: null, path: '/forgot-password' },
