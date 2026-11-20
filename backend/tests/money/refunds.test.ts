@@ -1,5 +1,5 @@
 import Stripe from 'stripe';
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getCourseAccess } from '../../src/services/courseAccess.service';
 import { stripeFake } from '../setup/fakeStripe';
 import { sentMail } from '../setup/mail';
@@ -433,5 +433,48 @@ describe('buying again after a refund', () => {
     await refundThroughStripe(a, tx, piId);
     expect((await enrolmentOf(learner.id, course.id)).paymentStatus).toBe('COMPLIMENTARY');
     expect(await getCourseAccess(learner.id, course.id)).not.toBeNull();
+  });
+});
+
+describe('a currency with no decimal places (JPY): amounts are not divided by 100', () => {
+  afterEach(() => {
+    process.env.PAYMENT_CURRENCY = 'USD';
+  });
+
+  it('the partial-refund email shows 500 and 1,000 left, not 5 and 1,495', async () => {
+    process.env.PAYMENT_CURRENCY = 'JPY';
+    const a = await getAdmin();
+    const { learner, tx, piId } = await bought(1500);
+    expect(tx.currency).toBe('JPY');
+    expect(money(tx.amount)).toBe(1500);
+
+    await refundThroughStripe(a, tx, piId, { amount: 500 });
+    expect(stripeFake.calls.refundCreate[0].params.amount).toBe(500); // whole yen, not x100
+    const after = await txOf(tx.id);
+    expect(money(after.amountRefunded)).toBe(500);
+    expect(after.status).toBe('COMPLETED');
+
+    await mailCount(learner.email, 2);
+    const mail = sentMail.filter((m) => m.to === learner.email).at(-1)!;
+    const text = `${mail.subject} ${mail.html} ${mail.text}`;
+    expect(text).toContain('¥500');
+    expect(text).toContain('¥1,000');
+    expect(text).not.toMatch(/¥5(?![\d,])/);
+    expect(text).not.toContain('¥1,495');
+  });
+
+  it('the rest of the refund shows the right total, and a failed refund alert names the right amount', async () => {
+    process.env.PAYMENT_CURRENCY = 'JPY';
+    const a = await getAdmin();
+    const finance = await createUser({ role: 'FINANCE' });
+    stripeFake.newRefundStatus = 'failed';
+    const { tx, piId } = await bought(1500);
+    await refundThroughStripe(a, tx, piId, { amount: 700 });
+
+    const logs = await settledLogs({ template: 'finance-alert', toEmail: finance.email, keyStartsWith: `finance-alert:${tx.id}:` }, 1);
+    expect(logs).toHaveLength(1);
+    const alert = sentMail.filter((m) => m.to === finance.email).find((m) => (m.html ?? '').includes(tx.orderRef))!;
+    expect(`${alert.html} ${alert.text}`).toContain('¥700');
+    expect(`${alert.html} ${alert.text}`).not.toMatch(/¥7(?![\d,])/);
   });
 });

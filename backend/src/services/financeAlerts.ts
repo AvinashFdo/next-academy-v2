@@ -1,5 +1,5 @@
 import prisma from '../utils/prisma';
-import { toNumber } from '../utils/money';
+import { fromMinorUnits, toNumber } from '../utils/money';
 import { sendTemplate } from '../emails/send';
 import { appUrl } from '../emails/config';
 import { firstNameOf, formatDateTime, formatMoney } from '../emails/format';
@@ -58,7 +58,7 @@ export const queueFinanceAlert = async (transactionId: string, alert: Alert): Pr
           ? tx.amountReceived === null ? 'a different amount' : formatMoney(toNumber(tx.amountReceived), tx.currencyReceived ?? currency)
           : formatMoney(toNumber(tx.amount), currency),
       relatedOrderRef,
-      refundAmount: alert.kind === 'refund-failed' ? formatMoney(alert.amountMinor / 100, currency) : null,
+      refundAmount: alert.kind === 'refund-failed' ? formatMoney(fromMinorUnits(alert.amountMinor, currency).toNumber(), currency) : null,
       stripeFailureReason: alert.kind === 'refund-failed' ? alert.reason : null,
       stripePaymentIntentId: tx.stripePaymentIntentId ?? 'not recorded',
       flaggedAt: formatDateTime(new Date()),

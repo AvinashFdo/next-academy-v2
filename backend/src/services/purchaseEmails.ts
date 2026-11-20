@@ -1,5 +1,5 @@
 import prisma from '../utils/prisma';
-import { toNumber } from '../utils/money';
+import { fromMinorUnits, toMinorUnits, toNumber } from '../utils/money';
 import { queueTemplate, sendTemplate, type SendResult } from '../emails/send';
 import { appUrl } from '../emails/config';
 import { capitaliseBrand, firstNameOf, formatDate, formatDiscount, formatMoney } from '../emails/format';
@@ -115,9 +115,11 @@ export const queueRefundConfirmation = async (notice: RefundNotice): Promise<voi
     const tx = await transactionWithRelations(notice.transactionId);
     if (!tx) return;
     const currency = tx.currency;
-    const minor = (n: number) => n / 100;
+    // Minor units to an amount using the currency's own decimals (2 for USD, 0 for JPY), the same
+    // helpers checkout uses, never a fixed 100.
+    const minor = (n: number) => fromMinorUnits(n, currency).toNumber();
     const paid = toNumber(tx.amount);
-    const remaining = Math.round((paid - minor(notice.cumulativeMinor)) * 100) / 100;
+    const remaining = minor(toMinorUnits(tx.amount, currency) - notice.cumulativeMinor);
     // A refund of a payment that was flagged as a duplicate gets its own wording:
     // they were charged twice and their access is unaffected.
     const duplicate = tx.reviewReason === 'DUPLICATE_PAYMENT';
