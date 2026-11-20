@@ -11,13 +11,14 @@ export const signToken = (payload: JwtPayload): string => {
   const secret = process.env.JWT_SECRET;
   if (!secret) throw new Error('JWT_SECRET environment variable is not set');
   const expiresIn = (process.env.JWT_EXPIRES_IN || '7d') as `${number}${'s' | 'm' | 'h' | 'd' | 'w' | 'y'}`;
-  return jwt.sign(payload, secret, { expiresIn });
+  return jwt.sign(payload, secret, { expiresIn, algorithm: 'HS256' });
 };
 
 export const verifyToken = (token: string): JwtPayload => {
   const secret = process.env.JWT_SECRET;
   if (!secret) throw new Error('JWT_SECRET environment variable is not set');
-  return jwt.verify(token, secret) as JwtPayload;
+  // Only HS256, the algorithm tokens are signed with: HS384/HS512 (or anything else) is refused.
+  return jwt.verify(token, secret, { algorithms: ['HS256'] }) as JwtPayload;
 };
 
 // In-memory store for serve tokens (use Redis in production)
