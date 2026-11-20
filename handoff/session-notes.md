@@ -19,6 +19,17 @@ Everything is committed on `master`, working tree clean apart from this file. No
 
 Also done earlier today: `ratings:recompute` (+ one recompute function everywhere), shared Select/DatePicker/Checkbox/Radio/Input addons.
 
+## Update, 20 Nov 2026: findings fixed, one clean full run
+All six findings and the refund-email observation were fixed, one commit each (`8cdc800` edit-user and email normalisation, `ec69e8c` lesson module, `98cb776` 404 for non-owners, `34084ce` JWT HS256, `7f5b9de` interactive token, `d91674b` certificate race, `5ca2178` refund-email decimals), plus `2e7479b` (Phase 10 items).
+
+**Clean full run (`npm run test:coverage`, run alone):** 22 files, **660 passed, 1 skipped, 0 failed**, 531 s. The one skip is "two admins demoting each other", which needs a database whose only admins are the test's own (a fresh CI branch); the branch holds copied real admins.
+
+**Coverage (money and security code paths):** statements 85.75%, branches 71.88%, functions 91.82%, lines 88.21%. Money: payment.service 87%, refund.service 92%, finance.service 81%, financeAlerts 91%, receipt.service 89%, purchaseEmails 76%, stripeEvents 67%, money.ts 100%. Security: auth.service 87%, courseAccess 95%, auth middleware 84%, jwt.ts 80%, files.ts 53% (the certificate-file clean-up helper is untested). HTML report: `backend/coverage/index.html`.
+
+Still open: reset does not end existing sessions, and the emails-are-lower-case production check, both on the Phase 10 checklist; the opt-in `tests/stripe-live/` and the GitHub Actions workflow are not written.
+
+The sections below are the earlier state, kept for history.
+
 ## Pending in the test suite
 - **One clean full run has never completed.** Money (149 tests) passed as a full run. The security and business files were each run on their own and pass except the red tests below. Run `npm test` once, alone, from `backend/`, and read the totals.
 - **Coverage report not produced.** Run `npm run test:coverage` after the clean run; report money and security code paths (the include list is in `vitest.config.mts`).
