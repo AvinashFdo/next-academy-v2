@@ -3,7 +3,7 @@ import fs from 'fs';
 import * as lessonService from '../services/lesson.service';
 import prisma from '../utils/prisma';
 import { safeResolvePath, UPLOAD_DIRS } from '../utils/files';
-import { hasCourseAccess } from '../services/courseAccess.service';
+import { assertCourseAccess } from '../services/courseAccess.service';
 
 export const getLessons = async (
   req: Request,
@@ -224,13 +224,10 @@ export const generateInteractiveToken = async (
     }
 
     // Verify enrollment (admin bypass)
+    // Throws 403 for a learner who is not enrolled, and 403 COURSE_ACCESS_REFUNDED for one whose
+    // purchase was refunded, so the app can offer to buy again.
     if (req.user!.role !== 'ADMIN') {
-      if (!(await hasCourseAccess(userId, lesson.courseId))) {
-        res.status(403).json({
-          error: 'You must be enrolled to access this content',
-        });
-        return;
-      }
+      await assertCourseAccess(userId, lesson.courseId, 'You must be enrolled to access this content');
     }
 
     const { generateServeToken } = await import('../utils/jwt');
