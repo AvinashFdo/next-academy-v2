@@ -80,6 +80,13 @@ export const getLessonById = async (lessonId: string) => {
   return lesson;
 };
 
+// A lesson's module must be one of ITS course's modules. Without this check a lesson could be
+// filed under another course's module (its course never changes), which breaks both curricula.
+const assertModuleInCourse = async (moduleId: string, courseId: string) => {
+  const module = await prisma.module.findFirst({ where: { id: moduleId, courseId }, select: { id: true } });
+  if (!module) throw new AppError('That module does not belong to this course.', 400);
+};
+
 // ─── Add lesson ───────────────────────────────────────────────────────────────
 
 export const addLesson = async (courseId: string, data: LessonData) => {
@@ -93,6 +100,7 @@ export const addLesson = async (courseId: string, data: LessonData) => {
   });
 
   const order = lastLesson ? lastLesson.order + 1 : 1;
+  if (data.moduleId !== undefined) await assertModuleInCourse(data.moduleId, courseId);
   const moduleId = data.moduleId ?? (await getOrCreateDefaultModule(courseId));
 
   return prisma.lesson.create({
@@ -119,6 +127,7 @@ export const addLesson = async (courseId: string, data: LessonData) => {
 export const editLesson = async (lessonId: string, data: Partial<LessonData>) => {
   const lesson = await prisma.lesson.findUnique({ where: { id: lessonId } });
   if (!lesson) throw new AppError('Lesson not found', 404);
+  if (data.moduleId !== undefined) await assertModuleInCourse(data.moduleId, lesson.courseId);
 
   return prisma.lesson.update({
     where: { id: lessonId },

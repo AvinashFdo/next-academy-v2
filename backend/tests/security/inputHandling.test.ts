@@ -294,4 +294,53 @@ describe('editing a lesson changes only what an editor may change', () => {
     const after = await prisma.lesson.findUniqueOrThrow({ where: { id: lesson.id } });
     expect(after.moduleId).toBe(lesson.moduleId);
   });
+
+  it('a lesson can be moved to another module of the same course', async () => {
+    const second = await prisma.module.create({ data: { courseId: course.id, title: 'Second module', order: 2 } });
+    const res = await edit({ moduleId: second.id });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect((await prisma.lesson.findUniqueOrThrow({ where: { id: lesson.id } })).moduleId).toBe(second.id);
+    await edit({ moduleId: lesson.moduleId });
+  });
+
+  it('a module that does not exist is refused too', async () => {
+    const res = await edit({ moduleId: 'no-such-module' });
+    expect(res.status).toBe(400);
+    expect((await prisma.lesson.findUniqueOrThrow({ where: { id: lesson.id } })).moduleId).toBe(lesson.moduleId);
+  });
+});
+
+describe('adding a lesson files it under a module of the same course', () => {
+  let admin: TestUser;
+  let course: Awaited<ReturnType<typeof createCourse>>;
+  let ownModuleId: string;
+  let foreignModuleId: string;
+
+  beforeAll(async () => {
+    admin = await createUser({ role: 'ADMIN' });
+    course = await createCourse();
+    ownModuleId = (await addLessons(course.id, 1)).module.id;
+    foreignModuleId = (await addLessons((await createCourse()).id, 1)).module.id;
+  });
+
+  const add = (body: object) => request(app).post(`/api/lessons/course/${course.id}`).set(bearer(admin)).send(body);
+  const lessonsIn = (courseId: string) => prisma.lesson.count({ where: { courseId } });
+
+  it('accepts its own module, and no module at all (the default one is used)', async () => {
+    const before = await lessonsIn(course.id);
+    expect((await add({ title: 'In my module', moduleId: ownModuleId })).status).toBe(201);
+    expect((await add({ title: 'No module given' })).status).toBe(201);
+    expect(await lessonsIn(course.id)).toBe(before + 2);
+  });
+
+  it("refuses another course's module and a module that does not exist, creating nothing", async () => {
+    const before = await lessonsIn(course.id);
+    for (const moduleId of [foreignModuleId, 'no-such-module']) {
+      const res = await add({ title: 'Should not exist', moduleId });
+      expect(res.status, moduleId).toBe(400);
+      expect(res.body.error).toMatch(/does not belong to this course/);
+    }
+    expect(await lessonsIn(course.id)).toBe(before);
+    expect(await prisma.lesson.count({ where: { moduleId: foreignModuleId, courseId: course.id } })).toBe(0);
+  });
 });
