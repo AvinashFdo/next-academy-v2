@@ -105,6 +105,13 @@ describe('certificates', () => {
     await looksMissing(res, '/api/certificates/no-such-certificate/download', 'get', intruder);
   });
 
+  it('an admin is not turned away: they get the file-not-ready answer, not the not-found one', async () => {
+    const admin = await createUser({ role: 'ADMIN' });
+    const res = await get(`/api/certificates/${cert.id}/download`, admin);
+    expect(res.body.error).not.toBe('Certificate not found');
+    expect(res.status).not.toBe(403);
+  });
+
   it('the certificate list shows only your own', async () => {
     const mine = await get('/api/certificates/me', owner);
     const theirs = await get('/api/certificates/me', intruder);

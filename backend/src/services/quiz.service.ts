@@ -629,7 +629,8 @@ export const submitQuizAttempt = async (
   });
 
   if (!attempt) throw new AppError('Quiz attempt not found', 404);
-  if (attempt.userId !== userId) throw new AppError('Unauthorized', 403);
+  // Someone else's attempt looks exactly like one that does not exist.
+  if (attempt.userId !== userId) throw new AppError('Quiz attempt not found', 404);
 
   // Module assessments have their own submit endpoint. This one builds a
   // per-question review that includes the correct answers, so it must never

@@ -322,7 +322,8 @@ export const saveAssessmentAnswer = async (
     include: { quiz: { select: { kind: true } } },
   });
   if (!attempt || attempt.quiz.kind !== 'MODULE_ASSESSMENT') throw new AppError('Attempt not found', 404);
-  if (attempt.userId !== userId) throw new AppError('Unauthorized', 403);
+  // Someone else's attempt looks exactly like one that does not exist.
+  if (attempt.userId !== userId) throw new AppError('Attempt not found', 404);
   if (attempt.submittedAt) throw new AppError('This assessment has already been submitted', 400);
   if (attempt.expiresAt && attempt.expiresAt.getTime() < Date.now()) {
     throw new AppError('Time is up for this assessment', 400);
@@ -495,7 +496,8 @@ export const submitAssessmentAttempt = async (attemptId: string, userId: string)
   if (!attempt || attempt.quiz.kind !== 'MODULE_ASSESSMENT' || !attempt.quiz.module) {
     throw new AppError('Attempt not found', 404);
   }
-  if (attempt.userId !== userId) throw new AppError('Unauthorized', 403);
+  // Someone else's attempt looks exactly like one that does not exist.
+  if (attempt.userId !== userId) throw new AppError('Attempt not found', 404);
   if (attempt.submittedAt) throw new AppError('This assessment has already been submitted', 400);
 
   return finalizeAttempt(attempt);

@@ -139,9 +139,9 @@ export const getCertificateForDownload = async (
   requesterRole: string
 ): Promise<CertificateDownload> => {
   const certificate = await prisma.certificate.findUnique({ where: { id: certificateId } });
-  if (!certificate) throw new AppError('Certificate not found', 404);
-  if (certificate.userId !== requesterId && requesterRole !== 'ADMIN') {
-    throw new AppError('You do not have permission to access this certificate', 403);
+  // Someone else's certificate looks exactly like one that does not exist (an admin may open any).
+  if (!certificate || (certificate.userId !== requesterId && requesterRole !== 'ADMIN')) {
+    throw new AppError('Certificate not found', 404);
   }
   // Revoked certificates look as if they don't exist to the learner. An admin gets
   // a revoked copy (banner and watermark), never the clean PDF.
