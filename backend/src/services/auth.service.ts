@@ -9,6 +9,7 @@ import { appUrl } from '../emails/config';
 import { isGoogleOnly, withAuthFlags } from '../utils/authFlags';
 import { describeDevice, firstNameOf, formatDate, formatDateTime } from '../emails/format';
 import { Prisma } from '../generated/prisma';
+import { EMAIL_PATTERN, normaliseEmail } from '../utils/normalise';
 
 // ─── Register ────────────────────────────────────────────────────────────────
 
@@ -17,10 +18,10 @@ export const registerUser = async (data: {
   email: string;
   password: string;
 }) => {
-  const { name, email, password } = data;
+  const { name, password } = data;
+  const email = normaliseEmail(data.email);
 
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(email)) {
+  if (!EMAIL_PATTERN.test(email)) {
     throw new AppError('Please provide a valid email address', 400);
   }
 
@@ -74,7 +75,8 @@ export const loginUser = async (data: {
   email: string;
   password: string;
 }) => {
-  const { email, password } = data;
+  const { password } = data;
+  const email = normaliseEmail(data.email);
 
   const user = await prisma.user.findUnique({ where: { email } });
 
@@ -202,7 +204,7 @@ export const googleLogin = async (code: string, userAgent?: string) => {
     newUser = await prisma.user.create({
       data: {
         name: g.name || g.email.split('@')[0],
-        email: g.email,
+        email: normaliseEmail(g.email),
         googleId: g.googleId,
         profileImage: g.picture,
         role: 'LEARNER',
@@ -298,8 +300,8 @@ const signInExisting = async (
 
 // ─── Forgot Password ──────────────────────────────────────────────────────────
 
-export const forgotPassword = async (email: string) => {
-  const user = await prisma.user.findUnique({ where: { email } });
+export const forgotPassword = async (rawEmail: string) => {
+  const user = await prisma.user.findUnique({ where: { email: normaliseEmail(rawEmail) } });
 
   // Nothing to reset for an account that only signs in with Google (no password hash).
   if (!user || isGoogleOnly(user)) return;

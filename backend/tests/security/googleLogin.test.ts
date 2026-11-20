@@ -62,6 +62,14 @@ describe('a brand-new Google sign-in', () => {
     expect(google.audiences).toEqual([process.env.GOOGLE_CLIENT_ID]);
   });
 
+  it('stores the address lower-cased even if Google sends capitals', async () => {
+    const g = identity();
+    const res = await signIn({ ...g, email: g.email.toUpperCase() });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.user.email).toBe(g.email);
+    expect((await prisma.user.findUniqueOrThrow({ where: { googleId: g.sub } })).email).toBe(g.email);
+  });
+
   it('is refused when Google has not verified the email, and creates nothing', async () => {
     const g = identity({ email_verified: false });
     const res = await signIn(g);

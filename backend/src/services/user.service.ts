@@ -9,6 +9,8 @@ import { isGoogleOnly, withAuthFlags } from '../utils/authFlags';
 import { appUrl } from '../emails/config';
 import { describeDevice, firstNameOf, formatDate, formatDateTime, maskEmail } from '../emails/format';
 import { Prisma, UserRole, UserStatus } from '../generated/prisma';
+import { EMAIL_PATTERN, normaliseEmail } from '../utils/normalise';
+import { bodyObject, optionalString } from '../utils/validate';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -128,7 +130,8 @@ export const getUserById = async (userId: string) => {
 // ─── Create user (admin or finance only — never learner) ──────────────────────
 
 export const createStaffUser = async (data: CreateUserData, actorId?: string) => {
-  const { name, email, password, role, note } = data;
+  const { name, password, role, note } = data;
+  const email = normaliseEmail(data.email);
 
   if (role === 'LEARNER') {
     throw new AppError(
@@ -137,8 +140,7 @@ export const createStaffUser = async (data: CreateUserData, actorId?: string) =>
     );
   }
 
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(email)) {
+  if (!EMAIL_PATTERN.test(email)) {
     throw new AppError('Please provide a valid email address', 400);
   }
 
@@ -183,24 +185,33 @@ export const createStaffUser = async (data: CreateUserData, actorId?: string) =>
 
 // ─── Update user details ──────────────────────────────────────────────────────
 
+// The edit-user form changes a name and an email, nothing else. Role and status have their own
+// guarded endpoints (they carry the "not yourself" and "not the last admin" rules), and a
+// password only ever changes through the reset or invite link, so any other field is refused.
 export const updateUser = async (
   userId: string,
-  data: { name?: string; email?: string },
+  input: unknown,
   actorId?: string
 ) => {
+  const body = bodyObject(input);
+  if (Object.keys(body).some((key) => key !== 'name' && key !== 'email')) {
+    throw new AppError('Use the role and status controls to change those.', 400);
+  }
+  const name = optionalString(body.name, 'Name', { max: 100 }) as string | undefined;
+  if (name !== undefined && name.trim() === '') throw new AppError('Name cannot be empty.', 400);
+  const email = body.email === undefined ? undefined : normaliseEmail(body.email);
+  if (email !== undefined && (!EMAIL_PATTERN.test(email) || email.length > 254)) {
+    throw new AppError('Please provide a valid email address', 400);
+  }
+  if (name === undefined && email === undefined) throw new AppError('Provide a name or an email to change.', 400);
+
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw new AppError('User not found', 404);
 
-  if (data.email && data.email !== user.email) {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(data.email)) {
-      throw new AppError('Please provide a valid email address', 400);
-    }
-
-    const existing = await prisma.user.findUnique({
-      where: { email: data.email },
-    });
-    if (existing) {
+  const data = { ...(name !== undefined && { name: name.trim() }), ...(email !== undefined && { email }) };
+  if (email !== undefined && email !== user.email) {
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (existing && existing.id !== userId) {
       throw new AppError('An account with this email already exists', 409);
     }
   }
@@ -218,11 +229,11 @@ export const updateUser = async (
   });
 
   // Security notice to the OLD address (never the new one, which is only shown masked).
-  if (data.email && data.email !== user.email) {
+  if (email !== undefined && email !== user.email) {
     queueTemplate('email-changed', user.email, {
       firstName: firstNameOf(user.name),
       email: user.email,
-      newEmailMasked: maskEmail(data.email),
+      newEmailMasked: maskEmail(email),
       changedAt: formatDateTime(new Date()),
       changedBy: actorId && actorId === userId ? 'You' : 'The Altitude team',
     });
