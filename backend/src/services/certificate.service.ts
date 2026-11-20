@@ -98,14 +98,25 @@ export const issueCertificateIfEligible = async (userId: string, courseId: strin
   const issuedAt = new Date();
 
   // What the certificate says is fixed here; the files are rendered in the background.
-  const certificate = await prisma.certificate.create({
-    data: {
-      userId, courseId, certificateNumber, issuedAt,
-      recipientName: cleanText(user.name),
-      courseTitleSnapshot: cleanText(course.title),
-      designVersion: 2,
-    },
-  });
+  let certificate;
+  try {
+    certificate = await prisma.certificate.create({
+      data: {
+        userId, courseId, certificateNumber, issuedAt,
+        recipientName: cleanText(user.name),
+        courseTitleSnapshot: cleanText(course.title),
+        designVersion: 2,
+      },
+    });
+  } catch (err) {
+    // Two requests finished the course at the same moment and the other one issued it first:
+    // that certificate is the answer, and only its creator renders and emails it.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+      const winner = await prisma.certificate.findUnique({ where: { userId_courseId: { userId, courseId } } });
+      if (winner) return winner;
+    }
+    throw err;
+  }
   // The issue email goes out once the render has finished, so it can carry the thumbnail.
   enqueueRender(certificate.id);
 
@@ -277,14 +288,22 @@ export const manuallyIssueCertificate = async (userId: string, courseId: string,
 
   const certificateNumber = await generateCertificateNumber();
 
-  const issued = await prisma.certificate.create({
-    data: {
-      userId, courseId, certificateNumber, issuedAt,
-      recipientName: cleanText(user.name),
-      courseTitleSnapshot: cleanText(course.title),
-      designVersion: 2,
-    },
-  });
+  let issued;
+  try {
+    issued = await prisma.certificate.create({
+      data: {
+        userId, courseId, certificateNumber, issuedAt,
+        recipientName: cleanText(user.name),
+        courseTitleSnapshot: cleanText(course.title),
+        designVersion: 2,
+      },
+    });
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+      throw new AppError('A certificate already exists for this learner and course', 409);
+    }
+    throw err;
+  }
   // The issue email goes out once the render has finished (same preference and dedupe as before).
   enqueueRender(issued.id);
 

@@ -78,6 +78,13 @@ describe('a certificate is issued automatically when the course is finished', ()
     expect(again!.id).toBe((await certificatesOf(learner.id))[0].id);
   });
 
+  it('simultaneous issues render and email once: only the request that created it queues the render', async () => {
+    const { learner, course } = await finishedCourse();
+    const results = await Promise.all([1, 2, 3, 4].map(() => issueCertificateIfEligible(learner.id, course.id)));
+    expect(new Set(results.map((c) => c!.id)).size).toBe(1);
+    expect(enqueueRender).toHaveBeenCalledTimes(1);
+  });
+
   it('the name and title on it are a snapshot: renaming the course or learner later does not change it', async () => {
     const { learner, course } = await finishedCourse();
     const cert = await issueCertificateIfEligible(learner.id, course.id);
@@ -137,6 +144,14 @@ describe('issuing one by hand (admin)', () => {
 
     expect((await issue(admin, { userId: learner.id, courseId: course.id })).status).toBeLessThan(300);
     expect((await issue(admin, { userId: learner.id, courseId: course.id })).status).toBe(409);
+    expect(await certificatesOf(learner.id)).toHaveLength(1);
+  });
+
+  it('two admins issuing the same certificate at once: one succeeds, the other gets 409, never a 500', async () => {
+    const learner = await createUser();
+    const course = await createCourse();
+    const results = await Promise.all([1, 2, 3].map(() => issue(admin, { userId: learner.id, courseId: course.id })));
+    expect(results.map((r) => r.status).sort()).toEqual([201, 409, 409]);
     expect(await certificatesOf(learner.id)).toHaveLength(1);
   });
 
