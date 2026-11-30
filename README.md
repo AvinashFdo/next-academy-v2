@@ -1,4 +1,4 @@
-# NEXT Academy v2
+# Altitude Learning Lab - LMS (On-Demand)
 
 An online course marketplace where the general public can browse, purchase, and complete courses. Built with Next.js 16, Express, Prisma, and PostgreSQL.
 
@@ -129,13 +129,14 @@ Run the suite on every push and pull request with GitHub Actions, and make it a 
 ## Build phases
 
 - [x] Phase 1 — Foundation (scaffolding, design system, schema)
-- [ ] Phase 2 — Database schema
-- [ ] Phase 3 — Backend foundation
-- [ ] Phase 4 — Auth system
-- [ ] Phase 5 — Public facing pages
-- [ ] Phase 6 — Course and lesson management
-- [ ] Phase 7 — Learner experience
-- [ ] Phase 8 — Certificates and emails
-- [ ] Phase 9 — Payments
-- [ ] Phase 10 — Finance dashboard
+- [x] Phase 2 — Database schema
+- [x] Phase 3 — Backend foundation
+- [x] Phase 4 — Auth system
+- [x] Phase 5 — Public facing pages
+- [x] Phase 6 — Course and lesson management
+- [x] Phase 7 — Learner experience
+- [x] Phase 8 — Certificates and emails
+- [x] Phase 9 — Payments
+- [x] Phase 10 — Finance dashboard
 - [ ] Phase 11 — Production hardening
+- [ ] Phase 12 - Testing
