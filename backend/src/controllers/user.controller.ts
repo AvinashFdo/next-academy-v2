@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import * as userService from '../services/user.service';
 import { sendPasswordResetEmailToUser } from '../services/auth.service';
 import { UserRole, UserStatus } from '../generated/prisma';
+import { pagingParams } from '../utils/validate';
 
 export const getAllUsers = async (
   req: Request,
@@ -15,8 +16,7 @@ export const getAllUsers = async (
       search: search as string,
       role: role as UserRole,
       status: status as UserStatus,
-      page: page ? Number(page) : undefined,
-      limit: limit ? Number(limit) : undefined,
+      ...pagingParams(page, limit),
     });
 
     res.status(200).json(result);

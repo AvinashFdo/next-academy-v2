@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import * as certificateService from '../services/certificate.service';
+import { pagingParams } from '../utils/validate';
 
 export const getMyCertificates = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -90,8 +91,7 @@ export const regenerateCertificate = async (req: Request, res: Response, next: N
 
 export const getAdminCertificates = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const page = Math.max(1, Number(req.query.page) || 1);
-    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
+    const { page = 1, limit = 20 } = pagingParams(req.query.page, req.query.limit);
     const search = typeof req.query.search === 'string' && req.query.search.trim() ? req.query.search.trim() : undefined;
     const result = await certificateService.getAdminCertificates(search, page, limit, req.query.attention === '1');
     res.status(200).json(result);

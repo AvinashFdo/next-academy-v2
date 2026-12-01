@@ -5,6 +5,11 @@ import { AppError } from '../utils/errors';
 import { buildReceiptPdf } from '../services/receipt.service';
 import { toCsv } from '../utils/csv';
 import { requestRefund } from '../services/refund.service';
+import { pagingParams, queryInt } from '../utils/validate';
+
+// The year of a finance figure: anything outside this range is clamped, never an error.
+const MIN_YEAR = 1970;
+const MAX_YEAR = 2200;
 
 type TransactionTab = financeService.TransactionTab;
 
@@ -22,7 +27,7 @@ const parseDate = (value: unknown, endOfDay = false): Date | undefined => {
 export const getFinanceSummary = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const { year } = req.query;
-    const summary = await financeService.getFinanceSummary(year ? Number(year) : undefined);
+    const summary = await financeService.getFinanceSummary(queryInt(year, MIN_YEAR, MAX_YEAR));
     res.status(200).json(summary);
   } catch (error) {
     next(error);
@@ -32,7 +37,7 @@ export const getFinanceSummary = async (req: Request, res: Response, next: NextF
 export const getMonthlyRevenue = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const { year } = req.query;
-    const months = await financeService.getMonthlyRevenue(year ? Number(year) : undefined);
+    const months = await financeService.getMonthlyRevenue(queryInt(year, MIN_YEAR, MAX_YEAR));
     res.status(200).json({ months });
   } catch (error) {
     next(error);
@@ -42,7 +47,7 @@ export const getMonthlyRevenue = async (req: Request, res: Response, next: NextF
 export const getRevenueByCourse = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const { year } = req.query;
-    const courses = await financeService.getRevenueByCourse(year ? Number(year) : undefined);
+    const courses = await financeService.getRevenueByCourse(queryInt(year, MIN_YEAR, MAX_YEAR));
     res.status(200).json({ courses });
   } catch (error) {
     next(error);
@@ -78,8 +83,7 @@ export const getTransactions = async (req: Request, res: Response, next: NextFun
 
     const result = await financeService.getTransactions({
       ...filters,
-      page: page ? Number(page) : undefined,
-      limit: limit ? Number(limit) : undefined,
+      ...pagingParams(page, limit),
     });
     res.status(200).json(result);
   } catch (error) {

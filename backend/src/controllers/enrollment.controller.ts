@@ -3,6 +3,7 @@ import * as enrollmentService from '../services/enrollment.service';
 import { PaymentStatus } from '../generated/prisma';
 
 import { toCsv } from '../utils/csv';
+import { pagingParams } from '../utils/validate';
 
 // Admin
 export const getAllEnrollments = async (
@@ -43,8 +44,7 @@ export const getAllEnrollments = async (
 
     const result = await enrollmentService.getAllEnrollments({
       ...filters,
-      page: page ? Number(page) : undefined,
-      limit: limit ? Number(limit) : undefined,
+      ...pagingParams(page, limit),
     });
 
     res.status(200).json(result);

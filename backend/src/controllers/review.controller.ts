@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import * as reviewService from '../services/review.service';
 import { ReviewStatus } from '../generated/prisma';
+import { pagingParams } from '../utils/validate';
 
 const VALID_SORTS = ['recent', 'highest', 'lowest'] as const;
 
@@ -12,8 +13,8 @@ export const getCourseReviews = async (req: Request, res: Response, next: NextFu
       : undefined;
     const result = await reviewService.getCourseReviews(
       String(req.params.courseId),
-      page ? Number(page) : undefined,
-      limit ? Number(limit) : undefined,
+      pagingParams(page, limit).page,
+      pagingParams(page, limit).limit,
       sortValue
     );
     res.status(200).json(result);
@@ -81,8 +82,7 @@ export const deleteMyReview = async (req: Request, res: Response, next: NextFunc
 export const getAdminReviews = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const status = req.query.status as ReviewStatus | undefined;
-    const page = Math.max(1, Number(req.query.page) || 1);
-    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 25));
+    const { page = 1, limit = 25 } = pagingParams(req.query.page, req.query.limit);
     const result = await reviewService.getAdminReviews(status, page, limit);
     res.status(200).json(result);
   } catch (error) {

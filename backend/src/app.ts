@@ -32,6 +32,7 @@ import attemptRoutes from './routes/attempt.routes';
 import devEmailRoutes from './routes/devEmails.routes';
 import { AppError } from './utils/errors';
 import { generalRateLimiter } from './middlewares/rateLimiter.middleware';
+import { rejectNulBytes } from './middlewares/input.middleware';
 
 const app = express();
 
@@ -70,6 +71,7 @@ app.post('/api/payments/webhook', express.raw({ type: 'application/json' }), str
 // Body parsing
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(rejectNulBytes);
 
 // Logging
 if (process.env.NODE_ENV === 'development') {
@@ -152,6 +154,13 @@ app.use((error: Error | AppError, req: Request, res: Response, _next: NextFuncti
         : error.type === 'entity.parse.failed' ? 'The request body is not valid JSON.'
         : 'The request could not be read.',
     });
+  }
+
+  // Anything else that already carries a client-error status (Express rejecting an address it
+  // cannot decode, such as /api/courses/%) is the caller's mistake: that status, a plain sentence.
+  const clientStatus = (error as { status?: unknown }).status ?? (error as { statusCode?: unknown }).statusCode;
+  if (!(error instanceof AppError) && typeof clientStatus === 'number' && clientStatus >= 400 && clientStatus < 500) {
+    return res.status(clientStatus).json({ error: clientStatus === 400 ? 'The address contains characters that cannot be read.' : 'The request could not be completed.' });
   }
 
   // Handle Multer upload errors

@@ -3,6 +3,7 @@ import * as courseService from '../services/course.service';
 import { CourseStatus, CourseLevel, CourseType } from '../generated/prisma';
 import { AppError } from '../utils/errors';
 import { isPlainObject } from '../utils/validate';
+import { pagingParams } from '../utils/validate';
 
 // Course forms are sent either as JSON, or as multipart with the fields as JSON text in `data`
 // (so a thumbnail can ride along). Either way the result must be an object; a malformed `data`
@@ -42,8 +43,7 @@ export const getPublishedCourses = async (
       minPrice: minPrice ? Number(minPrice) : undefined,
       maxPrice: maxPrice ? Number(maxPrice) : undefined,
       sort: qs(req.query.sort) as 'popular' | 'newest' | 'price_asc' | 'price_desc' | 'rating' | undefined,
-      page: page ? Number(page) : undefined,
-      limit: limit ? Number(limit) : undefined,
+      ...pagingParams(page, limit),
     });
     res.status(200).json(result);
   } catch (error) {
@@ -107,8 +107,7 @@ export const getAllCoursesAdmin = async (
       type: qs(req.query.type) as CourseType | undefined,
       status: qs(req.query.status) === 'ALL' ? undefined : (qs(req.query.status) as CourseStatus | undefined),
       includeArchived: qs(req.query.status) === 'ALL',
-      page: page ? Number(page) : undefined,
-      limit: limit ? Number(limit) : undefined,
+      ...pagingParams(page, limit),
     });
     res.status(200).json(result);
   } catch (error) {
