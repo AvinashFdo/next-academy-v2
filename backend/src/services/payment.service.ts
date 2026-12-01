@@ -359,6 +359,12 @@ export const handleWebhook = async (rawBody: Buffer, signature: string | undefin
   }
 
   try {
+    // A signed event that can never be processed (no id, no data.object, not an event at all)
+    // would fail again on every retry, so Stripe must be told "received" instead of 500: it is
+    // recorded by id (replays are ignored) and logged loudly for a human to look at.
+    const unprocessable = unprocessableReason(event);
+    if (unprocessable) return await acknowledgeUnprocessable(event, unprocessable);
+
     switch (event.type) {
       case 'checkout.session.completed':
         return await processCheckoutCompleted(event);
@@ -384,6 +390,30 @@ export const handleWebhook = async (rawBody: Buffer, signature: string | undefin
     });
     throw new AppError('Webhook processing failed', 500);
   }
+};
+
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Why this (correctly signed) event can never be handled, or null when it looks like a real event. */
+const unprocessableReason = (event: unknown): string | null => {
+  if (!isObject(event)) return 'the body is not an event object';
+  if (typeof event.id !== 'string' || !event.id) return 'the event has no id';
+  if (typeof event.type !== 'string' || !event.type) return 'the event has no type';
+  const data = event.data;
+  if (!isObject(data) || !isObject(data.object)) return 'the event has no data.object';
+  // Checkout events are looked up by the session id.
+  if (event.type.startsWith('checkout.session.') && typeof data.object.id !== 'string') return 'the checkout session has no id';
+  return null;
+};
+
+const acknowledgeUnprocessable = async (event: unknown, reason: string): Promise<WebhookResult> => {
+  const id = isObject(event) && typeof event.id === 'string' && event.id ? event.id : null;
+  const type = isObject(event) && typeof event.type === 'string' && event.type ? event.type : 'unknown';
+  console.error(`[webhook] UNPROCESSABLE EVENT acknowledged (200) and not retried: ${reason}`, { eventId: id, type });
+  if (!id) return 'ignored'; // nothing to record it under
+  if (await prisma.stripeEvent.findUnique({ where: { id }, select: { id: true } })) return 'duplicate';
+  await recordEventOnly({ id, type } as Stripe.Event);
+  return 'ignored';
 };
 
 const processCheckoutCompleted = async (event: Stripe.CheckoutSessionCompletedEvent): Promise<WebhookResult> => {
