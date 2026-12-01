@@ -1,9 +1,11 @@
+import request from 'supertest';
 import Stripe from 'stripe';
+import app from '../../src/app';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getCourseAccess } from '../../src/services/courseAccess.service';
 import { stripeFake } from '../setup/fakeStripe';
 import { sentMail } from '../setup/mail';
-import { addLessons, cleanupThisFile, createCourse, createUser, prisma, type TestUser } from '../helpers/db';
+import { addLessons, bearer, cleanupThisFile, createCourse, createUser, prisma, type TestUser } from '../helpers/db';
 import {
   adminRefund, checkout, completedEvent, createCertificate, emailLogs, lastSession, mailCount, manualPending,
   postWebhook, purchase, refundEvent, refundThroughStripe, settledLogs,
@@ -48,6 +50,14 @@ describe('the Refund button only asks Stripe', () => {
     // Nothing is written by the button itself.
     expect((await txOf(tx.id)).status).toBe('COMPLETED');
     expect(await ledger(tx.id)).toHaveLength(0);
+  });
+
+  it('a request with no body at all means "refund what is left"', async () => {
+    const a = await getAdmin();
+    const { tx } = await bought(30);
+    const res = await request(app).post(`/api/finance/transactions/${tx.id}/refund`).set(bearer(a));
+    expect(res.status, JSON.stringify(res.body)).toBe(202);
+    expect(stripeFake.calls.refundCreate[0].params.amount).toBe(3000);
   });
 
   it('a double click uses the same idempotency key, so Stripe makes at most one refund', async () => {
